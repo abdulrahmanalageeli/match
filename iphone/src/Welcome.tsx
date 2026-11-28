@@ -70,7 +70,7 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening=f
       if (event.key === 'Escape') { event.preventDefault(); skipIntro(); }
       if (event.key === 'Tab') { event.preventDefault(); skipIntro(); }
     }}>
-      <div className="wd-launch-door" aria-hidden="true"><picture><source media="(max-width: 759px)" srcSet="/brand/welcome/shared-future-mobile.webp"/><img src="/brand/welcome/shared-future.webp" alt=""/></picture></div>
+      <div className="wd-launch-door" aria-hidden="true"><picture><source media="(max-width: 759px)" srcSet="/brand/welcome/shared-future-retina.webp"/><img src="/brand/welcome/shared-future.webp" alt=""/></picture></div>
       <div className="wd-launch-brand"><WelcomeLogo maskId={maskId+'-launch'} className="wd-launch-emblem"/><BrandWordmark className="wd-launch-wordmark"/></div>
     </div>, document.body)}
     <main inert={introducing || undefined} aria-hidden={introducing || undefined} className="nf-welcome nf-arrival wd-welcome" dir="rtl" data-opening={introducing && !reduced || undefined} data-still={reduced || hidden || undefined} aria-labelledby="arrival-heading">
@@ -91,7 +91,7 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening=f
         <div className="wd-hero-actions"><MotionPressButton type="button" className="nf-join wd-welcome-primary" onClick={begin}>ابدأ طلب العضوية <ArrowLeft size={18} aria-hidden="true"/></MotionPressButton><p className="wd-seriousness-proof">توافق قبل التواصل <i/> مدة متفق عليها <i/> خطوة رسمية واضحة</p><a className="wd-welcome-explore" href="#welcome-experience">اكتشف وُدَين <ArrowDown size={15} aria-hidden="true"/></a></div>
       </MotionReveal>
       <figure className="wd-hero-art">
-        <picture><source media="(max-width: 759px)" srcSet="/brand/welcome/shared-future-mobile.webp"/><img src="/brand/welcome/shared-future.webp" alt="مشهد تعبيري لشريكين يبدآن حياة مشتركة" width="1200" height="800" fetchPriority="high"/></picture>
+        <picture><source media="(max-width: 759px)" srcSet="/brand/welcome/shared-future-retina.webp"/><img src="/brand/welcome/shared-future.webp" alt="مشهد تعبيري لشريكين يبدآن حياة مشتركة" width="1200" height="800" fetchPriority="high"/></picture>
 
       </figure>
     </section>

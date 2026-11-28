@@ -44,7 +44,7 @@ try {
     assert.equal(await page.locator('.wd-launch-screen').count(), 0);
     if (width <= 759) {
       const hero = welcome.locator('.wd-welcome-hero picture img');
-      assert.ok(await hero.evaluate(image => image.currentSrc.endsWith('/shared-future-mobile.webp')));
+      assert.ok(await hero.evaluate(image => image.currentSrc.endsWith('/shared-future-retina.webp')));
     }
     await page.reload({ waitUntil: 'domcontentloaded' });
     await welcome.waitFor();

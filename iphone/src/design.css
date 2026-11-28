@@ -117,7 +117,7 @@ body:has(.phone-app > .wd-welcome)::before {
   --nf-safe-surface: #fdfdfc var(--wd-welcome-photo) 86% top / auto max(700px, min(900px, 100svh)) no-repeat;
 }
 @media (max-width: 759px) {
-  body:has(.phone-app > .wd-welcome)::before { --wd-welcome-photo: url('/brand/welcome/shared-future-mobile.webp'); }
+  body:has(.phone-app > .wd-welcome)::before { --wd-welcome-photo: url('/brand/welcome/shared-future-retina.webp'); }
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-nf-motion="reduced"]) body:has(.phone-app .mi-tabbar)::before {

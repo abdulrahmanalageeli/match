@@ -128,3 +128,88 @@ test('existing and updated apps receive compact Luna cards through the same rout
     if(optIn)assert.equal(result.people[1].recommendationKind,'close');
   }
 });
+
+function plannedSearch(criteria, {height = null, age = null, city = '', rows = []} = {}) {
+  const calls = [], prompts = [];
+  const search = createLunaSearch({env:{OPENAI_API_KEY:'test'},
+    clientFactory:()=>({chat:{completions:{create:async request=>{
+      prompts.push(request.messages.filter(m=>m.role==='user').map(m=>m.content));
+      const output={summary:'بحثك',minAge:null,maxAge:null,city:null,smoking:null,maritalStatus:null,criteria};
+      return {choices:[{finish_reason:'stop',message:{content:JSON.stringify(output)}}]};
+    }}}}),fetcher:async(url,request)=>{
+      assert.equal(request.headers.Authorization,'Bearer test');
+      const name=url.split('/').pop(), args=JSON.parse(request.body);
+      calls.push({name,args});
+      const result=name==='marriage_state' ? {profile:{age,city,marriageBasics:{heightCm:height},bio:'private profile marker'}}
+        : name==='marriage_browse' ? rows : {};
+      return {ok:true,json:async()=>result};
+    }});
+  return {run:(query,filters={})=>search({query,filters},{authorization:'Bearer test',accept:'application/vnd.wudayn.search-cards+json',behaviorSearch:true}),calls,prompts};
+}
+
+test('bare and relative height use the searcher’s own stated height only inside the authorized API', async()=>{
+  const relative = relation => ({field:'relativeHeight',kind:'must',label:'بالنسبة لطولك',terms:[relation]});
+  for (const [query,relation,expected] of [['أبي بنت قصيرة','shorter','120..172'],['أطول مني','taller','174..230'],['بطولي','equal','173']]) {
+    const {run,calls,prompts}=plannedSearch([relative(relation)],{height:173});
+    const {options}=await run(query,{city:'الرياض',maxHeight:180});
+    assert.deepEqual(calls.map(c=>c.name),['marriage_luna_search_reserve','marriage_state','marriage_browse']);
+    assert.deepEqual(prompts,[]);
+    assert.deepEqual(options.luna[0].terms,[expected]);
+    assert.equal(options.luna[0].field,'heightCm');
+    assert.equal(options.city,'الرياض'); assert.equal(options.maxHeight,180);
+  }
+  const missing=plannedSearch([relative('shorter')]);
+  await assert.rejects(missing.run('أقصر مني'),/الطول.*بالسنتيمتر/);
+  assert.equal(missing.calls.some(c=>c.name==='marriage_browse'),false);
+  const absolute=plannedSearch([{field:'heightCm',kind:'must',label:'١٦٥ أو أقل',terms:['120..165']}]);
+  await absolute.run('أبي وحدة قصيرة، ١٦٥ أو أقل');
+  assert.deepEqual(absolute.calls.map(c=>c.name),['marriage_luna_search_reserve','marriage_browse']);
+});
+
+test('interpretation and explicit requirements travel separately; no candidate data enters the model', async()=>{
+  const behavior={field:'behavior',kind:'must',label:'يهمها الكلام الحلو والدلع',terms:['يفرحني الكلام الحلو','أحب أحد يدلعني']};
+  const height={field:'heightCm',kind:'must',label:'الطول',terms:['160..170']};
+  const rows=[{id:'a',alias:'أ',bio:'يفرحني الكلام الحلو',marriageBasics:{heightCm:166}},
+    {id:'b',alias:'ب',bio:'أقضي وقتي في المشي',marriageBasics:{heightCm:165}}];
+  const {run,calls,prompts}=plannedSearch([height,behavior],{rows});
+  const query='ودي بوحدة دلوعة بين ١٦٠ و١٧٠';
+  const result=await run(query,{eligibleOnly:true});
+  assert.deepEqual(prompts,[[query]]);
+  assert.deepEqual(result.people.map(p=>p.id),['a']);
+  assert.deepEqual(result.options.luna,[height,behavior]);
+  const browse=calls.find(c=>c.name==='marriage_browse').args.options;
+  assert.deepEqual(browse.luna,[height]);
+  assert.ok(browse.eligibleOnly);
+  assert.throws(()=>validatePlan({...plan,criteria:[behavior]}, false));
+  assert.ok(!searchRequest(query,false).response_format.json_schema.schema.properties.criteria.items.properties.field.enum.includes('behavior'));
+  assert.throws(()=>validatePlan({...plan,criteria:[{...behavior,kind:'exclude'}]}));
+  assert.throws(()=>validatePlan({...plan,criteria:[{...behavior,terms:['دلع']}]}));
+  assert.throws(()=>validatePlan({...plan,criteria:[{field:'relativeHeight',kind:'must',label:'الطول',terms:['guess']}]}));
+});
+
+test('age and same-city references resolve together from one account read', async()=>{
+  const mock=plannedSearch([
+    {field:'relativeAge',kind:'must',label:'أكبر مني',terms:['older']},
+    {field:'relativeCity',kind:'must',label:'مدينتي',terms:['same']},
+  ],{age:27,city:'الرياض'});
+  const query='أبي شخص أكبر مني ومن نفس مدينتي';
+  const result=await mock.run(query);
+  assert.deepEqual(result.options.luna.map(c=>[c.field,c.terms]),[['age',['28..110']],['city',['الرياض']]]);
+  assert.equal(mock.calls.filter(c=>c.name==='marriage_state').length,1);
+  assert.deepEqual(mock.prompts,[[query]]);
+});
+
+test('ordinary standalone Arabic height searches need no AI provider or API key',async()=>{
+  const options=[];
+  const run=createLunaSearch({env:{},clientFactory:()=>assert.fail('standalone height does not require AI'),
+    fetcher:async(url,request)=>{
+      const body=JSON.parse(request.body);
+      if (body.options) options.push(body.options);
+      return {ok:true,json:async()=>url.endsWith('marriage_state') ? {profile:{marriageBasics:{heightCm:168}}} : []};
+    }});
+  for (const [query,kind,term] of [['قصيره','must','120..167'],['أبي وحدة قصيرة','must','120..167'],
+    ['أطول مني؟','must','169..230'],['أفضل بنت طويلة','prefer','169..230'],['short','must','120..167']]) {
+    await run({query},{authorization:'Bearer test'});
+    assert.deepEqual(options.at(-1).luna.map(c=>[c.field,c.kind,c.terms]),[['heightCm',kind,[term]]]);
+  }
+});

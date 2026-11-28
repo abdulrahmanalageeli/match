@@ -2,6 +2,7 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {Sparkles, ChevronDown, ChevronLeft, LockKeyhole} from '../BrandIcons';
 import {useMembershipAccess} from '../membership/access';
 import type {LunaResults} from './lunaSearchClient';
+import {behaviorWindow} from './lunaBehavior.mjs';
 import type {CommunitySource, Filters, PublicPerson} from './data';
 import {nativePrivatePhoto} from './privatePhoto';
 import {PersonAvatar} from '../avatars/PersonAvatar';
@@ -48,6 +49,9 @@ export function LunaSearch({source,filters,open}:{source:CommunitySource;filters
     const stop=source.watch(()=>void refresh(), 'nonChat');
     return ()=>{active=false;stop();};
   },[source,options]);
+  const interpretations=options?.luna.flatMap(item=>item && typeof item==='object' && 'field' in item &&
+    item.field==='behavior' && 'label' in item && typeof item.label==='string' ? [item.label] : []) ?? [];
+  const interpretive=interpretations.length>0;
   async function search(allEligible=false) {
     if(lock.current || !source.lunaSearch || tier!=='seriousness') return;
     if(allEligible && (!result || result.options.mode!=='recommended' || result.people.length)) return;
@@ -111,9 +115,14 @@ export function LunaSearch({source,filters,open}:{source:CommunitySource;filters
         {error&&<p role="alert" className="flow-error">{error}</p>}
         {busy&&<p role="status" className="luna-search-loading">جارٍ البحث…</p>}
         {result&&<section className="luna-search-results" aria-live="polite" aria-label="نتائج البحث">
-          <header><h3>{result.people.length?'ملفات تناسب بحثك':'ما لقينا ملف بهالوصف'}</h3>
+          <header><h3>{interpretive
+            ? (result.people.length?'ملفات فيها إشارات قريبة':'ما لقينا إشارات كافية في الملفات اللي راجعناها')
+            : (result.people.length?'ملفات تناسب بحثك':'ما لقينا ملف بهالوصف')}</h3>
             {result.people.length>0&&<small>{result.options.mode==='recommended'?'من ترشيحاتك':result.options.eligibleOnly?'ضمن جميع الملفات المؤهلة':'من اكتشف'}</small>}
           </header>
+          {interpretive&&<p>فهمت من وصفك «{interpretations.join('، ')}». {result.options.mode==='recommended'
+            ? 'راجعت ترشيحاتك وبحثت عن مواقف تدعم هالفهم.'
+            : `راجعت حتى ${behaviorWindow.toLocaleString('ar-SA',{numberingSystem:'arab'})} ملفًا من النتائج المتاحة وبحثت عن مواقف تدعم هالفهم.`}</p>}
           {result.people.length===0
             ? <>{result.options.mode==='recommended'
               ? <button className="btn-secondary" type="button" onClick={()=>void search(true)}>ابحث في جميع الملفات المؤهلة</button>

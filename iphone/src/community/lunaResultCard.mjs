@@ -1,4 +1,5 @@
 import catalog from '../interview/profile-catalog.json' with {type:'json'};
+import {behaviorReasons} from './lunaBehavior.mjs';
 
 const fields = new Map(catalog.filter(item => item.path[0] === 'marriageBasics'
   || ['city','familyPreference','profession','education'].includes(item.fieldId)).map(item => [item.path.at(-1), item]));
@@ -6,10 +7,21 @@ const numbers = new Intl.NumberFormat('ar-SA', {numberingSystem:'arab'});
 const fold = value => String(value).trim().toLowerCase().replace(/[ًٌٍَُِّْـ]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ى/gu,'ي').replace(/ة/gu,'ه');
 const publicValue = value => value !== undefined && value !== null && value !== '' && value !== 'private' && value !== 'prefer_not_to_say';
 const verification = {identity:'الهوية',education:'المؤهل',employment:'المهنة',marital_status:'الحالة الاجتماعية',preparation_course:'دورة التأهيل للزواج'};
+const relativeLabels = {
+  age:new Set(['أصغر منك','أكبر منك','بنفس عمرك','بعمرك أو أصغر','بعمرك أو أكبر']),
+  heightCm:new Set(['أقصر منك','أطول منك','بنفس طولك','بطولك أو أقصر','بطولك أو أطول']),
+};
+function numericMatch(value, terms) {
+  return terms.some(term=>{
+    if (!/^\d+(?:\.\.\d+)?$/.test(term)) return false;
+    const [min,max=min]=term.split('..').map(Number);
+    return value>=min && value<=max;
+  });
+}
 
 // Only explain returned directory rows. Never use planner copy as a statement
 // about the person, or inspect transcripts, unprojected answers or fit reasons.
-function reason(person, {field='profileText',kind,terms}) {
+function reason(person, {field='profileText',kind,terms,label}) {
   if (!Array.isArray(terms) || !terms.length) return;
   const matches = value => publicValue(value) && terms.some(term => fold(value) === fold(term));
   if (field === 'profileText') {
@@ -45,30 +57,32 @@ function reason(person, {field='profileText',kind,terms}) {
   else if (entry || ['age','online','alias','membershipTier'].includes(field)) value = person[field];
   if (!publicValue(value)) return;
   if (kind === 'prefer') {
-    const hit = typeof value === 'number' ? terms.some(term => {
-      if (!/^\d+(?:\.\.\d+)?$/.test(term)) return false;
-      const [min,max=min] = term.split('..').map(Number);
-      return value >= min && value <= max;
-    }) : matches(value);
+    const hit = typeof value === 'number' ? numericMatch(value,terms) : matches(value);
     if (!hit) return;
   }
-  if (field === 'age') return 'العمر '+numbers.format(value)+' سنة';
-  if (field === 'city') return 'مدينة الإقامة: '+value;
+  if (field === 'age' || field === 'heightCm') {
+    const measure=field==='age'?'العمر '+numbers.format(value)+' سنة':'الطول '+numbers.format(value)+' سم';
+    if (kind!=='exclude' && relativeLabels[field].has(label) && numericMatch(value,terms)) return label+' · '+measure;
+    return measure;
+  }
+  if (field === 'city') {
+    if (kind!=='exclude' && label==='من نفس مدينتك' && matches(value)) return label+' · '+value;
+    return 'مدينة الإقامة: '+value;
+  }
   if (field === 'alias') return 'الاسم في الملف: '+value;
   if (field === 'compatibility') return 'توافقكما '+numbers.format(value)+'٪';
   if (field === 'available') return value ? 'متاح للتعارف' : 'مكتمل التعارف حاليًا';
   if (field === 'online') return value ? 'متصل الآن' : 'غير متصل الآن';
   if (field === 'membershipTier') return {free:'عضوية مجانية',premium:'عضوية مميزة',seriousness:'وسام الجدية'}[value];
   if (field === 'smoking' && value === 'never') return 'التدخين: لا';
-  if (field === 'heightCm') return 'الطول '+numbers.format(value)+' سم';
   if (field === 'weightKg') return 'الوزن '+numbers.format(value)+' كجم';
-  const label = entry?.options?.find(option => fold(option.value) === fold(value))?.label;
-  const display = label ?? (typeof value === 'number' ? numbers.format(value) : typeof value === 'string' && /\p{Script=Arabic}/u.test(value) ? value : undefined);
+  const optionLabel = entry?.options?.find(option => fold(option.value) === fold(value))?.label;
+  const display = optionLabel ?? (typeof value === 'number' ? numbers.format(value) : typeof value === 'string' && /\p{Script=Arabic}/u.test(value) ? value : undefined);
   if (display && entry) return (field === 'smoking' ? 'التدخين' : entry.label)+': '+display;
 }
 
 export function lunaResultCard(person, {luna, lunaFields}) {
-  const reasons = new Set();
+  const reasons = new Set(behaviorReasons(person,luna).slice(0,2));
   const add = item => { const text = reason(person,item); if (text) reasons.add(text); };
   for (const item of luna) {
     if (reasons.size === 2) break;

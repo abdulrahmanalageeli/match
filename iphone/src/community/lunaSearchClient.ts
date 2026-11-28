@@ -11,7 +11,9 @@ export async function searchWithLuna(userId:string, query:string, filters:Filter
   const native=Capacitor.isNativePlatform();
   if(native && cloudConnection.url!==marriageProjectUrl) throw Error('البحث غير مهيأ لهذه النسخة.');
   const endpoint=native?'https://nisfayn-preview.vercel.app/api/luna-search':'/api/luna-search';
-  const response=await fetch(endpoint+(filters.mode==='recommended'?'?closeRecommendations=1':''),{
+  const params=new URLSearchParams({behavior:'1'});
+  if(filters.mode==='recommended')params.set('closeRecommendations','1');
+  const response=await fetch(endpoint+'?'+params,{
     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/vnd.wudayn.search-cards+json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({query,filters}),signal:AbortSignal.timeout(55000),
   });
   const result=await response.json();

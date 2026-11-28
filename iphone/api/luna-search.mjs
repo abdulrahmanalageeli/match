@@ -15,8 +15,10 @@ export default async function handler(req,res) {
   if(req.method!=='POST') return res.status(405).json({error:'Method not allowed'});
   if(Number(req.headers['content-length']||0)>16384) return res.status(413).json({error:'اكتب حتى ٦٠٠ حرف.'});
   try {
-    const closeRecommendations=new URL(req.url??'/', 'http://localhost').searchParams.get('closeRecommendations')==='1';
-    return res.status(200).json(await search(req.body,{...req.headers,closeRecommendations}));
+    const flags=new URL(req.url??'/', 'http://localhost').searchParams;
+    const closeRecommendations=flags.get('closeRecommendations')==='1';
+    const behaviorSearch=flags.get('behavior')==='1';
+    return res.status(200).json(await search(req.body,{...req.headers,closeRecommendations,behaviorSearch}));
   }
   catch(error) { if (sendLunaAccessError(error,res)) return; return res.status(error instanceof AIError?error.status:503).json({error:error instanceof AIError?error.message:'تعذّر البحث الآن. حاول مجددًا.'}); }
 }

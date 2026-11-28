@@ -23,6 +23,7 @@ import { describeFit, normalizeNationality, preferencePercentage, assessmentVers
 import { selectRecommendations } from './recommendations';
 export { selectRecommendations };
 import { demoLunaScore } from './demoLunaSearch';
+import { browseWithBehavior, hasBehavior } from './lunaBehavior.mjs';
 import { sharedBeenaStory, type SharedBeenaStory } from "../beena/model";
 import { createDemoReadiness, normalizeReadinessDraft, type ReadinessRequest } from '../readiness/model';
 import { boundedFamilyPayload, createDemoFamily, unwrapFamilyResult, type FamilyRequest } from '../family/model';
@@ -437,7 +438,10 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
     noteDiscoveryBrowse: () => launchEvent('activity', 'discovery', userId),
     async discover(f) {
       const options={ ...f, mode: f.mode ?? 'recommended', ...(f.mode !== 'all' && {includeCloseRecommendations:true}), includeIneligible: f.mode === 'all' && !f.eligibleOnly };
-      const cards = await timedRpc<PublicPerson[]>('marriage_browse', { options });
+      const read = (page: Filters) => timedRpc<PublicPerson[]>('marriage_browse', { options: page });
+      const cards = 'luna' in options && hasBehavior(options.luna)
+        ? await browseWithBehavior(options, read)
+        : await read(options);
       rememberSupportDirectory(userId,options);
       return cards;
     },

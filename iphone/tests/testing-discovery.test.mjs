@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {demoLunaScore} from '../src/community/demoLunaSearch.ts';
 import {selectRecommendations} from '../src/community/recommendations.ts';
 import {lunaResultCard} from '../src/community/lunaResultCard.mjs';
+import * as behavior from '../src/community/lunaBehavior.mjs';
 const fixtures=Array.from({length:15},(_,i)=>({id:'sample-'+i,online:true}));
 const code=ts.transpileModule(readFileSync(new URL('../src/community/testingDiscovery.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
 const localRows=[];
@@ -12,7 +13,7 @@ const local={discover:async()=>fixtures,inbox:async()=>localRows,ownsConnection:
 function loadTestingModule(samples){
   samples={inbox:async()=>[],exclusiveConnection:()=>null,...samples};
   const module={};
-  new Function('require','exports',code)(name=>name==='./demoLunaSearch'?{demoLunaScore}:name==='./recommendations'?{selectRecommendations}:name==='./lunaResultCard.mjs'?{lunaResultCard}:{demoCommunity:()=>samples,demoPeople:fixtures},module);
+  new Function('require','exports',code)(name=>name==='./demoLunaSearch'?{demoLunaScore}:name==='./recommendations'?{selectRecommendations}:name==='./lunaResultCard.mjs'?{lunaResultCard}:name==='./lunaBehavior.mjs'?behavior:{demoCommunity:()=>samples,demoPeople:fixtures},module);
   return {withTestingDiscovery:(real,...args)=>module.withTestingDiscovery({inbox:async()=>[],...real},...args)};
 }
 const exports=loadTestingModule(local);
@@ -53,6 +54,26 @@ test('Luna searches eligible tester cards before pagination and refreshes with t
   assert.deepEqual((await source.discover(result.options)).map(p=>p.id),['live-member','demo-25','demo-28']);
   assert.equal(reservations,1);
   assert.deepEqual((await source.discover({...options,mode:'recommended'})).map(p=>p.id),['live-member']);
+});
+
+test('interpretive tester search explains eligible evidence on later pages and rechecks it on open',async()=>{
+  const criterion={field:'behavior',kind:'prefer',label:'تقدير لفتات الاهتمام',terms:['رسالة صغيرة وقت الزحمة']};
+  const options={mode:'all',offset:0,lunaFields:{},luna:[criterion]};
+  const live=Array.from({length:24},(_,i)=>({id:'live-'+i,bio:'أحب التصوير والمشي.'}));
+  const fixture={id:'sample-grounded',bio:'رسالة صغيرة وقت الزحمة تفرق معي.',eligible:true};
+  const page=(rows,f)=>rows.filter(row=>!f.subjectId || row.id===f.subjectId).slice(f.offset,f.offset+24);
+  const source=loadTestingModule({discover:async f=>page(fixture.eligible?[fixture]:[],f)})
+    .withTestingDiscovery({lunaSearch:async()=>({options,people:[]}),discover:async f=>{
+      assert.deepEqual(f.luna,[]);
+      return page(live,f);
+    }},()=>({}),'verified-owner');
+  const result=await source.lunaSearch('دلوعه',{mode:'all'});
+  assert.deepEqual(result.people.map(p=>p.id),[fixture.id]);
+  assert.match(result.people[0].matchReasons.join(' '),/رسالة صغيرة وقت الزحمة/);
+  assert.deepEqual((await source.discover({...options,subjectId:fixture.id})).map(p=>p.id),[fixture.id]);
+  fixture.eligible=false;
+  assert.deepEqual(await source.discover(options),[]);
+  assert.deepEqual(await source.discover({...options,subjectId:fixture.id}),[]);
 });
 
 test('a denied Luna search never falls back to sample cards',async()=>{

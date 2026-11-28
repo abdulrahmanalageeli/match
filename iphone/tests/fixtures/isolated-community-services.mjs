@@ -1,6 +1,7 @@
 // Keep native calls, report access and camera verification outside Node source tests.
 export function isolateCommunityServices(source) {
   return source
+    .replace("'./lunaBehavior.mjs'", JSON.stringify(new URL('../../src/community/lunaBehavior.mjs',import.meta.url).href))
     .replace(/(['"])(?:\.\/|\.\.\/community\/)recommendations\1/g, JSON.stringify(new URL('../../src/community/recommendations.ts',import.meta.url).href))
     .replace("'./demoLunaSearch'", JSON.stringify(new URL('../../src/community/demoLunaSearch.ts',import.meta.url).href))
     .replace("'./familyPhone'", JSON.stringify(new URL('../../src/community/familyPhone.ts',import.meta.url).href))

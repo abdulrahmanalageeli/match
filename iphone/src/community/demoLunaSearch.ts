@@ -3,6 +3,7 @@ import {canonicalCity, canonicalEducation, canonicalProfession, cityOptions, edu
 import type {MarriageBasics} from '../compatibility/marriage';
 import type {PublicPerson} from './data';
 import type {LunaResults} from './lunaSearchClient';
+import {rankBehavior} from './lunaBehavior.mjs';
 
 type Plan = Pick<LunaResults['options'], 'luna' | 'lunaFields'>;
 type Criterion = {kind:'must'|'exclude'|'prefer'; field?:string; terms:string[]};
@@ -86,9 +87,11 @@ export function demoLunaScore(person:PublicPerson, {luna,lunaFields}:Plan):numbe
       || (typeof city==='string' && cityKey(person.city)!==cityKey(city))
       || (smoking!=null && person.marriageBasics?.smoking!==smoking)
       || (maritalStatus!=null && person.marriageBasics?.maritalStatus!==maritalStatus)) return -1;
-  let score=0;
+  let score=rankBehavior(person,luna);
+  if (score<0) return -1;
   for (const item of luna) {
     if (!criterion(item)||item.field==='unsupported') return -1;
+    if (item.field==='behavior') continue;
     const hit=matchPublished(person,item);
     if (item.kind==='prefer') score+=Number(hit===true);
     else if (hit===undefined || hit!==(item.kind==='must')) return -1;

@@ -1,6 +1,7 @@
 import {demoCommunity,demoPeople,type CommunitySource,type Filters,type PublicPerson} from './data';
 import type {LunaPerson,LunaResults} from './lunaSearchClient';
 import {demoLunaScore} from './demoLunaSearch';
+import {browseWithBehavior,hasBehavior} from './lunaBehavior.mjs';
 import {selectRecommendations} from './recommendations';
 import type {Profile} from '../types';
 
@@ -85,10 +86,15 @@ export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, te
     for(const person of fixtures)sampleIds.add(person.id);
     return [...people.slice(offset),...fixtures].slice(0,limit);
   }
-  return {...real,
+  const source: CommunitySource = {...real,
     lunaSearch:real.lunaSearch && (async(query,filters)=>{
       await requireDiscovery();
       const result=await real.lunaSearch!(query,filters);
+      if (hasBehavior(result.options.luna)) {
+        const {lunaResultCard}=await import('./lunaResultCard.mjs');
+        const people=await source.discover(result.options);
+        return {...result,people:people.map(person=>lunaResultCard(person,result.options))};
+      }
       const people = await appendSamples(result.people,result.options);
       if(!people.some(person=>person.isDemo))return {...result,people};
       const {lunaResultCard}=await import('./lunaResultCard.mjs');
@@ -132,6 +138,9 @@ export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, te
 
     async discover(filters){
       if (await restricted()) return [];
+      if ('luna' in filters && hasBehavior(filters.luna)) {
+        return browseWithBehavior(filters, page=>source.discover(page));
+      }
       const offset = filters.offset ?? 0;
       if (filters.mode === 'all' && offset >= 24 && offset % 24 === 0) {
         const readPage = (start: number) => real.discover({...filters, offset:start, afterId:undefined});
@@ -156,6 +165,9 @@ export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, te
     },
     async discoverPages(filters, pageCount) {
       if (await restricted()) return Array.from({length:pageCount}, () => []);
+      if ('luna' in filters && hasBehavior(filters.luna)) {
+        return Promise.all(Array.from({length:pageCount},(_,index)=>source.discover({...filters,offset:index*24})));
+      }
       // A refresh shares its authorized member prefix only within this call.
       const members = await readMembersThrough(filters.mode==='all'?filters:{...filters,subjectId:undefined}, (pageCount - 1) * 24);
       return Promise.all(Array.from({ length: pageCount }, (_, page) =>
@@ -168,4 +180,5 @@ export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, te
     dismissPerson:id=>sampleIds.has(id)?samples.dismissPerson!(id):real.dismissPerson?.(id)??Promise.resolve(),
     reportPerson:(id,reason)=>sampleIds.has(id)?testingOwnerId?samples.reportPerson!(id,reason):sampleOnly():real.reportPerson?.(id,reason)??Promise.resolve(),
   };
+  return source;
 }

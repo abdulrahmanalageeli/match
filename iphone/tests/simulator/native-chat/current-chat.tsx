@@ -94,7 +94,11 @@ const source: CommunitySource = {
     if (!entry || entry.viewOnce) return unavailable();
     const upload = uploads.get(id);
     if (upload) return URL.createObjectURL(upload);
-    return entry.kind === 'photo' ? photoUrl : voiceUrl;
+    // Production hands the media renderer a Blob URL. Its waveform decoder
+    // uses that exact contract; serve identical local bytes in this fixture.
+    const file = await fetch(entry.kind === 'photo' ? photoUrl : voiceUrl);
+    if (!file.ok) return unavailable();
+    return URL.createObjectURL(await file.blob());
   },
   watch(refresh, scope) {
     const notify = routeUpdate(refresh, scope);

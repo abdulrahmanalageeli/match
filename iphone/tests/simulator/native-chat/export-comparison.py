@@ -20,12 +20,13 @@ def attachments(node):
 
 
 manifest = json.loads((exports / "manifest.json").read_text())
-states = ("initial", "keyboard", "after-drag", "incoming", "reopened", "sent", "observations")
+states = ("initial", "keyboard", "after-drag", "incoming", "reopened", "sent", "observations", "failure-tree", "failure")
 for item in attachments(manifest):
     path = exports / item["exportedFileName"]
     label = item.get("suggestedHumanReadableName", "").lower()
     for state in states:
         name = f"{mode}-{state}"
         if label.startswith(name) and path.is_file():
-            shutil.copyfile(path, output / (name + (".json" if state == "observations" else ".png")))
+            suffix = {"observations": ".json", "failure-tree": ".txt"}.get(state, ".png")
+            shutil.copyfile(path, output / (name + suffix))
             break

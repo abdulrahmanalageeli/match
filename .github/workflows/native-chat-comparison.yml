@@ -10,6 +10,15 @@ concurrency:
   cancel-in-progress: true
 jobs:
   compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - phone: iPhone 17
+            artifact: wudayn-chat-comparison
+          - phone: iPhone 16e
+            artifact: wudayn-chat-comparison-16e
+    name: Compare on ${{ matrix.phone }}
     runs-on: macos-26
     timeout-minutes: 40
     defaults:
@@ -25,13 +34,19 @@ jobs:
           cache: npm
           cache-dependency-path: iphone/package-lock.json
       - name: Boot an iPhone with the software keyboard
+        env:
+          PREVIEW_PHONE: ${{ matrix.phone }}
         run: |
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          read -r udid runtime phone < <(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; phones=[(d["udid"], k, d["name"]) for k,ds in devices.items() if ".iOS-" in k for d in ds if d["name"].startswith("iPhone")]; print(*next((p for p in reversed(phones) if p[2]=="iPhone 17"), phones[-1]))')
+          read -r runtime udid < <(xcrun simctl list devices available -j | python3 -c 'import json,os,sys; devices=json.load(sys.stdin)["devices"]; systems=sorted((k for k in devices if ".iOS-" in k),key=lambda k:tuple(map(int,k.split(".iOS-")[-1].split("-"))),reverse=True); print(*next(((k,d["udid"]) for k in systems for d in devices[k] if d["name"]==os.environ["PREVIEW_PHONE"]), (systems[0],"create")))')
+          if [[ "$udid" == create ]]; then
+            device_type="com.apple.CoreSimulator.SimDeviceType.${PREVIEW_PHONE// /-}"
+            udid=$(xcrun simctl create "Wudayn $PREVIEW_PHONE" "$device_type" "$runtime")
+          fi
           results="$RUNNER_TEMP/chat-comparison-results"
           mkdir -p "$results"
           printf 'SIMULATOR_UDID=%s\nCOMPARISON_RESULTS=%s\nCOMPARISON_DERIVED_DATA=%s\n' "$udid" "$results" "$RUNNER_TEMP/ChatComparisonBuild" >> "$GITHUB_ENV"
-          printf '%s\n%s\n%s\n' "$phone" "$runtime" "$GITHUB_SHA" > "$results/build.txt"
+          printf '%s\n%s\n%s\n' "$PREVIEW_PHONE" "$runtime" "$GITHUB_SHA" > "$results/build.txt"
           xcodebuild -version >> "$results/build.txt"
           xcrun simctl boot "$udid"
       - name: Assemble the isolated comparison app
@@ -56,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: wudayn-chat-comparison
+          name: ${{ matrix.artifact }}
           retention-days: 14
           path: |
             ${{ runner.temp }}/chat-comparison-results/*.txt
@@ -64,4 +79,5 @@ jobs:
             ${{ runner.temp }}/chat-comparison-results/*.json
             ${{ runner.temp }}/chat-comparison-results/*.png
             ${{ runner.temp }}/chat-comparison-results/*.mp4
+            ${{ runner.temp }}/chat-comparison-results/*-screen.mov
             ${{ runner.temp }}/chat-comparison-results/*.zip

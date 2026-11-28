@@ -27,6 +27,19 @@ final class ChatComparisonUITests: XCTestCase {
         add(shot)
     }
 
+    override func tearDown() async throws {
+        await MainActor.run {
+            if let run = testRun, run.totalFailureCount > 0 {
+                capture("failure")
+                let tree = XCTAttachment(string: app.debugDescription)
+                tree.name = "\(variant)-failure-tree"
+                tree.lifetime = .keepAlways
+                add(tree)
+            }
+        }
+        try await super.tearDown()
+    }
+
     private func saveObservations() {
         mark("end")
         let data = try! JSONSerialization.data(withJSONObject: ["marks": marks, "observed": observed], options: .prettyPrinted)
@@ -92,13 +105,16 @@ final class ChatComparisonUITests: XCTestCase {
         }
         let screen = app.frame
         // Drive the public system edge interaction. Preserve the visible Back action as fallback.
-        let leading = app.navigationBars.buttons.firstMatch
-        let fromLeft = !leading.exists || leading.frame.midX < screen.midX
-        let x = fromLeft ? screen.minX + 2 : screen.maxX - 2
+        let identified = app.navigationBars.buttons["comparison-back"]
+        let labeled = app.navigationBars.buttons.matching(NSPredicate(format: "label == %@", "رجوع")).firstMatch
+        let remaining = app.navigationBars.buttons.matching(NSPredicate(format: "identifier != %@ AND label != %@",
+                                                                     "nativeChat.incoming", "محاكاة رسالة واردة")).firstMatch
+        let back = identified.exists ? identified : (labeled.exists ? labeled : remaining)
+        let x = back.exists && back.frame.midX < screen.midX ? screen.minX + 2 : screen.maxX - 2
         point(x: x, y: screen.midY).press(forDuration: 0.05, thenDragTo: point(x: screen.midX, y: screen.midY))
         if !app.buttons["comparison-" + variant].waitForExistence(timeout: 2) {
-            XCTAssertTrue(leading.exists && leading.isHittable)
-            leading.tap()
+            XCTAssertTrue(back.exists && back.isHittable)
+            back.tap()
             observed["returnedUsingEdgeGesture"] = false
         } else {
             observed["returnedUsingEdgeGesture"] = true
@@ -115,13 +131,19 @@ final class ChatComparisonUITests: XCTestCase {
             candidates = app.webViews.staticTexts.matching(NSPredicate(format: "label IN %@", labels.map(\.text))).allElementsBoundByIndex
         }
         let center = (upper + lower) / 2
-        return candidates.compactMap { element -> (Sample.Message, CGFloat)? in
+        var nearest: (Sample.Message, CGFloat)?
+        var nearestDistance = CGFloat.infinity
+        for element in candidates {
             let rect = element.frame
-            guard rect.height > 0, rect.minY >= upper, rect.maxY <= lower,
-                  let row = labels.first(where: { native ? element.identifier == "nativeChat.message." + $0.id : element.label == $0.text })
-                else { return nil }
-            return (row, rect.midY)
-        }.min { abs($0.1 - center) < abs($1.1 - center) }
+            let distance = abs(rect.midY - center)
+            guard rect.height > 0, rect.minY >= upper, rect.maxY <= lower, distance < nearestDistance else { continue }
+            let identity = native ? element.identifier : element.label
+            if let row = labels.first(where: { native ? identity == "nativeChat.message." + $0.id : identity == $0.text }) {
+                nearest = (row, rect.midY)
+                nearestDistance = distance
+            }
+        }
+        return nearest
     }
 
     private func runComparison(native: Bool) throws {
@@ -139,6 +161,12 @@ final class ChatComparisonUITests: XCTestCase {
         openThread()
         let latest = message(last)
         XCTAssertTrue(latest.waitForExistence(timeout: 20))
+        if native {
+            let list = app.tables["nativeChat.list"]
+            let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: latest)
+            XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 6), .completed, "Newest bubble must be visible before the first gesture")
+            XCTAssertTrue(list.frame.insetBy(dx: -2, dy: -2).contains(latest.frame), "Newest bubble should fit above the composer")
+        }
         mark("start")
         capture("initial")
 

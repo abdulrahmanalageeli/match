@@ -49,7 +49,9 @@ final class NativeChatMessageCell: UITableViewCell {
     private let quote = ChatPreviewStyle.label(13, .subheadline)
     private let timestamp = ChatPreviewStyle.label(10, .caption2)
     private let photo = UIImageView()
-    private lazy var photoMinimumWidth = photo.widthAnchor.constraint(greaterThanOrEqualToConstant: 152)
+    private let photoTime = ChatPreviewStyle.label(11, .caption2, weight: .medium)
+    private lazy var photoWidth = photo.widthAnchor.constraint(equalToConstant: 145)
+    private lazy var photoHeight = photo.heightAnchor.constraint(equalToConstant: 0)
     private let voice = UIButton(type: .system)
     private var peerEdge: NSLayoutConstraint!
     private var memberEdge: NSLayoutConstraint!
@@ -73,21 +75,36 @@ final class NativeChatMessageCell: UITableViewCell {
         body.numberOfLines = 0
         quote.numberOfLines = 2
         timestamp.textAlignment = .left
-        photo.contentMode = .scaleAspectFill
+        photo.contentMode = .scaleAspectFit
         photo.clipsToBounds = true
-        photo.layer.cornerRadius = 9
+        photo.layer.cornerRadius = 15
         photo.layer.cornerCurve = .continuous
-        voice.titleLabel?.font = ChatPreviewStyle.font(13, .subheadline, weight: .medium)
-        voice.titleLabel?.adjustsFontForContentSizeCategory = true
+        photoTime.textColor = .white
+        photoTime.layer.shadowColor = UIColor.black.cgColor
+        photoTime.layer.shadowOpacity = 0.8
+        photoTime.layer.shadowRadius = 2
+        photoTime.layer.shadowOffset = .init(width: 0, height: 1)
+        photoTime.translatesAutoresizingMaskIntoConstraints = false
+        photo.addSubview(photoTime)
+        NSLayoutConstraint.activate([photoTime.leftAnchor.constraint(equalTo: photo.leftAnchor, constant: 9),
+                                     photoTime.bottomAnchor.constraint(equalTo: photo.bottomAnchor, constant: -5)])
+        var audioStyle = UIButton.Configuration.plain()
+        audioStyle.imagePadding = 8
+        audioStyle.imagePlacement = .leading
+        audioStyle.contentInsets = .zero
+        audioStyle.preferredSymbolConfigurationForImage = .init(pointSize: 29, weight: .regular)
+        voice.configuration = audioStyle
+        voice.semanticContentAttribute = .forceRightToLeft
         voice.addTarget(self, action: #selector(playVoice), for: .touchUpInside)
         [quote, photo, voice, body, timestamp].forEach { bubble.addArrangedSubview($0) }
 
-        let photoHeight = photo.heightAnchor.constraint(equalToConstant: 108)
         let voiceHeight = voice.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
-        [photoHeight, voiceHeight].forEach { $0.priority = .init(999); $0.isActive = true }
-        photoMinimumWidth.priority = .init(999)
-        peerEdge = bubble.leftAnchor.constraint(equalTo: contentView.leftAnchor, constant: 10)
-        memberEdge = bubble.rightAnchor.constraint(equalTo: contentView.rightAnchor, constant: -10)
+        voiceHeight.priority = .init(999)
+        voiceHeight.isActive = true
+        photoWidth.priority = .init(999)
+        photoHeight.priority = .init(999)
+        peerEdge = bubble.leftAnchor.constraint(equalTo: contentView.leftAnchor, constant: 14)
+        memberEdge = bubble.rightAnchor.constraint(equalTo: contentView.rightAnchor, constant: -14)
         NSLayoutConstraint.activate([
             bubble.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 3),
             bubble.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -3),
@@ -104,26 +121,36 @@ final class NativeChatMessageCell: UITableViewCell {
         peerEdge.isActive = false
         memberEdge.isActive = false
         (message.mine ? memberEdge : peerEdge)?.isActive = true
-        bubble.backgroundColor = message.mine ? ChatPreviewStyle.burgundy : .white
-        bubble.layer.borderWidth = message.mine ? 0 : 1
+        let displaysPhoto = message.kind == "photo" && photoImage != nil
+        bubble.directionalLayoutMargins = displaysPhoto ? .zero : .init(top: 6, leading: 11, bottom: 5, trailing: 11)
+        bubble.backgroundColor = displaysPhoto ? .clear : (message.mine ? ChatPreviewStyle.burgundy : .white)
+        bubble.layer.borderWidth = message.mine || displaysPhoto ? 0 : 1
         bubble.layer.borderColor = ChatPreviewStyle.line.cgColor
         bubble.layer.maskedCorners = message.mine
             ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner]
             : [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMaxXMaxYCorner]
         body.text = message.text
+        body.isHidden = displaysPhoto || message.kind == "voice"
         body.textColor = message.mine ? .white : ChatPreviewStyle.ink
         timestamp.textColor = message.mine ? UIColor.white.withAlphaComponent(0.82) : ChatPreviewStyle.muted
         timestamp.text = message.mine ? time + "  ✓" : time
+        timestamp.isHidden = displaysPhoto
         quote.textColor = timestamp.textColor
         quote.text = message.quotedText.map { "«" + $0 + "»" }
         quote.isHidden = message.quotedText == nil
         photo.image = message.kind == "photo" ? photoImage : nil
-        photo.isHidden = photo.image == nil
-        photoMinimumWidth.isActive = !photo.isHidden
+        photo.isHidden = !displaysPhoto
+        if let size = photo.image?.size, size.width > 0 {
+            photoHeight.constant = photoWidth.constant * size.height / size.width
+        }
+        photoWidth.isActive = displaysPhoto
+        photoHeight.isActive = displaysPhoto
+        photoTime.text = timestamp.text
         voice.isHidden = message.kind != "voice"
-        voice.tintColor = body.textColor
-        voice.setImage(UIImage(systemName: playing ? "pause.fill" : "play.fill"), for: .normal)
-        voice.setTitle("  " + duration + "   " + (playing ? "إيقاف مؤقت" : "تشغيل"), for: .normal)
+        voice.configuration?.baseForegroundColor = message.mine ? .white : ChatPreviewStyle.burgundy
+        voice.configuration?.image = UIImage(systemName: playing ? "pause.circle.fill" : "play.circle.fill")
+        voice.configuration?.title = "رسالة صوتية"
+        voice.configuration?.subtitle = duration
         accessibilityIdentifier = "nativeChat.message." + message.id
         accessibilityLabel = [author, quote.text, message.text, time].compactMap { $0 }.joined(separator: "، ")
         accessibilityCustomActions = [UIAccessibilityCustomAction(name: "رد") { _ in reply(); return true }]

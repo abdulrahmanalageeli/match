@@ -6,7 +6,7 @@
   "voiceAsset": "comparison-voice.m4a",
   "voiceDuration": 9,
   "incomingText": "وش رأيك نكمل هالموضوع بكرة؟",
-  "titleDay": "السبت، ٢٨ نوفمبر",
+  "titleDay": "٢٨ نوفمبر ٢٠٢٦",
   "messages": [
     {"id":"m01","mine":false,"text":"السلام عليكم يا هيا، حيّاك الله.","kind":"text","time":"2026-11-28T19:30:00+03:00"},
     {"id":"m02","mine":true,"text":"وعليكم السلام يا سلمان، الله يحييك.","kind":"text","time":"2026-11-28T19:31:00+03:00"},

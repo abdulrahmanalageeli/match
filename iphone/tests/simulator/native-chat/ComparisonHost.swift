@@ -28,6 +28,9 @@ private final class ComparisonMenu: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
         view.semanticContentAttribute = .forceRightToLeft
+        let back = UIBarButtonItem(title: "رجوع", style: .plain, target: nil, action: nil)
+        back.accessibilityIdentifier = "comparison-back"
+        navigationItem.backBarButtonItem = back
         let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = 12

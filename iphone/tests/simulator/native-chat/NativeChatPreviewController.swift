@@ -2,6 +2,38 @@
 import AVFoundation
 import UIKit
 
+private final class ChatPreviewTable: UITableView {
+    var afterLayout: (() -> Void)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        afterLayout?()
+    }
+}
+
+private final class ArabicChatComposer: UITextView {
+    private static var opened = false
+    private var choosingInitialKeyboard = false
+
+    override var textInputContextIdentifier: String? { "wudayn.comparison.message" }
+
+    override var textInputMode: UITextInputMode? {
+        if choosingInitialKeyboard,
+           let arabic = UITextInputMode.activeInputModes.first(where: { $0.primaryLanguage?.hasPrefix("ar") == true }) {
+            return arabic
+        }
+        return super.textInputMode
+    }
+
+    override func becomeFirstResponder() -> Bool {
+        choosingInitialKeyboard = !Self.opened
+        let focused = super.becomeFirstResponder()
+        if focused { Self.opened = true }
+        DispatchQueue.main.async { [weak self] in self?.choosingInitialKeyboard = false }
+        return focused
+    }
+}
+
 /// The simulator comparison loads only bundled, fictional content. Its state lives for this app launch.
 private final class NativeChatPreviewSession {
     let fixture: ChatPreviewFixture
@@ -23,8 +55,8 @@ final class NativeChatPreviewController: UIViewController, UITableViewDataSource
     static func resetPreview() { saved = nil }
 
     private var session: NativeChatPreviewSession!
-    private let list = UITableView(frame: .zero, style: .plain)
-    private let composer = UITextView()
+    private let list = ChatPreviewTable(frame: .zero, style: .plain)
+    private let composer = ArabicChatComposer()
     private let placeholder = ChatPreviewStyle.label(16, .body)
     private let send = UIButton(type: .system)
     private let quoteRow = UIStackView()
@@ -32,8 +64,8 @@ final class NativeChatPreviewController: UIViewController, UITableViewDataSource
     private let jump = UIButton(type: .system)
     private var composerHeight: NSLayoutConstraint!
     private var followEnd = true
-    private var restored = false
-    private var viewportHeight: CGFloat = 0
+    private var positionUpdateQueued = false
+    private var readingAnchor: (id: String, distance: CGFloat)?
     private var photo: UIImage?
     private var audio: AVAudioPlayer?
     private var playingID: String?
@@ -41,8 +73,8 @@ final class NativeChatPreviewController: UIViewController, UITableViewDataSource
     private let clock: DateFormatter = {
         let clock = DateFormatter()
         clock.locale = Locale(identifier: "ar_SA")
-        clock.timeZone = TimeZone(identifier: "Asia/Riyadh")
-        clock.dateFormat = "h:mm a"
+        clock.timeZone = .autoupdatingCurrent
+        clock.dateFormat = "hh:mm a"
         return clock
     }()
 
@@ -78,25 +110,36 @@ final class NativeChatPreviewController: UIViewController, UITableViewDataSource
         configureChat()
         composer.text = session.draft
         followEnd = session.anchor == nil
+        readingAnchor = session.anchor
+        list.afterLayout = { [weak self] in self?.schedulePositionUpdate() }
         refreshComposer()
         refreshJump()
     }
 
     private func configureNavigation() {
-        let name = ChatPreviewStyle.label(16, .headline, weight: .semibold)
+        if let appearance = navigationController?.navigationBar.standardAppearance.copy() as? UINavigationBarAppearance,
+           let back = UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(weight: .semibold)) {
+            appearance.setBackIndicatorImage(back, transitionMaskImage: back)
+            navigationItem.standardAppearance = appearance
+            navigationItem.scrollEdgeAppearance = appearance
+            navigationItem.compactAppearance = appearance
+        }
+        let name = ChatPreviewStyle.label(16, .headline, weight: .medium)
         name.text = session.fixture.peerName
-        let subtitle = ChatPreviewStyle.label(11, .caption1)
+        let subtitle = ChatPreviewStyle.label(12, .caption1)
         subtitle.textColor = ChatPreviewStyle.muted
         subtitle.text = "الملف الشخصي"
         let labels = UIStackView(arrangedSubviews: [name, subtitle])
         labels.axis = .vertical
         labels.alignment = .leading
+        labels.semanticContentAttribute = .forceRightToLeft
         let avatar = UIImageView(image: resource(session.fixture.avatarAsset).flatMap { UIImage(contentsOfFile: $0.path) })
-        avatar.layer.cornerRadius = 18
+        avatar.layer.cornerRadius = 10
+        avatar.layer.cornerCurve = .continuous
         avatar.clipsToBounds = true
         avatar.contentMode = .scaleAspectFill
         avatar.backgroundColor = ChatPreviewStyle.blush
-        NSLayoutConstraint.activate([avatar.widthAnchor.constraint(equalToConstant: 36), avatar.heightAnchor.constraint(equalToConstant: 36)])
+        NSLayoutConstraint.activate([avatar.widthAnchor.constraint(equalToConstant: 40), avatar.heightAnchor.constraint(equalToConstant: 40)])
         let identity = UIStackView(arrangedSubviews: [avatar, labels])
         identity.semanticContentAttribute = .forceRightToLeft
         identity.alignment = .center
@@ -137,6 +180,11 @@ final class NativeChatPreviewController: UIViewController, UITableViewDataSource
         composer.font = ChatPreviewStyle.font(16, .body)
         composer.adjustsFontForContentSizeCategory = true
         composer.textAlignment = .natural
+        composer.semanticContentAttribute = .forceRightToLeft
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.baseWritingDirection = .natural
+        paragraph.alignment = .natural
+        composer.typingAttributes[.paragraphStyle] = paragraph
         composer.backgroundColor = .clear
         composer.textColor = ChatPreviewStyle.ink
         composer.accessibilityIdentifier = "nativeChat.composer"
@@ -215,13 +263,27 @@ final class NativeChatPreviewController: UIViewController, UITableViewDataSource
         super.viewDidLayoutSubviews()
         guard session != nil, list.bounds.height > 1 else { return }
         sizeComposer()
-        if !restored {
-            restored = true
-            if let anchor = session.anchor { restore(anchor) } else { scrollToLatest() }
-        } else if followEnd && viewportHeight != list.bounds.height && !list.isDragging {
-            scrollToLatest()
+        schedulePositionUpdate()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        schedulePositionUpdate()
+    }
+
+    // Measuring newly visible bubbles can change the table extent after the controller's
+    // layout pass. Reconcile against that measured extent without interrupting a drag.
+    private func schedulePositionUpdate() {
+        guard !positionUpdateQueued, followEnd || readingAnchor != nil else { return }
+        positionUpdateQueued = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            positionUpdateQueued = false
+            guard session != nil, view.window != nil, list.bounds.height > 1,
+                  !list.isTracking, !list.isDragging, !list.isDecelerating else { return }
+            if followEnd { scrollToLatest() }
+            else if let readingAnchor { restore(readingAnchor) }
         }
-        viewportHeight = list.bounds.height
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -320,6 +382,7 @@ final class NativeChatPreviewController: UIViewController, UITableViewDataSource
                                          time: iso.string(from: previous.addingTimeInterval(60)), quotedText: quotedText)
         let row = IndexPath(row: session.messages.count, section: 0)
         followEnd = keepAtEnd
+        readingAnchor = anchor
         session.messages.append(message)
         UIView.performWithoutAnimation { list.insertRows(at: [row], with: .none); list.layoutIfNeeded() }
         if let anchor {
@@ -348,18 +411,43 @@ final class NativeChatPreviewController: UIViewController, UITableViewDataSource
         list.layoutIfNeeded()
         let desired = list.rectForRow(at: path).minY + anchor.distance
         let maximum = list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom
-        list.setContentOffset(CGPoint(x: list.contentOffset.x, y: max(-list.adjustedContentInset.top, min(maximum, desired))), animated: false)
+        moveList(to: max(-list.adjustedContentInset.top, min(maximum, desired)))
     }
 
     private func scrollToLatest() {
-        guard !session.messages.isEmpty else { return }
-        list.scrollToRow(at: IndexPath(row: session.messages.count - 1, section: 0), at: .bottom, animated: false)
+        let maximum = list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom
+        moveList(to: max(-list.adjustedContentInset.top, maximum))
+    }
+
+    private func moveList(to y: CGFloat) {
+        guard abs(list.contentOffset.y - y) > 0.5 else { return }
+        list.setContentOffset(CGPoint(x: list.contentOffset.x, y: y), animated: false)
+    }
+
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        guard scrollView === list else { return }
+        readingAnchor = nil
+        followEnd = false
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        guard restored, list.isDragging || list.isDecelerating else { return }
+        guard scrollView === list, list.isDragging || list.isDecelerating else { return }
         followEnd = nearEnd
         if followEnd && session.unread > 0 { session.unread = 0; refreshJump() }
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if scrollView === list && !decelerate { rememberReadingPosition() }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        if scrollView === list { rememberReadingPosition() }
+    }
+
+    private func rememberReadingPosition() {
+        followEnd = nearEnd
+        readingAnchor = followEnd ? nil : visibleAnchor()
+        schedulePositionUpdate()
     }
 
     private func refreshJump() {
@@ -369,6 +457,7 @@ final class NativeChatPreviewController: UIViewController, UITableViewDataSource
 
     @objc private func jumpToLatest() {
         followEnd = true
+        readingAnchor = nil
         session.unread = 0
         refreshJump()
         scrollToLatest()

@@ -1,0 +1,59 @@
+name: Welcome photo on iPhone 17
+on:
+  push:
+    branches: [codex/welcome-original-photo-preview-nov29]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: iphone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: iphone/package-lock.json
+      - name: Boot iPhone 17
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(p["udid"] for k,v in json.load(sys.stdin)["devices"].items() if ".iOS-" in k for p in v if p["name"]=="iPhone 17"))')
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+      - name: Bundle welcome with its real styles and entrance
+        run: |
+          npm ci --prefer-offline
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('src/main.tsx')
+          p.write_text(p.read_text().split("createRoot(document.getElementById")[0]+"""import {Welcome} from './Welcome';
+          createRoot(document.getElementById('root')!).render(<div className="phone-app"><Welcome onLogin={()=>{}} onRegister={()=>{}} onPrivacy={()=>{}} /></div>);
+          """)
+          PY
+          npx --no-install vite build --mode demo
+          npx --no-install cap sync ios
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Wudayn" CODE_SIGNING_ALLOWED=NO build
+      - name: Capture the two native displays
+        run: |
+          app="$RUNNER_TEMP/Wudayn/Build/Products/Debug-iphonesimulator/App.app"
+          photo="$app/public/brand/welcome/shared-future-retina.webp"
+          test -s "$photo"
+          mkdir -p "$RUNNER_TEMP/screens"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryLevel 100
+          for version in before after; do
+            if [ "$version" = before ]; then cp public/brand/welcome/shared-future-mobile.webp "$photo"; else cp public/brand/welcome/shared-future-retina.webp "$photo"; fi
+            xcrun simctl install "$UDID" "$app"
+            xcrun simctl launch "$UDID" com.blindmatch.marriage
+            sleep 5
+            xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/screens/$version.png"
+            xcrun simctl uninstall "$UDID" com.blindmatch.marriage
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone17-welcome
+          path: ${{ runner.temp }}/screens
+          retention-days: 3

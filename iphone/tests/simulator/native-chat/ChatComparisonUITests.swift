@@ -21,7 +21,10 @@ final class ChatComparisonUITests: XCTestCase {
     private func mark(_ name: String) { marks[name] = Date().timeIntervalSince1970 }
 
     private func capture(_ state: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let started = Date().timeIntervalSince1970
+        let image = XCUIScreen.main.screenshot()
+        marks["capture_" + state] = (started + Date().timeIntervalSince1970) / 2
+        let shot = XCTAttachment(screenshot: image)
         shot.name = "\(variant)-\(state)"
         shot.lifetime = .keepAlways
         add(shot)
@@ -51,7 +54,7 @@ final class ChatComparisonUITests: XCTestCase {
 
     private var composer: XCUIElement {
         if native { return app.textViews["nativeChat.composer"] }
-        return app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "رسالتك")).firstMatch
+        return app.textViews["رسالتك"].firstMatch
     }
 
     private var quote: XCUIElement {
@@ -76,7 +79,7 @@ final class ChatComparisonUITests: XCTestCase {
         let button = app.buttons["comparison-" + variant]
         XCTAssertTrue(button.waitForExistence(timeout: 12))
         button.tap()
-        XCTAssertTrue(composer.waitForExistence(timeout: 20))
+        XCTAssertTrue(composer.waitForExistence(timeout: native ? 20 : 75))
     }
 
     private func openReply(_ target: XCUIElement) {
@@ -110,8 +113,10 @@ final class ChatComparisonUITests: XCTestCase {
         let remaining = app.navigationBars.buttons.matching(NSPredicate(format: "identifier != %@ AND label != %@",
                                                                      "nativeChat.incoming", "محاكاة رسالة واردة")).firstMatch
         let back = identified.exists ? identified : (labeled.exists ? labeled : remaining)
-        let x = back.exists && back.frame.midX < screen.midX ? screen.minX + 2 : screen.maxX - 2
-        point(x: x, y: screen.midY).press(forDuration: 0.05, thenDragTo: point(x: screen.midX, y: screen.midY))
+        let fromLeft = back.exists && back.frame.midX < screen.midX
+        let x = fromLeft ? screen.minX + 2 : screen.maxX - 2
+        let finish = fromLeft ? screen.maxX - screen.width * 0.18 : screen.minX + screen.width * 0.18
+        point(x: x, y: screen.midY).press(forDuration: 0.05, thenDragTo: point(x: finish, y: screen.midY))
         if !app.buttons["comparison-" + variant].waitForExistence(timeout: 2) {
             XCTAssertTrue(back.exists && back.isHittable)
             back.tap()
@@ -152,7 +157,7 @@ final class ChatComparisonUITests: XCTestCase {
         let file = try XCTUnwrap(Bundle(for: ChatComparisonUITests.self).url(forResource: "chat-comparison", withExtension: "json"))
         let sample = try JSONDecoder().decode(Sample.self, from: Data(contentsOf: file))
         let last = try XCTUnwrap(sample.messages.last(where: { $0.kind == "text" }))
-        app.launchArguments = ["-wudayn-chat-comparison"]
+        app.launchArguments = ["-wudayn-chat-comparison", "-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA"]
         app.launch()
         defer { saveObservations() }
         let reset = app.buttons["comparison-reset"]

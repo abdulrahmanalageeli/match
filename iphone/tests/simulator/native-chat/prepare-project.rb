@@ -17,6 +17,7 @@ host.build_configurations.each do |config|
     'PRODUCT_NAME' => 'App',
     'PRODUCT_BUNDLE_IDENTIFIER' => 'com.blindmatch.marriage.chatcomparison',
     'GENERATE_INFOPLIST_FILE' => 'YES',
+    'INFOPLIST_KEY_CFBundleLocalizations' => ['ar', 'en'],
     'INFOPLIST_KEY_CFBundleDisplayName' => 'Wudayn Chat Preview',
     'INFOPLIST_KEY_UILaunchScreen_Generation' => 'YES',
     'SUPPORTED_PLATFORMS' => 'iphonesimulator',

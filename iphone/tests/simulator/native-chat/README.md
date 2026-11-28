@@ -8,11 +8,11 @@ The preview uses local data and a separate bundle identifier. The native prototy
 
 ## Try the recorded build
 
-Download the `wudayn-chat-comparison` artifact from the QA branch’s GitHub Actions run. Unzip `Wudayn-Chat-Preview.zip`, boot a compatible iPhone Simulator on an Apple silicon Mac, and drag `App.app` onto it. Both original recordings, screenshots, and XCTest observations are alongside the app.
+Download the `wudayn-chat-comparison` artifact from the QA branch’s GitHub Actions run. Unzip `Wudayn-Chat-Preview.zip`, boot a compatible iPhone Simulator on an Apple silicon Mac, and drag `App.app` onto it. The raw recordings, screenshots and XCTest observations are alongside the app. The `watch-chat-iPhone-17` and `watch-chat-iPhone-16e` artifacts contain the real-speed comparisons and the two full conversations trimmed to the recorded trial.
 
 ## Run locally on a Mac
 
-From `iphone/`, with Node 22, Xcode and the `xcodeproj` gem installed, run:
+Run these commands from `iphone/` with Node 22, Xcode and the `xcodeproj` gem installed.
 
 ```sh
 npm ci

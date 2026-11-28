@@ -12,6 +12,9 @@ final class ComparisonAppDelegate: UIResponder, UIApplicationDelegate {
         let navigation = UINavigationController(rootViewController: ComparisonMenu())
         navigation.view.semanticContentAttribute = .forceRightToLeft
         navigation.navigationBar.semanticContentAttribute = .forceRightToLeft
+        if let backSwipe = navigation.interactivePopGestureRecognizer as? UIScreenEdgePanGestureRecognizer {
+            backSwipe.edges = .right
+        }
         navigation.navigationBar.tintColor = UIColor(red: 0.33, green: 0.08, blue: 0.16, alpha: 1)
         window.overrideUserInterfaceStyle = .light
         window.rootViewController = navigation
@@ -95,6 +98,7 @@ private final class ComparisonBackHandler: NSObject, WKScriptMessageHandler {
 private final class ComparisonWebChat: CAPBridgeViewController {
     private let store: WKWebsiteDataStore
     private let backHandler = ComparisonBackHandler()
+    private var pageLoad: NSKeyValueObservation?
     init(store: WKWebsiteDataStore) {
         self.store = store
         super.init(nibName: nil, bundle: nil)
@@ -109,6 +113,10 @@ private final class ComparisonWebChat: CAPBridgeViewController {
     override func capacitorDidLoad() {
         backHandler.controller = self
         webView?.configuration.userContentController.add(backHandler, name: "chatComparison")
+        pageLoad = webView?.observe(\.isLoading, options: [.new]) { [weak self] view, _ in
+            guard !view.isLoading else { return }
+            DispatchQueue.main.async { self?.reportInsets() }
+        }
     }
     override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
         ComparisonChatWebView(frame: frame, configuration: configuration)
@@ -119,6 +127,9 @@ private final class ComparisonWebChat: CAPBridgeViewController {
     }
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
+        reportInsets()
+    }
+    private func reportInsets() {
         guard let webView else { return }
         let top = Int(ceil(view.safeAreaInsets.top)), bottom = Int(ceil(view.safeAreaInsets.bottom))
         webView.evaluateJavaScript("document.documentElement.style.setProperty('--nf-native-safe-top','\(top)px');document.documentElement.style.setProperty('--nf-native-safe-bottom','\(bottom)px')")

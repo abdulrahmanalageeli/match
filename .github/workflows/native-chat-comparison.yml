@@ -1,0 +1,67 @@
+name: Wudayn native chat comparison
+on:
+  push:
+    branches: [codex/native-chat-comparison]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wudayn-native-chat-comparison-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compare:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: iphone
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: iphone/package-lock.json
+      - name: Boot an iPhone with the software keyboard
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          read -r udid runtime phone < <(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; phones=[(d["udid"], k, d["name"]) for k,ds in devices.items() if ".iOS-" in k for d in ds if d["name"].startswith("iPhone")]; print(*next((p for p in reversed(phones) if p[2]=="iPhone 17"), phones[-1]))')
+          results="$RUNNER_TEMP/chat-comparison-results"
+          mkdir -p "$results"
+          printf 'SIMULATOR_UDID=%s\nCOMPARISON_RESULTS=%s\nCOMPARISON_DERIVED_DATA=%s\n' "$udid" "$results" "$RUNNER_TEMP/ChatComparisonBuild" >> "$GITHUB_ENV"
+          printf '%s\n%s\n%s\n' "$phone" "$runtime" "$GITHUB_SHA" > "$results/build.txt"
+          xcodebuild -version >> "$results/build.txt"
+          xcrun simctl boot "$udid"
+      - name: Assemble the isolated comparison app
+        run: |
+          npm ci --prefer-offline --no-audit --no-fund
+          node tests/simulator/native-chat/build-web.mjs
+          gem list -i xcodeproj -v 1.27.0 || gem install --user-install xcodeproj -v 1.27.0 --no-document
+          ruby tests/simulator/native-chat/prepare-project.rb
+          ruby tests/simulator/native-chat/add-comparison-ui-tests.rb
+      - name: Exercise and record both conversations
+        run: |
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+          xcrun simctl status_bar "$SIMULATOR_UDID" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryLevel 100
+          bash tests/simulator/native-chat/run-comparison.sh
+      - name: Package the installable simulator preview
+        if: always()
+        run: |
+          app="$COMPARISON_DERIVED_DATA/Build/Products/Debug-iphonesimulator/App.app"
+          if [[ -d "$app" ]]; then
+            ditto -c -k --keepParent "$app" "$COMPARISON_RESULTS/Wudayn-Chat-Preview.zip"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wudayn-chat-comparison
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/chat-comparison-results/*.txt
+            ${{ runner.temp }}/chat-comparison-results/*.log
+            ${{ runner.temp }}/chat-comparison-results/*.json
+            ${{ runner.temp }}/chat-comparison-results/*.png
+            ${{ runner.temp }}/chat-comparison-results/*.mp4
+            ${{ runner.temp }}/chat-comparison-results/*.zip

@@ -18,12 +18,18 @@ await mkdir(output, {recursive:true});
 const server = await createServer({root, mode:'demo', envFile:false, configLoader:'runner', logLevel:'error',
   cacheDir:join(output,'node_modules',phase), server:{host:'127.0.0.1',port:0,hmr:false,watch:null},
   optimizeDeps:{entries:[],include:['react','react-dom/client','react/jsx-runtime','@capacitor/core','@supabase/supabase-js','lucide-react','react-native-reanimated','react-native-worklets']},
-  plugins:baseline ? [{name:'captured-discovery-start',enforce:'pre',async load(id) {
-    const rel=relative(join(root,'src'),id).replaceAll('\\','/');
-    if (!rel.startsWith('..') && (rel.endsWith('.css') || ['community/Community.tsx','community/NextStep.tsx'].includes(rel))) {
-      try {return await readFile(resolve(baseline,rel),'utf8');} catch (error) {if(error.code!=='ENOENT')throw error;}
-    }
-  }}] : [],
+  plugins:baseline ? [{name:'captured-discovery-start',enforce:'pre',
+    resolveId(id, importer) {
+      if (id==='./NextStep' && importer?.endsWith('/community/Community.tsx')) {
+        return join(root,'src/community/NextStep.tsx').replaceAll('\\','/');
+      }
+    },
+    async load(id) {
+      const rel=relative(join(root,'src'),id).replaceAll('\\','/');
+      if (!rel.startsWith('..') && (rel.endsWith('.css') || ['community/Community.tsx','community/NextStep.tsx'].includes(rel))) {
+        try {return await readFile(resolve(baseline,rel),'utf8');} catch (error) {if(error.code!=='ENOENT')throw error;}
+      }
+    }}] : [],
 });
 
 async function capture(page,name) {
@@ -91,6 +97,9 @@ try {
         });
         const action=page.locator('.df-next-step-action');
         assert.equal(await action.count(),0);
+        const headerButtons=page.locator('.df-header button');
+        const headerLabels=()=>headerButtons.evaluateAll(buttons=>buttons.map(button=>button.getAttribute('aria-label')||button.textContent));
+        const waitingLabels=await headerLabels();
         const name=[phase,scenario,width].join('-');
         const measure=()=>page.evaluate(()=>{
           const top=selector=>document.querySelector(selector)?.getBoundingClientRect().top??null;
@@ -108,7 +117,7 @@ try {
         });
         const response=page.waitForResponse(r=>r.url().endsWith('/__qa/discovery-relationship-gate') && r.status()===204);
         const start=Date.now();await delay(1500);const held=Date.now()-start;releaseGate();await response;
-        if(scenario==='invitation')await action.waitFor();
+        if(baseline && scenario==='invitation')await action.waitFor();
         await delay(720);
         const settled=await measure();
         const max=await page.evaluate(({tabs,luna,firstProfile})=>{
@@ -118,13 +127,16 @@ try {
         },initial);
         if(record)await page.screenshot({path:join(output,name+'-settled.png')});
         await recording();
+        if(!baseline || scenario==='none'){
+          assert.equal(await action.count(),0);
+          assert.deepEqual(await headerLabels(),waitingLabels,'Inbox response changed the Discovery header');
+          assert(max.every(px=>px<1),'Layout moved '+JSON.stringify({initial,settled,max}));
+        }
         if(scenario==='invitation'){
-          if(!baseline)assert(max.every(px=>px<1),'Layout moved '+JSON.stringify({initial,settled,max}));
-          await action.tap();
+          await page.getByRole('button',{name:'الإشعارات',exact:true}).tap();
+          await page.getByRole('button',{name:/طلب تعارف من نورة/}).tap();
           await page.getByRole('button',{name:'قبول طلب التعارف',exact:true}).waitFor();
           await page.getByText('نورة',{exact:true}).first().waitFor();
-        }else{
-          assert.equal(await action.count(),0);assert(max.every(px=>px<1),'No-action layout moved');
         }
         assert.deepEqual(errors,[]);
         result.cases.push({scenario,width,height,heldAfterReadyMs:held,initial,settled,maxDisplacement:max,opensDestination:scenario==='invitation'});

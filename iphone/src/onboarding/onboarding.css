@@ -234,7 +234,7 @@
 .nf-intake:not([data-editing]) .nf-intake-fields { gap: 20px; }
 .nf-intake:not([data-editing]) .nf-intake-fields label,
 .nf-intake:not([data-editing]) .nf-intake-fields legend { font-size: .88rem; }
-.nf-intake:not([data-editing]) .nf-intake-fields :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select) { min-height: 50px; border-radius: 12px; border-color: #d8cbd0; background: #fff; box-shadow: none; padding: 12px 13px; }
+.nf-intake:not(.nf-intake--new, [data-editing]) .nf-intake-fields :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select) { min-height: 50px; border-radius: 12px; border-color: #d8cbd0; background: #fff; box-shadow: none; padding: 12px 13px; }
 .nf-intake:not([data-editing]) .nf-intake-fields :is(input, textarea, select):focus-visible { border-color: var(--accent); outline: 2px solid #b6748b55; outline-offset: 2px; }
 .nf-intake:not([data-editing]) .nf-intake-fields :is(input, textarea, select, button)[aria-invalid=true] { border-color: #aa2941; outline-color: #aa2941; }
 .nf-intake:not([data-editing])[data-chapter=identity] .nf-intake-fields { padding: 18px; background: #fffdfb; border: 1px solid #e9dfd9; border-radius: 20px; box-shadow: 0 5px 22px #4c243006; }

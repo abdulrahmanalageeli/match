@@ -182,19 +182,22 @@ function openingScenario(text, topic) {
 function isOpeningTurn(turn) {
   return isOpeningQuestion(turn?.question) || Boolean(openingScenario(turn?.question, turn?.topic));
 }
-function nextOpeningQuestion(turns, proposals, result, reflection = '') {
+function nextOpeningQuestion(document, proposals, result, reflection = '', answeredFieldIds = []) {
+  const { turns } = document;
   const last = turns.at(-1);
   const current = openingScenario(last?.question, last?.topic);
   const fieldFor = item => assessment() === historicalAssessment && item.topic === 'communication' ? 'match_disagreement_style' : openingFields[item.topic];
-  const covered = item => proposals.some(p => p.kind === 'preference' && p.fieldId === fieldFor(item)
-    && p.side === 'self' && !p.needsClarification);
+  const answered = new Set(answeredFieldIds);
+  const missing = new Set(missingFields({...document, proposals}).filter(field => !answered.has(field.id)).map(field => field.id));
+  const covered = item => !missing.has(`preference:${fieldFor(item)}:self`);
   const visited = item => turns.filter(t => openingScenario(t.question, t.topic)?.topic === item.topic).length;
   // Clarify an unresolved situation at most once. Leave any remaining uncertainty for the editable assessment.
   const ambiguous = !last?.skipped && (/^(?:على حسب|حسب الظروف|يعتمد|ما فهمت|وش تقصد(?:ين)?)[؟.!،\s]*$/u.test(last?.answer.trim() ?? '')
     || result?.answerDisposition === 'clarify');
   const clarify = current && !covered(current) && visited(current) === 1 && ambiguous;
   const target = openingScenarios.find(item => result?.questionTopic === item.topic && !covered(item)
-    && result.questionFields?.includes(`preference:${fieldFor(item)}:self`) && safeText(result.question, 280)
+    && result.questionFields?.includes(`preference:${fieldFor(item)}:self`)
+    && result.questionFields.every(id => missing.has(id)) && safeText(result.question, 280)
     && /^[^\r\n\u2029؟?]+[؟?]$/u.test(result.question.trim()) && !result.question.includes(SENSITIVE_REDACTION)
     && !alreadyAsked(result.question, { turns }));
   let scenario = clarify ? current : target;
@@ -231,7 +234,7 @@ function unfinishedOpeningScenario(document) {
   const saved = document.currentQuestion;
   if (isNextStep(saved?.text)) return null;
   if (openingScenario(saved?.text, saved?.topic)) return saved;
-  return nextOpeningQuestion(turns, document.proposals);
+  return nextOpeningQuestion(document, document.proposals);
 }
 function validValues(kind, fieldId, side, values) {
   if (!Array.isArray(values) || values.length < 1 || values.length > 4 || new Set(values).size !== values.length) return false;
@@ -886,9 +889,11 @@ export function applyInterviewCompletion(document, completion, finalReview = fal
   const openingFlow = hybrid && isOpeningTurn(last);
   const groundedReply = !finalReview && bounded(result.replyEvidence, 160) && last?.answer.includes(result.replyEvidence.trim())
     && !/[؟?\r\n\u2029]/u.test(result.reply) && !result.reply.includes(SENSITIVE_REDACTION) ? result.reply.trim() : '';
-  const pairedFollowUp = refinementsAvailable && openingFlow && finishOpening && !finalReview && document.turns.length === 1
-    ? suggestedDecisionQuestion(document, proposals, result, groundedReply, answeredFieldIds) : null;
-  const opening = pairedFollowUp ?? (openingFlow && !finalReview && !finishOpening ? nextOpeningQuestion(document.turns, proposals, result, groundedReply) : null);
+  const adaptiveFollowUp = refinementsAvailable && openingFlow && finishOpening && !finalReview && document.turns.length === 1
+    ? suggestedDecisionQuestion(document, proposals, result, groundedReply, answeredFieldIds) ??
+      (groundedReply && result.questionFields?.length === 1 ? nextOpeningQuestion(document, proposals, result, groundedReply, answeredFieldIds) : null)
+    : null;
+  const opening = adaptiveFollowUp ?? (openingFlow && !finalReview && !finishOpening ? nextOpeningQuestion(document, proposals, result, groundedReply, answeredFieldIds) : null);
   const closing = groundedReply && !opening ? { topic: last.topic, text: groundedReply, suggestions: [] } : null;
   return { ...document, model: INTERVIEW_MODEL,
     ...(hybrid ? {statements} : {}),

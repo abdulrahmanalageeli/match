@@ -1,0 +1,1155 @@
+/*
+ * Registration belongs to the same visual system as Discovery, profiles and chat:
+ * one paper canvas, divided profile rows and a distinct surface for written replies.
+ */
+.phone-app .nf-intake.nf-intake--new,
+.nf-signup-status,
+.phone-app .nf-onboarding-sandbox {
+  --journey-canvas: var(--paper);
+  --journey-ink: var(--ink);
+  --journey-muted: var(--muted);
+  --journey-line: var(--line);
+  --intake-pad: var(--nf-page-gutter);
+  --nf-input-fill: var(--surface);
+  --nf-field-line: var(--nf-row-divider);
+  --nf-field-value: var(--ink);
+  --nf-field-muted: var(--muted);
+  --registration-tint: color-mix(in srgb, var(--blush) 70%, var(--paper));
+  --registration-chrome: color-mix(in srgb, var(--paper) 93%, transparent);
+  --registration-editor: color-mix(in srgb, var(--line) 38%, var(--surface));
+  --registration-control-line: color-mix(in srgb, var(--control-line) 52%, var(--line));
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.phone-app .nf-intake.nf-intake--new {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-header,
+.nf-signup-status .flow-header,
+.phone-app .nf-onboarding-sandbox .nf-sandbox-bar {
+  min-height: 56px;
+  padding: max(6px, var(--nf-safe-top)) var(--intake-pad) 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--registration-chrome);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  backdrop-filter: blur(22px) saturate(130%);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-header .f-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-header {
+  flex: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) auto minmax(max-content, 1fr);
+  gap: 6px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-brand {
+  justify-self: center;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-brand .nisfayn-brand {
+  gap: 6px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-brand .nisfayn-brand-symbol {
+  width: 23px;
+  height: 27px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-brand .wudayn-wordmark-ar {
+  font-size: 23px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-header-actions {
+  justify-self: end;
+  margin-inline-start: 0;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-header [data-nf-back] {
+  border-radius: var(--radius-card);
+  background: var(--blush);
+  color: var(--accent);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-later,
+.phone-app .nf-intake.nf-intake--new .nf-help-link {
+  color: var(--accent);
+  font-size: var(--text-secondary);
+  font-weight: 500;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-form {
+  min-height: 0;
+}
+
+.nf-intake[data-editing] .nf-intake-content {
+  display: contents;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 12px var(--nf-page-right, var(--intake-pad)) 20px var(--nf-page-left, var(--intake-pad));
+  scroll-padding-block: 12px;
+}
+
+html[data-nf-form-viewport] .phone-app .nf-intake--new[data-nf-keyboard-form] {
+  overflow: hidden;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-stage {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Progress reads like the app's flat navigation, not a second card. */
+.phone-app .nf-intake.nf-intake--new .wd-registration-progress {
+  margin: -2px 0 8px;
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-registration-progress > summary {
+  min-height: 48px;
+  padding-block: 2px;
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-stage-label {
+  gap: 6px;
+  color: var(--ink);
+  font-size: var(--text-secondary);
+  font-weight: 600;
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-stage-count {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-registration-progress ol {
+  margin: 4px 0 10px;
+  padding: 0;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-registration-progress li {
+  min-height: 43px;
+  padding: 9px 2px;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-registration-progress li[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-progress {
+  padding-bottom: 15px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-meter {
+  gap: 4px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-meter i {
+  height: 2px;
+  background: var(--line);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-meter i[data-state="done"]::after {
+  background: var(--rose);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-meter i[data-state="current"]::after {
+  background: var(--accent);
+}
+
+/* Match the hierarchy used by member profiles. */
+.phone-app .nf-intake.nf-intake--new,
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides {
+  --text-title: 24px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-title,
+.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-title {
+  margin-bottom: 18px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-title h1,
+.phone-app .nf-intake.nf-intake--new .wd-slide-heading h1 {
+  color: var(--ink);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.42;
+  text-wrap: balance;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-title > p,
+.phone-app .nf-intake.nf-intake--new .wd-slide-heading .wd-slide-kicker,
+.phone-app .nf-intake.nf-intake--new .wd-slide-description {
+  max-width: 42ch;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  font-weight: 400;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-step-count {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-slide-body,
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields {
+  gap: 14px;
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-slide-body {
+  margin-block-start: 14px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(label, legend) {
+  color: var(--ink);
+  font-size: var(--text-secondary);
+  font-weight: 600;
+  line-height: 1.65;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .nf-detail-intro p > span,
+  .nf-detail-footnote,
+  .nf-intake-field-help,
+  .nf-intake-note,
+  .nf-intake-wordcount,
+  .nf-intake-draft-help,
+  .nf-intake-action-meta > small,
+  .nf-sensitive-note,
+  .nf-avatar-intro,
+  .nf-photo-intro
+) {
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  font-weight: 400;
+  line-height: 1.75;
+}
+
+/* One-line values sit directly in the same divided rows as profile details. */
+.phone-app .nf-intake.nf-intake--new .nf-intake-form .nf-intake-fields :is(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  select
+) {
+  min-height: 48px;
+  min-width: 0;
+  padding: 8px 3px;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--accent);
+  box-shadow: none;
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+
+/* Writing has its own soft composer surface, separate from one-line values. */
+.phone-app .nf-intake.nf-intake--new .nf-intake-form .nf-intake-fields textarea {
+  min-height: 112px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
+  background: var(--registration-editor);
+  color: var(--ink);
+  caret-color: var(--accent);
+  direction: rtl;
+  text-align: start;
+  font-size: var(--text-body);
+  line-height: 1.8;
+  box-shadow: none;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select):focus-visible {
+  border-color: var(--accent);
+  background: var(--registration-tint);
+  outline: 1px solid transparent;
+  outline-offset: 0;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(input, textarea, select)[aria-invalid="true"] {
+  border-block-end: 1px solid #a12b45;
+}
+
+/* Profile and picker groups share a divider, without a frame around each group. */
+.phone-app .nf-intake.nf-intake--new :is(
+  .nf-identity-group,
+  .wd-slide-picker-group,
+  .wd-slide-options,
+  .nf-partner-traits-list,
+  .nf-readiness-choices
+) {
+  display: grid;
+  gap: 0;
+  overflow: visible;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-name-entry {
+  padding: 8px 0;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-name-avatar {
+  width: 44px;
+  height: 44px;
+  background: var(--blush);
+  color: var(--accent);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-name-entry label {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-name-entry input {
+  min-height: 38px;
+  padding: 5px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 18px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-name-entry:focus-within {
+  border-color: var(--accent);
+  outline: 3px solid color-mix(in srgb, var(--accent) 9%, transparent);
+  outline-offset: 0;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-name-rows {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-name-rows > label {
+  grid-template-columns: minmax(6.7em, auto) minmax(0, 1fr) auto;
+  min-height: 50px;
+  column-gap: 10px;
+  padding-inline: 3px;
+  border-block-end: 1px solid var(--line);
+  color: var(--ink);
+  font-size: var(--text-secondary);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-name-rows > label + label {
+  border-block-start: 0;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-member-names .nf-name-rows > label > input[data-field] {
+  min-height: 44px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: start;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-name-row-edit {
+  display: block;
+  color: var(--accent);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(.nf-name-rows > label, .nf-intake-private label):focus-within {
+  color: var(--accent);
+  border-block-end-color: var(--accent);
+  background: var(--registration-tint);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-birthday-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  padding: 2px 3px;
+  border-block-end: 1px solid var(--line);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-birthday-row input[type="date"] {
+  min-height: 48px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--text-body);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-birthday-row:has(input[aria-invalid="true"]) {
+  border-block-end-color: #a12b45;
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-age-window {
+  gap: 1px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-window-opening {
+  padding: 3px 0 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.phone-app .nf-intake.nf-intake--new[data-chapter="preferences"] .nf-intake-fields .nf-intake-private label {
+  padding-inline: 3px;
+  border-block-end: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.phone-app .nf-intake.nf-intake--new[data-chapter="preferences"] .nf-intake-fields .nf-intake-private label:focus-within {
+  border-block-end-color: var(--accent);
+  background: var(--registration-tint);
+  outline: 0;
+}
+
+.phone-app .nf-intake.nf-intake--new[data-chapter="preferences"] .nf-intake-fields .nf-intake-private input[type="text"] {
+  padding-inline: 0;
+  text-align: end;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.wd-slide-picker-group, .wd-slide-options) > button,
+.phone-app .nf-intake.nf-intake--new .nf-readiness-intake .nf-readiness-choices > button {
+  min-height: 51px;
+  padding: 9px 3px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-body);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-sheet-choice-row {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--registration-control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-sheet-choice-row[data-selected="true"] {
+  border-color: var(--rose);
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .nf-identity-group,
+  .wd-slide-picker-group,
+  .wd-slide-options,
+  .nf-partner-traits-list,
+  .nf-readiness-choices
+) > * + * {
+  border-block-start: 1px solid var(--nf-row-divider);
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .wd-slide-options > button,
+  .nf-readiness-choices > button
+)[aria-pressed="true"] {
+  background: var(--registration-tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-sheet-choice-label {
+  color: var(--ink);
+  font-size: var(--text-secondary);
+  font-weight: 600;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-sheet-choice-value {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-sheet-choice-row[data-selected="true"] .nf-sheet-choice-value {
+  color: var(--accent);
+}
+
+/* Small binary controls use the app's quiet segmented treatment. */
+.phone-app .nf-intake.nf-intake--new :is(.nf-gender-segment .choice-row, .nf-family-choice > div) {
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--registration-control-line);
+  border-radius: var(--radius-card);
+  background: var(--blush);
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.nf-gender-segment .choice-row, .nf-family-choice > div) button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-secondary);
+  font-weight: 500;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.nf-gender-segment .choice-row, .nf-family-choice > div) button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  border-color: var(--rose);
+}
+
+/* Multi-choice answers are flat list rows, with tint reserved for the selection. */
+.phone-app .nf-intake.nf-intake--new :is(.compat-answer-options, .nf-personality-options, .bn-options) {
+  gap: 0;
+  border-block-end: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div {
+  display: grid;
+  gap: 6px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices legend {
+  padding-block-end: 4px;
+  font-size: var(--text-body);
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.compat-choice, .nf-personality-options > button, .bn-options > button) {
+  min-height: 47px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: 400;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.compat-choice, .nf-personality-options > button, .bn-options > button) + button {
+  border-block-start: 1px solid var(--nf-row-divider);
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.compat-choice, .nf-personality-options > button, .bn-options > button)[aria-pressed="true"] {
+  background: var(--registration-tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div > button {
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 11px;
+  border: 1px solid var(--registration-control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-body);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div > button > i {
+  order: -1;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--control-line);
+  background: transparent;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div > button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--registration-tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div > button[aria-pressed="true"] > i {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div > button > i svg {
+  width: 12px;
+  height: 12px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-language-chips > label {
+  max-inline-size: 100%;
+  padding-inline: 11px;
+  border: 1px solid var(--registration-control-line);
+  border-radius: var(--radius-control);
+}
+
+.nf-language-chips .nf-language-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  border: 1px solid var(--control-line);
+  border-radius: 4px;
+}
+
+.nf-language-chips label:has(:checked) .nf-language-mark {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-language-chips > label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--registration-tint);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-tone-choices {
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-tone-choices button {
+  min-height: 72px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-tone-choices button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--registration-tint);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Perspective, photo and story switches mirror Discovery's underline tabs. */
+.phone-app .nf-intake.nf-intake--new :is(
+  .compat-perspective,
+  .bn-modes,
+  .bn-perspectives,
+  .nf-photo-mode,
+  .nf-prompt-choices
+) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .compat-perspective,
+  .bn-modes,
+  .bn-perspectives,
+  .nf-photo-mode,
+  .nf-prompt-choices
+) button {
+  position: relative;
+  min-height: 48px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  font-size: var(--text-secondary);
+  font-weight: 500;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .compat-perspective,
+  .bn-modes,
+  .bn-perspectives,
+  .nf-photo-mode,
+  .nf-prompt-choices
+) button::after {
+  content: "";
+  position: absolute;
+  inset: auto 12px -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleX(.3);
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .compat-perspective,
+  .bn-modes,
+  .bn-perspectives,
+  .nf-photo-mode,
+  .nf-prompt-choices
+) button:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: none;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .compat-perspective,
+  .bn-modes,
+  .bn-perspectives,
+  .nf-photo-mode,
+  .nf-prompt-choices
+) button:is([aria-pressed="true"], [aria-selected="true"])::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-marriage-fields[data-field="partnerCriteria"] .nf-criterion-modes {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--registration-control-line);
+  border-radius: var(--radius-card);
+  background: var(--blush);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-marriage-fields[data-field="partnerCriteria"] .nf-criterion-modes > button {
+  min-height: 44px;
+  padding-inline: 5px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-card) - 4px);
+  color: var(--ink);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-marriage-fields[data-field="partnerCriteria"] .nf-criterion-modes > button[aria-pressed="true"] {
+  border-color: var(--rose);
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-criterion[aria-invalid="true"] .nf-criterion-modes {
+  border-color: #a12b45;
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-slide-content .nf-consent-choice {
+  padding: 10px 12px;
+  border: 1px solid var(--registration-control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-slide-content .nf-consent-choice:has(input:checked) {
+  border-color: var(--rose);
+  background: var(--registration-tint);
+}
+
+.phone-app .nf-intake.nf-intake--new .wd-privacy-fields {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-secondary);
+  line-height: 1.75;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .nf-detail-choices button, .nf-criterion-modes button,
+  .nf-gender-segment button, .nf-family-choice button, .nf-sheet-choice-row
+):focus-visible,
+.phone-app .nf-intake.nf-intake--new :is(.nf-language-chips > label, .wd-slide-content .nf-consent-choice):has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .nf-detail-choices button, .nf-criterion-modes button,
+  .nf-gender-segment button, .nf-family-choice button, .nf-sheet-choice-row
+):is(:disabled, [aria-disabled="true"]),
+.phone-app .nf-intake.nf-intake--new :is(.nf-language-chips > label, .wd-slide-content .nf-consent-choice):has(input:disabled) {
+  opacity: .55;
+  cursor: default;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.nf-prompt-choices, .nf-photo-mode) {
+  position: relative;
+  --registration-tab-size: 100%;
+  --registration-tab-start: 0%;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.nf-prompt-choices, .nf-photo-mode):has(> button:nth-child(2)) {
+  --registration-tab-size: 50%;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-prompt-choices:has(> button:nth-child(3)) {
+  --registration-tab-size: calc(100% / 3);
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.nf-prompt-choices, .nf-photo-mode):has(> button:nth-child(2):is([aria-pressed="true"], [aria-selected="true"])) {
+  --registration-tab-start: var(--registration-tab-size);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-prompt-choices:has(> button:nth-child(3)[aria-pressed="true"]) {
+  --registration-tab-start: calc(var(--registration-tab-size) * 2);
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.nf-prompt-choices, .nf-photo-mode) button::after {
+  content: none;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.nf-prompt-choices, .nf-photo-mode):has(> button:is([aria-pressed="true"], [aria-selected="true"]))::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -1px;
+  inset-inline-start: calc(var(--registration-tab-start) + 10px);
+  inline-size: calc(var(--registration-tab-size) - 20px);
+  block-size: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-prompt-editor {
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-form .nf-prompt-editor textarea {
+  min-height: 120px;
+}
+
+/* Explanatory sections remain on the page canvas; only actions become surfaces. */
+.phone-app .nf-intake.nf-intake--new :is(
+  .nf-marriage-content,
+  .nf-marriage-group,
+  .compat-question-workspace,
+  .nf-personality-card,
+  .bn-scene,
+  .bn-story-editor,
+  .nf-intake-review-group,
+  .nf-readiness-card,
+  .nf-readiness-timing,
+  .nf-consent-gate,
+  .nf-consent-review
+) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.nf-marriage-summary, .nf-studio-finish) {
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-story-more {
+  padding: 0;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-story-more > summary,
+.phone-app .nf-intake.nf-intake--new .nf-intake-review-group > summary,
+.phone-app .nf-intake.nf-intake--new .nf-avatar-settings > summary {
+  min-height: 52px;
+  padding-block: 10px;
+  color: var(--ink);
+  font-size: var(--text-section);
+  font-weight: 600;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-review-group + .nf-intake-review-group {
+  border-block-start: 1px solid var(--line);
+}
+
+.phone-app .nf-intake.nf-intake--new :is(
+  .nf-photo-blur,
+  .nf-photo-reveal,
+  .nf-photo-avatar-gate,
+  .nf-photo-consent,
+  .nf-family-disclosure,
+  .nf-sensitive-note,
+  .nf-intake-audience
+) {
+  padding: 14px 0;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-registration-audience {
+  padding-block: 8px;
+}
+
+.nf-registration-audience-trigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 600 var(--text-body)/1.6 var(--font-ui);
+  text-align: start;
+}
+
+.phone-app .cm-sheet.nf-registration-audience-sheet {
+  width: min(100%, 520px);
+  max-width: 100%;
+  max-height: min(82dvh, 620px);
+  margin: auto auto 0;
+  padding: 0 20px max(18px, var(--nf-safe-bottom));
+  overflow: hidden;
+  border: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--page-background);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.nf-registration-audience-sheet[open] { display: flex; flex-direction: column; }
+.nf-registration-audience-sheet::backdrop { background: #21182066; }
+.nf-registration-audience-sheet > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+.nf-registration-audience-sheet > header h2 { margin: 0; font-size: var(--text-section); line-height: 1.6; }
+.nf-registration-audience-sheet > header button { flex: 0 0 44px; }
+.nf-registration-audience-copy { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.nf-registration-audience-copy p { margin: 0 0 12px; color: var(--muted); font-size: var(--text-body); line-height: 1.85; }
+.nf-registration-audience-copy p:last-child { margin-bottom: 0; }
+body:has(.nf-registration-audience-sheet[open]) { overflow: hidden; }
+
+@media (max-width: 599px) {
+  .phone-app .cm-sheet.nf-registration-audience-sheet > [data-sheet-grab] { display: grid; margin-block-start: 0; }
+}
+
+@media (min-width: 600px) {
+  .phone-app .cm-sheet.nf-registration-audience-sheet { margin: auto; border-radius: 24px; }
+}
+
+.phone-app .nf-intake.nf-intake--new :is(.nf-photo-stage, .nf-avatar-preview) {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--blush) 48%, var(--paper));
+  box-shadow: none;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-avatar-styles button {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-avatar-styles button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--registration-tint);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Keep the action in view while the registration content scrolls above it. */
+.phone-app .nf-intake.nf-intake--new .nf-intake-actions {
+  flex: none;
+  position: static;
+  margin: 0;
+  padding: 10px var(--nf-page-right, var(--intake-pad)) max(12px, var(--nf-safe-bottom)) var(--nf-page-left, var(--intake-pad));
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.phone-app .nf-intake.nf-intake--new:not([data-nf-keyboard-form]) .nf-intake-actions > .nf-keyboard-dismiss {
+  display: none;
+}
+
+.phone-app .nf-intake.nf-intake--new:not([data-nf-keyboard-form]) .nf-intake-actions:not(:has(> .f-primary)) {
+  padding: max(0px, var(--nf-safe-bottom)) 0 0;
+  border: 0;
+}
+
+.phone-app .nf-intake.nf-intake--new[data-nf-keyboard-form] .nf-intake-actions {
+  padding-block: 6px;
+}
+
+.phone-app .nf-intake.nf-intake--new[data-nf-keyboard-form] .nf-intake-actions:has(> .f-primary) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone-app .nf-intake.nf-intake--new[data-nf-keyboard-form] .nf-intake-actions:has(> .f-primary) > .nf-keyboard-dismiss {
+  width: 44px;
+  padding: 0;
+}
+
+.phone-app .nf-intake.nf-intake--new[data-nf-keyboard-form] .nf-intake-actions:has(> .f-primary) > .nf-keyboard-dismiss span {
+  display: none;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-content > .nf-intake-action-meta:not(:empty) {
+  margin-block-start: 12px;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-content > .wd-why-link {
+  min-height: 44px;
+  padding-block: 4px;
+  font-size: .8125rem;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-actions .f-primary,
+.phone-app .nf-onboarding-sandbox .nf-sandbox-primary {
+  min-height: 52px;
+  padding: 11px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-actions--chapter .f-primary {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.nf-signup-status .timeline {
+  padding: 0;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.nf-signup-status .f-secondary {
+  min-height: 52px;
+  border-color: var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion="reduced"]) .phone-app .nf-intake.nf-intake--new :is(.nf-prompt-choices, .nf-photo-mode)::after {
+    transition: inset-inline-start 280ms cubic-bezier(.22,.78,.28,1);
+  }
+
+  html:not([data-nf-motion="reduced"]) .phone-app .nf-intake.nf-intake--new :is(
+    input,
+    textarea,
+    select,
+    button,
+    .nf-name-entry
+  ) {
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 120ms ease-out;
+  }
+
+  html:not([data-nf-motion="reduced"]) .phone-app .nf-intake.nf-intake--new :is(
+    .compat-perspective,
+    .bn-modes,
+    .bn-perspectives,
+    .nf-photo-mode,
+    .nf-criterion-modes,
+    .nf-prompt-choices
+  ) button::after {
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  html:not([data-nf-motion="reduced"]) .phone-app .nf-intake.nf-intake--new button:active {
+    transform: scale(.985);
+  }
+}
+
+@media (max-width: 359px) {
+  .phone-app .nf-intake.nf-intake--new,
+  .phone-app .nf-intake.nf-intake--new .wd-signup-slides {
+    --text-title: 22px;
+  }
+
+  .phone-app .nf-intake.nf-intake--new .nf-gender-segment {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .phone-app .nf-intake.nf-intake--new .nf-gender-segment legend {
+    padding-block: 0;
+  }
+}
+
+html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new {
+  --text-title: 1.5rem;
+  --text-section: 1.125rem;
+  --text-body: 1rem;
+  --text-secondary: .9375rem;
+  --text-caption: .8125rem;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .phone-app .nf-intake.nf-intake--new {
+    --journey-line: currentColor;
+    --nf-field-line: currentColor;
+  }
+
+  .phone-app .nf-intake.nf-intake--new :is(input, textarea, select, button, .nf-name-entry) {
+    border-color: currentColor;
+  }
+}

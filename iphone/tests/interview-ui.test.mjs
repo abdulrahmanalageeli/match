@@ -69,6 +69,7 @@ function mount(initial, intercept = () => null) {
     if (name === './writingDraft') return { interviewWritingDrafts: {
       restore: async () => null, save: async () => null, clear: async () => null,
     } };
+    if (name === './assessmentReview') return { assessmentReviewStore: { clear: async () => null } };
     if (name === './api') return { requestInterview, InterviewError: class extends Error {} };
     if (name === './HybridAssessment') return { HybridAssessment: 'hybrid-assessment', ConfirmedAnswers: 'confirmed-answers' };
     if (name === './model') return {
@@ -138,7 +139,7 @@ test('the first turn invites one rich introduction before switching to compact g
   assert.equal(input.props.rows,4);
   assert.match(input.props.placeholder,/أهم شيء عندي/);
   assert.match(textOf(tree),/عنّك.*حياتك اليوم.*الشريك الذي تبحث عنه.*استعدادك للزواج/);
-  assert.match(textOf(tree),/تكتب نبذة ملفك لاحقًا/);
+  assert.match(textOf(tree),/تقدر تبدأ بجملة، ونكمّل سوا/);
   find(tree,'كيف أبدأ؟').props.onClick();tree=ui.render();
   assert.match(textOf(tree),/اختر شيئًا واحدًا يهمّك/);
   ui.unmount();

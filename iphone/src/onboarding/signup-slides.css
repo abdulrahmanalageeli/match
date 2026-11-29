@@ -4,6 +4,7 @@
 .wd-slide-kicker{margin:6px 0 0;color:#6c5d65;font-size:.875rem;line-height:1.75}
 .wd-slide-heading h1{font-size:clamp(1.625rem,6.8vw,2rem);font-weight:700;line-height:1.4;letter-spacing:normal;margin:0;color:var(--journey-ink,#34252d);outline:none;text-wrap:balance}
 .wd-slide-body{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:24px}
+.wd-topic-heading{margin:2px 0 -8px;padding-block-start:14px;border-block-start:1px solid var(--line);color:var(--ink);font-size:var(--text-body,1rem);font-weight:650}
 .wd-slide-content label{display:flex;flex-direction:column;gap:10px;font-size:14px;font-weight:500}
 .wd-slide-content .nf-consent-choice{flex-direction:row;align-items:baseline}
 .wd-slide-description{font-size:14px!important;line-height:1.9;color:#776b71;margin:-10px 0 0!important}
@@ -60,27 +61,59 @@
 .phone-app .nf-intake.nf-intake--new[data-basic-slides] .nf-intake-fields{padding-top:0}
 @media(prefers-reduced-motion:reduce){.wd-signup-slides *{transition:none!important}}
 
-.wd-slide-content .wd-birthday-field { min-inline-size: 0; contain: inline-size; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields .wd-birthday-field input[type="date"] {
-  -webkit-appearance: none;
-  appearance: none;
-  box-sizing: border-box;
+.wd-birthday-field { display: grid; gap: 5px; min-inline-size: 0; }
+.wd-birthday-control {
+  position: relative;
+  min-inline-size: 0;
+  border-block-end: 1px solid var(--line);
+}
+.wd-birthday-control:focus-within { border-color: var(--accent); }
+.wd-birthday-control:has(input[aria-invalid="true"]) { border-color: #a12b45; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .wd-birthday-control input[type="date"] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
   inline-size: 100%;
+  block-size: 100%;
   min-inline-size: 0;
-  max-inline-size: 100%;
-  padding-inline: 14px;
-  border-color: var(--journey-line,#ded5da);
-  font-size: 1.125rem;
-  font-variant-numeric: tabular-nums;
-}
-.wd-birthday-field input::-webkit-date-and-time-value {
-  min-inline-size: 0;
-  max-inline-size: 100%;
   margin: 0;
-  text-align: start;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 0;
+  opacity: 0;
+  background: transparent;
+  cursor: pointer;
 }
-.phone-app .nf-intake--new .nf-intake-fields .wd-birthday-field:focus-within input[type=date] { border-color: var(--accent); }
-.phone-app .nf-intake--new .nf-intake-fields .wd-birthday-field input[type=date][aria-invalid=true] { border-color: #a12b45; }
+.wd-birthday-control input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .wd-birthday-control input[type="date"]:focus-visible { opacity: 1; }
+.wd-birthday-control input:focus-visible + .wd-birthday-parts { visibility: hidden; }
+.wd-birthday-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  align-items: center;
+  padding-block: 10px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.wd-birthday-parts > span { display: grid; gap: 2px; padding-inline: 9px; border-inline-end: 1px solid var(--line); }
+.wd-birthday-parts > span:first-child { padding-inline-start: 0; }
+.wd-birthday-parts > span:nth-child(3) { border: 0; }
+.wd-birthday-parts small { font-size: var(--text-caption, .75rem); }
+.wd-birthday-parts strong { font-size: var(--text-body, 1rem); font-weight: 600; overflow-wrap: anywhere; }
+.wd-birthday-parts[data-filled] strong { color: var(--ink); }
+.wd-birthday-parts > svg { margin-inline-end: 3px; color: var(--accent); }
+.wd-birthday-field > p { margin: 0; color: var(--muted); font-size: var(--text-caption, .75rem); }
+
+.wd-plan-intro { color: var(--muted); font-size: var(--text-body, .9375rem); margin: 0; }
 
 .wd-age-window {
   display: grid;
@@ -144,6 +177,7 @@
   font-size: 14px;
 }
 .nf-name-rows > label + label { border-block-start: 1px solid rgb(65 53 61 / 7%); }
+.nf-name-row-edit { display: none; }
 .nf-name-rows input[data-field] {
   --nf-input-fill: transparent;
   --journey-ink: #494449;

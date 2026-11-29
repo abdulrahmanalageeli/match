@@ -2,11 +2,11 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 
-let loader, initialDraft, validateStep, toProfile, profileBaseline, personalityQuestions, personalityVersion, dimensions, remainingDetailFields, withFamilyDefaults;
+let loader, initialDraft, validateStep, toProfile, profileBaseline, personalityQuestions, personalityVersion, dimensions, remainingDetailFields;
 before(async () => {
   loader = await createServer({ configFile: false, appType: "custom", logLevel: "error",
     optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, ws: false } });
-  ({ initialDraft, validateStep, toProfile, profileBaseline, remainingDetailFields, withFamilyDefaults } = await loader.ssrLoadModule("/src/onboarding/draft.ts"));
+  ({ initialDraft, validateStep, toProfile, profileBaseline, remainingDetailFields } = await loader.ssrLoadModule("/src/onboarding/draft.ts"));
   ({ dimensions } = await loader.ssrLoadModule("/src/compatibility/model.ts"));
   ({ personalityQuestions, personalityVersion } = await loader.ssrLoadModule("/src/compatibility/personality.ts"));
 });
@@ -186,7 +186,7 @@ test('guided details ask only missing required fields and keep sensitive choices
  assert.deepEqual(pending(true),['weightKg','skinTone','preferredLanguage','languageOpenness','meetingPreference','polygynyPreference','childrenCount','smoking']);
  Object.assign(p.marriageBasics,{weightKg:60,skinTone:'tone_4',preferredLanguage:'العربية',languageOpenness:'flexible',
    meetingPreference:'discuss_together',polygynyPreference:'not_open',smoking:'never'});
- assert.deepEqual(pending(true),['childrenCount'],'a suggested zero remains editable');
+ assert.deepEqual(pending(true),['childrenCount'],'an unanswered count remains required');
  p.marriageBasics.childrenCount=0;
  assert.deepEqual(pending(true),[],'an explicitly saved zero carries forward');
  // Formal-step timing in the private questionnaire cannot fill public wedding timing.
@@ -229,7 +229,11 @@ test('new onboarding requires public details and explicit preference modes witho
   assert.ok(validateStep('details',p,true,false,true));
   p.marriageBasics={heightCm:165,weightKg:65,spokenLanguages:['العربية'],preferredLanguage:'العربية',languageOpenness:'flexible',nationality:'سعودي',maritalStatus:'never_married',polygynyPreference:'not_open',childrenCount:0,smoking:'never',marriageTimeline:'when_ready',meetingPreference:'discuss_together'};
   assert.equal(validateStep('details',p,true,false,true),null);
-  for(const key of Object.keys(p.marriageBasics)){const marriageBasics={...p.marriageBasics};delete marriageBasics[key];const issue=validateStep('details',{...p,marriageBasics},true,false,true);if(key==='childrenCount')assert.equal(issue,null);else assert.ok(issue,key);}
+  const restored = {...p, marriageBasics:{...p.marriageBasics,preferredLanguage:'الإنجليزية'}};
+  assert.deepEqual(remainingDetailFields(restored,false).map(item=>item.field),['preferredLanguage']);
+  assert.match(validateStep('details',restored,true,false,true)?.text ?? '',/من اللغات التي تتحدثها/);
+  assert.equal(validateStep('details',restored,true),null,'the older profile editing contract still accepts the stored value');
+  for(const key of Object.keys(p.marriageBasics)){const marriageBasics={...p.marriageBasics};delete marriageBasics[key];assert.ok(validateStep('details',{...p,marriageBasics},true,false,true),key);}
   assert.ok(validateStep('criteria',p,true,false,true));
   p.partnerCriteria=Object.fromEntries(['sharedLanguage','height','weight','nationality','education','profession','maritalStatus','children','smoking'].map(key=>[key,{mode:'any'}]));
   assert.equal(validateStep('criteria',p,true,false,true),null);
@@ -237,11 +241,11 @@ test('new onboarding requires public details and explicit preference modes witho
 });
 
 
-test('never-married default is editable and does not overwrite a declared children count', () => {
+test('profile serialization keeps an unanswered child count absent and preserves explicit zero', () => {
   const p=answers();
-  assert.equal(withFamilyDefaults({...p,marriageBasics:{maritalStatus:'never_married'}}).marriageBasics.childrenCount,0);
-  assert.equal(withFamilyDefaults({...p,marriageBasics:{maritalStatus:'never_married',childrenCount:2}}).marriageBasics.childrenCount,2);
-  assert.equal(withFamilyDefaults({...p,marriageBasics:{maritalStatus:'divorced'}}).marriageBasics.childrenCount,undefined);
+  for (const childrenCount of [undefined, 0, 2]) {
+    assert.equal(toProfile({...p,marriageBasics:{maritalStatus:'never_married',childrenCount}}).marriageBasics.childrenCount,childrenCount);
+  }
 });
 
 test('new smoking types survive profile validation and out-of-range measurements stay unresolved', () => {
@@ -263,13 +267,10 @@ test('family dependencies survive resume, edit and final review without becoming
     const p={...answers(),gender,marriageBasics:{maritalStatus:status,polygynyPreference:'open',childrenCount:count,currentWives:wives}};
     const restored=applicableFamilyAnswers(JSON.parse(JSON.stringify(p)));
     const ctx=familyContext(gender,restored.marriageBasics);
-    assert.equal(ctx.suggestNoChildren,count===undefined);
     assert.equal(ctx.askWifeCount,wives!==undefined);
     assert.equal(profileContextFromAnswers(restored).some(f=>f.fieldId==='marriageBasics.childrenCount'),count!==undefined);
-    assert.equal(toProfile(restored).marriageBasics.childrenCount,count??0);
+    assert.equal(toProfile(restored).marriageBasics.childrenCount,count);
     assert.equal(toProfile(restored).marriageBasics.currentWives,wives);
-    assert.equal(familyContext(gender,{...restored.marriageBasics,maritalStatus:'divorced'}).childrenCount,count);
-    assert.equal(familyContext(gender,{...restored.marriageBasics,childrenCount:4}).childrenCount,4);
     assert.equal(toProfile({...restored,marriageBasics:{...restored.marriageBasics,maritalStatus:'divorced'}}).marriageBasics.currentWives,undefined);
   }
 });

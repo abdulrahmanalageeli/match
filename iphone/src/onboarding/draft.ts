@@ -2,7 +2,7 @@ import { applicableFamilyAnswers, familyContext } from './familyContext';
 import { ageFromBirthday } from "../profile/birthday";
 import type { Profile } from "../types";
 import { assessmentVersion, dimensionsForVersion, practicalAnswerKeys, hasPartnerQuestion, applicableDimensions } from "../compatibility/model";
-import { criterionLabels, requiredPartnerCriteria, validMarriageBasics, validPartnerCriteria, type MarriageBasics } from "../compatibility/marriage";
+import { criterionLabels, languageOptions, requiredPartnerCriteria, validMarriageBasics, validPartnerCriteria, type MarriageBasics } from "../compatibility/marriage";
 import { personalityVersion, personalityQuestionsFor } from "../compatibility/personality";
 import { validPublicAvatar } from "../compatibility/appearance";
 import { validBeenaProfile } from "../beena/model";
@@ -94,10 +94,13 @@ export function latinDigits(value: string) {
   return value.replace(/[٠-٩]/g, char => String(char.charCodeAt(0) - 0x660))
     .replace(/[۰-۹]/g, char => String(char.charCodeAt(0) - 0x6f0));
 }
-/** Effective values for review and submission. Keep provisional values out of the raw draft and Luna context. */
-export function withFamilyDefaults(p: Answers): Answers {
-  return familyContext(p.gender,p.marriageBasics).suggestNoChildren
-    ? {...p,marriageBasics:{...p.marriageBasics,childrenCount:0}} : p;
+
+export function withSignupPreferredLanguage(answers: Answers): Answers {
+  const basics = answers.marriageBasics;
+  if (basics?.preferredLanguage !== undefined || basics?.spokenLanguages?.length !== 1) return answers;
+  const [language] = basics.spokenLanguages;
+  if (!languageOptions.includes(language)) return answers;
+  return { ...answers, marriageBasics: { ...basics, preferredLanguage: language } };
 }
 function validAge(value: string) {
   return /^\d{2,3}$/.test(value) && Number(value) >= 18 && Number(value) <= 110;
@@ -115,7 +118,7 @@ export function remainingDetailFields(p: Answers, sensitive: boolean) {
     [1, 'weightKg', validRange(basics.weightKg,35,250)],
     [1, 'skinTone', !sensitive || Boolean(basics.skinTone)],
     [2, 'spokenLanguages', Boolean(basics.spokenLanguages?.length)],
-    [2, 'preferredLanguage', Boolean(basics.preferredLanguage)],
+    [2, 'preferredLanguage', Boolean(basics.preferredLanguage && basics.spokenLanguages?.includes(basics.preferredLanguage))],
     [2, 'languageOpenness', Boolean(basics.languageOpenness)],
     [3, 'nationality', Boolean(basics.nationality)],
     [4, 'marriageTimeline', Boolean(basics.marriageTimeline)],
@@ -174,9 +177,10 @@ export function validateStep(step: Chapter, p: Answers, consent: boolean, requir
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.contact.trim()) && !/^\+?\d{8,15}$/.test(latinDigits(p.contact).replace(/[\s()-]/g, ""))) return { field: "contact", text: "أدخل بريدًا إلكترونيًا صحيحًا أو رقم جوال مع رمز الدولة." };
       return null;
     case "details":
-      p = withFamilyDefaults(p);
       if (requireSkinTone && !p.marriageBasics?.skinTone) return { field: "marriageBasics", text: "اختر درجة البشرة الأقرب لك لإكمال تفاصيلك." };
-      if (requireAssessment && (['heightCm','weightKg','preferredLanguage','languageOpenness','nationality','maritalStatus','polygynyPreference','childrenCount','smoking','marriageTimeline','meetingPreference'] as const).some(key => p.marriageBasics?.[key] === undefined || p.marriageBasics?.[key] === '') || requireAssessment && !p.marriageBasics?.spokenLanguages?.length) return { field: 'marriageBasics', text: 'أكمل تفاصيلك الأساسية في كل مجموعة، بما فيها اللغات.' };
+      if (requireAssessment && p.marriageBasics?.childrenCount === undefined) return { field: 'marriageBasics', text: 'اختر عدد أبنائك، أو اختر «دون أبناء».' };
+      if (requireAssessment && (['heightCm','weightKg','preferredLanguage','languageOpenness','nationality','maritalStatus','polygynyPreference','smoking','marriageTimeline','meetingPreference'] as const).some(key => p.marriageBasics?.[key] === undefined || p.marriageBasics?.[key] === '') || requireAssessment && !p.marriageBasics?.spokenLanguages?.length) return { field: 'marriageBasics', text: 'أكمل تفاصيلك الأساسية في كل مجموعة، بما فيها اللغات.' };
+      if (requireAssessment && !p.marriageBasics?.spokenLanguages?.includes(p.marriageBasics.preferredLanguage ?? '')) return { field: 'marriageBasics', text: 'اختر لغة التواصل المفضّلة من اللغات التي تتحدثها.' };
       if(p.marriageBasics?.maritalStatus==='married'&&p.gender!=='man')return{field:'marriageBasics',text:'هذا المسار لا يتيح البحث عن زواج لحساب امرأة متزوجة حاليًا.'};
       if(p.marriageBasics?.currentWives===4)return{field:'marriageBasics',text:'لا يدعم وُدَين بدء تعارف لزواج إضافي مع وجود أربع زوجات حاليًا.'};
       if (p.marriageBasics && !validMarriageBasics(p.marriageBasics)) return { field: "marriageBasics", text: "راجع التفاصيل: الطول من ١٢٠ إلى ٢٣٠ سم، والوزن من ٣٥ إلى ٢٥٠ كجم بأعداد صحيحة، والأبناء من صفر إلى ٢٠. اسم القبيلة اختياري للخلفية القبلية فقط." };
@@ -206,7 +210,7 @@ export function validateStep(step: Chapter, p: Answers, consent: boolean, requir
 }
 
 export function toProfile(p: Answers): Profile {
-  p = withFamilyDefaults(applicableFamilyAnswers(p));
+  p = applicableFamilyAnswers(p);
   if (!hasPartnerQuestion('residence_plan', p.assessmentVersion)) {
     const { partner_residence_plan: _retired, ...surveyAnswers } = p.surveyAnswers ?? {};
     p = { ...p, surveyAnswers, hardRequirements: p.hardRequirements?.filter(id => id !== 'residence_plan') };

@@ -5,18 +5,23 @@ import { statementContext } from './statementContext';
 import { OpeningWords } from './OpeningWords';
 import { resolvePartnerDefaults } from './partnerDefaults';
 import { portraitLines } from './personalPortrait';
+import { assessmentReviewPairs } from './assessmentReview';
+import { AssessmentReview, useAssessmentReviews } from './AssessmentReviewPanel';
 import { nextQuestion, questionResumeKey, readQuestion, rememberQuestion } from './questionJourney';
+import { Sheet } from '../community/Sheet';
+import { feedback } from '../feedback/haptics';
 import memberAr from '../member-copy.ts';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { launchEvent } from '../launchEvents';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Check, ChevronDown, LockKeyhole, Pencil } from '../BrandIcons';
 import legacyTraits from '../compatibility/personality-catalog-v1.json';
 import { parentingApplicable } from '../compatibility/parenting.mjs';
 import type { PartnerCriteria } from '../compatibility/marriage';
 import { dimensionsForVersion, hasPartnerQuestion } from '../compatibility/model';
 import { personalityQuestionsFor } from '../compatibility/personality';
-import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
+import { MotionPressButton } from '../motion/Reanimated';
 import type { InterviewSelection } from './model';
 import type { InterviewChoiceHelp, InterviewProposal, InterviewStatement } from './types';
 import './hybrid-assessment.css';
@@ -24,6 +29,7 @@ import './personal-portrait.css';
 
 type Choices = Record<string, string[]>;
 const sessionSteps = ['قصتك', 'اختياراتك', 'المراجعة'] as const;
+const assessmentTopics = ['أساسيات الزواج', 'الحياة اليومية والعائلة', 'القيم وأسلوب الحياة', 'الحوار عند الاختلاف'];
 
 export function LunaSessionSteps({ current }: { current: typeof sessionSteps[number] | 'complete' }) {
   const active = current === 'complete' ? sessionSteps.length : sessionSteps.indexOf(current);
@@ -200,8 +206,18 @@ export function ConfirmedAnswers({ confirmed, gender, inferredPartnerIds, onEdit
   const fields = makeThemeCards(gender,historical).flatMap(group => group.cards.flatMap(assessmentFields)).filter(field => selected(field,choices));
   const inferred = new Set(inferredPartnerIds);
   const omitFromHighlights = inferredPartnerIds ? inferred : new Set(fields.filter(field => field.id.endsWith(':partner')).map(field => field.id));
+  const highlights = portraitLines([
+    fields.filter(field => field.id === 'preference:children_plan:self'),
+    fields.filter(field => ['preference:conflict_response:self', 'preference:match_disagreement_style:self'].includes(field.id)),
+    fields.filter(field => field.id.endsWith(':partner')),
+  ], choices, omitFromHighlights);
   return <section className="wi-confirmed-answers" aria-label="إجاباتي المحفوظة">
-    <AnswerList fields={fields} choices={choices} preview={portraitLines([fields], choices, omitFromHighlights)[0]?.preview}
+    {highlights.length > 0 && <dl className="wi-receipt-highlights">
+      {highlights.map(({field, phrase}) => <div key={field.id}>
+        <dt>{field.id.endsWith(':partner') ? `تفضيلك في الشريك · ${field.label}` : field.label}</dt><dd>{phrase}</dd>
+      </div>)}
+    </dl>}
+    <AnswerList fields={fields} choices={choices}
       inferred={inferred} onChoose={onEdit} onDetails={onDetails}/>
   </section>;
 }
@@ -210,7 +226,31 @@ function assessmentFields(card: Card) {
   return card.selfOnly ? [card.self, ...card.personality] : [card.self, card.partner, ...card.personality];
 }
 
-function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared = false, help }: {
+const practicalTopics = [
+  { id: 'housing', title: 'السكن بعد الزواج', dimensions: ['residence_plan', 'housing_arrangement'] },
+  { id: 'household-finances', title: 'المصاريف والميزانية', dimensions: ['financial_provision', 'money_management'] },
+];
+const traitTopics: Record<string, string> = {
+  domestic_labor: 'التنظيم والالتزام',
+  social_rhythm: 'التجمعات والهدوء',
+  closeness_pace: 'التجربة وتقبّل الاختلاف',
+  conflict_response: 'تعاملك وقت الاختلاف',
+  repair_after_conflict: 'العودة للحديث بعد الاختلاف',
+};
+
+function compositionFor(field: Field, card: Card, cards: readonly Card[]) {
+  const dimension = card.self.id.split(':')[1];
+  if (field.id.startsWith('personality:')) {
+    if (card.personality.length < 2) return;
+    return { id: `personality:${dimension}`, title: traitTopics[dimension] ?? field.label, fields: card.personality };
+  }
+  const group = practicalTopics.find(item => item.dimensions.includes(dimension));
+  const members = group ? cards.filter(item => group.dimensions.includes(item.self.id.split(':')[1])) : [card];
+  const fields = members.flatMap(item => item.selfOnly ? [item.self] : [item.self, item.partner]);
+  if (fields.length > 1) return { id: group?.id ?? dimension, title: group?.title ?? card.self.label, fields };
+}
+
+function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared = false, help, evidence, composed = false }: {
   field: Field;
   value?: string;
   onChoose: (value: string) => void;
@@ -218,22 +258,38 @@ function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared 
   compact?: boolean;
   shared?: boolean;
   help?: ReactNode;
+  evidence?: ReactNode;
+  composed?: boolean;
 }) {
   const partner = field.id.endsWith(':partner');
+  const timing = field.id.startsWith('preference:marriage_timeline:') && field.options.length === 6;
+  const numberedScale = compact && field.options.length === 5;
   return <fieldset className="wi-hybrid-field" data-field-id={field.id} data-compact={compact || undefined} data-side={partner ? 'partner' : 'self'}>
-    <legend tabIndex={-1}><span className="wi-field-side">{shared ? 'ترتيب أفضّله لنا' : compact ? 'عن شخصيتي' : partner ? 'في شريك حياتي' : 'في حياتي'}</span>{field.prompt}</legend>
-    <div className="wi-hybrid-options">
-      {field.options.map(option => <MotionPressButton
-        key={option.code}
-        className="wi-hybrid-option"
-        aria-pressed={value === option.code}
-        onClick={() => onChoose(option.code)}
-        disabled={disabled}
-      >
-        <span className="wi-hybrid-option-mark" aria-hidden="true">{value === option.code && <Check size={13}/>}</span>
-        {option.label}
-      </MotionPressButton>)}
+    <legend tabIndex={-1}>
+      {!(compact && composed) && <span className="wi-field-side">{shared ? 'ترتيب أفضّله لنا' : compact ? 'عن شخصيتي' : partner ? 'في شريك حياتي' : 'في حياتي'}</span>}
+      {field.prompt}
+    </legend>
+    {evidence}
+    <div className="wi-hybrid-options" data-scale={numberedScale || undefined}>
+      {field.options.map((option, index) => <Fragment key={option.code}>
+        {timing && (index === 0 || index === 3) && <p className="wi-hybrid-option-group">{index === 0 ? 'توقيت محدد' : 'مرونة في التوقيت'}</p>}
+        <MotionPressButton
+          className="wi-hybrid-option"
+          aria-pressed={value === option.code}
+          aria-label={numberedScale ? `${number.format(index + 1)}، ${option.label}` : undefined}
+          onClick={() => onChoose(option.code)}
+          disabled={disabled}
+        >
+          {numberedScale ? <span aria-hidden="true">{number.format(index + 1)}</span> : <>
+            <span className="wi-hybrid-option-mark" aria-hidden="true">{value === option.code && <Check size={13}/>}</span>{option.label}
+          </>}
+        </MotionPressButton>
+      </Fragment>)}
     </div>
+    {numberedScale && <div className="wi-hybrid-scale-readable" aria-hidden="true">
+      <span>{field.options[0].label}</span><span>{field.options.at(-1)?.label}</span>
+    </div>}
+    {numberedScale && value && <p className="wi-hybrid-scale-current">{field.options.find(option => option.code === value)?.label}</p>}
     {help}
   </fieldset>;
 }
@@ -253,7 +309,6 @@ function ChoiceHelp({ field, request, onChoose, disabled, shared = false, second
   const [proposal, setProposal] = useState<Extract<InterviewChoiceHelp, { code: unknown }>>();
   const [busy, setBusy] = useState<'explain' | 'map'>();
   const [error, setError] = useState('');
-  const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   const option = field.options.find(item => item.code === proposal?.code);
@@ -282,48 +337,52 @@ function ChoiceHelp({ field, request, onChoose, disabled, shared = false, second
 
   return <div className="wi-card-help">
     <div className="wi-question-tools">
-      <button type="button" ref={trigger} className="wi-link" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(value => !value)}>
+      <button type="button" className="wi-link" aria-haspopup="dialog" aria-expanded={open} onClick={event => {
+        event.currentTarget.focus({preventScroll: true});
+        setOpen(true);
+      }}>
         مساعدة لونا <ChevronDown size={14} aria-hidden="true"/>
       </button>
       {secondary}
     </div>
-    {open && <MotionReveal id={id} distance={5} duration={170} className="wi-choice-help" data-clarifying={needsClarification || undefined}>
-      <div className="wi-choice-help-heading">
-        <img src="/brand/wudayn-emblem-v2.png" width={20} height={22} alt=""/>
-        <strong>{needsClarification ? 'لونا تستوضح' : 'لونا'}</strong>
-        {!explanation && <button type="button" className="wi-link" onClick={() => void ask('explain')} disabled={disabled || Boolean(busy)}>اشرحي الخيارات</button>}
-      </div>
-      {!explanation && !proposal && helpScenarios[field.id] && <p>{helpScenarios[field.id]}</p>}
-      {explanation && <div className="wi-choice-explanations">
-        <dl>{field.options.map(item => <div key={item.code}><dt>{item.label}</dt><dd>{explanation.explanations[item.code]}</dd></div>)}</dl>
-      </div>}
-      {needsClarification && <p className="wi-choice-proposal" role="status">{proposal.message}</p>}
-      <label htmlFor={`${id}-answer`}>{needsClarification ? 'ردّ على لونا' : 'أو قلها بطريقتك'}</label>
-      <textarea ref={input} id={`${id}-answer`} rows={2} maxLength={450} value={answerText} disabled={Boolean(busy) || disabled}
-        placeholder={needsClarification ? 'اكتب توضيحك هنا…' : 'اكتب اللي يناسبك…'}
-        onChange={event => {
-          if (needsClarification) setClarification(event.target.value);
-          else { setDescription(event.target.value); setProposal(undefined); }
-          setError('');
-        }}/>
-      {!option && <button type="button" className="wi-link wi-choice-map" disabled={disabled || Boolean(busy) || !answerText.trim()} onClick={() => void ask('map')}>{needsClarification ? 'إرسال التوضيح' : 'اقترحي أقرب خيار'}<ArrowLeft size={14} aria-hidden="true"/></button>}
-      {busy && <p role="status">{busy === 'map' ? 'لونا تقرأ وصفك…' : 'لونا توضّح الفرق…'}</p>}
-      {error && <p role="status">{error}</p>}
-      {proposal && option && <div className="wi-choice-proposal">
-        <small>اقتراح لونا</small><strong>{option.label}</strong>
-        <p role="status">{proposal.message}</p>
-        <div className="wi-choice-proposal-actions">
-          <MotionPressButton className="wi-button wi-button-primary" disabled={disabled || Boolean(busy)} onClick={() => {
-            onChoose(option.code);
-            setDescription('');
-            setProposal(undefined);
-            setOpen(false);
-            trigger.current?.focus({ preventScroll: true });
-          }}>{shared ? 'اعتمد هذا الخيار لنا' : 'استخدم هذا الخيار'}<Check size={15} aria-hidden="true"/></MotionPressButton>
-          <button type="button" className="wi-link" onClick={() => { setProposal(undefined); input.current?.focus(); }}>تعديل الوصف</button>
+    {open && <Sheet title="مساعدة لونا" className="wi-context-sheet" localBack swipeToDismiss onClose={() => setOpen(false)}>
+      <div className="wi-context-sheet-body wi-choice-help" data-clarifying={needsClarification || undefined}>
+        <div className="wi-choice-help-heading">
+          <img src="/brand/wudayn-emblem-v2.png" width={20} height={22} alt=""/>
+          <strong>{needsClarification ? 'لونا تستوضح' : 'لونا'}</strong>
+          {!explanation && <button type="button" className="wi-link" onClick={() => void ask('explain')} disabled={disabled || Boolean(busy)}>اشرحي الخيارات</button>}
         </div>
-      </div>}
-    </MotionReveal>}
+        {!explanation && !proposal && helpScenarios[field.id] && <p>{helpScenarios[field.id]}</p>}
+        {explanation && <div className="wi-choice-explanations">
+          <dl>{field.options.map(item => <div key={item.code}><dt>{item.label}</dt><dd>{explanation.explanations[item.code]}</dd></div>)}</dl>
+        </div>}
+        {needsClarification && <p className="wi-choice-proposal" role="status">{proposal.message}</p>}
+        <label htmlFor={`${id}-answer`}>{needsClarification ? 'ردّ على لونا' : 'أو قلها بطريقتك'}</label>
+        <textarea ref={input} id={`${id}-answer`} rows={2} maxLength={450} value={answerText} disabled={Boolean(busy) || disabled}
+          placeholder={needsClarification ? 'اكتب توضيحك هنا…' : 'اكتب اللي يناسبك…'}
+          onChange={event => {
+            if (needsClarification) setClarification(event.target.value);
+            else { setDescription(event.target.value); setProposal(undefined); }
+            setError('');
+          }}/>
+        {!option && <button type="button" className="wi-link wi-choice-map" disabled={disabled || Boolean(busy) || !answerText.trim()} onClick={() => void ask('map')}>{needsClarification ? 'إرسال التوضيح' : 'اقترحي أقرب خيار'}<ArrowLeft size={14} aria-hidden="true"/></button>}
+        {busy && <p role="status">{busy === 'map' ? 'لونا تقرأ وصفك…' : 'لونا توضّح الفرق…'}</p>}
+        {error && <p role="status">{error}</p>}
+        {proposal && option && <div className="wi-choice-proposal">
+          <small>اقتراح لونا</small><strong>{option.label}</strong>
+          <p role="status">{proposal.message}</p>
+          <div className="wi-choice-proposal-actions">
+            <MotionPressButton className="wi-button wi-button-primary" disabled={disabled || Boolean(busy)} onClick={() => {
+              onChoose(option.code);
+              setDescription('');
+              setProposal(undefined);
+              setOpen(false);
+            }}>{shared ? 'اعتمد هذا الخيار لنا' : 'استخدم هذا الخيار'}<Check size={15} aria-hidden="true"/></MotionPressButton>
+            <button type="button" className="wi-link" onClick={() => { setProposal(undefined); input.current?.focus(); }}>تعديل الوصف</button>
+          </div>
+        </div>}
+      </div>
+    </Sheet>}
   </div>;
 }
 
@@ -423,7 +482,7 @@ export function OpeningInsights({openingTurnId, openingText, proposals, choices,
 export function HybridAssessment({
   memberId, measurementOwner, initialField,
   portraitPartnerSourceKnown = true, statements = [],
-  choices: explicit, childrenCount, partnerChildren, direct=false, historical=false, manualCatalog, onChange, onComplete, disabled = false, completingUnavailable = false, gender, aiProposals = [], savedChoices = {}, openingTurnId, openingText = '', onClarify, onChoiceHelp, reviewOptions, reviewExtras, unresolvedPartnerIds = [], receiptInferredPartnerIds = [],
+  choices: explicit, childrenCount, partnerChildren, direct=false, historical=false, manualCatalog, onChange, onComplete, disabled = false, completingUnavailable = false, gender, aiProposals = [], savedChoices = {}, openingTurnId, openingText = '', onClarify, onChoiceHelp, reviewOptions, reviewExtras, unresolvedPartnerIds = [], receiptInferredPartnerIds = [], actionRegion,
 }: {
   memberId?: string; measurementOwner?: string; initialField?:string;
   choices: Choices;
@@ -449,7 +508,9 @@ export function HybridAssessment({
   onChoiceHelp?: (fieldId: string, description?: string, priorAnswer?: string) => Promise<InterviewChoiceHelp>;
   reviewOptions?: ReactNode;
   reviewExtras?: ReactNode;
+  actionRegion?: HTMLDivElement | null;
 }) {
+  const composed = actionRegion !== undefined;
   const { choices, inferred, cards, fields, relevant, blocked, currentPractical } = assessmentLayout(explicit, savedChoices, { gender, historical, manualCatalog, direct, childrenCount, partnerChildren, unresolvedPartnerIds });
   const applicableFields = (values: Choices) => cards.filter(item => relevant(item, values)).flatMap(assessmentFields);
   const bookmark = questionResumeKey(memberId, historical, manualCatalog);
@@ -463,7 +524,8 @@ export function HybridAssessment({
     if (savedId?.startsWith('edit:')) return {fieldId: savedId.slice(5), editing: true};
     return {fieldId: savedId};
   });
-  const questionMenu = useRef<HTMLDetailsElement>(null);
+  const [navigatorOpen, setNavigatorOpen] = useState(false);
+  const questionList = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<Visit[]>([]);
   const [forward, setForward] = useState<Visit[]>([]);
   const [recorded, setRecorded] = useState('');
@@ -472,12 +534,16 @@ export function HybridAssessment({
   const previousTap = useRef<{x:number; y:number; at:number} | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusQuestion = useRef(false);
+  const lastTopic = useRef<string | undefined>(undefined);
   const headingId = useId();
 
   const requestedField = visit.editing ? fields.find(field => field.id === visit.fieldId) : undefined;
   const activeField = requestedField ?? nextQuestion(fields, visit.fieldId, field => !selected(field, choices));
   const editField = requestedField?.id;
   const card = activeField ? cards.find(item => assessmentFields(item).includes(activeField)) : undefined;
+  const topic = composed && !historical && !manualCatalog && card && activeField
+    ? compositionFor(activeField, card, cards) : undefined;
+  const topicId = topic?.id;
   const allSelected = fields.flatMap(field => {
     const answer = selected(field, choices);
     return answer ? [{ id: field.id, values: [answer.code] }] : [];
@@ -501,6 +567,18 @@ export function HybridAssessment({
   const openingIds = new Set(highlights.flatMap(part => part.sources.map(source => source.id)));
   const pendingIds = progress.pending;
   const pendingSuggestions = fields.filter(field => pendingIds.has(field.id));
+  const personalityTopic = activeField?.id.startsWith('personality:');
+  const topicTitle = personalityTopic ? 'عن شخصيتك' : assessmentTopics[card?.themeIndex ?? 0];
+  const navigationGroups = assessmentTopics.flatMap((label, themeIndex) => {
+    const questions = cards.filter(item => item.themeIndex === themeIndex && relevant(item, choices)).flatMap(assessmentFields);
+    return questions.length ? [{label, themeIndex, questions}] : [];
+  });
+  const topicFields = personalityTopic ? fields.filter(field => field.id.startsWith('personality:'))
+    : cards.filter(item => item.themeIndex === card?.themeIndex && relevant(item, choices))
+      .flatMap(assessmentFields).filter(field => field.id.startsWith('preference:'));
+  const topicReviewed = topicFields.filter(field => selected(field, choices) && !pendingIds.has(field.id) && !implicitPartner.has(field.id)).length;
+  const reviewPairs = assessmentReviewPairs(fields, choices, new Set([...pendingIds, ...implicitPartner]));
+  const assessmentReview = useAssessmentReviews(memberId ?? '', manualCatalog?.practical ?? (historical ? 'marriage-v3' : 'marriage-v4'), reviewPairs);
   const sourceOf = (field: Field) => pendingIds.has(field.id) ? 'مقترح من لونا' : wasCaptured(field) ? 'يطابق اقتراح لونا' : undefined;
   const [separateFor,setSeparateFor] = useState<string>();
   const selfAnswer = card && selected(card.self, choices);
@@ -532,37 +610,60 @@ export function HybridAssessment({
     rememberQuestion(bookmark, editField ? 'edit:' + editField : activeField?.id);
   }, [bookmark, activeField?.id, editField]);
 
+  useEffect(() => {
+    const list = questionList.current;
+    const active = list?.querySelector('[aria-current="step"]');
+    if (!list || !active) return;
+    const bounds = list.getBoundingClientRect();
+    const row = active.getBoundingClientRect();
+    if (row.bottom > bounds.bottom) list.scrollTop += row.top - bounds.top - bounds.height * .35;
+  }, [navigatorOpen]);
+
   useLayoutEffect(() => {
     movingFrom.current = false;
+    const continuingTopic = Boolean(topicId && lastTopic.current === topicId);
+    lastTopic.current = topicId;
     if (!focusQuestion.current) return;
     focusQuestion.current = false;
     const title = heading.current;
     if (!title) return;
-    const prompt = title.parentElement?.querySelector<HTMLElement>('.wi-hybrid-field legend') ?? title;
+    const prompt = Array.from(title.parentElement?.querySelectorAll<HTMLElement>('.wi-hybrid-field') ?? [])
+      .find(field => field.dataset.fieldId === activeField?.id)?.querySelector<HTMLElement>('legend') ?? title;
     prompt.focus({preventScroll:true});
     const scroller = title.closest<HTMLElement>('.wi-content');
     if (!scroller) {
       prompt.scrollIntoView({block:'nearest'});
       return;
     }
+    if (continuingTopic && prompt !== title) {
+      const pane = scroller.getBoundingClientRect();
+      const box = prompt.getBoundingClientRect();
+      if (box.top < pane.top + 8 || box.bottom > pane.bottom - 44) scroller.scrollTop += box.top - pane.top - 12;
+      return;
+    }
     const offset = (title.closest('.wi-hybrid-stage') ?? title).getBoundingClientRect().top - scroller.getBoundingClientRect().top;
     if (offset < 8 || offset > scroller.clientHeight / 2) scroller.scrollTop += offset - 16;
-  }, [screen]);
+  }, [screen, topicId, activeField?.id]);
 
   function choose(id: string, code: string) {
     const field = fields.find(item => item.id === id);
     const option = field?.options.find(item => item.code === code);
     if (field && option) setRecorded(`سُجّل · ${field.label} · ${id.endsWith(':partner') ? 'تفضيلي في الشريك' : 'عنّي'} · ${option.label}`);
     onChange({ ...explicit, [id]: [code] }, [id]);
+    if (option && savedChoices[id]?.[0] !== code) feedback('selection');
   }
 
-  function advance(nextChoices: Choices = choices) {
+  function advance(nextChoices: Choices = choices, completedId = activeField?.id) {
     if (movingFrom.current || !activeField) return;
+    const applicable = applicableFields(nextChoices);
+    const nextInTopic = !editField && topic?.fields.find(field =>
+      applicable.some(item => item.id === field.id) && !selected(field, nextChoices));
+    setHistory(trail => [...trail, {fieldId: completedId, editing: true}]);
+    // A member may answer another visible personality item while the first remains open.
+    if (nextInTopic && nextInTopic.id === activeField.id) return;
     focusQuestion.current = true;
     backwards.current = false;
     movingFrom.current = true;
-    setHistory(trail => [...trail, {fieldId: activeField.id, editing: true}]);
-    const applicable = applicableFields(nextChoices);
     if (sectionPrefix && editField) {
       const section = applicable.filter(field => field.id.startsWith(sectionPrefix));
       const next = section[section.findIndex(field => field.id === editField) + 1];
@@ -578,17 +679,14 @@ export function HybridAssessment({
       setForward(forward.slice(revisit + 1));
     } else {
       setForward([]);
-      setVisit({fieldId: nextQuestion(applicable, activeField.id, field => !selected(field, nextChoices))?.id});
+      setVisit({fieldId: (nextInTopic || nextQuestion(applicable, activeField.id, field => !selected(field, nextChoices)))?.id});
     }
   }
 
   function pickQuestion(field: Field) {
     if (disabled) return;
-    if (questionMenu.current) questionMenu.current.open = false;
-    if (field.id === activeField?.id) {
-      heading.current?.focus();
-      return;
-    }
+    setNavigatorOpen(false);
+    if (field.id === activeField?.id) return;
     focusQuestion.current = true;
     previousTap.current = null;
     backwards.current = false;
@@ -600,15 +698,20 @@ export function HybridAssessment({
 
   function commitField(field: Field, code: string, shared = false) {
     if (disabled || movingFrom.current) return;
+    if (field !== activeField && selected(field, choices)) {
+      choose(field.id, code);
+      return;
+    }
     const next = { [field.id]: [code] };
     if (shared && sharedPrompt && card && field === card.self) {
       next[card.partner.id] = [code];
       setRecorded(`سُجّل تفضيلك للترتيب المشترك · ${field.label}`);
       onChange({...explicit,...next}, Object.keys(next));
+      if (savedChoices[field.id]?.[0] !== code || savedChoices[card.partner.id]?.[0] !== code) feedback('selection');
     } else choose(field.id, code);
     if (editField) return;
     const resolved = resolvePartnerDefaults({...explicit, ...next}, {...savedChoices, ...next}, blocked);
-    advance(resolved.choices);
+    advance(resolved.choices, field.id);
   }
 
   const previousVisit = history.filter(point => fields.some(field => field.id === point.fieldId)).at(-1);
@@ -660,42 +763,101 @@ export function HybridAssessment({
         heading.current?.focus({preventScroll:true});
       }}>حفظ هذه الإجابات في مسودتي</button>}
     </details> : null;
-  return <section className="wi-hybrid" aria-labelledby={headingId}>
-    {!direct && !card && <LunaSessionSteps current="المراجعة"/>}
-    {activeField && <details ref={questionMenu} className="wi-question-route" data-active-field={activeField.id}>
-      <summary>
-        <strong>كل الأسئلة</strong>
-        <span className="wi-question-count">المتبقي {number.format(available)} من {number.format(fields.length)}<ChevronDown size={15} aria-hidden="true"/></span>
-      </summary>
-      {onClarify && <button type="button" className="wi-link wi-correct-introduction" disabled={disabled}
-        onClick={() => { if (questionMenu.current) questionMenu.current.open = false; onClarify(); }}>توضيح كلامي مع لونا</button>}
-      <ol aria-label="كل أسئلة التوافق والشخصية">{fields.map((field, index) => {
-        const answer = selected(field, choices);
-        const source = sourceOf(field) ?? (implicitPartner.has(field.id) ? 'اقتراح من إجابتك' : undefined);
-        return <li key={field.id}><button type="button" disabled={disabled} data-question-id={field.id}
-          aria-current={activeField.id === field.id ? 'step' : undefined} data-complete={Boolean(answer) || undefined} onClick={() => pickQuestion(field)}>
-          <span className="wi-question-marker" aria-hidden="true">{number.format(index + 1)}</span>
-          <span className="wi-question-name"><strong>{field.label} · {perspective(field)}</strong>
-            {answer ? <small>{source ? source + ' · ' : ''}{answer.label}</small> : <span className="mi-sr-only">لم تُجب بعد</span>}
-          </span>
-          {answer ? <Check size={15} aria-hidden="true"/> : <ArrowLeft size={15} aria-hidden="true"/>}
-        </button></li>;
-      })}</ol>
-    </details>}
-    <div className="wi-hybrid-stage" data-back={backwards.current || undefined}>
+  const questionEvidence = currentEvidence
+    ? <p className="wi-question-evidence"><span>من كلامك</span><q>{currentEvidence}</q></p>
+    : contextual && !savedArrangement && !confirmOwn
+      ? <p className="wi-question-evidence"><span>{contextual.caption}</span><q dir="auto">{contextual.quote}</q></p>
+      : null;
+  const showChoiceCard = activeField && displayField && !savedArrangement && !confirmOwn;
+  const openTraits = topic && personalityTopic && !editField
+    ? topic.fields.filter(field => !selected(field, choices) || history.some(point => point.fieldId === field.id))
+    : [];
+  const summarized = topic && !personalityTopic ? topic.fields.filter(field =>
+    field !== activeField && fields.includes(field) && selected(field, choices)) : [];
+  const reviewHelp = !card && <>
+    {completingUnavailable && <p className="wi-small" role="status">يمكنك مراجعة الإجابات ريثما يكتمل تحليل كلامك.</p>}
+    {onClarify && <div className="wi-hybrid-secondary">
+      <button type="button" className="wi-link" onClick={onClarify} disabled={disabled}>أبي أوضّح إجابتي</button>
+    </div>}
+  </>;
+  const actions = (!card || canAdvance) && <div className="wi-hybrid-actions">
+    <MotionPressButton type="button" className="wi-button wi-button-primary wi-wide"
+      disabled={disabled || (!card && (available > 0 || completingUnavailable))}
+      onClick={card ? () => advance() : () => onComplete(allSelected, [...inferred])}>
+      {card ? 'متابعة' : 'اعتماد إجاباتي'}{card ? <ArrowLeft size={17} aria-hidden="true"/> : <Check size={17} aria-hidden="true"/>}
+    </MotionPressButton>
+    {!composed && reviewHelp}
+  </div>;
+  return <section className="wi-hybrid" data-composed={composed || undefined} aria-labelledby={headingId}>
+    {!direct && (!composed || !card) && <LunaSessionSteps current={card ? 'اختياراتك' : 'المراجعة'}/>}
+    {activeField && <div className="wi-question-route" data-active-field={activeField.id}>
+      <button type="button" className="wi-question-route-trigger" aria-haspopup="dialog" aria-expanded={navigatorOpen}
+        onClick={event => {
+          event.currentTarget.focus({preventScroll: true});
+          setNavigatorOpen(true);
+        }}>
+        <span className="wi-topic-position"><strong>{topicTitle}</strong>
+          {!composed && <small>{number.format(topicReviewed)} من {number.format(topicFields.length)} إجابة راجعتها</small>}
+        </span>
+        <span className="wi-question-count">كل الأسئلة<ChevronDown size={15} aria-hidden="true"/></span>
+      </button>
+      {composed && <progress className="wi-assessment-progress" value={fields.length - available}
+        max={fields.length} aria-label="الأسئلة التي لها إجابة"/>}
+      {navigatorOpen && <Sheet title="كل الأسئلة" className="wi-context-sheet wi-question-sheet" localBack swipeToDismiss
+        onClose={() => setNavigatorOpen(false)}>
+        <p className="wi-route-overview">
+          متبقي {number.format(available)} من {number.format(fields.length)} سؤالًا
+          {composed && <small>{topicTitle} · {number.format(topicReviewed)} من {number.format(topicFields.length)} إجابة راجعتها</small>}
+        </p>
+        <div className="wi-context-sheet-body" ref={questionList}>
+          <div className="wi-question-topics" aria-label="موضوعات التوافق والشخصية">
+            {navigationGroups.map(({label, themeIndex, questions}) => <details key={themeIndex} className="wi-question-topic"
+              data-current-topic={card?.themeIndex === themeIndex || undefined} open={card?.themeIndex === themeIndex}>
+              <summary><strong>{label}</strong><span><span className="mi-sr-only">عدد الأسئلة</span><bdi>{number.format(questions.length)}</bdi><ChevronDown size={15} aria-hidden="true"/></span></summary>
+              <ol aria-label={label}>
+                {questions.map(field => {
+                  const answer = selected(field, choices);
+                  const source = sourceOf(field) ?? (implicitPartner.has(field.id) ? 'اقتراح من إجابتك' : undefined);
+                  return <li key={field.id}><button type="button" disabled={disabled} data-question-id={field.id}
+                    aria-current={activeField.id === field.id ? 'step' : undefined} data-complete={Boolean(answer) || undefined} onClick={() => pickQuestion(field)}>
+                    <span className="wi-question-marker" aria-hidden="true">{number.format(fields.indexOf(field) + 1)}</span>
+                    <span className="wi-question-name"><strong>{field.label} · {perspective(field)}</strong>
+                      {answer ? <small>{source ? source + ' · ' : ''}{answer.label}</small> : <span className="mi-sr-only">لم تُجب بعد</span>}
+                    </span>
+                    {answer ? <Check size={15} aria-hidden="true"/> : <ArrowLeft size={15} aria-hidden="true"/>}
+                  </button></li>;
+                })}
+              </ol>
+            </details>)}
+          </div>
+          {onClarify && <button type="button" className="wi-link wi-correct-introduction" disabled={disabled}
+            onClick={() => { setNavigatorOpen(false); onClarify(); }}>توضيح كلامي مع لونا</button>}
+        </div>
+      </Sheet>}
+    </div>}
+    <div className="wi-hybrid-stage" data-back={backwards.current || undefined} data-assessment-topic={topicId}>
       {previousVisit && <div className="wi-step-nav">
         <button type="button" className="wi-link" data-nf-back="local" onClick={goBack} disabled={disabled}><ArrowRight size={15} aria-hidden="true"/> السابق</button>
         {editField && <span>تعديل إجابتك</span>}
       </div>}
-      <h1 id={headingId} ref={heading} tabIndex={-1}>{card ? activeField?.label ?? card.self.label : 'راجع إجاباتك'}</h1>
+      <h1 id={headingId} ref={heading} tabIndex={-1}>{card ? topic?.title ?? activeField?.label ?? card.self.label : 'راجع إجاباتك'}</h1>
       {card && <small role="status" className="wi-hybrid-recorded" data-echo>{recorded}</small>}
-      {retainSelf && !savedArrangement && <p className="wi-self-echo" data-suggested={pendingIds.has(card.self.id) || undefined}>
+      {summarized.length > 0 && <div className="wi-topic-answers" aria-label="اختياراتك في هذا الموضوع">
+        {summarized.map(field => <button type="button" className="wi-topic-answer" key={field.id} disabled={disabled}
+          data-answer-id={field.id} onClick={() => pickQuestion(field)}>
+          <span><small>{capturedPartner && field === card?.partner
+            ? 'تفضيلك في الشريك من كلامك'
+            : <>{field.label} · {perspective(field)}{sourceOf(field) && ' · ' + sourceOf(field)}</>}</small>
+            <strong>{selected(field, choices)?.label}</strong></span>
+          <Pencil aria-hidden="true" size={15}/>
+        </button>)}
+      </div>}
+      {retainSelf && !savedArrangement && !summarized.includes(card.self) && <p className="wi-self-echo" data-suggested={pendingIds.has(card.self.id) || undefined}>
         {pendingIds.has(card.self.id) ? <span>في حياتي · اقتراح لونا</span> : <span><Check size={15} aria-hidden="true"/> اختياري عن نفسي</span>}
         <strong>{selfAnswer.label}</strong>
       </p>}
-      {capturedPartner && <p className="wi-self-echo" data-suggested><span>تفضيلك في الشريك من كلامك</span><strong>{capturedPartner.label}</strong></p>}
-      {currentEvidence && <p className="wi-question-evidence"><span>من كلامك</span><q>{currentEvidence}</q></p>}
-      {!currentEvidence && contextual && !savedArrangement && !confirmOwn && <p className="wi-question-evidence"><span>{contextual.caption}</span><q dir="auto">{contextual.quote}</q></p>}
+      {capturedPartner && card && !summarized.includes(card.partner) && <p className="wi-self-echo" data-suggested><span>تفضيلك في الشريك من كلامك</span><strong>{capturedPartner.label}</strong></p>}
+      {(!composed || !showChoiceCard) && questionEvidence}
       {card ? <div className="wi-hybrid-card" onClickCapture={event => {
         if (!event.detail || !(event.target as Element).closest('.wi-hybrid-option')) return;
         const previous = previousTap.current;
@@ -715,12 +877,21 @@ export function HybridAssessment({
           <MotionPressButton type="button" className="wi-button wi-button-primary" disabled={disabled} onClick={() => commitField(card.self, confirmOwn.code)}>{sharedTopic === 'children_plan' && confirmOwn.code === 'A' ? 'الإنجاب ضمن خطتي أيضًا' : 'أعتمد هذا الاختيار لنفسي أيضًا'}</MotionPressButton>
           <button type="button" className="wi-link" disabled={disabled} onClick={() => setSeparateFor(card.self.id)}>أختار لنفسي بشكل مختلف</button>
         </div>}
-        {activeField && displayField && !savedArrangement && !confirmOwn && <ChoiceCard key={activeField.id} shared={Boolean(sharedPrompt)} field={displayField} value={selected(activeField, choices)?.code}
+        {openTraits.length > 0 ? <div className="wi-topic-traits">{openTraits.map(field =>
+          <ChoiceCard key={field.id} field={field} value={selected(field, choices)?.code} disabled={disabled}
+            onChoose={code => commitField(field, code)} compact composed={composed} help={helpFor(field)}
+            evidence={field === activeField ? questionEvidence : null}/>)}</div>
+          : showChoiceCard && <ChoiceCard key={activeField.id} shared={Boolean(sharedPrompt)} field={displayField} value={selected(activeField, choices)?.code}
           onChoose={code => commitField(activeField, code, Boolean(sharedPrompt))} disabled={disabled}
-          compact={card.personality.includes(activeField)} help={helpFor(activeField)}/>}
+          compact={card.personality.includes(activeField)} help={helpFor(activeField)} composed={composed}
+          evidence={composed ? questionEvidence : null}/>}
         {savedArrangement && splitChoice && <div className="wi-question-tools">{splitChoice}</div>}
       </div> : <>
         <p className="wi-lead">تقدر تراجع أي إجابة وتعدّلها قبل الاعتماد.</p>
+        <AssessmentReview review={assessmentReview} disabled={disabled} onKept={() => heading.current?.focus({preventScroll:true})} edit={id => {
+          const field = fields.find(item => item.id === id);
+          if (field) pickQuestion(field);
+        }}/>
         {reviewOptions}
         <div className="wi-hybrid-review">
           <AnswerList fields={fields} choices={choices} preview={preview} inferred={implicitPartner}
@@ -733,17 +904,8 @@ export function HybridAssessment({
       </>}
     </div>
     {previous && (!card || previous.themeIndex === card.themeIndex) && !previous.selfOnly && inferred.has(previous.partner.id) && suggestionRow(previous)}
-    {(!card || canAdvance) && <div className="wi-hybrid-actions">
-      {(!card || canAdvance) && <MotionPressButton
-        className="wi-button wi-button-primary wi-wide"
-        disabled={disabled || (card ? !canAdvance : available > 0 || completingUnavailable)}
-        onClick={card ? () => advance() : () => onComplete(allSelected, [...inferred])}
-      >{card ? 'متابعة' : 'اعتماد إجاباتي'}{card ? <ArrowLeft size={17} aria-hidden="true"/> : <Check size={17} aria-hidden="true"/>}</MotionPressButton>}
-      {completingUnavailable && !card && <p className="wi-small" role="status">يمكنك مراجعة الإجابات ريثما يكتمل تحليل كلامك.</p>}
-      {onClarify && !card && <div className="wi-hybrid-secondary">
-        <button type="button" className="wi-link" onClick={onClarify} disabled={disabled}>أبي أوضّح إجابتي</button>
-      </div>}
-    </div>}
+    {composed && reviewHelp}
+    {actionRegion ? createPortal(actions, actionRegion) : !composed && actions}
     {card && suggestionsReview}
   </section>;
 }

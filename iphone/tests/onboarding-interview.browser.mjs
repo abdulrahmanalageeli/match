@@ -91,19 +91,93 @@ try{
 
  async function open(query){await page.goto('http://127.0.0.1:5279/__onboarding-interview?'+query,{waitUntil:'networkidle',timeout:60000});await page.locator('.nf-intake').waitFor();}
  async function capture(name){await page.evaluate(async()=>{await document.fonts.ready;document.activeElement?.blur();scrollTo(0,0)});await page.waitForTimeout(200);await page.screenshot({path:resolve(artifacts,name+'.png'),fullPage:true})}
+ const menu=page.locator('.nf-session-fallback .wi-question-route');
+ const trigger=menu.getByRole('button',{name:/كل الأسئلة/});
+ const navigator=page.getByRole('dialog',{name:'كل الأسئلة',exact:true});
+ async function openNavigator() {
+   await trigger.click();
+   await navigator.waitFor();
+ }
+ async function pickQuestion(id) {
+   const question='[data-question-id="'+id+'"]';
+   const row=navigator.locator(question);
+   if (!await row.isVisible()) {
+     await navigator.locator('.wi-question-topic').filter({has:page.locator(question)}).locator('summary').click();
+   }
+   await row.click();
+   await navigator.waitFor({state:'hidden'});
+ }
  for (const version of ['marriage-v4','marriage-v3','marriage-v2','marriage-v1','legacy-v0']) for (const traitVersion of ['personality-v2','personality-v1']) {
    const trait = traitVersion === 'personality-v2' ? 'group_energy' : 'social_energy';
    const earlyCatalog = ['marriage-v1','marriage-v2','legacy-v0'].includes(version);
    await open('catalog='+version+','+traitVersion);
    assert.equal(await page.locator('.wi-question-route').count(),0);
    await page.getByRole('checkbox',{name:/أوافق على جلسة التوافق/}).click();
-   const menu=page.locator('.nf-session-fallback .wi-question-route');
-   await menu.locator('summary').click();
-   assert.equal(await menu.locator('[data-question-id="preference:residence_plan:partner"]').count(),version==='marriage-v4'?0:1);
-   assert.deepEqual(await menu.locator('[data-question-id]').evaluateAll(nodes=>nodes.map(el=>el.dataset.questionId).sort()),
+   await openNavigator();
+   assert.equal(await navigator.locator('[data-question-id="preference:residence_plan:partner"]').count(),version==='marriage-v4'?0:1);
+   assert.deepEqual(await navigator.locator('[data-question-id]').evaluateAll(nodes=>nodes.map(el=>el.dataset.questionId).sort()),
      await page.evaluate(()=>[...window.__expectedQuestions].sort()));
-   assert.equal(await menu.locator('[data-question-id="preference:wife_work:self"]').count(),['legacy-v0','marriage-v1'].includes(version)?0:1);
-   await menu.locator('[data-question-id="personality:'+trait+':self"]').click();
+   assert.equal(await navigator.locator('[data-question-id="preference:wife_work:self"]').count(),['legacy-v0','marriage-v1'].includes(version)?0:1);
+   if (version === 'marriage-v4' && traitVersion === 'personality-v2') {
+     const previous=await menu.getAttribute('data-active-field');
+     const draft=await page.evaluate(()=>window.__onboardingDraft.current.answers);
+     await navigator.getByRole('button',{name:'إغلاق',exact:true}).click();
+     await navigator.waitFor({state:'hidden'});
+     assert.equal(await trigger.evaluate(button=>button===document.activeElement),true);
+     assert.equal(await menu.getAttribute('data-active-field'),previous);
+     assert.deepEqual(await page.evaluate(()=>window.__onboardingDraft.current.answers),draft);
+     await page.locator('main[data-chapter="compatibility"]').waitFor();
+     await openNavigator();
+     const handle=await navigator.locator('[data-sheet-grab]').boundingBox();
+     assert.ok(handle,'the question sheet exposes its drag handle');
+     const touch=await page.context().newCDPSession(page);
+     const point={x:handle.x+handle.width/2,y:handle.y+handle.height/2};
+     try {
+       await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+       await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...point,y:point.y+108}]});
+       await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     } finally {await touch.detach()}
+     await navigator.waitFor({state:'hidden'});
+     assert.equal(await trigger.evaluate(button=>button===document.activeElement),true);
+     assert.equal(await menu.getAttribute('data-active-field'),previous);
+     assert.deepEqual(await page.evaluate(()=>window.__onboardingDraft.current.answers),draft);
+     checks.push('Close and drag dismissal preserve the fallback question, opener focus, and draft answers');
+     await page.emulateMedia({reducedMotion:'no-preference'});
+     await openNavigator();
+     await navigator.evaluate(dialog=>Promise.allSettled(dialog.getAnimations().map(animation=>animation.finished)));
+     const animatedTouch=await page.context().newCDPSession(page);
+     const sendTouch=(type,point)=>animatedTouch.send('Input.dispatchTouchEvent',{type,touchPoints:point?[point]:[]});
+     const grabPoint=async()=>{
+       const box=await navigator.locator('[data-sheet-grab]').boundingBox();
+       assert.ok(box);
+       return {x:box.x+box.width/2,y:box.y+box.height/2};
+     };
+     try {
+       const first=await grabPoint();
+       await sendTouch('touchStart',first);
+       await sendTouch('touchMove',{...first,y:first.y+23});
+       await sendTouch('touchEnd');
+       // Pause a real return animation so runner speed cannot hide the interrupted gesture.
+       await navigator.evaluate(dialog=>{
+         const returning=dialog.getAnimations().find(animation=>animation.effect?.getTiming().duration===195);
+         if(!returning) throw Error('Expected an animated return after the short pull');
+         returning.pause();
+         returning.currentTime=32;
+       });
+       const second=await grabPoint();
+       await sendTouch('touchStart',second);
+       await sendTouch('touchMove',{...second,y:second.y+44});
+       assert.ok((await grabPoint()).y>=second.y+40,'a second pull takes over the pending return');
+       await sendTouch('touchCancel');
+       await navigator.evaluate(dialog=>Promise.allSettled(dialog.getAnimations().map(animation=>animation.finished)));
+       assert.ok(Math.abs((await grabPoint()).y-first.y)<1,'canceling the new pull restores the original position');
+     } finally {
+       await animatedTouch.detach();
+       await page.emulateMedia({reducedMotion:'reduce'});
+     }
+     checks.push('A returning question sheet tracks a second pull and resets after cancellation');
+   }
+   await pickQuestion('personality:'+trait+':self');
    assert.equal(await page.evaluate(()=>document.activeElement?.matches('.wi-hybrid-card legend')),true);
    await page.locator('.wi-hybrid-card .wi-hybrid-option').first().press('Space');
    if (await page.locator('.wi-hybrid-actions button').count()) await page.locator('.wi-hybrid-actions button').first().click();
@@ -114,8 +188,8 @@ try{
    const card=page.locator('.wi-hybrid-card');
    async function openQuestion(id) {
      if (await menu.getAttribute('data-active-field') === id) return;
-     await menu.locator('summary').click();
-     await menu.locator('[data-question-id="'+id+'"]').click();
+     await openNavigator();
+     await pickQuestion(id);
    }
    if (earlyCatalog) {
      await openQuestion('preference:shared_budget:self');

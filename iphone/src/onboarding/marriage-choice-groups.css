@@ -1,0 +1,20 @@
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div[role="group"] {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--registration-control-line, var(--line));
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div[role="group"] > button {
+  border-width: 0;
+  border-radius: 0;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div[role="group"] > button[aria-pressed="false"] {
+  background: transparent;
+}
+
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-detail-choices > div[role="group"] > button + button {
+  border-block-start: 1px solid var(--nf-row-divider, var(--line));
+}

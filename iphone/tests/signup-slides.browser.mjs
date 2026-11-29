@@ -1,6 +1,7 @@
 // Local-only integration check: actual onboarding, interview, fields, and private draft persistence.
 // Run: node tests/signup-slides.browser.mjs. No production services or member records.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
@@ -39,6 +40,12 @@ let snapshot={document:null,revision:0,coverage:{answered:0,required:44},fallbac
 export class InterviewError extends Error{}
 export async function requestInterview(auth,payload){
  (window.__interviewCalls??=[]).push(payload);await new Promise(resolve=>setTimeout(resolve,40));
+ if(payload.action==='load' && new URLSearchParams(location.search).has('restore-language')) {
+   await new Promise(resolve=>{window.__releaseSignupLuna=resolve});
+   const turn={id:'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',topic:'intent',question:base.currentQuestion.text,answer:'أتكلم العربية',skipped:false};
+   const spoken={id:'profile:marriageBasics.spokenLanguages',fieldId:'marriageBasics.spokenLanguages',values:['العربية'],mode:null,exclude:false,summary:turn.answer,evidence:[{turnId:turn.id,quote:turn.answer}],needsClarification:false};
+   return {...snapshot,document:{...base,status:'confirmed',turns:[turn],profileConfirmed:[spoken]}};
+ }
  const plan=new URLSearchParams(location.search).get('plan');
  if(payload.action==='load' && plan) return {...snapshot,document:{...base,status:'confirmed',turns:[{id:'step',topic:'intent',question:${JSON.stringify(openingPrompts.nextStep)},answer:plan,skipped:false}]}};
  if(payload.action==='start')snapshot={...snapshot,document:structuredClone(base),revision:1};
@@ -61,7 +68,7 @@ export async function verifyPhoneOtp(){throw Error('No SMS in this check')}
 `;
 const fixture=`
 import React,{useRef,useState}from'react';import{createRoot}from'react-dom/client';
-import'/src/ambient.css';import'/src/home.css';import'/src/design.css';import'/src/flows.css';import'/src/screens.css';import'/src/motion.css';import'/src/onboarding/arrivalJourney.css';import'/src/onboarding/arrivalAssessments.css';import'/src/arrivalSurfaces.css';import'/src/typography.css';
+import'/src/ambient.css';import'/src/home.css';import'/src/design.css';import'/src/flows.css';import'/src/screens.css';import'/src/motion.css';import'/src/onboarding/arrivalJourney.css';import'/src/onboarding/arrivalAssessments.css';import'/src/arrivalSurfaces.css';import'/src/typography.css';import'/src/onboarding/memberRegistrationTheme.css';
 import{GuidedApplication}from'/src/onboarding/GuidedApplication';import{initialDraft}from'/src/onboarding/draft';import{initializeDevicePreferences}from'/src/settings/preferences';
 initializeDevicePreferences();
 function Fixture(){const query=new URLSearchParams(location.search),chapter=query.get('chapter')??'compatibility',live=query.has('interview');const ref=useRef(null);if(!ref.current&&!query.has('recovery')){ref.current=initialDraft('${owner}',null);ref.current.step=chapter;if(chapter!=='identity'){Object.assign(ref.current.answers,{firstName:'سارة',lastName:'الناصر',displayName:'نورة',gender:'woman',birthDate:'1998-05-12',age:'28',city:'الرياض',marriageBasics:{maritalStatus:'never_married',polygynyPreference:'not_open'}});}if(query.has('saved-family'))ref.current.answers.familyPreference='من البداية';if(query.has('saved-criteria'))ref.current.answers.partnerCriteria={profession:{mode:'any'},height:{mode:'prefer',min:160}};if(['criteria','review','readiness'].includes(chapter))ref.current.permissions={version:'2026-11-07-privacy',assessment:true,sensitiveProfile:false,interview:true};}window.__onboardingDraft=ref;return <GuidedApplication initial={null} previouslyApproved={false} busy={false} back={()=>{}} onPrivacy={()=>{}} save={()=>{throw Error('Do not submit')}} demo={!live} preview={!live} startAt={chapter} draftRef={ref} draftOwner='${owner}' accountAgreements={{version:'2026-11-07-privacy',adult:true,terms:true,privacy:true}} interviewAuth={live?{token:'${owner}'}:null}/>}
@@ -86,7 +93,7 @@ try{
  async function capture(name){await page.evaluate(async()=>{await document.fonts.ready;document.activeElement?.blur();scrollTo(0,0)});await page.waitForTimeout(400);await page.screenshot({path:resolve(artifacts,name+'.png'),fullPage:true});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  const readinessUrl='http://127.0.0.1:5287/__onboarding-interview?chapter=readiness&interview&plan=';
  for(const [plan,explicit] of [['إذا ارتحنا لبعض أكلم أهلي',false],['أقدر أتقدم رسميًا قريب',true]]){
-   await page.goto(readinessUrl+encodeURIComponent(plan)+(explicit?'&saved-family':''),{waitUntil:'networkidle'});
+   await page.goto(readinessUrl+encodeURIComponent(plan)+(explicit?'&saved-family':''),{waitUntil:'networkidle',timeout:60000});
    await page.getByText('خطتك من حديثك مع لونا',{exact:true}).click();
    await page.getByText(plan,{exact:true}).waitFor();
    assert.equal(await page.getByText('لو كان التوافق واضحًا، وش الخطوة اللي تقدر تبدأها؟',{exact:true}).count(),0);
@@ -109,14 +116,30 @@ try{
  console.log('PASS: private Luna plan on resume, no repeated plan question, timing only if unresolved, editable declaration and explicit agreement');
  if(!process.argv.includes('--readiness-only')){
  await open('identity');assert.equal(await page.locator('.nf-intake-title').isVisible(),false);assert.equal(await page.getByRole('progressbar').count(),1);await capture('01-name');await next();await page.locator('.wd-slide-error').waitFor();assert.equal(await page.locator('[data-field=city]').count(),0);
+ assert.equal(await page.locator('[data-field=displayName]').evaluate(node=>getComputedStyle(node).direction),'rtl');
+ const brand=page.locator('.nf-intake-brand');
+ assert.equal(await brand.locator('img').evaluate(node=>node.complete && node.naturalWidth>0),true);
+ const header=await page.locator('.nf-intake-header').boundingBox(), mark=await brand.boundingBox();
+ const actions=await page.locator('.nf-intake-header-actions').boundingBox();
+ assert.ok(Math.abs(mark.x+mark.width/2-(header.x+header.width/2))<=2,'registration wordmark stays centered');
+ assert.ok(actions.x+actions.width<=mark.x,'registration controls stay clear of the wordmark');
  await page.getByLabel('الاسم الأول',{exact:true}).fill('سارة');await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر');
- await page.locator('[data-field=displayName]').fill('نورة');await page.getByRole('button',{name:'امرأة',exact:true}).click();assert.equal(await page.locator('.wd-slide-content').getAttribute('data-complete'),'true');await capture('01-name-complete');await page.locator('[data-field=displayName]').press('Enter');await page.getByText('متى يوم ميلادك؟',{exact:true}).waitFor();assert.equal(await page.locator('.nf-intake').getAttribute('data-chapter'),'identity');
- await page.locator('[data-field=birthDate]').fill('1998-05-12');await next();await page.getByText('مدينة إقامتك وجنسيتك',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.city),'');await capture('02-city');
- await page.getByRole('button',{name:'الرياض',exact:true}).click();await next();await page.getByRole('alert').filter({hasText:'اختر جنسيتك'}).waitFor();await page.getByRole('button',{name:/^ما جنسيتك/}).click();await page.getByRole('option',{name:'سعودي',exact:true}).click();await page.locator('.nf-intake-header').getByRole('button',{name:'رجوع',exact:true}).click();assert.equal(await page.locator('[data-field=birthDate]').inputValue(),'1998-05-12');await next();assert.equal(await page.getByRole('button',{name:'الرياض',exact:true}).getAttribute('aria-pressed'),'true');await next();await page.getByText('هل يناسبك مسار وُدَين؟',{exact:true}).waitFor();await page.getByRole('button',{name:/^لم يسبق.*الزواج$/}).click();assert.equal(await page.getByRole('button',{name:'لا أقبل التعدد',exact:true}).count(),0);await next();await page.locator('.nf-intake[data-chapter=compatibility]').waitFor();checks.push('identity validation, Enter advances one slide, cities require selection, eligibility is cleared, Luna follows the essentials');await capture('03-assessment');
+ await page.locator('[data-field=displayName]').fill('نورة');await page.getByRole('button',{name:'امرأة',exact:true}).click();assert.equal(await page.locator('.wd-slide-content').getAttribute('data-complete'),'true');await capture('01-name-complete');await page.locator('[data-field=displayName]').press('Enter');await page.getByRole('heading',{name:'عمرك وإقامتك',exact:true}).waitFor();assert.equal(await page.locator('.nf-intake').getAttribute('data-chapter'),'identity');
+ const birthday=page.getByLabel('تاريخ الميلاد · ميلادي',{exact:true});
+ await capture('birthday-empty');
+ await birthday.fill('1998-05-12');
+ assert.deepEqual(await page.locator('.wd-birthday-parts strong').allTextContents(),['١٢','مايو','١٩٩٨']);
+ await capture('birthday-localized');
+ await next();await page.getByRole('alert').filter({hasText:'اختر مدينة إقامتك'}).waitFor();assert.equal(await birthday.getAttribute('aria-invalid'),null);assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.city),'');await capture('02-city');
+ await page.getByRole('button',{name:'الرياض',exact:true}).click();await next();await page.getByRole('alert').filter({hasText:'اختر جنسيتك'}).waitFor();await page.getByRole('button',{name:/^ما جنسيتك/}).click();await page.getByRole('option',{name:'سعودي',exact:true}).click();await next();await page.getByText('هل يناسبك مسار وُدَين؟',{exact:true}).waitFor();
+ await page.locator('.nf-intake-header').getByRole('button',{name:'رجوع',exact:true}).click();assert.equal(await birthday.inputValue(),'1998-05-12');assert.equal(await page.getByRole('button',{name:'الرياض',exact:true}).getAttribute('aria-pressed'),'true');
+ await next();await page.getByRole('button',{name:/^لم يسبق.*الزواج$/}).click();assert.equal(await page.getByRole('button',{name:'لا أقبل التعدد',exact:true}).count(),0);await next();await page.locator('.nf-intake[data-chapter=compatibility]').waitFor();checks.push('age and residence share a screen, missing facts block progression, Back preserves each answer, and eligibility still precedes Luna');await capture('03-assessment');
  await open('details');
  const disclosure=page.locator('.wd-slide-kicker'),processing=page.getByRole('checkbox',{name:/أوافق على معالجة/}),publication=page.getByRole('checkbox',{name:/أوافق على عرض/});
- assert.match(await disclosure.innerText(),/موافقتين للمعالجة والعرض/);
+ assert.match(await disclosure.innerText(),/موافقتين منفصلتين للمعالجة والعرض/);
  assert.ok((await disclosure.boundingBox()).y < (await processing.boundingBox()).y);
+ assert.equal(await page.getByRole('heading',{name:'خصوصية التفاصيل',exact:true}).count(),1);
+ assert.equal(await page.getByRole('spinbutton',{name:/^الطول/}).count(),0);
  await capture('privacy-before-consent');
  const previousViewport=page.viewportSize();
  const previousText=await page.locator('html').getAttribute('data-nf-text');
@@ -161,15 +184,36 @@ try{
  await next();checks.push('common and searchable additional languages, automatic single-language preference, and a picker limited to spoken languages');
  await page.getByRole('button',{name:/^جنسيتك/}).click();await page.getByRole('option',{name:'سعودي',exact:true}).click();await next();
  await page.getByRole('button',{name:'خلال ٣–٦ أشهر',exact:true}).click();await page.getByRole('button',{name:'أفضل لقاءً بحضور الأهل قبل الخطوة الرسمية',exact:true}).click();await next();assert.equal(await page.getByRole('heading',{name:'الزواج والتعدد',exact:true}).count(),0);
- await page.getByRole('button',{name:'لا أستخدم أيًا منها',exact:true}).click();await next();await page.locator('.nf-intake[data-chapter=criteria]').waitFor();checks.push('required details reach partner criteria without mandatory religion or optional life-plan screens');
+ await page.getByRole('button',{name:'لا أستخدم أيًا منها',exact:true}).click();
+ const childCount = page.getByRole('button',{name:/^عدد الأبناء/});
+ assert.match(await childCount.innerText(),/اختر العدد/);
+ await capture('child-count-unanswered');
+ await next();
+ await page.getByRole('alert').filter({hasText:'اختر عدد أبنائك'}).waitFor();
+ assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.childrenCount),undefined);
+ await childCount.click();
+ await page.getByRole('option',{name:'دون أبناء',exact:true}).click();
+ assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.childrenCount),0);
+ await capture('child-count-confirmed');
+ await next();await page.locator('.nf-intake[data-chapter=criteria]').waitFor();checks.push('missing child count stays unanswered and explicit zero unlocks the criteria stage');
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=criteria',{waitUntil:'networkidle'});
  const criteria = page.locator('[data-field=partnerCriteria]');
- await criteria.getByText('شرط أساسي',{exact:true}).first().click();
- await criteria.getByRole('button',{name:/لا تفضيل لديّ في المعايير المتبقية/}).click();
+ await criteria.locator('[data-criterion=sharedLanguage]').getByRole('button',{name:'لا يهمني',exact:true}).click();
+ const maritalStatus=criteria.locator('[data-criterion=maritalStatus]');
+ await maritalStatus.getByRole('button',{name:'شرط أساسي',exact:true}).click();
+ assert.equal(await maritalStatus.locator('input:checked').count(),0);
+ await criteria.getByRole('button',{name:/لا تفضيل لديّ في المعايير التي لم أجب عنها/}).click();
  const modes = await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria);
- assert.equal(modes.sharedLanguage.mode,'require');
+ assert.deepEqual(modes.maritalStatus,{mode:'require'});
+ assert.equal(modes.sharedLanguage.mode,'any');
  assert.equal(Object.values(modes).filter(rule=>rule.mode==='any').length,8);
- checks.push('flexible criteria preserve a previously selected hard requirement');
+ await next();
+ await maritalStatus.getByRole('alert').waitFor();
+ await maritalStatus.getByRole('checkbox',{name:'لم يسبق الزواج',exact:true}).check();
+ assert.deepEqual(await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria.maritalStatus),{mode:'require',values:['never_married']});
+ await next();
+ await page.locator('.nf-intake[data-chapter=preferences]').waitFor();
+ checks.push('bulk flexibility applies to unanswered criteria and preserves the marital requirement until its target is explicitly selected');
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=criteria&saved-criteria',{waitUntil:'networkidle'});
  assert.equal(await criteria.locator('details, [data-criterion=profession], [data-criterion=height]').count(),0);
  await next();
@@ -202,6 +246,37 @@ try{
  assert.deepEqual(await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria.education),{mode:'require',values:['بكالوريوس']});
  checks.push('nationality scope and strictness stay independent; education shortcuts preserve the explicit requirement');
 
+ await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=review&saved-criteria',{waitUntil:'networkidle'});
+ await page.getByText('تحديد عدد الأبناء',{exact:true}).waitFor();
+ const criteriaReview = page.locator('.nf-intake-review-group').filter({has:page.locator('summary').getByText('تفضيلات الشريك الخاصة',{exact:true})});
+ await criteriaReview.locator('summary').click();
+ const review = await criteriaReview.innerText();
+ assert.match(review,/تحتاج إجابة · اللغة المشتركة/);
+ assert.match(review,/طول الشريك · أفضل · من ١٦٠ سم/);
+ assert.match(review,/لا يهمني · مجال العمل/);
+ assert.match(review,/غير محدد · الخلفية القبلية/);
+ await criteriaReview.screenshot({path:resolve(artifacts,'criteria-review-states.png')});
+ checks.push('review separates explicit preferences, flexibility, required gaps, and unspecified optional criteria');
+ await criteriaReview.locator('summary').click();
+ const audienceTitle='ما يراه الآخرون وما يبقى خاصًا';
+ const audienceTrigger=page.getByRole('button',{name:audienceTitle,exact:true});
+ const audienceSheet=page.getByRole('dialog',{name:audienceTitle,exact:true});
+ await audienceTrigger.evaluate(node=>node.scrollIntoView({block:'center'}));
+ await page.evaluate(()=>document.fonts.ready);
+ await page.screenshot({path:resolve(artifacts,'final-review.png')});
+ const reviewAction=page.locator('.nf-intake-actions');
+ const actionTop=await reviewAction.evaluate(node=>node.getBoundingClientRect().top);
+ await audienceTrigger.click();
+ await audienceSheet.getByText('تظهر وسيلة التواصل في الترشيح الخاص بعد موافقتكما معًا.',{exact:true}).waitFor();
+ assert.equal(await reviewAction.evaluate(node=>node.getBoundingClientRect().top),actionTop);
+ await page.waitForTimeout(reducedMotion ? 0 : 400);
+ await page.screenshot({path:resolve(artifacts,'final-review-privacy.png')});
+ await page.keyboard.press('Escape');
+ await audienceSheet.waitFor({state:'hidden'});
+ assert.equal(await audienceTrigger.evaluate(node=>document.activeElement===node),true);
+ assert.equal(await reviewAction.evaluate(node=>node.getBoundingClientRect().top),actionTop);
+ checks.push('final-review privacy opens in a sheet without moving the submission action and restores focus on dismissal');
+
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=preferences',{waitUntil:'networkidle',timeout:60000});await page.locator('.nf-family-choice').waitFor();assert.equal(await page.locator('.nf-family-choice button').count(),3);await page.getByRole('button',{name:'من البداية',exact:true}).click();assert.equal(await page.getByRole('button',{name:'من البداية',exact:true}).getAttribute('aria-pressed'),'true');const mahr=page.getByRole('button',{name:/نطاق المهر/});
  await mahr.click();await page.getByRole('option',{name:'من ٣٠ إلى أقل من ٥٠ ألف ريال',exact:true}).click();assert.match(await mahr.innerText(),/٥٠ ألف/);
  await mahr.click();await page.getByRole('button',{name:'إزالة الاختيار',exact:true}).click();assert.match(await mahr.innerText(),/اختياري/);
@@ -219,9 +294,27 @@ try{
  assert.match(await ageRange.locator('summary').innerText(),/أي عمر/);
  await ageRange.locator('summary').click();
  await capture('05-preferences');checks.push('family timing keeps all three answers in compact tap cards');
- await open('story');await capture('career-pickers');await page.getByRole('button',{name:'التقنية',exact:true}).click();await page.getByRole('button',{name:/^المؤهل الدراسي/}).click();await page.getByRole('option',{name:'بكالوريوس',exact:true}).click();await next();const generatedBio=await page.locator('[data-field=bio]').inputValue();assert.match(generatedBio,/الرياض/);assert.match(generatedBio,/التقنية والبرمجة/);await page.getByRole('button',{name:'إعادة الصياغة',exact:true}).click();assert.notEqual(await page.locator('[data-field=bio]').inputValue(),generatedBio);await capture('06-generated-profile');checks.push('profile writing gets a factual fallback and an explicit rephrase action');
+ await open('story');await capture('career-pickers');await page.getByRole('button',{name:'التقنية',exact:true}).click();await page.getByRole('button',{name:/^المؤهل الدراسي/}).click();await page.getByRole('option',{name:'بكالوريوس',exact:true}).click();await next();const generatedBio=await page.locator('[data-field=bio]').inputValue();assert.match(generatedBio,/الرياض/);assert.match(generatedBio,/التقنية والبرمجة/);await page.getByRole('button',{name:'إعادة الصياغة',exact:true}).click();assert.notEqual(await page.locator('[data-field=bio]').inputValue(),generatedBio);
+ await next();await page.getByRole('alert').filter({hasText:'اختر ما يعبّر عن استعدادك'}).waitFor();
+ await page.getByRole('button',{name:'أبحث عن زواج جاد',exact:true}).click();assert.equal(await page.locator('[data-field=bio]').count(),1);await capture('06-generated-profile');checks.push('biography and readiness share a screen with the factual fallback and explicit rephrase action');
+ // Supply a known account draft instead of depending on a prior scenario's autosave race.
+ const accountDraft=await page.evaluate(()=>structuredClone(window.__onboardingDraft.current));
+ drafts.set(owner,{...accountDraft,version:1,baseline:createHash('sha256').update(accountDraft.baseline).digest('hex')});
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=identity&interview&recovery',{waitUntil:'networkidle'});
  const nameField=page.locator('input[data-field=displayName]');
+ const resumedSlide=page.locator('.wd-signup-slides[data-chapter=identity]');
+ async function editSavedName(){
+   await resumedSlide.waitFor();
+   for(let visits=0; !await nameField.isVisible(); visits++){
+     assert.ok(visits < 3,'Back reaches the saved name');
+     const prior=await resumedSlide.getAttribute('data-slide-index');
+     await page.getByRole('button',{name:'رجوع',exact:true}).click();
+     await page.locator(`.wd-signup-slides[data-chapter=identity][data-slide-index="${prior}"]`).waitFor({state:'hidden'});
+   }
+ }
+ assert.equal(await resumedSlide.getAttribute('data-slide-index'),'2');
+ assert.equal(await page.locator('[data-field=birthDate]').count(),0,'saved age stays private and is not repeated when residence details are missing');
+ await editSavedName();
  await nameField.fill('اسم الحساب');
  await page.locator('.nf-intake-save-status[data-state=saved]').waitFor();
  let disconnected=true;
@@ -229,6 +322,7 @@ try{
  await nameField.fill('تعديل دون اتصال');
  await page.locator('.nf-intake-save-status[data-state=local]').waitFor();
  await page.reload({waitUntil:'networkidle'});
+ await editSavedName();
  assert.equal(await nameField.inputValue(),'تعديل دون اتصال');
  assert.equal(drafts.get(owner).answers.displayName,'اسم الحساب');
  disconnected=false;
@@ -238,6 +332,76 @@ try{
  assert.equal(drafts.get(owner).answers.displayName,'تعديل دون اتصال');
  assert.equal(deviceRecords.size,0);
  checks.push('protected checkpoint survives an offline reload and reconciles with the account copy');
+ const resumed=structuredClone(drafts.get(owner));
+ resumed.permissions={version:'2026-11-07-privacy',assessment:true,sensitiveProfile:true,sensitivePublication:true,interview:true};
+ Object.assign(resumed.answers.marriageBasics,{heightCm:165,weightKg:60,skinTone:'tone_4'});
+ for (const field of ['spokenLanguages','preferredLanguage','languageOpenness']) delete resumed.answers.marriageBasics[field];
+ drafts.set(owner,resumed);
+ await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=details&interview&recovery&restore-language',{waitUntil:'networkidle'});
+ await page.getByText('اللغات التي تتحدثها',{exact:true}).waitFor();
+ await page.waitForFunction(()=>typeof window.__releaseSignupLuna==='function');
+ await page.evaluate(()=>window.__releaseSignupLuna());
+ await page.getByText('اللغات التي تتحدثها',{exact:true}).waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.preferredLanguage),'العربية');
+ assert.equal(await page.getByRole('button',{name:/^لغة التواصل المفضّلة/}).count(),0);
+ await page.getByRole('button',{name:/^عند اختلاف اللغة/}).waitFor();
+ checks.push('a late confirmed Luna language removes repeated prompts from an untouched resumed slide');
+ await page.locator('.nf-intake-save-status[data-state=saved]').waitFor();
+ const completedDetails=structuredClone(drafts.get(owner));
+ Object.assign(completedDetails.answers.marriageBasics,{
+   languageOpenness:'shared_required',nationality:'سعودي',marriageTimeline:'three_to_six_months',
+   meetingPreference:'family_before_formal',polygynyPreference:'not_open',childrenCount:0,smoking:'never',
+ });
+ drafts.set(owner,completedDetails);
+ await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=details&interview&recovery',{waitUntil:'networkidle'});
+ await page.getByRole('heading',{name:'اكتملت تفاصيلك الأساسية',exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:/جنسيتك/}).count(),0);
+ await capture('details-complete');
+ await next();
+ await page.locator('.nf-intake[data-chapter=criteria]').waitFor();
+ checks.push('completed details continue without a blank section or asking for nationality again');
+ await page.getByRole('button',{name:'رجوع',exact:true}).click();
+ await page.getByText('تعديل التفاصيل المحفوظة وإضافة الاختياري',{exact:true}).click();
+ await page.getByRole('button',{name:'عرض كل تفاصيل الملف',exact:true}).click();
+ for(let slide=1;slide<8;slide++){
+   await page.locator(`.wd-signup-slides[data-slide-index="${slide}"]`).waitFor();
+   await next();
+ }
+ await page.getByRole('heading',{name:'خطط الحياة الزوجية',exact:true}).waitFor();
+ const housing=page.getByRole('button',{name:/^ترتيب السكن/});
+ const housingSheet=page.getByRole('dialog',{name:'ما ترتيب السكن الذي يناسبك بعد الزواج؟',exact:true});
+ const homeChoice=housingSheet.getByRole('option',{name:'منزل مستقل عن الأهل',exact:true});
+ const nextHomeChoice=housingSheet.getByRole('option',{name:'وحدة مستقلة في مبنى العائلة',exact:true});
+ const scrollPosition=await housing.evaluate(node=>Math.round(node.getBoundingClientRect().top));
+ await housing.click();
+ await housingSheet.waitFor();
+ assert.equal(await housingSheet.locator('input').count(),0);
+ const [firstRow,secondRow]=await Promise.all([homeChoice.boundingBox(),nextHomeChoice.boundingBox()]);
+ assert.equal(firstRow.width,secondRow.width);
+ assert.ok(firstRow.y+firstRow.height<=secondRow.y);
+ await page.keyboard.press('Escape');
+ await housingSheet.waitFor({state:'hidden'});
+ assert.equal(await housing.evaluate(node=>document.activeElement===node),true);
+ assert.equal(await housing.evaluate(node=>Math.round(node.getBoundingClientRect().top)),scrollPosition);
+ await housing.click();
+ await homeChoice.click();
+ assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.housingPlan),'independent');
+ await capture('marriage-plan-rows');
+ await housing.click();
+ assert.equal(await homeChoice.getAttribute('aria-selected'),'true');
+ await capture('marriage-plan-picker');
+ await housingSheet.getByRole('button',{name:'إزالة الاختيار',exact:true}).click();
+ assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.housingPlan),undefined);
+ await housing.click();
+ await homeChoice.click();
+ await page.getByRole('button',{name:/^توقيت الإنجاب/}).click();
+ const timing=page.getByRole('dialog',{name:'إذا كنت ترغب في الإنجاب، متى تفضّل البدء؟',exact:true});
+ await timing.waitFor();
+ assert.equal(await homeChoice.isVisible(),false);
+ await timing.getByRole('button',{name:'إلغاء',exact:true}).click();
+ await timing.waitFor({state:'hidden'});
+ assert.match(await housing.getAttribute('aria-label'),/منزل مستقل عن الأهل/);
+ checks.push('optional public marriage plans use compact value rows, a focused picker with return focus, and clearable saved choices');
  await page.emulateMedia({reducedMotion:'reduce'});await open('identity');await page.waitForTimeout(400);assert.equal(await page.locator('[data-motion-reveal]').last().evaluate(n=>getComputedStyle(n).opacity),'1');assert.deepEqual(errors,[]);assert.deepEqual(externalRequests,[]);await writeFile(resolve(artifacts,'results.json'),JSON.stringify({checks,errors,externalRequests},null,2));console.log(JSON.stringify({checks,artifacts}));
  }
 }catch(error){await page?.screenshot({path:resolve(artifacts,'failure.png'),fullPage:true}).catch(()=>{});console.error(await page?.locator('body').innerText().catch(()=>''));throw error;}finally{await browser?.close();await server.close();}

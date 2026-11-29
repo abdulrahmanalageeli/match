@@ -56,8 +56,15 @@ export function initializeKeyboardViewport() {
       visibleTop = Math.max(visibleTop, bounds.top + 12);
       visibleBottom = Math.min(visibleBottom, bounds.bottom - 12);
     }
-    const actions = !formShell && field.closest('form')?.querySelector<HTMLElement>('.nf-intake-actions, .nf-studio-actions');
-    if (actions) visibleBottom = Math.min(visibleBottom, actions.getBoundingClientRect().top - 12);
+    const content = field.closest('[data-nf-intake-scroll]');
+    if (content) {
+      const bounds = content.getBoundingClientRect();
+      visibleTop = Math.max(visibleTop, bounds.top + 12);
+      visibleBottom = Math.min(visibleBottom, bounds.bottom - 12);
+    } else {
+      const actions = !formShell && field.closest('form')?.querySelector<HTMLElement>('.nf-intake-actions, .nf-studio-actions');
+      if (actions) visibleBottom = Math.min(visibleBottom, actions.getBoundingClientRect().top - 12);
+    }
     const bounds = field.getBoundingClientRect();
     // Only correct actual occlusion, by the minimum amount. Never recenter a visible field.
     const delta = bounds.top < visibleTop ? bounds.top - visibleTop

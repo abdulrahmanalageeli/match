@@ -22,6 +22,7 @@ import './community/arrivalDiscovery.css'
 import './community/arrivalChat.css'
 import './arrivalSurfaces.css'
 import './typography.css'
+import './onboarding/memberRegistrationTheme.css'
 import './accessibility.css';
 
 document.documentElement.lang='ar'

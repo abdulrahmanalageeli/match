@@ -15,6 +15,7 @@ import '../../src/onboarding/arrivalJourney.css';
 import '../../src/onboarding/arrivalAssessments.css';
 import '../../src/arrivalSurfaces.css';
 import '../../src/typography.css';
+import '../../src/onboarding/memberRegistrationTheme.css';
 import '../../src/accessibility.css';
 import { initializeKeyboardViewport } from '../../src/mobile/keyboardViewport';
 import { initializeDevicePreferences } from '../../src/settings/preferences';

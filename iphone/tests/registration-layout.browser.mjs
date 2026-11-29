@@ -17,6 +17,7 @@ const server = await createServer({ root, mode: 'demo', configFile: resolve(root
   optimizeDeps: { entries: ['tests/fixtures/registration-qa.html'] },
 });
 let browser;
+const identityTopicOnly = process.argv.includes('--identity-topic-only');
 const report = [], errors = [], layoutErrors = [];
 try {
   await server.listen();
@@ -86,7 +87,8 @@ try {
     await page.setViewportSize({width,height});
     await open('identity');
     await page.locator('[data-field=displayName]').waitFor();
-    await measure('identity',{fit:true,capture:true});
+    const identityGeometry = await measure('identity',{fit:width>=375,capture:true});
+    assert.ok(identityGeometry.submitBottom <= height + 1);
     await routeSummary.focus();
     await routeSummary.press('Enter');
     assert.equal(await route.locator('li').count(),6);
@@ -98,20 +100,22 @@ try {
     await next.click();
     await page.locator('#wd-slide-error').waitFor();
     assert.equal(await slide.getAttribute('data-slide-index'),'0');
-    await measure('identity-error',{fit:true});
+    const identityError = await measure('identity-error',{fit:width>=375});
+    assert.ok(identityError.submitBottom <= height + 1);
+    await page.getByLabel('الاسم الأول',{exact:true}).fill('سارة');
+    await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر');
     await page.locator('[data-field=displayName]').fill('نورة');
     await button('امرأة').click();
     await next.click();
     await page.locator('[data-field=birthDate]').waitFor();
     assert.match(await routeSummary.innerText(),/المرحلة ١ من ٦/);
-    assert.match(await slide.locator('.wd-step-count').innerText(),/خطوة ٢ من ٤/);
-    await measure('birth-date',{fit:true,capture:true});
+    assert.match(await slide.locator('.wd-step-count').innerText(),/خطوة ٢ من ٣/);
+    await measure('age-and-residence',{capture:true});
     await page.locator('[data-field=birthDate]').fill('1998-05-12');
-    await next.click();
     const city = button(/^مدينة الإقامة/,false);
     const picker = page.locator('dialog:modal');
     await city.waitFor();
-    await measure('city',{fit:true,capture:true});
+    assert.ok((await next.boundingBox()).y + (await next.boundingBox()).height <= height + 1,'the action stays visible while the combined topic scrolls');
     await city.click();
     await picker.waitFor();
     const bounds = await picker.boundingBox();
@@ -136,10 +140,16 @@ try {
     await page.mouse.click(4, Math.max(1,sheet.y-8));
     await picker.waitFor({state:'detached'});
     assert.match(await city.innerText(),/جدة/);
+    await button(/^ما جنسيتك/,false).click();
+    await picker.getByRole('option',{name:'سعودي',exact:true}).click();
+    await picker.waitFor({state:'detached'});
+    await next.click();
+    await page.getByRole('heading',{name:'هل يناسبك مسار وُدَين؟',exact:true}).waitFor();
     await back.click();
     assert.equal(await page.locator('[data-field=birthDate]').inputValue(),'1998-05-12');
     await back.click();
     assert.equal(await page.locator('[data-field=displayName]').inputValue(),'نورة');
+    if (identityTopicOnly) continue;
     for (const chapter of ['story', 'compatibility', 'details', 'preferences', 'avatar', 'readiness', 'criteria', 'review']) {
       await open(chapter);
       const draftHelp = page.locator('.nf-intake-action-meta > .nf-intake-draft-help > summary');
@@ -225,23 +235,27 @@ try {
     await open('avatar','man');
     await measure('avatar-man',{fit:width>=375,capture:true});
   }
-  // The shortest width and larger type can scroll. All active content stays reachable.
-  await page.setViewportSize({width:320,height:568});
-  await open('review');
-  await page.evaluate(() => { document.documentElement.dataset.nfText='large'; });
-  const long = await measure('review-large-text',{capture:true});
-  assert.ok(long.documentHeight > long.height || long.innerScroll.length,'long review should retain vertical scrolling');
-  await next.scrollIntoViewIfNeeded();
-  const rect = await next.boundingBox();
-  assert.ok(rect.y >= 0 && rect.y+rect.height <= long.height+1);
-  for(const width of [430,1024]) {
-    await page.setViewportSize({width,height:844});
-    await open('identity');
-    await measure('identity-wide');
+  if (!identityTopicOnly) {
+    // The shortest width and larger type can scroll. All active content stays reachable.
+    await page.setViewportSize({width:320,height:568});
+    await open('review');
+    await page.evaluate(() => { document.documentElement.dataset.nfText='large'; });
+    const long = await measure('review-large-text',{capture:true});
+    assert.ok(long.documentHeight > long.height || long.innerScroll.length,'long review should retain vertical scrolling');
+    await next.scrollIntoViewIfNeeded();
+    const rect = await next.boundingBox();
+    assert.ok(rect.y >= 0 && rect.y+rect.height <= long.height+1);
+    for(const width of [430,1024]) {
+      await page.setViewportSize({width,height:844});
+      await open('identity');
+      await measure('identity-wide');
+    }
   }
   assert.deepEqual(errors, []);
   await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));
   assert.deepEqual(layoutErrors,[],'Short registration steps should fit without scrolling');
-  console.log('PASS: short registration steps, RTL picker, validation, Back, long review, safe areas, large text and responsive inputs');
+  console.log(identityTopicOnly
+    ? 'PASS: grouped identity, fixed actions, RTL pickers, validation and Back at 320, 375 and 390 pixels'
+    : 'PASS: short registration steps, RTL picker, validation, Back, long review, safe areas, large text and responsive inputs');
 } finally { await browser?.close(); await server.close(); }
 

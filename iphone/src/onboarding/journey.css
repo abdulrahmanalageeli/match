@@ -43,7 +43,7 @@
 .nf-intake.nf-intake--new .nf-intake-fields label,
 .nf-intake.nf-intake--new .nf-intake-fields legend { font-size: .95rem; }
 .nf-intake.nf-intake--new .nf-intake-fields label { gap: 8px; min-width: 0; font-weight: 500; }
-.nf-intake.nf-intake--new .nf-intake-fields :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select) {
+.nf-intake.nf-intake--new .nf-intake-fields :where(input:not([type=checkbox], [type=radio], [type=range], [type=file]), textarea, select) {
   min-height: 54px; padding: 12px 14px; background: #fffefd; border: 1px solid #d8cccd;
   border-radius: 12px; box-shadow: 0 2px 3px #30232c03; font-size: 16px; line-height: 1.65; color: var(--journey-ink);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { X } from '../BrandIcons';
 import { SheetGrabber } from '../ui/SheetGrabber';
 
@@ -9,6 +9,8 @@ export function Sheet({
   className,
   dismissDisabled = false,
   swipeToDismiss = false,
+  localBack = false,
+  closeLabel = 'إغلاق',
 }: {
   title: string;
   onClose: () => void;
@@ -16,12 +18,14 @@ export function Sheet({
   className?: string;
   dismissDisabled?: boolean;
   swipeToDismiss?: boolean;
+  localBack?: boolean;
+  closeLabel?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const exit = useRef<Animation | null>(null);
   const close = useRef(onClose);
   useLayoutEffect(() => { close.current = onClose; }, [onClose]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();
@@ -53,15 +57,17 @@ export function Sheet({
       dir="rtl"
       aria-label={title}
       className={className ? `cm-sheet ${className}` : "cm-sheet"}
+      data-nf-back-scope={localBack || undefined}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         dismiss();
       }}
     >
       {swipeToDismiss && !dismissDisabled && <SheetGrabber onDismiss={() => { if (!exit.current) close.current(); }}/>}
       <header>
         <h2>{title}</h2>
-        <button className="icon-btn" onClick={dismiss} disabled={dismissDisabled} aria-label="إغلاق">
+        <button type="button" className="icon-btn" data-nf-back={localBack ? 'local' : undefined} onClick={dismiss} disabled={dismissDisabled} aria-label={closeLabel}>
           <X />
         </button>
       </header>

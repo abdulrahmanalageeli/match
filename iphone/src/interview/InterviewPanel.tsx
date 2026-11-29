@@ -1,4 +1,5 @@
 import { interviewWritingDrafts } from './writingDraft';
+import { assessmentReviewStore } from './assessmentReview';
 import { groundedSuggestions } from './openingEvidence';
 import { PrivateMemory, type Refinement, type RefinementTopic } from './PrivateMemory';
 import { recalledNextStep } from './privateNextStep';
@@ -59,7 +60,7 @@ function renderLunaMessage(text: string, animate = false, singleClass?: string) 
   return <><p className="wi-reflection">{contents(paragraphs[0])}</p><p className="wi-next-question">{contents(paragraphs[1])}</p></>;
 }
 
-function OpeningExample({ nextStep = false }: { nextStep?: boolean }) {
+function OpeningExample({ nextStep = false, knowsDayToDay = false }: { nextStep?: boolean; knowsDayToDay?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const example=usePublishedCopy('luna.example','إذا ارتحنا لبعض، ودي نتكلم أول عن السكن والعمل وكيف كل واحد يتصوّر الحياة بعد الزواج. وإذا تفاهمنا، نرتّب كيف يدخل الأهل.');
   const id = nextStep ? 'wi-next-step-example' : 'wi-opening-example';
@@ -79,6 +80,8 @@ function OpeningExample({ nextStep = false }: { nextStep?: boolean }) {
             <li>«{example}»</li>
             <li>«أرتاح إذا الأهل كانوا بالصورة من بدري، وإذا ناسب الطرف الثاني نتفق معهم على طريقة التعارف.»</li>
           </ul> : <>
+            <p>{knowsDayToDay ? 'تقدر تبدأ بشي يهمّك في حياتكم بعد الزواج، مثل ترتيب البيت أو كيف تحب تتفاهمون إذا اختلفتوا.'
+              : 'تقدر تبدأ بموقف من يومك، أو بشي تتمنّاه في حياتكم بعد الزواج.'}</p>
             <p>«أبي أطفال، ويهمّني إن الطرف الثاني يبي أطفال بعد. أقدر أنتقل لمدينته، وإذا حصل توافق يناسبني نبدأ الخطوة الرسمية خلال ستة أشهر.»</p>
             <strong>في هذا المثال، تقدر لونا تقترح أربع إجابات للتوافق</strong>
             <dl>
@@ -130,6 +133,7 @@ type Props = {
 export function InterviewPanel({ open, auth, measurementOwner, initialField, onClose, onDirectQuestions = onClose, onboarding = false, direct = false, consentGranted = false, onUnavailable, onFallbackApply, onApply, profileContext, onAssessmentVersion, assessmentContext, onStructuredDraftChange, gender, hardRequirements = [], sensitiveProfileAllowed = false, onProfileApply, onProfileRetract }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [assessmentActions, setAssessmentActions] = useState<HTMLDivElement | null>(null);
   const [snapshot, setSnapshot] = useState<InterviewSnapshot>({ document: null, revision: 0 });
   const transcriptReviewed = snapshot.transcriptReviewAuthorized === true;
   const current = useRef(snapshot);
@@ -144,6 +148,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const [errorCode, setErrorCode] = useState('');
   const [consent, setConsent] = useState(false);
   const [answer, setAnswer] = useState('');
+  const [typewriterPrompt, setTypewriterPrompt] = useState<string | null>(null);
   const [pendingReply, setPendingReply] = useState<{ id: string; text: string } | null>(null);
   const [coverageGain, setCoverageGain] = useState(0);
   const [captures, setCaptures] = useState<Record<string, MessageChange[]>>({});
@@ -188,6 +193,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const hybridEnabled = onboarding && Boolean(onStructuredDraftChange);
   const hasOpening = doc?.turns.some(turn => !turn.skipped && turn.answer.trim());
   const openingTurn = Boolean(doc?.status === 'active' && doc.turns.length === 0);
+  const knowsDayToDay = (profileContext ?? doc?.profileContext)?.some(item => item.fieldId === 'profession' && item.values.some(Boolean));
   const nextStepTurn = hybridEnabled && doc?.currentQuestion?.text.split('\u2029').at(-1) === openingPrompts.nextStep;
   const nextStepText = recalledNextStep(doc)?.text;
   const owner = auth.testSession ?? auth.token ?? '';
@@ -255,6 +261,12 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         if (turnId && changes.length) setCaptures(previous => ({ ...previous, [turnId]: changes }));
       }
       assign(next, replaceAnswer, ['answer','clarify','retry','review'].includes(action));
+      if ((action === 'load' || action === 'start' || action === 'answer') && !direct) {
+        const prompt = next.document?.currentQuestion?.text;
+        const writtenOpening = next.document?.status === 'active' && next.document.turns.length === 0;
+        const writtenNextStep = hybridEnabled && prompt?.split('\u2029').at(-1) === openingPrompts.nextStep;
+        setTypewriterPrompt(prompt && (writtenOpening || (action !== 'load' && writtenNextStep)) ? prompt : null);
+      }
       if (auth.token && action === 'draft' && answerRef.current !== payload.answer)
         void interviewWritingDrafts.save(auth.token, next, answerRef.current).catch(() => {});
       if (auth.token && action === 'load' && replaceAnswer) {
@@ -265,6 +277,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
       }
       if (auth.token && ['delete','answer','clarify','confirm','structuredConfirm','directConfirm'].includes(action)) {
         await interviewWritingDrafts.clear(auth.token).catch(()=>{});
+        if (action === 'delete') await assessmentReviewStore.clear(auth.token).catch(() => {});
       }
       return next;
     } catch (cause) {
@@ -302,7 +315,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
       if (mounted.current) setBusy('');
       release();
     }
-  }, [owner, assign, hybridEnabled,onboarding,auth.token,auth.testSession]);
+  }, [owner, assign, direct, hybridEnabled,onboarding,auth.token,auth.testSession]);
 
   useEffect(() => {
     if (open) {
@@ -340,7 +353,10 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   useLayoutEffect(() => {
     const viewport = thread.current;
     if (open && viewport && (firstConversation.current || followConversation.current)) {
-      viewport.scrollTo({top: doc?.turns.length || pendingReply ? viewport.scrollHeight : 0, behavior:'instant'});
+      const openingViewport = viewport.parentElement;
+      if (openingViewport?.dataset.opening) {
+        if (firstConversation.current) openingViewport.scrollTop = 0;
+      } else viewport.scrollTo({top: doc?.turns.length || pendingReply ? viewport.scrollHeight : 0, behavior:'instant'});
       firstConversation.current = false;
     }
   }, [open, doc?.turns.length, doc?.currentQuestion?.text, pendingReply?.id]);
@@ -627,6 +643,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const manualRefinement = doc ? nextRefinement(doc, profileContext, structuredChoices, true) : undefined;
   const hybridReady = Boolean(direct || (structuredReceipt && !doc.pendingAnalysis) || (hasOpening && doc?.lastMode === 'luna' && !doc.pendingAnalysis));
   const isChat = Boolean(loaded && doc && !applied && !profileReview && !hybrid && !reviewMode);
+  const composedAssessment = onboarding && hybrid;
   useEffect(() => {
     if (unavailable && !failureNotified.current) { failureNotified.current = true; unavailableCallback.current?.(); }
   }, [unavailable]);
@@ -653,7 +670,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
     unavailableCallback.current?.(); onDirectQuestions();
   }
 
-  return createPortal(<dialog ref={dialog} className="wi-dialog" dir="rtl" aria-labelledby="wi-dialog-name" data-nf-back-scope data-journey={hybridEnabled || undefined} data-chat={isChat || undefined} data-luna-motion={!direct || undefined} data-reading={!direct && responding || undefined} onCancel={event => { event.preventDefault(); void close(); }}>
+  return createPortal(<dialog ref={dialog} className="wi-dialog" dir="rtl" aria-labelledby="wi-dialog-name" data-nf-back-scope data-journey={hybridEnabled || undefined} data-chat={isChat || undefined} data-assessment-screen={composedAssessment || undefined} data-luna-motion={!direct || undefined} data-reading={!direct && responding || undefined} onCancel={event => { event.preventDefault(); void close(); }}>
     <div className="wi-shell">
       <header className="wi-header"><div><img src="/brand/wudayn-emblem-v2.png" width="27" height="31" alt=""/><span id="wi-dialog-name">جلسة التوافق<small>لونا من وُدَين</small></span></div><button type="button" className="wi-icon" onClick={() => void close()} disabled={!!queuedIntent || (!!busy && !['draft','answer','clarify','review','retry'].includes(busy))} aria-label={receiptDraft ? 'إغلاق المراجعة دون اعتماد التغييرات' : 'حفظ وإغلاق الجلسة'}><X size={20}/></button></header>
       <div className="wi-content" data-chat={isChat || undefined}>
@@ -683,8 +700,8 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         </section>
         : (applied || (structuredReceipt && !receiptDraft && !showReceiptSummary)) && !needsParenting ? <section className="wi-complete">
           {structuredReceipt && !direct && <LunaSessionSteps current="complete"/>}
-          <h1 id="wi-title" ref={heading} tabIndex={-1}><Check size={21} aria-hidden="true"/>تمّ حفظ ملخصك</h1>
-          {snapshot.structuredConfirmation && <p className="wi-lead">{number(doc.confirmed.length)} إجابة مؤكدة</p>}
+          <h1 id="wi-title" ref={heading} tabIndex={-1}><Check size={21} aria-hidden="true"/>{snapshot.structuredConfirmation ? 'ملامح اختياراتك' : 'تمّ حفظ ملخصك'}</h1>
+          {snapshot.structuredConfirmation && <p className="wi-lead">هذا ملخصك الخاص من {number(doc.confirmed.length)} إجابة مؤكدة.</p>}
           {snapshot.structuredConfirmation && doc.status === 'confirmed' && <ConfirmedAnswers confirmed={doc.confirmed} inferredPartnerIds={snapshot.inferredPartnerIds} gender={gender} onEdit={structuredReceipt ? reviseReceipt : undefined}
             onDetails={structuredReceipt ? () => { setShowReceiptSummary(true); setApplied(false); } : undefined}/>}
           <MotionPressButton className="wi-button wi-button-primary wi-wide" onClick={onClose}>{onboarding ? 'متابعة إعداد الملف' : 'العودة إلى ملفي'} <ArrowLeft size={18}/></MotionPressButton>
@@ -727,6 +744,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             <button className="wi-link" type="button" disabled={actionBlocked} onClick={() => { changeAnswer(''); setClarifying(false); }}>إلغاء التوضيح</button>
           </form>}
           <HybridAssessment statements={direct ? undefined : statements} initialField={initialField} measurementOwner={measurementOwner} memberId={auth.token} direct={direct} historical={doc.promptVersion==='wudayn-interview-4'} {...family} choices={structuredChoices} savedChoices={savedStructuredChoices} aiProposals={aiProposals} openingTurnId={openingTurnId} openingText={openingTurnId ? doc.turns[0].answer : undefined} onChange={changeStructuredChoices}
+            actionRegion={composedAssessment ? assessmentActions : undefined}
             onChoiceHelp={hybridReady && !structuredReceipt ? async (fieldId, description, priorAnswer) => {
               const result = await requestInterview(auth, {
                 action: 'choiceHelp', revision: current.current.revision, fieldId,
@@ -812,7 +830,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             {!!profileProposals.length && <button className="wi-profile-summary-link" type="button" onClick={()=>setProfileReview(true)} disabled={actionBlocked}><span><Pencil size={13}/>{number(profileProposals.length)} تفاصيل لملفك وتفضيلاتك</span><span>مراجعة <ArrowLeft size={13}/></span></button>}
           </div>
           <div className="wi-thread" ref={thread} role="log" aria-label="رسائل الجلسة" aria-relevant="additions" aria-live="polite" onScroll={event=>{const el=event.currentTarget;followConversation.current=el.scrollHeight-el.scrollTop-el.clientHeight<90;}}>
-            {openingTurn && <div className="wi-opening-note"><h1>ابدأ من قصتك.</h1><p>تكتب نبذة ملفك لاحقًا.</p></div>}
+            {openingTurn && <div className="wi-opening-note"><h1 ref={heading} tabIndex={-1}>ابدأ من قصتك.</h1><p>تقدر تبدأ بجملة، ونكمّل سوا.</p></div>}
             {doc.turns.map((turn,index) => {
               const changes = (captures[turn.id] ?? []).filter(change => !nextStepTurn || index !== 0 || change.profile);
               return <div className="wi-exchange" key={turn.id}>
@@ -829,14 +847,14 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
                 : <span key={change.id} className="wi-capture-chip"><small>{change.title}</small><strong>{change.value}</strong></span>)}</div></div>}
             </div>;})}
             {nextStepTurn && <div className="wi-opening-note wi-next-step-note"><h1>كيف تتصوّر التعارف الجاد؟</h1><p>خطوتك الجاية بكلماتك. هذا السؤال اختياري.</p></div>}
-            <div className="wi-bubble wi-bubble-guide wi-current-question" key={doc.currentQuestion?.text} data-settled={responding || undefined}><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>{renderLunaMessage(doc.currentQuestion?.text ?? 'وش تحب تضيف عن اللي تبحث عنه؟', true)}</div>
+            <div className="wi-bubble wi-bubble-guide wi-current-question" key={doc.currentQuestion?.text} data-settled={responding || undefined}><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>{renderLunaMessage(doc.currentQuestion?.text ?? 'وش تحب تضيف عن اللي تبحث عنه؟', typewriterPrompt === doc.currentQuestion?.text)}</div>
             {openingTurn && hybridEnabled && <p className="wi-opening-benefit wi-prompt-benefit">بتراجع اقتراحات لونا وتكمّل اللي بقي.</p>}
             {showPendingReply && <div className="wi-bubble wi-bubble-member wi-new-answer"><p dir="auto">{pendingReply.text}</p><small>جارٍ الإرسال</small></div>}
             {responding && <div className="wi-typing" role="status" aria-label="وُدَين يكتب"><TypingDots/><span>لونا تكتب…</span></div>}
             {!hybridEnabled && !responding && coverageGain > 1 && !captures[doc.turns.at(-1)?.id ?? '']?.length && <div className="wi-coverage-note" key={doc.lastRequestId} role="status"><Check size={13} aria-hidden="true"/><span>إجابتك وضّحت {number(coverageGain)} نقاط دفعة واحدة</span></div>}
           </div>
           <form className="wi-composer" data-opening={openingTurn || undefined} data-next-step={nextStepTurn || undefined} onSubmit={event => { event.preventDefault(); void send(); }}>
-            {openingTurn && hybridEnabled && <OpeningExample/>}
+            {openingTurn && hybridEnabled && <OpeningExample knowsDayToDay={knowsDayToDay}/>}
             {nextStepTurn && <>
               <OpeningExample key="next-step" nextStep/>
             </>}
@@ -856,6 +874,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         {doc && !applied && !isChat && <footer className="wi-private-footer"><button type="button" className="wi-link" onClick={() => setDeleteWarning(value => !value)} disabled={!!busy}><Trash2 size={13}/> حذف الجلسة</button></footer>}
         {deleteWarning && <div className="wi-delete-warning" role="alert"><p>حذف الحوار والملخص الخاص؟ إجاباتك التي سبق حفظها في الملف لا تتغير.</p><div><button className="wi-button" type="button" onClick={() => setDeleteWarning(false)}>تراجع</button><button className="wi-button wi-button-danger" type="button" disabled={!!busy} onClick={() => void call('delete', {}, true).then(result => { if (result) { setDeleteWarning(false); setApplied(false); setSharingSaved(false); autoStarted.current = true; } })}>حذف الجلسة</button></div></div>}
       </div>
+      {onboarding && <div ref={setAssessmentActions} className="wi-assessment-action-region"/>}
     </div>
   </dialog>, document.body);
 }

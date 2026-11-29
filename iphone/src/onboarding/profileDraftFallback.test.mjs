@@ -64,3 +64,26 @@ test('resuming confirmed age bounds respects member edits, both default endpoint
   assert.equal(retractLunaFields(range,[height],rangeMarks).answers.partnerCriteria.height,undefined);
   assert.equal(retractLunaFields({...range,partnerCriteria:{height:{mode:'require',min:155}}},[height],rangeMarks).answers.partnerCriteria.height.min,155);
 });
+
+test('signup carries a sole spoken language into communication preferences without choosing a partner language', async () => {
+  const { initialDraft, remainingDetailFields, toProfile, withSignupPreferredLanguage } = await loader.ssrLoadModule('/src/onboarding/draft.ts');
+  const { restoreLunaFields } = await loader.ssrLoadModule('/src/onboarding/lunaDraftFields.ts');
+  const original = { ...initialDraft('member', null).answers, gender:'woman' };
+  const turn = { id:'a'.repeat(36), answer:'أتكلم العربية' };
+  const spoken = { id:'profile:marriageBasics.spokenLanguages', fieldId:'marriageBasics.spokenLanguages', values:['العربية'], mode:null, exclude:false,
+    summary:turn.answer, evidence:[{ turnId:turn.id, quote:turn.answer }], needsClarification:false };
+  const doc = { turns:[turn], profileConfirmed:[spoken] };
+  const recovered = restoreLunaFields(original, doc, false).answers;
+  const signup = withSignupPreferredLanguage(recovered);
+  assert.equal(recovered.marriageBasics.preferredLanguage, undefined);
+  assert.equal(toProfile(signup).marriageBasics.preferredLanguage, 'العربية');
+  assert.equal(signup.partnerCriteria, original.partnerCriteria);
+  assert.ok(!remainingDetailFields(signup, false).some(({field}) => field === 'preferredLanguage'));
+  assert.ok(remainingDetailFields(signup, false).some(({field}) => field === 'languageOpenness'));
+
+  const twoLanguages = { ...signup, marriageBasics:{ spokenLanguages:['العربية','الإنجليزية'] } };
+  assert.equal(withSignupPreferredLanguage(twoLanguages), twoLanguages);
+  const explicit = { ...recovered, marriageBasics:{ ...recovered.marriageBasics, preferredLanguage:'الإنجليزية' } };
+  assert.equal(withSignupPreferredLanguage(explicit), explicit);
+  assert.equal(withSignupPreferredLanguage(original), original);
+});

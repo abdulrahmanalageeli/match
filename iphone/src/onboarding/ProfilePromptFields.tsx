@@ -25,7 +25,7 @@ export function ProfilePromptFields({ privateQuotes, answers, update, invalidFie
     <MotionReveal id={`${id}-editor`} className="nf-prompt-writing" key={selected} duration={240} distance={5}>
       <label htmlFor={`${id}-${selected}`}>{prompt.question}</label><p id={`${id}-hint`}>{prompt.hint}</p>
       {rephrase&&<MotionPressButton type="button" className="nf-prompt-rephrase" onClick={()=>rephrase(selected)}><Pencil size={14} aria-hidden="true"/>إعادة الصياغة</MotionPressButton>}
-      <textarea id={`${id}-${selected}`} data-field={selected} value={value} onChange={event => update({ [selected]: event.target.value })} maxLength={600} rows={3} placeholder={prompt.placeholder} aria-invalid={invalidField === selected || undefined} aria-describedby={`${id}-hint${invalidField === selected ? ' nf-intake-error' : ''}`} dir="auto"/>
+      <textarea id={`${id}-${selected}`} data-field={selected} value={value} onChange={event => update({ [selected]: event.target.value })} maxLength={600} rows={3} placeholder={prompt.placeholder} aria-invalid={invalidField === selected || undefined} aria-describedby={`${id}-hint${invalidField === selected ? ' nf-intake-error' : ''}`} dir="rtl" lang="ar"/>
       <small className="nf-prompt-counter">{new Intl.NumberFormat('ar-SA').format(value.length)} / ٦٠٠</small>
     </MotionReveal>
     {selected === 'lookingFor' && <PrivateWritingNotes quotes={privateQuotes} value={value} limit={600} onAdd={lookingFor => update({lookingFor})}/>}

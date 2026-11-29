@@ -70,6 +70,7 @@ import type { MembershipReadiness } from './onboarding/membershipReadiness';
 import type { Chapter } from "./onboarding/draft";
 import { beenaProgress } from './beena/model';
 import { clearSavedIntake, discardLocalIntake, releaseIntake } from "./onboarding/persistence";
+import { assessmentReviewStore } from "./interview/assessmentReview";
 import {
   completeMembership,
   currentMembership,
@@ -1100,6 +1101,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       const t = tokenRef.current;
       if (!t) return;
       if (liveDraftOwner.current) await clearSavedIntake(liveDraftOwner.current);
+      await assessmentReviewStore.clear(liveDraftOwner.current ?? t);
       await request("/me", "DELETE", t);
       if (cloudSelected) await cloudLogout().catch(() => {});
       else await clearSession();

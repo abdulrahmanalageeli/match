@@ -1,4 +1,5 @@
 import { interviewWritingDrafts } from '../interview/writingDraft';
+import { assessmentReviewStore } from '../interview/assessmentReview';
 import { readLunaFields } from './lunaDraftFields';
 import { privateDraftKeychain } from "../session";
 import { assessmentVersion, categories, dimensionsForVersion, interests, maxInterests, maxPriorities } from "../compatibility/model";
@@ -94,5 +95,6 @@ export const releaseIntake = (owner: string) => Promise.all([intakeVault.release
 export async function discardLocalIntake(owner: string) {
   await releaseIntake(owner);
   await interviewWritingDrafts.clear(owner);
+  await assessmentReviewStore.clear(owner);
   await privateDraftKeychain()?.remove('nisfayn.intake.v1.' + owner);
 }

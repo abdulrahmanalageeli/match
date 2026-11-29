@@ -35,22 +35,25 @@ try {
     await page.goto('http://127.0.0.1:5288/tests/fixtures/registration-qa.html?chapter=identity', { waitUntil: 'domcontentloaded' });
     const name = page.locator('input[data-field="displayName"]');
     await name.waitFor(); await page.getByLabel('الاسم الأول',{exact:true}).fill('سارة'); await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر'); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(700); await name.fill('نورة');
+    const next = page.locator('.nf-intake-actions button[type=submit]');
+    const restingAction = await next.boundingBox();
     await page.evaluate(() => { window.__keyboard.height = 440; window.visualViewport.dispatchEvent(new Event('resize')); });
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-nf-form-viewport'));
     await page.waitForTimeout(200);
     const geometry = await name.evaluate(field => {
       const shell = field.closest('[data-nf-keyboard-form]'), bounds = field.getBoundingClientRect();
+      const actions = shell.querySelector('.nf-intake-actions').getBoundingClientRect();
       return { shellHeight: shell.clientHeight, documentHeight: document.documentElement.scrollHeight,
         viewportHeight: innerHeight, inputTop: bounds.top, inputBottom: bounds.bottom,
         width: document.documentElement.scrollWidth, viewportWidth: innerWidth,
         headerBottom: shell.querySelector('.nf-intake-header').getBoundingClientRect().bottom,
-        actions: getComputedStyle(shell.querySelector('.nf-intake-actions')).position };
+        actionsTop: actions.top, actionsBottom: actions.bottom };
     });
     assert.equal(geometry.shellHeight, 440);
     assert.ok(geometry.documentHeight <= geometry.viewportHeight, JSON.stringify(geometry));
     assert.ok(geometry.width <= geometry.viewportWidth, JSON.stringify(geometry));
-    assert.ok(geometry.inputTop >= geometry.headerBottom && geometry.inputBottom <= 440, JSON.stringify(geometry));
-    assert.equal(geometry.actions, 'static');
+    assert.ok(geometry.inputTop >= geometry.headerBottom && geometry.inputBottom <= geometry.actionsTop, JSON.stringify(geometry));
+    assert.equal(geometry.actionsBottom, 440);
     await page.evaluate(() => { window.__keyboard.top = 28; window.visualViewport.dispatchEvent(new Event('scroll')); });
     await page.waitForFunction(() => document.querySelector('[data-nf-keyboard-form]').getBoundingClientRect().top === 28);
     if (width === 390) await page.screenshot({ path: resolve(output, 'identity-keyboard.png') });
@@ -60,19 +63,13 @@ try {
     await page.evaluate(() => { window.__keyboard.height = 844; window.__keyboard.top = 0; window.visualViewport.dispatchEvent(new Event('resize')); });
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-nf-form-viewport'));
 
-    // Opening a picker straight from a focused field must not retain the document lock.
-    await name.focus();
-    await page.evaluate(() => { window.__keyboard.height = 440; window.visualViewport.dispatchEvent(new Event('resize')); });
-    await page.waitForFunction(() => document.documentElement.hasAttribute('data-nf-form-viewport'));
-    await page.locator('[data-field="city"]').click();
-    await page.locator('dialog:modal').getByRole('button', { name: 'إلغاء', exact: true }).click();
-    await page.locator('dialog:modal').waitFor({ state: 'detached' });
-    await page.evaluate(() => { window.__keyboard.height = 844; window.visualViewport.dispatchEvent(new Event('resize')); });
-    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-nf-form-viewport'));
-    assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).position), 'fixed', 'The document unlocks after a direct field-to-picker transition');
-    assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'The document scroll is restored after closing the picker');
-
-    await page.locator('[data-field="city"]').click();
+    await page.getByRole('button', { name: 'امرأة', exact: true }).click();
+    await next.click();
+    await page.locator('[data-field="birthDate"]').fill('1998-05-12');
+    assert.equal((await next.boundingBox()).y, restingAction.y, 'The action stays at the same height across short registration screens');
+    await next.click();
+    const city = page.getByRole('button', { name: /^مدينة الإقامة/ });
+    await city.click();
     const sheet = page.locator('dialog:modal');
     await sheet.waitFor(); await page.waitForTimeout(220);
     const search = sheet.locator('input[type="search"]');
@@ -88,10 +85,14 @@ try {
     assert.ok(picker.inputTop >= picker.top && picker.inputBottom <= picker.bottom, JSON.stringify(picker));
     assert.equal(picker.overflow, false);
     await search.fill('جدة');
-    await sheet.getByRole('option', { name: 'جدة', exact: true }).click();
+    await sheet.getByRole('option', { name: 'جدة', exact: true }).waitFor();
+    await search.press('Enter');
     await sheet.waitFor({ state: 'detached' });
-    assert.match(await page.locator('[data-field="city"]').innerText(), /جدة/);
+    assert.match(await city.innerText(), /جدة/);
     await page.evaluate(() => { window.__keyboard.height = 844; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-nf-form-viewport'));
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).position), 'fixed', 'The document unlocks after closing the picker');
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).overflow), 'hidden', 'The document scroll is restored after closing the picker');
     console.log(`${width}px: keyboard opens, pans, closes without page growth or field occlusion`);
   }
   assert.deepEqual(errors, []);

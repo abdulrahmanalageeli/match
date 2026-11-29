@@ -128,7 +128,7 @@
 }
 .phone-app .nf-intake.nf-intake--new[data-chapter=identity] .nf-intake-fields { padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
 .phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(label, legend) { color: var(--journey-ink); font-size: 16px; font-weight: 500; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select) {
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields :where(input:not([type=checkbox], [type=radio], [type=range], [type=file]), textarea, select) {
   min-height: 46px; padding: 8px 12px; border: 1px solid transparent; border-radius: 10px;
   background: var(--nf-input-fill); color: var(--nf-field-value); box-shadow: none; font-size: 1rem; font-weight: 400;
   transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;

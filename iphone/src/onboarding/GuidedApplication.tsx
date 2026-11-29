@@ -3,8 +3,9 @@ import { MemberNameFields } from './MemberNameFields';
 import { writingNotes, type WritingNotes } from './PrivateWritingNotes';
 import { privateNextStep } from '../interview/privateNextStep';
 import { interviewWritingDrafts } from '../interview/writingDraft';
+import { assessmentReviewStore } from '../interview/assessmentReview';
 import {marriagePlanKeys,marriagePlanQuestions,marriagePlanLabel,matchingPublicPlans} from '../compatibility/marriagePlans';
-import { applicableFamilyAnswers, familyContext } from './familyContext';
+import { applicableFamilyAnswers } from './familyContext';
 import { SignupBasicsSlides, type SignupSlidesHandle } from './SignupBasicsSlides';
 import { RegistrationProgress } from './RegistrationProgress';
 import { MensPhotoChoice } from './MensPhotoChoice';
@@ -12,10 +13,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Reac
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCheck, ChevronLeft, Feather, HeartHandshake, LockKeyhole, MapPin, Pencil, ShieldCheck, Sparkles, UserRound, X } from "../BrandIcons";
 import { Brand } from "../Brand";
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
+import { Sheet } from '../community/Sheet';
 import { CompatibilityFields, InterestPicker } from "../compatibility/CompatibilityFields";
 import { practicalAnswerKeys, hasPartnerQuestion, applicableDimensions, dimensionsForVersion, categories, interests } from "../compatibility/model";
 import type { Profile, PortraitRevealPolicy } from "../types";
-import { arabicNumber, chapters, initialDraft, profileBaseline, toProfile, validateStep, type Answers, type ApplicationDraft, type Chapter, type Issue } from "./draft";
+import { arabicNumber, chapters, initialDraft, profileBaseline, toProfile, validateStep, withSignupPreferredLanguage, type Answers, type ApplicationDraft, type Chapter, type Issue } from "./draft";
 import { ageFromBirthday, latestAdultBirthday } from "../profile/birthday";
 import { SheetChoiceSelect as ChoiceSelect } from '../ui/SheetChoiceSelect';
 import { ageOptions, cityOptions, educationOptions, professionOptions } from '../profile/profileOptions';
@@ -23,7 +25,7 @@ import { intakeVault, pendingIntake, accountDraftsAvailable } from "./persistenc
 import "./onboarding.css";
 import { MarriageBasicsFields, PartnerCriteriaFields, PersonalityFields, maritalLabels, tribalLabels, smokingLabels } from "./MarriageFields";
 import { partnerTraitQuestions, partnerTraitRanges, personalityQuestionsFor, personalityProfile } from "../compatibility/personality";
-import { mahrRanges, criteriaModes, polygynyLabels, religiousAffiliationLabels, prayerPracticeLabels, marriageTimelineLabels, meetingPreferenceLabels } from "../compatibility/marriage";
+import { mahrRanges, criteriaModes, criterionLabels, requiredPartnerCriteria, validPartnerCriteria, polygynyLabels, religiousAffiliationLabels, prayerPracticeLabels, marriageTimelineLabels, meetingPreferenceLabels } from "../compatibility/marriage";
 import { dressStyles, dressFlexibilities, skinTones } from "../compatibility/appearance";
 import { ProfilePhotoChoice } from "./ProfilePhotoChoice";
 import type { PortraitDraft } from '../photos/portraitPreparation';
@@ -102,8 +104,9 @@ const registrationMilestones = [
 
 import { launchEvent } from '../launchEvents';
 
-function withDefaultContact(draft: ApplicationDraft, value?: string): ApplicationDraft {
-  draft = { ...draft, answers: applicableFamilyAnswers(draft.answers) };
+function prepareDraft(draft: ApplicationDraft, value: string | undefined, guidedSignup: boolean): ApplicationDraft {
+  const answers = applicableFamilyAnswers(draft.answers);
+  draft = { ...draft, answers: guidedSignup ? withSignupPreferredLanguage(answers) : answers };
   const contact = value?.trim();
   if (!contact || draft.baseline !== 'new' || draft.answers.contact.trim()) return draft;
   return { ...draft, answers: { ...draft.answers, contact } };
@@ -113,6 +116,27 @@ function SavedPreference({saved, summary, children}: {saved:boolean; summary:str
   const [savedOnEntry] = useState(saved);
   if (!saved || !savedOnEntry) return <>{children}</>;
   return <details className="nf-intake-review-group"><summary><span>{summary}</span><span>تعديل<ChevronLeft size={14} aria-hidden="true"/></span></summary>{children}</details>;
+}
+
+function ReviewAudience({ registration }: { registration: boolean }) {
+  const [open, setOpen] = useState(false);
+  const title = 'ما يراه الآخرون وما يبقى خاصًا';
+  const explanation = <>
+    <p>يرى الأعضاء المؤهلون اسمك المعروض وعمرك ومدينتك ومهنتك ونبذتك واهتماماتك، والتفاصيل العامة التي كتبتها عن الدراسة وما تبحث عنه وقيمك واحتياجاتك والحياة المشتركة ونيّتك من التعارف وتفضيل إشراك الأهل.</p>
+    <p>تظهر أيضًا التفاصيل الاختيارية التي وافقت على مشاركتها عن المظهر واللباس والخلفية والعائلة والزواج والتعدد والدين، وصورة ملفك بدرجة التمويه المختارة أو الصورة الرمزية. الانفتاح على النقاش ليس التزامًا بالتغيير.</p>
+    <p>ما نعرض إجاباتك الخاصة ولا شروطك في شريك حياتك للأعضاء. تظهر مؤشرات التوافق بعد ما تكتمل إجابات الطرفين، ولا تتنبأ بنجاح الزواج.</p>
+    <p>تظهر وسيلة التواصل في الترشيح الخاص بعد موافقتكما معًا.</p>
+  </>;
+  const row = <><ShieldCheck size={17} aria-hidden="true"/><span>{title}</span><ChevronLeft size={16} aria-hidden="true"/></>;
+
+  if (!registration) return <details className="nf-intake-audience" aria-label="ما يراه الآخرون"><summary>{row}</summary>{explanation}</details>;
+  return <div className="nf-intake-audience nf-registration-audience">
+    <MotionPressButton type="button" className="nf-registration-audience-trigger" aria-haspopup="dialog" aria-expanded={open}
+      onClick={event => { event.currentTarget.focus({ preventScroll: true }); setOpen(true); }}>{row}</MotionPressButton>
+    {open && <Sheet title={title} className="nf-registration-audience-sheet" localBack swipeToDismiss onClose={() => setOpen(false)}>
+      <div className="nf-registration-audience-copy">{explanation}</div>
+    </Sheet>}
+  </div>;
 }
 
 function ReviewGroup({ title, edit, children, visible=true, expanded=false }: { title: string; edit: () => void; children: ReactNode; visible?:boolean; expanded?:boolean }) {
@@ -192,6 +216,17 @@ function Review({ p, original, edit, withCompatibility, registration = false, ch
     return [self && { key: dimension.id, label: dimension.selfPrompt, value: self.self },
       partner && { key: dimension.partnerId, label: dimension.partnerPrompt, value: partner.partner }].filter(item => !!item);
   });
+  const criteria = (Object.keys(criterionLabels) as Array<keyof typeof criterionLabels>).map(key => ({
+    key,
+    label: criterionLabels[key],
+    criterion: p.partnerCriteria?.[key],
+    needsAnswer: p.partnerCriteria?.[key] ? !validPartnerCriteria({[key]:p.partnerCriteria[key]},p.marriageBasics)
+      : registration && requiredPartnerCriteria.some(required => required === key),
+  }));
+  const unansweredCriteria = criteria.filter(item => item.needsAnswer).map(item => item.label);
+  const flexibleCriteria = criteria.filter(item => item.criterion?.mode === 'any' && !item.needsAnswer).map(item => item.label);
+  const unspecifiedCriteria = criteria.filter(item => !item.criterion && !item.needsAnswer &&
+    (p.gender === 'man' || !['dressStyle','dressFlexibility'].includes(item.key))).map(item => item.label);
   return (
     <div className="nf-intake-reviews">
       <ReviewGroup title="الأساسيات" edit={() => edit("identity")} {...groupProps('identity')}>
@@ -217,7 +252,7 @@ function Review({ p, original, edit, withCompatibility, registration = false, ch
         {p.marriageBasics?.prayerPractice && p.marriageBasics.prayerPractice !== 'prefer_not_to_say' && <p>الصلاة في حياتي: {prayerPracticeLabels[p.marriageBasics.prayerPractice]}</p>}
         {p.marriageBasics?.marriageTimeline && <p>توقيت إتمام الزواج: {marriageTimelineLabels[p.marriageBasics.marriageTimeline]}</p>}
         {p.marriageBasics?.meetingPreference && <p>تفضيل اللقاء: {meetingPreferenceLabels[p.marriageBasics.meetingPreference]}</p>}
-        {p.marriageBasics?.childrenCount !== undefined && <p>عدد الأبناء: {arabicNumber(p.marriageBasics.childrenCount)}</p>}
+        {p.marriageBasics?.childrenCount !== undefined && <p>عدد الأبناء: {p.marriageBasics.childrenCount === 0 ? 'دون أبناء' : arabicNumber(p.marriageBasics.childrenCount)}</p>}
         {p.marriageBasics?.smoking && <p>التدخين: {smokingLabels[p.marriageBasics.smoking]}</p>}
         {p.marriageBasics?.skinTone && <p>البشرة: <span className="nf-review-skin" style={{ backgroundColor: skinTones.find(t => t.value === p.marriageBasics?.skinTone)?.color }} aria-hidden="true" />{appearanceNames[p.marriageBasics.skinTone]}</p>}
         {p.marriageBasics?.dressStyle && <p>اللباس الحالي: {appearanceNames[p.marriageBasics.dressStyle]}</p>}
@@ -228,18 +263,22 @@ function Review({ p, original, edit, withCompatibility, registration = false, ch
         <div className="nf-review-avatar"><div className="nf-studio-avatar nf-review-portrait"><ProfilePortraitPreview answers={{...p,publicAvatar:sensitivePublication?p.publicAvatar:null}} photoUrl={photoUrl} portraitSource={portraitSource}/></div><p>{hasPortrait ? <>صورتك كما ستظهر للأعضاء المؤهلين.<br/>درجة التمويه: {arabicNumber(portraitChange?.blur??p.portrait?.blur??0)}٪</> : p.publicAvatar&&sensitivePublication ? <>{appearanceNames[p.publicAvatar.style]} · {appearanceNames[p.publicAvatar.skinTone]}<br/>رسم توضيحي يظهر في ملفك، دون صورة شخصية.</> : <>سيظهر حرف من اسمك. عرض الرسم الذي يعكس البشرة يحتاج إلى موافقتك على عرض التفاصيل الحساسة.</>}</p></div>
         {hasPortrait&&<p>إزالة التمويه: {{never:'لا تُزال تلقائيًا',matched:'بعد قبول طلب التعارف',serious:'عند مناقشة أساسيات الزواج',family:'عند الاتفاق على التواصل مع الأهل'}[reveal]}{reveal!=='never'&&' · للطرف المؤهل فقط، مع حفظ نسخة واضحة خاصة.'}</p>}
       </ReviewGroup>}
-      {withCompatibility && <ReviewGroup title="متطلبات الشريك الخاصة" edit={() => edit("criteria")} {...groupProps('criteria')}>
-        {([['sharedLanguage', 'لغة مشتركة'], ['education', 'المؤهل التعليمي'], ['profession', 'المجال المهني'], ['height', 'الطول'], ['weight', 'الوزن'], ['tribalBackground', 'الخلفية القبلية'], ['nationality', 'جنسية الشريك'], ['maritalStatus', 'الحالة الاجتماعية'], ['children', 'وجود أبناء'], ['smoking', 'التدخين'], ['skinTone', 'لون البشرة'], ['dressStyle', 'اللباس الحالي'], ['dressFlexibility', 'مناقشة اللباس']] as const).map(([key, label]) => {
-          const criterion = p.partnerCriteria?.[key];
-          if (!criterion || criterion.mode === "any") return null;
+      {withCompatibility && <ReviewGroup title="تفضيلات الشريك الخاصة" edit={() => edit("criteria")} {...groupProps('criteria')}>
+        {unansweredCriteria.length > 0 && <p><strong>تحتاج إجابة</strong> · {unansweredCriteria.join('، ')}</p>}
+        {criteria.map(({key, label, criterion, needsAnswer}) => {
+          if (!criterion || needsAnswer || criterion.mode === "any") return null;
           let target = "";
-          if ("min" in criterion || "max" in criterion) target = `${criterion.min ?? "…"} – ${criterion.max ?? "…"}`;
+          if ("min" in criterion || "max" in criterion) {
+            target = [criterion.min !== undefined && `من ${arabicNumber(criterion.min)}`, criterion.max !== undefined && `إلى ${arabicNumber(criterion.max)}`].filter(Boolean).join(' ');
+            if (target) target += key === 'height' ? ' سم' : ' كجم';
+          }
           if ("values" in criterion) target = criterion.values?.map(v => ({ ...maritalLabels, ...appearanceNames } as Record<string, string>)[v] ?? v).join("، ") ?? "";
           if ("target" in criterion) target = ({ tribal: "قبلي", non_tribal: "غير قبلي", same_tribe: "من نفس قبيلتي", none: "دون أبناء", any: "لا يهمني", never: "لا يدخّن", open_to_discussion: "منفتحة على النقاش", open_to_change: "منفتحة على التغيير إذا اقتنعت به" })[criterion.target ?? "any"];
           if ('exclude' in criterion && criterion.exclude) target='باستثناء: '+target;
-          return <p key={key}>{label}: {criteriaModes.find(m => m.value === criterion.mode)?.label} — {target}</p>;
+          return <p key={key}>{label} · {criteriaModes.find(m => m.value === criterion.mode)?.label}{target && ` · ${target}`}</p>;
         })}
-        {!Object.values(p.partnerCriteria ?? {}).some(c => c.mode !== "any") && <p>ليس لديك تفضيل محدد لهذه التفاصيل.</p>}
+        {flexibleCriteria.length > 0 && <p><strong>لا يهمني</strong> · {flexibleCriteria.join('، ')}</p>}
+        {unspecifiedCriteria.length > 0 && <p><strong>غير محدد</strong> · {unspecifiedCriteria.join('، ')}</p>}
       </ReviewGroup>}
       <ReviewGroup title={registration?"حياتك":"نبذتي وعملي"} edit={() => edit("story")} {...groupProps('story')}>
         {original ? <dl className="pe-review-list">
@@ -302,7 +341,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     const requestedStep = startAt ?? saved.step;
     const step = !initial && requestedStep !== 'identity' && validateStep('identity', saved.answers, true, true, includeCompatibility)
       ? 'identity' : requestedStep;
-    return withDefaultContact({...saved, step: !initial && ["personality", "beena"].includes(step) ? "compatibility" : step, returnToReview: startAt ? Boolean(initial) : saved.returnToReview}, defaultContact);
+    return prepareDraft({...saved, step: !initial && ["personality", "beena"].includes(step) ? "compatibility" : step, returnToReview: startAt ? Boolean(initial) : saved.returnToReview}, defaultContact, !initial && includeCompatibility);
   });
   const [assessmentPath, setAssessmentPath] = useState<'choice'|'questions'>(() =>
     dimensionsForVersion(draft.answers.assessmentVersion).some(d => d.options.some(o => o.code === draft.answers.surveyAnswers?.[d.id] || o.code === draft.answers.surveyAnswers?.[d.partnerId])) ? 'questions' : 'choice');
@@ -431,7 +470,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     setConsents(next);
     commit({permissions:{...current.current.permissions,version:next.version,sensitiveProfile:next.sensitiveProfile,sensitivePublication:next.sensitivePublication,assessment:next.assessment,...(kind==='assessment'?{interview:value}: {})}});
     if(kind==='sensitiveProfile'&&!value)update(withoutSensitive(current.current.answers));
-    if(kind==='assessment'&&!value){if(interviewAuth?.token)void interviewWritingDrafts.clear(interviewAuth.token).catch(()=>{});confirmedProfileProposals.current=[];interviewVersion.current={};setInterviewNotes(undefined);update(withoutAssessment(current.current.answers));setInterviewOpen(false);setInterviewApplied(false);setAssessmentPath('choice');setReviewAllBeena(false);setReviewAllPersonality(false);setPersonalityDirect(false);}
+    if(kind==='assessment'&&!value){if(interviewAuth?.token)void interviewWritingDrafts.clear(interviewAuth.token).catch(()=>{});if(draftOwner || interviewAuth?.token)void assessmentReviewStore.clear(draftOwner || interviewAuth?.token || '').catch(()=>{});confirmedProfileProposals.current=[];interviewVersion.current={};setInterviewNotes(undefined);update(withoutAssessment(current.current.answers));setInterviewOpen(false);setInterviewApplied(false);setAssessmentPath('choice');setReviewAllBeena(false);setReviewAllPersonality(false);setPersonalityDirect(false);}
     if(kind==='photo'&&!value){setPortraitChange(null);setPortraitPolicy('never');}
     return true;
   }
@@ -456,7 +495,9 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
         const legacyAges = !before.lunaFields && ['preferences','readiness','review'].includes(before.step);
         const restored = restoreLunaFields(before.answers,snapshot.document,consentRef.current.sensitiveProfile,before.lunaFields,legacyAges);
         if (JSON.stringify(before.answers) !== JSON.stringify(restored.answers) || JSON.stringify(before.lunaFields ?? {}) !== JSON.stringify(restored.fields)) {
+          const untouchedSlides = !touched.current && ['details','story'].includes(before.step);
           update(restored.answers, restored.fields);
+          if (untouchedSlides) setInterviewRevision(value => value + 1);
         }
       }
       const saved = current.current.answers;
@@ -470,7 +511,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   }, [checkingDevice, chooseRecovery, consents.assessment, draftOwner, editing, interviewAuth?.token, interviewAuth?.testSession]);
   useEffect(() => {
     if (current.current.baseline !== baseline || current.current.owner !== draftOwner) {
-      const fresh = withDefaultContact(initialDraft(draftOwner, latestInitial.current), defaultContact);
+      const fresh = prepareDraft(initialDraft(draftOwner, latestInitial.current), defaultContact, !latestInitial.current && includeCompatibility);
       current.current = fresh;
       touched.current = false;
       if (draftRef) draftRef.current = null;
@@ -512,7 +553,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     void readDraft().then(restored => {
       if (!active || !restored || !intakeVault.current(draftOwner, lease.current)) return;
       if(startAt){restored.step=startAt;restored.returnToReview=Boolean(latestInitial.current);}
-      restored=withDefaultContact(restored,defaultContact);
+      restored=prepareDraft(restored,defaultContact,!latestInitial.current && includeCompatibility);
       if(!latestInitial.current && ['personality','beena'].includes(restored.step)) restored.step='compatibility';
       if (!includeCompatibility && ["compatibility", "criteria", "personality", "beena"].includes(restored.step)) restored.step = "preferences";
       if (!latestInitial.current && restored.step !== 'identity' && validateStep('identity', restored.answers, true, true, includeCompatibility)) restored.step='identity';
@@ -599,8 +640,10 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     previousStep.current = draft.step;
     const visibleHeading = form.current?.querySelector<HTMLElement>('.wd-slide-heading h1') ?? heading.current;
     visibleHeading?.focus({ preventScroll: true });
-    visibleHeading?.closest<HTMLElement>('[data-nf-keyboard-form]')?.scrollTo({ top: 0, behavior: 'instant' });
-    window.scrollTo(0, 0);
+    const content = form.current?.querySelector<HTMLElement>('[data-nf-intake-scroll]');
+    const scroller = content ?? visibleHeading?.closest<HTMLElement>('[data-nf-keyboard-form]');
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'instant' });
+    if (!content) window.scrollTo(0, 0);
   }, [draft.step, editorHome]);
   useLayoutEffect(() => {
     if (!error) return;
@@ -610,7 +653,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     for (let parent = target?.parentElement; parent; parent = parent.parentElement) {
       if (parent instanceof HTMLDetailsElement) parent.open = true;
     }
-    target?.focus();
+    if (target) target.focus();
+    else form.current?.querySelector('[data-nf-intake-scroll] #nf-intake-error')?.scrollIntoView({ block: 'nearest' });
   }, [error, chapter.key]);
   useLayoutEffect(()=>{
     if(!supportField || chapter.key!==startAt || checkingDevice || editorHome)return;
@@ -632,7 +676,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   function update(values: Partial<Answers>, confirmedFields?: LunaDraftFields) {
     if (error && error.field in values) setError(null);
     const previous = current.current.answers;
-    const next = applicableFamilyAnswers({ ...previous, ...values });
+    const answers = applicableFamilyAnswers({ ...previous, ...values });
+    const next = !editing && includeCompatibility ? withSignupPreferredLanguage(answers) : answers;
     if (next.membershipReadiness && (previous.familyPreference !== next.familyPreference ||
       previous.surveyAnswers?.marriage_timeline !== next.surveyAnswers?.marriage_timeline)) {
       next.membershipReadiness = { ...next.membershipReadiness, clarifications: {} };
@@ -802,22 +847,39 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const choosingAssessment = !editing && chapter.key==='compatibility' && !aiComplete && !(fallbackAvailable && assessmentPath==='questions') && !demo && !preview;
   const submitLabel = usesBasicSlides ? "متابعة" : chapter.key === "review" ? (busy ? "جارٍ الحفظ…" : editing ? (matchingChanged ? "اعتماد تعديلات التوافق" : "حفظ التعديلات") : preview || demo ? "إكمال الملف" : initial ? "إرسال التعديلات" : "إرسال طلب العضوية") :
     draft.returnToReview ? "العودة للمراجعة" : editing ? "تم" : choosingAssessment ? 'إكمال جلسة التوافق' : steps[idx + 1]?.key === "review" ? "شاهد ملفك" : assessmentStep ? `متابعة إلى ${steps[idx + 1]?.label}` : "متابعة";
+  const draftNotices = <>
+    {chooseRecovery && <section className="nf-intake-note" role="group" aria-label="اختيار المسودة"><strong>وجدنا تعديلات محفوظة على هذا الجهاز ونسخة في حسابك.</strong><p>بأي نسخة تود المتابعة؟</p><button type="button" className="f-secondary" onClick={()=>setRecoveryChoice('device')}>متابعة تعديلات هذا الجهاز</button><button type="button" className="f-link" onClick={()=>setRecoveryChoice('account')}>متابعة نسخة الحساب</button></section>}
+    {storageState === "restored" && <p role="status" className="nf-intake-note">استعدنا مسودتك الخاصة. راجع موافقات النشر والإقرار قبل الإرسال.</p>}
+    {storageState === "loadError" && <div className="nf-intake-error" role="alert">تعذّرت قراءة مسودتك. <button type="button" className="nf-intake-policy" onClick={() => { touched.current=false;setStorageState(null); setRestoreAttempt(n => n + 1); }}>حاول مجددًا</button></div>}
+    {storageState === "saveError" && <p className="nf-intake-error" role="alert">تعذّر حفظ المسودة. اضغط «إكمال لاحقًا» لإعادة المحاولة.</p>}
+  </>;
+  const validationNotice = error && !(chapter.key === "criteria" && error.criterion) &&
+    <p role="alert" id="nf-intake-error" className="nf-intake-error">{error.text}</p>;
+  const draftDetails = <div className="nf-intake-action-meta">
+    {deviceDraft && (checkingDevice || saveProgress !== 'idle') && <p className="nf-intake-save-status" role="status" data-state={saveProgress}>
+      {checkingDevice ? 'جارٍ استعادة المسودة…' : saveProgress === 'local' ? <>محفوظ على هذا الجهاز. <button type="button" className="nf-intake-policy" onClick={reconnect}>مزامنة مع الحساب</button></> : saveProgress === 'error' ? <>تعذّر حفظ التعديلات. <button type="button" className="nf-intake-policy" onClick={() => void saveProgressNow()}>إعادة المحاولة</button></> : saveProgress === 'saved' ? <><Check size={13} aria-hidden="true"/> تم الحفظ</> : 'جارٍ الحفظ…'}
+    </p>}
+    {draftRef && (!editing || chapter.key==='review') && <details className="nf-intake-draft-help"><summary><LockKeyhole size={14} aria-hidden="true"/><span>كيف تُحفظ إجاباتي؟</span><ChevronLeft size={14} aria-hidden="true"/></summary><p>{accountDraft ? "مسودتك خاصة بحسابك لمدة ٣٠ يومًا من آخر حفظ. تقدر تكملها من جهاز آخر." : deviceDraft ? "تبقى مسودتك على هذا الجهاز لمدة ٣٠ يومًا." : "تقدر ترجع وتكمّل إجاباتك ما دام التطبيق مفتوح."} أكمل رفع الصورة أو تعديلها قبل المغادرة.</p></details>}
+  </div>;
+  const photoWarning = confirmPhotoDraftLoss && <section ref={photoDraftWarning} tabIndex={-1} role="alertdialog" aria-modal="false" aria-labelledby="photo-draft-warning" className="nf-intake-photo-warning"><h2 id="photo-draft-warning">حفظ الإجابات دون تعديل الصورة؟</h2><p>تعديل الصورة ما انحفظ. تقدر ترجع وتكمّله، أو تحفظ إجاباتك وتعدّل الصورة بعدين. صورتك المحفوظة تبقى مثل ما هي.</p><button type="button" className="f-secondary" onClick={()=>setConfirmPhotoDraftLoss(false)}>العودة إلى الملف</button><button type="button" className="f-primary" disabled={leaving} onClick={()=>{setConfirmPhotoDraftLoss(false);void leaveForLater(true);}}>حفظ الإجابات والمتابعة لاحقًا</button></section>;
   return (
     <main className={`nf-intake${editing ? '' : ' nf-intake--new'}`} dir="rtl" data-editing={editing||undefined} data-basic-slides={usesBasicSlides||undefined} data-preview={preview||undefined} data-assessment={assessmentStep||undefined} data-chapter={editorHome ? 'studio' : chapter.key}>
       <header className="nf-intake-header">
         <button className="f-icon" type="button" data-nf-back onClick={goBack} disabled={busy || leaving || photoBusy} aria-label={editing&&editorHome?'العودة إلى الإعدادات':'رجوع'}><ArrowRight size={19} aria-hidden="true" />{editing&&<span>{editorHome?'الإعدادات':'رجوع'}</span>}</button>
-        {editing ? (editorHome ? <h1 className="pe-nav-title">تعديل الملف</h1> : <strong className="pe-nav-title">تعديل الملف</strong>) : <div className="nf-intake-brand"><Brand compact /></div>}
+        {editing ? (editorHome ? <h1 className="pe-nav-title">تعديل الملف</h1> : <strong className="pe-nav-title">تعديل الملف</strong>) : <div className="nf-intake-brand"><Brand /></div>}
         <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة"/>{draftRef && !editing && <button type="button" className="nf-intake-later" onClick={() => void leaveForLater()} disabled={busy || photoBusy || leaving || chooseRecovery || (checkingDevice && !touched.current)}>{leaving ? "جارٍ الحفظ…" : "لاحقًا"}</button>}{exitPreview && <button type="button" className="f-icon" onClick={exitPreview} aria-label="العودة للبداية"><X size={19} aria-hidden="true"/></button>}</div>
       </header>
       <div className="nf-intake-main">
-          {chooseRecovery && <section className="nf-intake-note" role="group" aria-label="اختيار المسودة"><strong>وجدنا تعديلات محفوظة على هذا الجهاز ونسخة في حسابك.</strong><p>بأي نسخة تود المتابعة؟</p><button type="button" className="f-secondary" onClick={()=>setRecoveryChoice('device')}>متابعة تعديلات هذا الجهاز</button><button type="button" className="f-link" onClick={()=>setRecoveryChoice('account')}>متابعة نسخة الحساب</button></section>}
-          {storageState === "restored" && <p role="status" className="nf-intake-note">استعدنا مسودتك الخاصة. راجع موافقات النشر والإقرار قبل الإرسال.</p>}
-          {storageState === "loadError" && <div className="nf-intake-error" role="alert">تعذّرت قراءة مسودتك. <button type="button" className="nf-intake-policy" onClick={() => { touched.current=false;setStorageState(null); setRestoreAttempt(n => n + 1); }}>حاول مجددًا</button></div>}
-          {storageState === "saveError" && <p className="nf-intake-error" role="alert">تعذّر حفظ المسودة. اضغط «إكمال لاحقًا» لإعادة المحاولة.</p>}
+       {editing && draftNotices}
        {editorHome ? <ProfileStudio matchingNote={matchingNote} answers={p} photoUrl={portraitChange===null?null:portraitChange?.url} portraitSource={portraitSource} withCompatibility={includeCompatibility} busy={formBlocked} changed={changedSections} open={(step,part) => move(step,false,part)} review={() => move('review')}/> : <>
-        {!editing && <RegistrationProgress key={chapter.key} stages={milestones} index={milestoneIdx}/>}
         <form className="nf-intake-form" onSubmit={submit} ref={form} noValidate>
-          <MotionReveal className="nf-intake-stage" key={chapter.key} axis="x" distance={direction.current === 'back' ? 8 : -8} duration={editing ? 240 : 175} fromOpacity={editing ? 0 : .9} data-dir={direction.current} inert={busy || leaving || checkingDevice || chooseRecovery || storageState==='loadError'}>
+          <div className="nf-intake-content" data-nf-intake-scroll={!editing || undefined}>
+          {!editing && <>
+            {draftNotices}
+            <RegistrationProgress key={chapter.key} stages={milestones} index={milestoneIdx}/>
+            {validationNotice}
+          </>}
+          <MotionReveal className="nf-intake-stage" key={chapter.key} active={editing || !usesBasicSlides} axis="x" distance={(direction.current === 'back' ? 1 : -1) * (editing ? 8 : 14)} duration={editing ? 240 : 260} fromOpacity={editing ? 0 : .84} data-dir={direction.current} inert={busy || leaving || checkingDevice || chooseRecovery || storageState==='loadError'}>
             <div className="nf-intake-title">
               {supportField && chapter.key===startAt && <p className="wi-applied-note" role="status">طلب فريق وُدَين مراجعة: {supportField}</p>}
               <svg className="nf-intake-ridge" viewBox="0 0 160 48" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -831,7 +893,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               </>}
             </div>
             <div className="flow-form nf-intake-fields">
-              {usesBasicSlides && <SignupBasicsSlides privateNotes={memberNotes?.writing} nextStep={memberNotes?.plan?.text} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={chapter.key} ref={basicSlides} chapter={chapter.key} answers={p} update={update} gender={selectGender} consents={consents} consent={chooseConsent} required={includeCompatibility}/>}
+              {usesBasicSlides && !checkingDevice && !chooseRecovery && <SignupBasicsSlides privateNotes={memberNotes?.writing} nextStep={memberNotes?.plan?.text} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={`${chapter.key}:${interviewRevision}`} ref={basicSlides} chapter={chapter.key} answers={p} update={update} gender={selectGender} consents={consents} consent={chooseConsent} required={includeCompatibility}/>}
               {initial && chapter.key === 'identity' && <>
                 <MemberNameFields answers={p} update={update} required={Boolean(initial.firstName || p.firstName || p.lastName)} savedNames={initial}/>
                 <ChoiceSelect {...field('city')} label="مدينة الإقامة" value={p.city} onChange={city=>update({city})} options={cityOptions} placeholder="اختر مدينتك" required/>
@@ -953,18 +1015,12 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               {chapter.key === "review" && <>
                 {editing && matchingChanged && <section className="pe-edit-notice" aria-label="تحديث التوافق"><strong>{editDate?'موعد تحديث التوافق':'قبل اعتماد إجابات التوافق'}</strong><p>{matchingNote}</p>
                   {editDate && <button className="nf-intake-policy" type="button" onClick={()=>{update(restoreMatchingAnswers(originalAnswers,p));setError(null);}}>التراجع عن تغييرات التوافق فقط</button>}</section>}
-                {familyContext(p.gender, p.marriageBasics).suggestNoChildren && <p className="nf-intake-private">عدد الأبناء المقترح: صفر. بإرسال الملف تعتمد هذا العدد. <button type="button" className="nf-intake-policy" onClick={() => move('details', true)}>تعديل عدد الأبناء</button></p>}
+                {!editing && includeCompatibility && p.marriageBasics?.childrenCount === undefined && <p className="nf-intake-private"><strong>يحتاج إجابة</strong> · عدد الأبناء. <button type="button" className="nf-intake-policy" onClick={() => move('details', true)}>تحديد عدد الأبناء</button></p>}
                 {!editing && includeCompatibility && p.membershipReadiness?.family && p.membershipReadiness?.nextStep && <ReadinessResult value={p.membershipReadiness ?? {}} familyPreference={p.familyPreference} formalTiming={p.surveyAnswers?.marriage_timeline} answers={p} edit={() => move('readiness', true)}/>}
                 {!editing&&<ProfilePreview answers={{...reviewAnswers,...publicSensitiveFields({...reviewAnswers,signupConsents:consents})}} photoUrl={portraitChange===null?null:portraitChange?.url} portraitSource={portraitSource}/>}
                 {!editing && <div className="nf-studio-finish"><div><strong>مراجعة تفاصيل ملفك</strong><p>{preview || demo ? 'افتح أي قسم لمراجعة إجاباتك أو تعديلها.' : 'افتح أي قسم للتعديل قبل الإرسال. عند اكتمال التحقق يفتح لك الاستكشاف المجاني. وإذا بقيت خطوة للاعتماد، تتابعها من حالة الطلب.'}</p></div></div>}
                 <Review p={reviewAnswers} original={editing?originalAnswers:undefined} edit={step => move(step, true)} withCompatibility={includeCompatibility} registration={!editing} changed={editing?changedSections:undefined} portraitChange={portraitChange} portraitSource={portraitSource} portraitPolicy={portraitPolicy} sensitivePublication={consents.sensitiveProfile&&consents.sensitivePublication}/>
-                {includeCompatibility && <details className="nf-intake-audience" aria-label="ما يراه الآخرون">
-                  <summary><ShieldCheck size={17} aria-hidden="true" /> ما يراه الآخرون وما يبقى خاصًا<ChevronLeft size={16}/></summary>
-                  <p>يرى الأعضاء المؤهلون اسمك المعروض وعمرك ومدينتك ومهنتك ونبذتك واهتماماتك، والتفاصيل العامة التي كتبتها عن الدراسة وما تبحث عنه وقيمك واحتياجاتك والحياة المشتركة ونيّتك من التعارف وتفضيل إشراك الأهل.</p>
-                  <p>تظهر أيضًا التفاصيل الاختيارية التي وافقت على مشاركتها عن المظهر واللباس والخلفية والعائلة والزواج والتعدد والدين، وصورة ملفك بدرجة التمويه المختارة أو الصورة الرمزية. الانفتاح على النقاش ليس التزامًا بالتغيير.</p>
-                  <p>ما نعرض إجاباتك الخاصة ولا شروطك في شريك حياتك للأعضاء. تظهر مؤشرات التوافق بعد ما تكتمل إجابات الطرفين، ولا تتنبأ بنجاح الزواج.</p>
-                  <p>تظهر وسيلة التواصل في الترشيح الخاص بعد موافقتكما معًا.</p>
-                </details>}
+                {includeCompatibility && <ReviewAudience registration={!editing}/>}
                 {previouslyApproved && <p className="nf-intake-note"><ShieldCheck size={16} aria-hidden="true" />تعديل الملف العام متاح مرة كل ٣٠ يومًا ويعيده للمراجعة. تبقى المحادثات المقبولة متاحة، ويرى الطرف الآخر النص المعتمد السابق دون الصورة حتى اعتماد التعديل. يتوقف الظهور والطلبات الجديدة مؤقتًا، ويستمر اشتراك Apple إلى أن تغيّره من إعدادات الاشتراك. نشر قصة جديدة في «بيننا» يخضع لمراجعة الملف العام.</p>}
                 {profileReviewPending ? <p className="nf-intake-note">نراجع تعديلات ملفك الآن. تقدر ترسل التصحيحات المطلوبة قبل موعد التعديل القادم.</p> : previouslyApproved && nextPublicProfileEditAt && Date.parse(nextPublicProfileEditAt)>Date.now() && <p className="nf-intake-note">موعد تعديل ملفك العام التالي: {new Date(nextPublicProfileEditAt).toLocaleString('ar-SA',{calendar:'gregory',timeZone:'Asia/Riyadh',dateStyle:'long',timeStyle:'short'})} بتوقيت السعودية. تقدر تحتفظ بتعديلاتك كمسودة إلى موعدك.</p>}
                 <SignupConsentReview recorded={Object.values(recordedAccountAgreements(initial?.signupConsents ?? accountAgreements)).every(Boolean)} requiredAssessment={!editing&&includeCompatibility} requiredSensitive={!editing&&includeCompatibility} optionalPublication={entryAuthorized} value={consents} change={chooseConsent} onPrivacy={onPrivacy} preview={preview}/>
@@ -978,22 +1034,22 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               </>}
             </div>
           </MotionReveal>
+          {!editing && <>
+            {draftDetails}
+            {assessmentStep && <WhyWudayn label="كيف تتحول إجاباتي إلى توافق مفهوم؟"/>}
+            {photoWarning}
+          </>}
+          </div>
           <footer className={`nf-intake-actions${assessmentStep ? ' nf-intake-actions--chapter' : ''}`}>
-            {error && !(chapter.key === "criteria" && error.criterion) && <p role="alert" id="nf-intake-error" className="nf-intake-error">{error.text}</p>}
+            {editing && validationNotice}
             {!showManualAssessment && !(choosingAssessment && consents.assessment && interviewAuth) &&
               <MotionPressButton type="submit" className='f-primary' disabled={formBlocked || (chapter.key==='review' && matchingChanged && Boolean(editDate))}><span>{submitLabel}</span>{chapter.key === "review" ? <Check size={18} aria-hidden="true" /> : <ArrowLeft size={18} aria-hidden="true" />}</MotionPressButton>}
             <KeyboardDismiss/>
-            <div className="nf-intake-action-meta">
-              {deviceDraft && (checkingDevice || saveProgress !== 'idle') && <p className="nf-intake-save-status" role="status" data-state={saveProgress}>
-                {checkingDevice ? 'جارٍ استعادة المسودة…' : saveProgress === 'local' ? <>محفوظ على هذا الجهاز. <button type="button" className="nf-intake-policy" onClick={reconnect}>مزامنة مع الحساب</button></> : saveProgress === 'error' ? <>تعذّر حفظ التعديلات. <button type="button" className="nf-intake-policy" onClick={() => void saveProgressNow()}>إعادة المحاولة</button></> : saveProgress === 'saved' ? <><Check size={13} aria-hidden="true"/> تم الحفظ</> : 'جارٍ الحفظ…'}
-              </p>}
-              {draftRef && (!editing || chapter.key==='review') && <details className="nf-intake-draft-help"><summary><LockKeyhole size={14} aria-hidden="true"/><span>كيف تُحفظ إجاباتي؟</span><ChevronLeft size={14} aria-hidden="true"/></summary><p>{accountDraft ? "مسودتك خاصة بحسابك لمدة ٣٠ يومًا من آخر حفظ. تقدر تكملها من جهاز آخر." : deviceDraft ? "تبقى مسودتك على هذا الجهاز لمدة ٣٠ يومًا." : "تقدر ترجع وتكمّل إجاباتك ما دام التطبيق مفتوح."} أكمل رفع الصورة أو تعديلها قبل المغادرة.</p></details>}
-            </div>
-            {assessmentStep && <WhyWudayn label="كيف تتحول إجاباتي إلى توافق مفهوم؟"/>}
+            {editing && draftDetails}
           </footer>
         </form>
        </>}
-          {confirmPhotoDraftLoss && <section ref={photoDraftWarning} tabIndex={-1} role="alertdialog" aria-modal="false" aria-labelledby="photo-draft-warning" className="nf-intake-photo-warning"><h2 id="photo-draft-warning">حفظ الإجابات دون تعديل الصورة؟</h2><p>تعديل الصورة ما انحفظ. تقدر ترجع وتكمّله، أو تحفظ إجاباتك وتعدّل الصورة بعدين. صورتك المحفوظة تبقى مثل ما هي.</p><button type="button" className="f-secondary" onClick={()=>setConfirmPhotoDraftLoss(false)}>العودة إلى الملف</button><button type="button" className="f-primary" disabled={leaving} onClick={()=>{setConfirmPhotoDraftLoss(false);void leaveForLater(true);}}>حفظ الإجابات والمتابعة لاحقًا</button></section>}
+       {editing && photoWarning}
       </div>
       {interviewAuth && consents.assessment && <InterviewPanel
         onAssessmentVersion={legacy => { const saved=current.current.answers; const next=interviewDraftVersion(saved,legacy); if (!editing && next!==saved) update(next); }}

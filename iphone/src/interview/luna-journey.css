@@ -41,6 +41,19 @@
 .wi-dialog[data-journey] .wi-content:not([data-chat]) {
   padding: 15px var(--journey-gutter) calc(22px + var(--nf-safe-bottom, 0px));
 }
+.wi-dialog[data-assessment-screen] .wi-content { padding-block-start: 8px; }
+.wi-dialog[data-assessment-screen]:has(.wi-assessment-action-region:not(:empty)) .wi-content { padding-block-end: 16px; }
+.wi-assessment-action-region {
+  flex: none;
+  padding: 10px var(--nf-page-right, var(--journey-gutter, 20px))
+    max(12px, var(--nf-safe-bottom, 0px)) var(--nf-page-left, var(--journey-gutter, 20px));
+  border-block-start: 1px solid var(--journey-rule, #e5dbe0);
+  background: var(--journey-paper, #fdfbf9);
+}
+.wi-assessment-action-region:empty { display: none; }
+.wi-assessment-action-region .wi-button-primary { min-block-size: 50px; font-size: .9375rem; }
+.wi-hybrid[data-composed] .wi-hybrid-secondary .wi-link { min-block-size: 44px; }
+html[data-nf-keyboard] .wi-assessment-action-region { padding-block: 6px; }
 .wi-dialog[data-journey] .wi-session-compass:has(.wi-luna-steps) {
   padding: 10px var(--journey-gutter);
   background: var(--journey-paper);
@@ -89,6 +102,9 @@
   }
 }
 @media (max-width: 350px) {
+  .wi-dialog[data-journey] .wi-chat[data-opening] .wi-opening-note { padding-block:10px 12px; }
+  .wi-dialog[data-journey] .wi-chat[data-opening] .wi-session-compass { padding-block:6px; }
+  .wi-dialog[data-journey] .wi-chat[data-opening] .wi-current-question { padding-inline:12px; }
   .wi-receipt-link > span {
     position: absolute;
     width: 1px;

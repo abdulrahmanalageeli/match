@@ -108,6 +108,8 @@ async function register(browser, gender) {
   const chapter = async key => {
     await page.locator('main[data-chapter='+key+']').waitFor();
     await page.waitForFunction(() => {
+      const content = document.querySelector('[data-nf-intake-scroll]');
+      if (content) return content.scrollTop < 2;
       const form = document.querySelector('[data-nf-keyboard-form]');
       return window.scrollY < 2 && (!form || form.scrollTop < 2);
     }, null, {timeout:5000});
@@ -130,7 +132,7 @@ async function register(browser, gender) {
     await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر');
     await page.locator('[data-field=displayName]').fill(person);
     await button(gender==='man'?'رجل':'امرأة').click(); await next();
-    await page.locator('[data-field=birthDate]').fill(gender==='man'?'1995-03-02':'1997-04-15'); await next();
+    await page.locator('[data-field=birthDate]').fill(gender==='man'?'1995-03-02':'1997-04-15');
     await button('الرياض').click(); await select(/^ما جنسيتك/,'سعودي'); await next();
     await button(/^لم يسبق.*الزواج$/).click(); await next();
     await chapter('compatibility');
@@ -142,7 +144,8 @@ async function register(browser, gender) {
     await card.waitFor();
     for (let i=0;await card.count();i++) {
       assert(i<65,'assessment must advance');
-      await card.locator('fieldset .wi-hybrid-option').first().press('Space');
+      const id = await page.locator('.wi-question-route').getAttribute('data-active-field');
+      await card.locator('.wi-hybrid-field[data-field-id="' + id + '"] .wi-hybrid-option').first().press('Space');
     }
     const carryProfile = page.locator('.wi-profile-carry-choice input');
     assert(await carryProfile.isVisible(),'the profile opt-in must be visible without opening a disclosure');
@@ -182,7 +185,7 @@ async function register(browser, gender) {
       await next();
     }
     await chapter('criteria');
-    await button(/لا تفضيل لديّ في المعايير المتبقية/).click(); await next();
+    await button(/لا تفضيل لديّ في المعايير التي لم أجب عنها/).click(); await next();
     await chapter('preferences');
     if(carry) {
       const savedFamily = page.locator('details').filter({has:page.locator('summary',{hasText:'وقت إشراك الأهل: من البداية'})});
@@ -196,11 +199,12 @@ async function register(browser, gender) {
     if(carry) assert.equal(await button(/^مجال العمل أو الوضع المهني/).count(),0,'accepted profession must not be asked alongside missing education');
     else await select(/^مجال العمل أو الوضع المهني/,'التقنية والبرمجة');
     await select(/^المؤهل الدراسي/,'بكالوريوس'); await next();
-    assert(await page.locator('[data-field=bio]').inputValue()); await next();
+    assert(await page.locator('[data-field=bio]').inputValue());
+    await button('أبحث عن زواج جاد').click(); await next();
     for(const choice of await page.locator('.nf-prompt-choices button').all()) {
       await choice.click(); await page.locator('.nf-prompt-editor textarea').fill('التفاهم والاحترام مهمان في حياتي.');
     }
-    await next(); await button('أبحث عن زواج جاد').click(); await next();
+    await next();
     await chapter('avatar');
     if(gender==='woman') await page.getByRole('tab',{name:/صورة بتمويه اختياري/}).click();
     const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=500;c.height=600;const ctx=c.getContext('2d');ctx.fillStyle='#bd9a9a';ctx.fillRect(0,0,500,600);return c.toDataURL().split(',')[1]});

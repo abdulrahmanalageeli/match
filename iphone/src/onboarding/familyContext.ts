@@ -1,11 +1,8 @@
 import type { MarriageBasics } from '../compatibility/marriage';
 
 export function familyContext(gender: string | undefined, basics: MarriageBasics = {}) {
-  const suggestNoChildren = basics.maritalStatus === 'never_married' && basics.childrenCount === undefined;
   return {
     askWifeCount: gender === 'man' && basics.maritalStatus === 'married',
-    suggestNoChildren,
-    childrenCount: suggestNoChildren ? 0 : basics.childrenCount,
   };
 }
 

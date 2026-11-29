@@ -1185,6 +1185,38 @@ test('a clear housing preference rules out a redundant follow-up from the first 
   assert(state.document.proposals.some(p => p.fieldId === 'housing_arrangement'));
 });
 
+test('opening follow-ups leave previously answered draft fields for review instead of asking again', async () => {
+  const housing = 'preference:housing_arrangement:self';
+  const answer = 'أهم شي يكون بيننا تفاهم.';
+  const reply = 'يهمّك تتفاهمون مع بعض.';
+  const h = harness({response: () => ({reply, replyEvidence:'يكون بيننا تفاهم', followUp:true,
+    question:'وش يناسبك في ترتيب السكن؟', questionTopic:'family', questionFields:[housing]})});
+  const s = await start(h);
+  const state = await h.service({action:'answer', hybrid:true, revision:s.revision, requestId:randomUUID(), answer,
+    refinementsAvailable:true, answeredFieldIds:[housing]}, headers);
+  assert.equal(state.document.status, 'review');
+  assert.equal(state.document.currentQuestion.text, reply);
+  assert.equal(state.document.proposals.some(p => p.id === housing), false);
+});
+
+test('the current opening flow asks one grounded follow-up about a useful unresolved decision', async () => {
+  const answer = 'دوامي يتغيّر، وأبي نتفق كيف نرتّب وقتنا مع بعض.';
+  const reply = 'يهمّك يكون وقتكم مع بعض واضح رغم تغيّر دوامك.';
+  const question = 'إذا اختلفتوا على ترتيب وقتكم، كيف تحبّ تتفاهمون؟';
+  const id = 'preference:conflict_response:self';
+  const h = harness({response: () => ({reply, replyEvidence:'دوامي يتغيّر', question,
+    questionTopic:'communication', questionFields:[id]})});
+  const initial = await start(h);
+  const state = await h.service({action:'answer', hybrid:true, cardsAfterReply:true, openingFlow:true, refinementsAvailable:true,
+    revision:initial.revision, requestId:randomUUID(), answer}, headers);
+  assert.equal(state.document.status, 'review');
+  assert.equal(state.document.currentQuestion.text, `${reply}\u2029${question}`);
+  const skipped = await h.service({action:'answer', hybrid:true, cardsAfterReply:true, openingFlow:true, refinementsAvailable:true,
+    revision:state.revision, requestId:randomUUID(), answer:'', skip:true}, headers);
+  assert.equal(skipped.document.currentQuestion, null);
+  assert.equal(skipped.document.turns.length, 1);
+});
+
 test('an invented quote cannot support a personal reflection', async () => {
   const h = harness({response: () => ({reply:'تحب السكن مع الأهل.', replyEvidence:'أحب السكن مع أهلي', question:'', questionTopic:'', questionFields:[]})});
   const s = await start(h);

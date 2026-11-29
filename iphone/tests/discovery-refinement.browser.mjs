@@ -61,12 +61,14 @@ function Fixture(){
 }
 createRoot(document.getElementById('root')).render(<><Fixture/><CapturePrivacyHost/></>);
 `;
-const server=await createServer({root,configFile:resolve(root,'vite.config.ts'),cacheDir:'node_modules/.vite-discovery-refinement',server:{host:'127.0.0.1',port:5281,strictPort:true},
+const server=await createServer({root,configFile:resolve(root,'vite.config.ts'),configLoader:'runner',cacheDir:'.tmp/node_modules/.vite-discovery-refinement',server:{host:'127.0.0.1',port:0},
  plugins:[{name:'local-discovery-fixture',enforce:'pre',resolveId(id){if(id==='virtual:discovery-fixture')return '\0discovery-fixture'},
  async load(id){if(id==='\0discovery-fixture')return(await transformWithEsbuild(fixture,'fixture.tsx',{loader:'tsx',jsx:'automatic'})).code;},
  transform(code,id){if(id.replaceAll('\\','/').endsWith('/community/Community.tsx'))return code+'\nexport {Discovery};';},
  configureServer(dev){dev.middlewares.use(async(req,res,next)=>{if(req.url?.startsWith('/__discovery-fixture')){res.setHeader('Content-Type','text/html');res.end(await dev.transformIndexHtml('/__discovery-fixture','<!doctype html><html lang="ar" dir="rtl"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div><script type="module" src="/@id/__x00__discovery-fixture"></script></body></html>'));return;}next();});}}]});
-await server.listen();let browser,page;const errors=[];
+await server.listen();
+const fixtureUrl = server.resolvedUrls.local[0] + '__discovery-fixture';
+let browser,page;const errors=[];
 async function checkDirectoryPull() {
  const surface = page.locator('.dr-directory');
  const indicator = surface.locator('.dr-pull-indicator');
@@ -127,7 +129,7 @@ async function openProfileAtMembershipSeal(row){
 try{
  browser=await chromium.launch({headless:true,channel:'chrome'});page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true});
  page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
- await page.goto('http://127.0.0.1:5281/__discovery-fixture?slowProfile');
+ await page.goto(fixtureUrl+'?slowProfile');
  await page.getByRole('button',{name:'عرض ملف سارة'}).click({position:{x:20,y:20}});
  await page.getByText('جارٍ فتح الملف…').waitFor();
  await page.waitForFunction(()=>window.__accessReads.length===1);
@@ -153,7 +155,7 @@ try{
   await page.getByRole('button',{name:'عرض ملف سارة'}).waitFor();
   assert.equal(await page.evaluate(()=>document.activeElement?.dataset.weeklyPerson),'p0','return from a revoked profile restores focus to its card');
  console.log('Passed: eight update signals coalesced behind one validation, profile-only refresh, all tabs and revocation.');
- await page.goto('http://127.0.0.1:5281/__discovery-fixture',{waitUntil:'domcontentloaded',timeout:60000});const weekly=page.locator('.df-recommendation').first();
+ await page.goto(fixtureUrl,{waitUntil:'domcontentloaded',timeout:60000});const weekly=page.locator('.df-recommendation').first();
  await weekly.getByRole('button',{name:'عرض ملف سارة'}).click({position:{x:20,y:20}});
  const memberProfile=page.locator('.mp-profile');
  const details=memberProfile.getByRole('button',{name:'التفاصيل',exact:true});
@@ -214,8 +216,15 @@ try{
  const directoryAnchor=first.locator('.dr-row-profile');
  await directoryAnchor.scrollIntoViewIfNeeded();
  const directoryTop=await directoryAnchor.evaluate(button=>button.getBoundingClientRect().top);
+ await page.evaluate(()=>{
+   document.addEventListener('click',()=>{
+     window.directoryOpenedOnClick=document.activeElement?.matches('.mp-profile h1') === true;
+   },{once:true});
+ });
  await openProfileAtMembershipSeal(first);
  await profile.locator('h1').waitFor();
+ assert.equal(await page.evaluate(()=>window.directoryOpenedOnClick),true,
+   'the directory click mounts and focuses the profile without waiting for a portrait snapshot');
  const returnFocus=await page.evaluate(async()=>{
    const original=document.startViewTransition;
    const transitions=[];
@@ -407,7 +416,7 @@ try{
  assert.equal(await page.getByRole('article',{name:'ملف ريم',exact:true}).locator('.nf-score-tile').count(),0);
  assert.equal(await page.getByRole('article',{name:'ملف لولو',exact:true}).locator('.nf-score-tile').count(),0);
  await page.setViewportSize({width:390,height:844});
- await page.goto('http://127.0.0.1:5281/__discovery-fixture?free');
+ await page.goto(fixtureUrl+'?free');
  assert.equal(await scoreText(weekly),percent(65));assert.equal(await page.locator('.df-recommendation .nf-score-tile').count(),1);
  assert.doesNotMatch(await weekly.ariaSnapshot(),/تختلف رغبتكما|٧٢٪|72%/);
  const selected=plan=>page.locator('.wd-plan-choice').getByRole('button',{name:plan,pressed:true});
@@ -458,13 +467,13 @@ try{
   await page.getByRole('button',{name:'إغلاق إشعار العضوية'}).click();
   assert.equal(await page.locator('.wd-tier-change').count(),0);
  }
- await page.goto('http://127.0.0.1:5281/__discovery-fixture?settings');await page.getByRole('heading',{name:'الإعدادات',exact:true}).waitFor();await page.waitForTimeout(250);assert.equal(await page.locator('.st-verification-entry').count(),0);
- await page.goto('http://127.0.0.1:5281/__discovery-fixture?settings&legacy');
+ await page.goto(fixtureUrl+'?settings');await page.getByRole('heading',{name:'الإعدادات',exact:true}).waitFor();await page.waitForTimeout(250);assert.equal(await page.locator('.st-verification-entry').count(),0);
+ await page.goto(fixtureUrl+'?settings&legacy');
  await page.locator('.st-hub > summary').filter({hasText:'رحلتي وأدوات الزواج'}).click();
  await page.getByRole('button',{name:/طلبات التوثيق السابقة/}).waitFor();
  // Simulate the Capacitor contract. The screenshot records the actual HTML
  // backing a secure canvas, not the result of the iOS hardware compositor.
- await page.goto('http://127.0.0.1:5281/__discovery-fixture?protectedPhotos');
+ await page.goto(fixtureUrl+'?protectedPhotos');
  await page.locator('.df-recommendation .nf-avatar-render[data-ready]').waitFor();
  assert.equal(await page.locator('.wd-private-portrait').count(),0,'ordinary browsers use the existing visual portraits');
  await page.addInitScript(() => {
@@ -511,7 +520,7 @@ try{
      }
    };
  });
- await page.goto('http://127.0.0.1:5281/__discovery-fixture?protectedPhotos');
+ await page.goto(fixtureUrl+'?protectedPhotos');
  const firstBacking=page.locator('.df-recommendation .wd-private-portrait').first();
  await firstBacking.waitFor();
  await page.locator('html[data-portrait-pending]').waitFor({state:'attached'});

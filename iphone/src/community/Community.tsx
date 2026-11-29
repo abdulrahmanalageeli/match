@@ -970,17 +970,19 @@ function Discovery({
   function openProfile(item: PublicPerson, button: HTMLButtonElement) {
     lunaProfile.current=null;
     const anchor = button.closest('.dr-person-row')?.querySelector<HTMLButtonElement>('.dr-row-profile') ?? button;
-    const origin = (anchor.closest('.dr-row-profile-group, .df-recommendation') ?? anchor).querySelector<HTMLElement>(".cm-weekly-identity");
     listPosition.current = { id: item.id, top: anchor.getBoundingClientRect().top, scroll: window.scrollY, featured: order === "recommended" && anchor.closest(".df-recommendation")?.matches(":first-child") === true };
     const open = () => {
       flushSync(() => { setNotice(""); setError(""); setRowError(''); setInterestNotice(''); setSelected(item.id); setSelectedPerson(item); });
       window.scrollTo({top:0,behavior:"instant"});
-      identity.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
       void source.noteProfileOpen?.(item.id).catch(() => {});
       return identity.current?.querySelector<HTMLElement>('.mp-portrait') ?? null;
     };
-    if (!origin || (!item.isDemo && source.profileVisible)) open();
-    else move(origin.querySelector<HTMLElement>('.df-portrait-media') ?? origin, open);
+    // Only the large recommendation card needs a shared portrait on entry.
+    // Directory rows open directly with the profile's existing entrance motion.
+    const origin = order === 'recommended' && (item.isDemo || !source.profileVisible)
+      ? anchor.closest('.df-recommendation')?.querySelector<HTMLElement>('.df-portrait-media') : null;
+    if (origin) move(origin, open);
+    else open();
   }
   function closeProfile() {
     lunaProfile.current=null;
@@ -2592,7 +2594,7 @@ function Requests({
   return (
     <section className="screen-content cm-view cm-conversations-view">
       {exitFeedback}
-      <ScenePaths className="df-arrival-paths" parallax />
+      <ScenePaths className="df-arrival-paths" parallax renderer="svg" />
       <header className="cm-header">
         <Brand />
       </header>

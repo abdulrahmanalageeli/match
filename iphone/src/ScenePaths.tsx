@@ -15,7 +15,9 @@ const paths = [
 ] as const;
 
 /** Decorative paths: draw toward each other, form an arch, then remain still. */
-export function ScenePaths({ className = '', parallax = false }: { className?: string; parallax?: boolean }) {
+export function ScenePaths({ className = '', parallax = false, renderer = 'skia' }: {
+  className?: string; parallax?: boolean; renderer?: 'skia' | 'svg';
+}) {
   const element = useRef<HTMLDivElement>(null);
   const { value } = useDevicePreferences();
   const systemReduced = useSystemReducedMotion();
@@ -61,12 +63,21 @@ export function ScenePaths({ className = '', parallax = false }: { className?: s
   }, [parallax, reduced]);
 
   const animate = drawing && !reduced;
+  const drawSvg = renderer === 'svg' && animate;
+  const svg = <svg viewBox="0 0 520 260" preserveAspectRatio="xMidYMid slice" focusable="false" fill="none">
+    {paths.map((path, index) => <path key={index} className="nf-scene-path" d={path.to} pathLength="1"
+      strokeDasharray={drawSvg ? 1 : undefined} strokeDashoffset={drawSvg ? 1 : undefined}>
+      {drawSvg && <>
+        <animate attributeName="d" from={path.from} to={path.to} dur="1.45s" fill="freeze"
+          calcMode="spline" keyTimes="0;1" keySplines=".22 .7 .25 1" />
+        <animate attributeName="stroke-dashoffset" from="1" to="0" begin={index === 0 ? '0.05s' : '0.15s'}
+          dur="1.3s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".22 .7 .25 1" />
+      </>}
+    </path>)}
+  </svg>;
   return <div ref={element} className={`nf-scene-paths ${className}`.trim()} aria-hidden="true" data-draw={animate || undefined}>
     <div className="nf-scene-paths-plane">
-      <SkiaSurface className="nf-scene-canvas" variant="scene" animate={animate} fallback={<svg viewBox="0 0 520 260" preserveAspectRatio="xMidYMid slice" focusable="false" fill="none">
-        {paths.map((path, index) => <path key={index} className="nf-scene-path" d={path.to} pathLength="1">
-        </path>)}
-      </svg>} />
+      {renderer === 'svg' ? svg : <SkiaSurface className="nf-scene-canvas" variant="scene" animate={animate} fallback={svg} />}
     </div>
   </div>;
 }

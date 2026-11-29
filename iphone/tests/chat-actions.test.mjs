@@ -12,11 +12,11 @@ const nodes = node => Array.isArray(node) ? node.flatMap(nodes) : node && typeof
 const named = (tree, name) => nodes(tree).filter(node => node.type?.name === name);
 const textOf = node => typeof node === 'string' ? node : Array.isArray(node) ? node.map(textOf).join('') : textOf(node?.props?.children ?? '');
 const sheet = (tree, title = 'خيارات الرسالة') => title === 'خيارات الرسالة' ? named(tree, 'MessageFocus')[0] : named(tree, 'Sheet').find(node => node.props.title === title);
-const button = (tree, text) => nodes(tree).find(node => (node.type === 'button' || node.type?.name === 'MotionPressButton') && textOf(node) === text);
+const button = (tree, name) => nodes(tree).find(node => (node.type === 'button' || node.type?.name === 'MotionPressButton') && (node.props['aria-label'] ?? textOf(node)) === name);
 const msg = (id, extra = {}) => ({ id, body: `Message ${id}`, createdAt: new Date(Date.now() - 1000).toISOString(), senderIsMe: false, ...extra });
 
 // Run the actual Chat component, retaining hook state while stubbing browser-only children.
-function mount(rows, draft = '') {
+function mount(rows, draft = '', clipboard) {
   const hooks = [], effects = [], modules = new Map(); let cursor = 0, changed = false, reply, deleted = 0;
   const memo = (fn, deps) => { const at = cursor++, old = hooks[at]; if (!old || deps.some((v, i) => v !== old.deps[i])) hooks[at] = { deps, value: fn() }; return hooks[at].value; };
   const effect = (fn, deps) => { const at = cursor++, old = hooks[at]; if (!old || deps.some((v, i) => v !== old.deps[i])) { old?.cleanup?.(); const item = hooks[at] = { deps }; effects.push(() => { item.cleanup = fn(); }); } };
@@ -43,7 +43,7 @@ function mount(rows, draft = '') {
     if (!modules.has(name)) modules.set(name, new Proxy({}, { get: (cache, key) => cache[key] ??= Object.defineProperty(() => null, 'name', { value: key }) }));
     return modules.get(name);
   };
-  vm.runInNewContext(code, { exports, require, document: doc, window: { setTimeout: () => 0, matchMedia: () => ({ matches: false }) }, clearTimeout: noop, requestAnimationFrame: fn => fn() });
+  vm.runInNewContext(code, { exports, require, document: doc, navigator: { clipboard }, window: { setTimeout: () => 0, matchMedia: () => ({ matches: false }) }, clearTimeout: noop, requestAnimationFrame: fn => fn() });
   return { thread, props, doc, get draft() { return draft; }, get reply() { return reply; }, get deleted() { return deleted; },
     render() { let tree, passes = 0; do { changed = false; cursor = 0; tree = exports.Chat(props); for (const fn of effects.splice(0)) fn(); if (++passes > 20) throw Error('unstable render'); } while (changed); return tree; },
     close() { for (const hook of hooks) hook?.cleanup?.(); },
@@ -78,14 +78,15 @@ test('held own-message deletion opens a separate confirmation and never deletes 
 });
 
 test('expiry, tombstones, pending sends and revoked capability preserve action permissions', () => {
-  for (const [extra, expectedReply] of [
-    [{ createdAt: new Date(Date.now() - 49 * 60 * 60 * 1000).toISOString() }, true],
-    [{ deletedAt: new Date().toISOString() }, false], [{ status: 'failed' }, false], [{ status: 'sending' }, false],
+  for (const [extra, expectedReply, expectedCopy] of [
+    [{ createdAt: new Date(Date.now() - 49 * 60 * 60 * 1000).toISOString() }, true, true],
+    [{ deletedAt: new Date().toISOString() }, false, false], [{ status: 'failed' }, false, true], [{ status: 'sending' }, false, true],
   ]) {
     const f = mount([msg('own', { senderIsMe: true, ...extra })]); let tree = f.render();
-    const held = named(tree, 'SwipeReply')[0]; assert.equal(held.props.actionsDisabled, !expectedReply);
+    const held = named(tree, 'SwipeReply')[0]; assert.equal(held.props.actionsDisabled, !expectedCopy);
     held.props.onHold(); tree = f.render();
-    assert.equal(Boolean(sheet(tree)), expectedReply);
+    assert.equal(Boolean(button(sheet(tree), 'نسخ النص')), expectedCopy);
+    assert.equal(Boolean(button(sheet(tree), 'الرد على الرسالة')), expectedReply);
     assert.equal(button(sheet(tree), 'حذف لدى الجميع'), undefined); assert.equal(f.deleted, 0); f.close();
   }
   const f = mount([msg('own', { senderIsMe: true })]); let tree = f.render();
@@ -94,6 +95,35 @@ test('expiry, tombstones, pending sends and revoked capability preserve action p
   assert.equal(button(sheet(f.render()), 'حذف لدى الجميع'), undefined, 'A removed deletion capability is respected in the open menu');
   f.thread.rows = [msg('own', { senderIsMe: true, deletedAt: new Date().toISOString() })];
   assert.equal(sheet(f.render()), undefined, 'A remote deletion closes stale message actions'); f.close();
+});
+
+test('Copy writes only the chosen message body, keeps the draft and allows retry after a denied write', async () => {
+  const body = 'هلا والله 👋\nموعدنا الساعة 7';
+  const clipboard = { writeText: async () => { throw Error('denied'); } };
+  const f = mount([msg('received', { body, reply: { id: 'older', body: 'original quotation', senderIsMe: true } })], 'مسودتي', clipboard);
+  named(f.render(), 'SwipeReply')[0].props.onHold();
+  button(sheet(f.render()), 'نسخ النص').props.onClick({});
+  await new Promise(resolve => setImmediate(resolve));
+  assert(nodes(sheet(f.render())).some(node => node.props?.role === 'alert'));
+  const copied = [];
+  clipboard.writeText = async text => { copied.push(text); };
+  button(sheet(f.render()), 'نسخ النص').props.onClick({});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(copied, [body]);
+  assert.equal(sheet(f.render()), undefined);
+  assert.equal(f.draft, 'مسودتي');
+  f.close();
+});
+
+test('attachment bubbles never offer to copy a media placeholder', () => {
+  for (const attachment of [{ kind: 'photo' }, { kind: 'photo', viewOnce: true }, { kind: 'audio' }]) {
+    const f = mount([msg('media', { attachment })]);
+    named(f.render(), 'SwipeReply')[0].props.onHold();
+    const menu = sheet(f.render());
+    assert(menu);
+    assert.equal(button(menu, 'نسخ النص'), undefined);
+    f.close();
+  }
 });
 
 test('held reactions preserve the draft, close the menu and report failures without deleting or replying', async () => {

@@ -1,10 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { X } from "../BrandIcons";
-import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
+import { MotionPressButton } from '../motion/Reanimated';
 import { getDevicePreferences } from '../settings/preferences';
 import './message-focus.css';
 
-type FocusLayout = { left: number; top: number; width: number; bubbleWidth: number; bubbleHeight: number; lift: number; maxHeight: number; right: boolean };
+type FocusLayout = { left: number; top: number; width: number; bubbleWidth: number; bubbleHeight: number; menuMaxHeight: number; lift: number; above: boolean };
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 
 /** A visual snapshot only: holding media must never open it or start playback. */
@@ -43,53 +43,64 @@ export function MessageFocus({ anchor, label, self, reactions, children, onClose
   anchor: HTMLElement | null; label: string; self: boolean; reactions?: ReactNode; children: ReactNode; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null), preview = useRef<HTMLDivElement>(null);
-  const reactionBar = useRef<HTMLDivElement>(null), actions = useRef<HTMLDivElement>(null);
+  const menuContent = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<number | undefined>(undefined), backdropPress = useRef(false);
   const close = useRef(onClose); close.current = onClose;
   const [closing, setClosing] = useState(false);
-  const [layout, setLayout] = useState<FocusLayout>(() => ({ left: 16, top: 80, width: 300, bubbleWidth: 240, bubbleHeight: 180, lift: 0, maxHeight: 600, right: self }));
-  const [positioned, setPositioned] = useState(false);
+  const [layout, setLayout] = useState<FocusLayout | null>(null);
 
   useLayoutEffect(() => {
-    const node = dialog.current, host = preview.current;
-    if (!node || !host || !anchor?.isConnected) { close.current(); return; }
+    const node = dialog.current, host = preview.current, menu = menuContent.current;
+    if (!node || !host || !menu || !anchor?.isConnected) { close.current(); return; }
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const originalRect = anchor.getBoundingClientRect();
     const clone = bubbleSnapshot(anchor);
     host.replaceChildren(clone);
     const place = () => {
       const viewport = window.visualViewport;
       const offsetLeft = viewport?.offsetLeft ?? 0, offsetTop = viewport?.offsetTop ?? 0;
       const viewportWidth = viewport?.width ?? window.innerWidth, viewportHeight = viewport?.height ?? window.innerHeight;
-      const availableWidth = Math.max(160, viewportWidth - 32), maxHeight = Math.max(160, viewportHeight - 80);
-      const width = Math.min(availableWidth, Math.max(300, originalRect.width));
-      const bubbleWidth = Math.min(originalRect.width, width);
-      const right = originalRect.left + originalRect.width / 2 >= offsetLeft + viewportWidth / 2;
-      const left = clamp(right ? originalRect.right - width : originalRect.left, offsetLeft + 16, offsetLeft + viewportWidth - width - 16);
-      const above = reactions ? (reactionBar.current?.offsetHeight || 58) + 10 : 0;
-      const below = (actions.current?.offsetHeight || 110) + 12;
-      const bubbleHeight = Math.min(originalRect.height, Math.max(56, maxHeight - above - below));
-      const total = above + bubbleHeight + below;
-      const top = clamp(originalRect.top - above - 8, offsetTop + 60, offsetTop + viewportHeight - total - 20);
-      setLayout({ left, top, width, bubbleWidth, bubbleHeight, lift: originalRect.top - (top + above), maxHeight, right });
-      setPositioned(true);
+      const rect = anchor.getBoundingClientRect();
+      const chat = anchor.closest('.cm-chat')?.getBoundingClientRect();
+      const insets = getComputedStyle(node);
+      const minX = Math.max(offsetLeft, chat?.left ?? offsetLeft) + parseFloat(insets.paddingLeft);
+      const maxX = Math.min(offsetLeft + viewportWidth, chat?.right ?? offsetLeft + viewportWidth) - parseFloat(insets.paddingRight);
+      const minY = offsetTop + parseFloat(insets.paddingTop);
+      const maxY = offsetTop + viewportHeight - parseFloat(insets.paddingBottom);
+      const width = Math.min(Math.max(0, maxX - minX), Math.max(288, rect.width));
+      const left = clamp(self ? rect.right - width : rect.left, minX, maxX - width);
+      const gap = 8;
+      const available = Math.max(1, maxY - minY - gap);
+      const menuMaxHeight = Math.max(44, available - Math.min(rect.height, available / 3, 68));
+      const menuHeight = Math.min(menu.offsetHeight + 2, menuMaxHeight);
+      const bubbleHeight = Math.min(rect.height, Math.max(1, available - menuHeight));
+      const above = maxY - rect.bottom < menuHeight + gap && rect.top - minY > maxY - rect.bottom;
+      const totalHeight = menuHeight + gap + bubbleHeight;
+      const menuBefore = above ? menuHeight + gap : 0;
+      const top = clamp(rect.top - menuBefore, minY, maxY - totalHeight);
+      setLayout({ left, top, width, bubbleWidth: Math.min(width, rect.width), bubbleHeight, menuMaxHeight, above,
+        lift: clamp(rect.top - (top + menuBefore), -36, 36) });
     };
     node.showModal();
     place();
     anchor.setAttribute('data-message-focus-source', '');
+    const resize = new ResizeObserver(place);
+    resize.observe(menu);
+    resize.observe(anchor);
     window.addEventListener('resize', place);
     window.visualViewport?.addEventListener('resize', place);
     window.visualViewport?.addEventListener('scroll', place);
     return () => {
       window.clearTimeout(closeTimer.current);
+      resize.disconnect();
       window.removeEventListener('resize', place);
       window.visualViewport?.removeEventListener('resize', place);
       window.visualViewport?.removeEventListener('scroll', place);
       anchor.removeAttribute('data-message-focus-source');
+      host.replaceChildren();
       node.close();
       if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
-  }, [anchor]);
+  }, [anchor, self]);
 
   function dismiss() {
     if (closing) return;
@@ -103,18 +114,20 @@ export function MessageFocus({ anchor, label, self, reactions, children, onClose
     onPointerDown={event => { backdropPress.current = event.target === event.currentTarget; }}
     onPointerCancel={() => { backdropPress.current = false; }}
     onClick={event => { if (event.target === event.currentTarget && backdropPress.current) dismiss(); backdropPress.current = false; }}>
-    <MotionPressButton className="cm-message-focus-dismiss" aria-label="إغلاق" onClick={dismiss} autoFocus><X size={19}/></MotionPressButton>
-    <div className="cm-message-focus-stage" data-side={layout.right ? 'right' : 'left'} style={{ left: layout.left, top: layout.top, width: layout.width, maxHeight: layout.maxHeight, visibility: positioned ? 'visible' : 'hidden' }}>
-      <div ref={reactionBar} className="cm-message-focus-reactions">{reactions && <MotionReveal distance={10} duration={240} delay={50}>{reactions}</MotionReveal>}</div>
-      <div className="cm-message-focus-lift" style={{ width: layout.bubbleWidth }}>
-        {positioned ? <MotionReveal distance={layout.lift} fromOpacity={1} fromScale={.98} duration={280}>
-          <div className="cm-message-focus-snapshot" role="img" aria-label={label} style={{ maxHeight: layout.bubbleHeight }}>
-            <div ref={element => { if (element && preview.current?.firstChild) element.append(preview.current.firstChild); }} />
+    <div className="cm-message-focus-stage" data-side={self ? 'right' : 'left'} data-above={layout?.above || undefined}
+      data-ready={layout ? '' : undefined} style={{ left: layout?.left, top: layout?.top, width: layout?.width ?? 288,
+        '--cm-focus-lift': `${layout?.lift ?? 0}px` } as CSSProperties}>
+      <div ref={preview} className="cm-message-focus-snapshot" role="img" aria-label={label}
+        style={{ width: layout?.bubbleWidth, maxHeight: layout?.bubbleHeight }}/>
+      <div className="cm-message-focus-tools" style={{ maxHeight: layout?.menuMaxHeight }}>
+        <div ref={menuContent}>
+          {reactions}
+          <div className="cm-message-focus-commands">
+            {children}
+            <MotionPressButton className="cm-message-focus-dismiss" aria-label="إغلاق" onClick={dismiss}><X size={16} aria-hidden="true"/></MotionPressButton>
           </div>
-        </MotionReveal> : null}
+        </div>
       </div>
-      <div ref={preview} hidden />
-      <div ref={actions} className="cm-message-focus-actions"><MotionReveal distance={8} duration={260} delay={90}>{children}</MotionReveal></div>
     </div>
   </dialog>;
 }

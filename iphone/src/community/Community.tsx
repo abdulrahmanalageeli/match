@@ -58,12 +58,15 @@ import {
   CircleMinus,
   Clock3,
   ChevronLeft,
+  ChevronRight,
   Compass,
+  Copy,
   Flag,
   EyeOff,
   Heart,
   Inbox as InboxIcon,
   LockKeyhole,
+  LogOut,
   MapPin,
   MessageCircle,
   MoreHorizontal,
@@ -1571,6 +1574,7 @@ export function Chat({
   const [evidence, setEvidence] = useState<{id:string; submission:string} | null>(null);
   const [messageActionId, setMessageActionId] = useState<string | null>(null);
   const [messageActionAnchor, setMessageActionAnchor] = useState<HTMLElement | null>(null);
+  const [copyFailedId, setCopyFailedId] = useState<string | null>(null);
   const [reactionError, setReactionError] = useState('');
   const messageActionHelp = useId();
   const [deleting, setDeleting] = useState(false), [deleteError, setDeleteError] = useState('');
@@ -1622,6 +1626,7 @@ export function Chat({
     const deleted = Boolean(msg.deletedAt) || deletedIds.has(msg.id);
     const saved = !status || status.status === 'saved';
     return { status, deleted,
+      canCopy: canDraft && !deleted && !msg.attachment && !msg.missedCall && Boolean(msg.body.trim()),
       canReport: Boolean(source.reportIncident) && !msg.senderIsMe && saved,
       canReply: canDraft && !deleted && saved,
       canReact: Boolean(source.reactToMessage) && canSend && !deleted && saved,
@@ -1633,18 +1638,50 @@ export function Chat({
   const evidenceContext = evidenceRow<0 ? [] : [evidenceMessages[evidenceRow-1],evidenceMessages[evidenceRow+1]].filter((m):m is Message => !!m && !m.attachment && !m.deletedAt && !deletedIds.has(m.id) && (!('status' in m) || m.status==='saved'));
   const actionMessage = thread.rows.find(msg => msg.id === messageActionId);
   const actionPermissions = actionMessage ? messagePermissions(actionMessage) : null;
-  const hasMessageActions = Boolean(actionPermissions?.canReport || actionPermissions?.canReply || actionPermissions?.canDelete || actionPermissions?.canReact);
+  const hasMessageActions = Boolean(actionPermissions?.canCopy || actionPermissions?.canReport || actionPermissions?.canReply || actionPermissions?.canDelete || actionPermissions?.canReact);
   useEffect(() => {
     if (messageActionId && (!hasMessageActions || privateHidden)) setMessageActionId(null);
   }, [messageActionId, hasMessageActions, privateHidden]);
 
   function openMessageActions(message: Message) {
     const permissions = messagePermissions(message);
-    if (!permissions.canReport && !permissions.canReply && !permissions.canDelete && !permissions.canReact) return;
+    if (!permissions.canCopy && !permissions.canReport && !permissions.canReply && !permissions.canDelete && !permissions.canReact) return;
     const row = Array.from(log.current?.querySelectorAll<HTMLElement>('[data-server-id]') ?? [])
       .find(element => element.dataset.serverId === message.id);
     setMessageActionAnchor(row?.querySelector<HTMLElement>('.cm-bubble') ?? null);
+    setCopyFailedId(null);
     feedback('selection'); setMessageActionId(message.id);
+  }
+
+  async function copyMessage(message: Message, button: HTMLButtonElement) {
+    if (document.hidden || !messagePermissions(message).canCopy) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(message.body);
+      } else {
+        // Keep the fallback inside the active modal so the composer and draft stay untouched.
+        const field = document.createElement('textarea');
+        field.value = message.body;
+        field.readOnly = true;
+        field.tabIndex = -1;
+        field.style.cssText = 'position:fixed;inset:0 auto auto 0;opacity:0;pointer-events:none';
+        (button.closest('dialog') ?? document.body).append(field);
+        try {
+          field.focus({ preventScroll: true });
+          field.select();
+          field.setSelectionRange(0, field.value.length);
+          if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+        } finally {
+          field.remove();
+          button.focus({ preventScroll: true });
+        }
+      }
+    } catch {
+      setCopyFailedId(message.id);
+      return;
+    }
+    setMessageActionId(current => current === message.id ? null : current);
+    feedback('success');
   }
 
   async function chooseReaction(message: Message, reaction: ReactionEmoji | null) {
@@ -1834,14 +1871,14 @@ export function Chat({
       {privateHidden && <div className="cm-chat-privacy-cover" aria-label="المحادثة مخفية أثناء مغادرة التطبيق"><LockKeyhole size={32}/><span>خصوصيتكما أولًا</span></div>}
       <header className="cm-chat-head">
         <h1 className="mi-sr-only" tabIndex={-1}>محادثة مع {chatName}</h1>
-        <button data-nf-back={!recording && !privateHidden && !thread.hasDraft && !replyDraft || undefined} className="icon-btn cm-chat-back" onClick={() => { typing.stop(); back(); }} aria-label={backLabel}><ArrowRight size={15} /></button>
+        <button data-nf-back={!recording && !privateHidden && !thread.hasDraft && !replyDraft || undefined} className="icon-btn cm-chat-back" onClick={() => { typing.stop(); back(); }} aria-label={backLabel}><ChevronRight size={22} /></button>
         <button type="button" className="cm-chat-person" aria-label={`عرض ملف ${connection.person.alias}${connection.person.familyManager ? '، التواصل مع ' + connection.person.familyManager : ''}`} onClick={event => openPartnerProfile(event.currentTarget)}>
           <PersonAvatar person={connection.person} source={source} className="cm-avatar" />
           <span className="cm-chat-person-copy"><strong>{connection.person.familyManager
             ? <><span className="wd-family-chat-name">{chatName}</span><span className="wd-family-chat-compact"><bdi>{connection.person.alias}</bdi><span>بإدارة {connection.person.familyManager}</span></span></>
             : chatName} <VerifiedBadge claims={connection.person.manualVerifications} compact interactive={false}/> {exclusive && <ExclusiveBadge/>}</strong>
             <small>{connection.person.familyManager && <span className="wd-family-chat-contact"><UsersRound size={13} aria-hidden="true"/>التواصل مع {connection.person.familyManager}</span>}
-              {typing.peerTyping ? <span className="cm-typing" role="status">{connection.person.familyManager ? 'جارٍ الكتابة' : 'يكتب الآن'}<span className="cm-typing-dots" aria-hidden="true"><i/><i/><i/></span></span> : !connection.person.familyManager && 'الملف الشخصي'}</small>
+              {typing.peerTyping ? <span className="cm-typing" role="status">{connection.person.familyManager ? 'جارٍ الكتابة' : 'يكتب الآن'}<span className="cm-typing-dots" aria-hidden="true"><i/><i/><i/></span></span> : !connection.person.familyManager && <>عرض الملف<ChevronLeft size={11} aria-hidden="true"/></>}</small>
           </span>
         </button>
         {voice && <CallPermissionButton source={source} connection={connection} disabled={voice.occupied || !canSend || recording} onCall={() => voice.start(connection)}/>}
@@ -1903,7 +1940,7 @@ export function Chat({
               </div>;
               return i === deepEventIndex ? [deepTimelineMarker, eventNode] : eventNode;
             }
-            const { status, deleted, canReply, canDelete, canReact, canReport } = messagePermissions(msg);
+            const { status, deleted, canReply, canDelete, canReact, canReport, canCopy } = messagePermissions(msg);
             const key = (msg.senderIsMe && msg.clientId) || msg.id;
             const read = msg.readByPeer || Boolean(msg.readAt);
             const joined = i !== deepEventIndex && groupedTexts(thread.rows[i-1], msg, reading.firstUnreadId, deletedIds);
@@ -1911,7 +1948,7 @@ export function Chat({
             const messageNode = <div className="cm-message-row" data-joined={joined || undefined} data-continues={continues || undefined} data-show-time={stampId === msg.id || undefined} data-row-id={key} data-server-id={msg.id} data-reply-highlight={highlightId === msg.id || undefined} data-actions-open={messageActionId === msg.id || undefined} tabIndex={-1} key={key}>
               {newDay && <div className="cm-chat-day"><span>{day}</span></div>}
               {msg.id === reading.firstUnreadId && <div className="cm-unread-divider" role="separator" aria-label="رسائل لم تقرأها"><span>رسائل لم تقرأها</span></div>}
-              <SwipeReply disabled={!canReply} onReply={() => chooseReply(msg)} actionsDisabled={!canReport && !canReply && !canDelete && !canReact}
+              <SwipeReply disabled={!canReply} onReply={() => chooseReply(msg)} actionsDisabled={!canCopy && !canReport && !canReply && !canDelete && !canReact}
                 actionLabel={(msg.senderIsMe ? 'رسالة منك' : 'رسالة من ' + chatName) + (day ? '، ' + time.format(new Date(msg.createdAt)) : '')} actionDescriptionId={messageActionHelp}
                 onHold={() => openMessageActions(msg)} onTap={continues ? () => setStampId(id => id === msg.id ? null : msg.id) : undefined}>
               <div className={"cm-bubble" + (msg.senderIsMe ? " self" : "") + (status?.status === "failed" ? " failed" : "")}
@@ -1968,17 +2005,19 @@ export function Chat({
       <div className="cm-chat-plan" data-ready>
         {conversationAllowed && source.progress && !source.agreement && <JourneySummary progress={journey} name={connection.person.alias} open={() => setGuide(true)}/>}
         {agreementSlot && !thread.accessDenied && <ConversationAgreement peerAlias={connection.person.alias} noticeSlot={agreementSlot} hasHistory={thread.rows.length > 0} journeyStage={source.progress ? journey?.stage ?? null : undefined} openDetails={pactRequest} journeyLine={source.progress ? detail => <JourneySummary progress={journey} name={connection.person.alias} detail={detail} open={() => setGuide(!journey?.exclusive && (journey?.consentMine || journey?.consentPeer) ? 'exclusive' : true)}/> : undefined} onEnd={()=>setEndMatch('pact')} onJourney={()=>setGuide('exclusive')} onFamilyContact={source.shareFamilyContact && source.familyContactAvailable?.(connection.id)!==false?()=>setEndMatch('share'):undefined} source={source} requestId={connection.id} onAllowed={setConversationAllowed}/>}
-        <button className="cm-end-visible" type="button" aria-label="إنهاء التعارف" onClick={()=>setEndMatch('general')}><span>إنهاء</span></button>
+        <button className="cm-end-visible" type="button" aria-label="إنهاء التعارف" onClick={()=>setEndMatch('general')}><LogOut size={14} aria-hidden="true"/><span>إنهاء<span className="cm-end-context"> التعارف</span></span></button>
       </div>
-      <span id={messageActionHelp} className="cm-message-action-help">اضغط مطولًا على الرسالة للتفاعل أو الرد أو الحذف، أو انقر بزر الفأرة الأيمن. من لوحة المفاتيح اضغط Enter أو Shift مع F10. يمكنك أيضًا سحب الرسالة للرد.</span>
+      <span id={messageActionHelp} className="cm-message-action-help">اضغط مطولًا على الرسالة لعرض خياراتها، ومنها نسخ النص، أو انقر بزر الفأرة الأيمن. من لوحة المفاتيح اضغط Enter أو Shift مع F10. يمكنك أيضًا سحب الرسالة للرد.</span>
       {actionMessage && hasMessageActions && !privateHidden && <MessageFocus anchor={messageActionAnchor} self={actionMessage.senderIsMe}
         label={actionMessage.attachment ? actionMessage.attachment.kind === 'photo' ? actionMessage.attachment.viewOnce ? 'صورة لمرة واحدة' : 'صورة' : 'رسالة صوتية' : actionMessage.body}
         onClose={() => setMessageActionId(null)}
         reactions={actionPermissions?.canReact ? <ReactionPicker reactions={actionMessage.reactions} pending={thread.pendingReactionIds.has(actionMessage.id)} choose={reaction => void chooseReaction(actionMessage, reaction)}/> : undefined}>
           <div className="cm-message-action-list">
-            {!actionMessage.senderIsMe && source.reportIncident && <MotionPressButton onClick={()=>{setMessageActionId(null);setEvidence({id:actionMessage.id,submission:crypto.randomUUID()});setSafetyError('');setSafety('report');}}>الإبلاغ عن هذه الرسالة</MotionPressButton>}
-            {actionPermissions?.canReply && <MotionPressButton onClick={() => { flushSync(() => setMessageActionId(null)); chooseReply(actionMessage); }}><Reply size={19} aria-hidden="true"/><span>الرد على الرسالة</span><ChevronLeft size={16} aria-hidden="true"/></MotionPressButton>}
-            {actionPermissions?.canDelete && <MotionPressButton className="cm-message-action-delete" onClick={() => { setMessageActionId(null); setDeleteError(''); setDeleteTarget(actionMessage.id); }}><Trash2 size={18} aria-hidden="true"/><span>حذف لدى الجميع</span><ChevronLeft size={16} aria-hidden="true"/></MotionPressButton>}
+            {actionPermissions?.canCopy && <MotionPressButton aria-label="نسخ النص" title="نسخ النص" onClick={event => void copyMessage(actionMessage, event.currentTarget)}><Copy size={19}/></MotionPressButton>}
+            {actionPermissions?.canReply && <MotionPressButton aria-label="الرد على الرسالة" title="الرد على الرسالة" onClick={() => { flushSync(() => setMessageActionId(null)); chooseReply(actionMessage); }}><Reply size={20}/></MotionPressButton>}
+            {!actionMessage.senderIsMe && source.reportIncident && <MotionPressButton className="cm-message-action-report" aria-label="الإبلاغ عن هذه الرسالة" title="الإبلاغ عن هذه الرسالة" onClick={()=>{setMessageActionId(null);setEvidence({id:actionMessage.id,submission:crypto.randomUUID()});setSafetyError('');setSafety('report');}}><Flag size={19}/></MotionPressButton>}
+            {actionPermissions?.canDelete && <MotionPressButton className="cm-message-action-delete" aria-label="حذف لدى الجميع" title="حذف لدى الجميع" onClick={() => { setMessageActionId(null); setDeleteError(''); setDeleteTarget(actionMessage.id); }}><Trash2 size={19}/></MotionPressButton>}
+            {actionPermissions?.canCopy && copyFailedId === actionMessage.id && <p className="cm-copy-error" role="alert">تعذّر نسخ النص. حاول مرة أخرى.</p>}
           </div>
       </MessageFocus>}
       {insightsOpen && <Sheet swipeToDismiss title="حديث أقرب" onClose={() => setInsightsOpen(false)}><ChatInsights fit={connection.person.compatibilityLocked ? undefined : connection.person.fit} name={connection.person.alias} disabled={!canSend || recording} hasDraft={thread.hasDraft || Boolean(replyDraft)} usedMessages={thread.rows.filter(message => !message.deletedAt && !deletedIds.has(message.id) && !message.attachment && (!('status' in message) || message.status === 'saved')).map(message => message.body)} choose={chooseConversationPrompt}/></Sheet>}
@@ -1989,7 +2028,7 @@ export function Chat({
         <button type="button" className="btn-primary" disabled={deleting} onClick={() => void deleteForEveryone()}>{deleting ? 'جارٍ الحذف…' : 'حذف لدى الجميع'}</button>
         <button type="button" className="btn-text" disabled={deleting} onClick={() => setDeleteTarget(null)}>الاحتفاظ بالرسالة</button>
       </Sheet>}
-      {toolsOpen && <Sheet swipeToDismiss title="خيارات المحادثة" onClose={() => setToolsOpen(false)}>
+      {toolsOpen && <Sheet swipeToDismiss className="cm-chat-options-sheet" title="خيارات المحادثة" onClose={() => setToolsOpen(false)}>
         <div className="cm-chat-tools">
           {canMute&&<button disabled={muting||muted===null} onClick={()=>void toggleThreadMute()}>{muted?<Volume2 size={20}/>:<VolumeX size={20}/>}<span><strong>{muted?'إلغاء كتم المحادثة':'كتم إشعارات المحادثة'}</strong><small>{muted?'ستصلك الرسائل الجديدة على جهازك.':'تبقى الرسائل داخل وُدَين من دون تنبيه على الجهاز.'}</small></span><ChevronLeft size={16}/></button>}
           {source.searchMessages && <button disabled={!canDraft} onClick={() => { setToolsOpen(false); setLibraryOpen(true); }}><Search size={20}/><span><strong>البحث والوسائط</strong><small>رسائلكما، الصور، والتسجيلات الصوتية</small></span><ChevronLeft size={16}/></button>}

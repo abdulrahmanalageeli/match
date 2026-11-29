@@ -189,6 +189,9 @@ function PhotoViewer({ url, close }: { url: string; close: () => void }) {
   </dialog>;
 }
 
+// Every message shares the same native presenter. Reserve it before redeeming a photo.
+let openingOncePhoto: string | undefined;
+
 export function MessageMedia({ source, requestId, attachment, senderIsMe = false, localFile, onReplyAt, seekTo }: VoiceActions & { source: CommunitySource; requestId: string; attachment: ChatAttachment; senderIsMe?: boolean; localFile?: Blob }) {
   const [url, setUrl] = useState(''), [error, setError] = useState(''), [retry, setRetry] = useState(0);
   const [viewer, setViewer] = useState(''), [opening, setOpening] = useState(false), [spent, setSpent] = useState(false);
@@ -203,19 +206,21 @@ export function MessageMedia({ source, requestId, attachment, senderIsMe = false
     generation.current++;
     if (once && displayed.current) closePrivatePhoto();
     if (once && displayed.current.startsWith('blob:')) URL.revokeObjectURL(displayed.current);
-    displayed.current = ''; setViewer(''); setOpening(false);
+    displayed.current = ''; setViewer('');
   }
   useEffect(() => {
     alive.current = true;
     const hide = () => { if (document.hidden) closeViewer(); };
     document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', closeViewer);
+    if (once) window.addEventListener('wudayn:privacy-covered', closeViewer);
     return () => {
       alive.current = false; generation.current++;
       if (once && displayed.current) closePrivatePhoto();
       if (once && displayed.current.startsWith('blob:')) URL.revokeObjectURL(displayed.current);
       displayed.current = '';
       document.removeEventListener('visibilitychange', hide); window.removeEventListener('pagehide', closeViewer);
+      if (once) window.removeEventListener('wudayn:privacy-covered', closeViewer);
     };
   }, [attachment.id, once]);
   useEffect(() => {
@@ -253,18 +258,26 @@ export function MessageMedia({ source, requestId, attachment, senderIsMe = false
     setError('');
     if (!once) { displayed.current = url; setViewer(url); return; }
     if (!source.openMedia) { setError('حدّث التطبيق لفتح هذه الصورة.'); return; }
+    if (openingOncePhoto !== undefined) {
+      if (openingOncePhoto !== attachment.id) setError('انتظر حتى ينتهي عرض الصورة الأولى.');
+      return;
+    }
+    openingOncePhoto = attachment.id;
     const ticket = ++generation.current; setOpening(true);
     try {
       await preparePrivatePhoto();
       if (!alive.current || ticket !== generation.current || document.hidden) return;
       const value = await source.openMedia(requestId, attachment.id);
+      if (alive.current) setSpent(true);
       if (!alive.current || ticket !== generation.current || document.hidden) { if (value.startsWith('blob:')) URL.revokeObjectURL(value); return; }
-      displayed.current = value; setSpent(true);
+      displayed.current = value;
       try {
         const didDisplay = await showPrivatePhoto(value, () => alive.current && ticket === generation.current);
         if (didDisplay) {
           if (alive.current) setViewed(true);
-          await source.confirmMediaViewed?.(requestId, attachment.id).catch(() => {});
+          void source.confirmMediaViewed?.(requestId, attachment.id).catch(() => {});
+        } else if (alive.current && ticket === generation.current) {
+          setError('ما انعرضت الصورة. تقدر تطلب من الطرف الآخر يرسلها مرة ثانية.');
         }
       } catch {
         if (alive.current && ticket === generation.current) setError('توقّف العرض بعد استخدام الفرصة. يمكنك طلب الصورة مجددًا.');
@@ -272,7 +285,10 @@ export function MessageMedia({ source, requestId, attachment, senderIsMe = false
         if (displayed.current === value) closeViewer();
       }
     } catch (cause) { if (alive.current && ticket === generation.current) setError(safeError(cause)); }
-    finally { if (alive.current && ticket === generation.current) setOpening(false); }
+    finally {
+      openingOncePhoto = undefined;
+      if (alive.current) setOpening(false);
+    }
   }
   if (once) {
     const opened = spent || Boolean(attachment.openedAt);

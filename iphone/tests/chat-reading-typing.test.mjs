@@ -35,7 +35,7 @@ function logWith(entries) {
   let top = 0;
   const log = { entries, scrollHeight: 1000, clientHeight: 300,
     getBoundingClientRect: () => ({ top: 100, bottom: 400 }),
-    querySelectorAll: () => log.entries.map(([id, y]) => ({ dataset: { serverId: id }, getBoundingClientRect: () => ({ top: 100 + y - top, bottom: 140 + y - top }) })),
+    querySelectorAll: () => log.entries.map(([id, y]) => ({ dataset: { rowId: id, serverId: id }, getBoundingClientRect: () => ({ top: 100 + y - top, bottom: 140 + y - top }) })),
     get scrollTop() { return top; }, set scrollTop(value) { top = Math.max(0, Math.min(700, value)); },
   };
   return log;

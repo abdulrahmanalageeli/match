@@ -18,7 +18,7 @@
 .cm-message-focus-snapshot, .cm-message-focus-tools {
   flex: none; min-width: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; pointer-events: auto;
 }
-.cm-message-focus-snapshot { max-width: 100%; border-radius: 12px; box-shadow: 0 3px 14px rgb(31 21 28 / 11%); }
+.cm-message-focus-snapshot { max-width: 100%; border-radius: var(--chat-bubble-radius, 19px); box-shadow: 0 3px 14px rgb(31 21 28 / 11%); }
 .cm-message-focus-snapshot:has(> .cm-bubble > :is(p[dir="auto"], .cm-deleted-message)) {
   border-radius: 0; box-shadow: none;
 }

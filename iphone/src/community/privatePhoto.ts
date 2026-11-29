@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 const viewer = registerPlugin<{
-  available(): Promise<{ available: boolean }>;
+  available(): Promise<{ available: boolean; reason?: 'inactive' | 'busy' | 'unsupported' }>;
   show(options: { data: string }): Promise<{ displayed?: boolean } | undefined>;
   close(): Promise<void>;
 }>('PrivatePhoto');
@@ -13,7 +13,12 @@ export const nativePrivatePhoto = () => Capacitor.isNativePlatform() && Capacito
 export async function preparePrivatePhoto() {
   if (!nativePrivatePhoto()) throw Error('افتح هذه الصورة في تطبيق وُدَين على الآيفون. لن تُحتسب المشاهدة هنا.');
   if (!Capacitor.isPluginAvailable('PrivatePhoto')) throw Error('حدّث تطبيق وُدَين من TestFlight لفتح الصور لمرة واحدة بأمان.');
-  if (!(await viewer.available()).available) throw Error('أوقف تسجيل الشاشة أو مشاركتها، ثم حاول مجددًا.');
+  const status = await viewer.available();
+  if (status.available) return;
+  if (status.reason === 'busy') throw Error('أغلق النافذة المفتوحة وحاول مرة ثانية.');
+  if (status.reason === 'unsupported') throw Error('عرض الصور المحمية غير متاح على هذا الإصدار.');
+  if (status.reason === 'inactive') throw Error('ارجع للمحادثة وأوقف تسجيل الشاشة أو مشاركتها، ثم حاول مرة ثانية.');
+  throw Error('أوقف تسجيل الشاشة أو مشاركتها، ثم حاول مجددًا.');
 }
 
 export async function showPrivatePhoto(url: string, stillValid: () => boolean) {

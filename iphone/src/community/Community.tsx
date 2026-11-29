@@ -1508,7 +1508,7 @@ function ChatComposer({ outbox, composer, canSend, conversationAllowed, typing, 
       {children}
       <form onSubmit={onSubmit}>
         <textarea
-          ref={composer} aria-label="رسالتك" rows={1} maxLength={1000} dir="rtl"
+          ref={composer} aria-label="رسالتك" rows={1} maxLength={1000} dir="rtl" autoCorrect="on" spellCheck
           value={draft} placeholder={!conversationAllowed ? "اكتب مسودة" : reply ? "اكتب ردّك" : "اكتب رسالة"}
           aria-description={!conversationAllowed ? "تقدر تكتب مسودة الآن وترسلها بعد تفعيل الميثاق." : undefined}
           onChange={(e) => { outbox.write(e.target.value); if (e.target.value.trim()) typing.touch(); else typing.stop(); }}
@@ -1819,8 +1819,14 @@ export function Chat({
     return () => clearTimeout(timer);
   }, [highlightId]);
   function earlier() {
-    const first = log.current?.querySelector<HTMLElement>("[data-row-id]");
-    if (first?.dataset.rowId) anchor.current = { id: first.dataset.rowId, offset: first.getBoundingClientRect().top };
+    const element = log.current;
+    if (thread.loadingOlder || !element) return;
+    const top = element.getBoundingClientRect().top;
+    const first = Array.from(element.querySelectorAll<HTMLElement>("[data-row-id]")).find(row => row.getBoundingClientRect().bottom > top);
+    if (first?.dataset.rowId) {
+      atBottom.current = false;
+      anchor.current = { id: first.dataset.rowId, offset: first.getBoundingClientRect().top };
+    }
     void thread.older();
   }
   async function moderate(reason: string, allowSafetyScreen=false,contextIds?:string[]) {
@@ -1871,7 +1877,7 @@ export function Chat({
       {privateHidden && <div className="cm-chat-privacy-cover" aria-label="المحادثة مخفية أثناء مغادرة التطبيق"><LockKeyhole size={32}/><span>خصوصيتكما أولًا</span></div>}
       <header className="cm-chat-head">
         <h1 className="mi-sr-only" tabIndex={-1}>محادثة مع {chatName}</h1>
-        <button data-nf-back={!recording && !privateHidden && !thread.hasDraft && !replyDraft || undefined} className="icon-btn cm-chat-back" onClick={() => { typing.stop(); back(); }} aria-label={backLabel}><ChevronRight size={22} /></button>
+        <button data-nf-back={!recording && !privateHidden && !thread.hasDraft && !replyDraft || undefined} className="icon-btn cm-chat-back" onClick={() => { reading.rememberConversation(); typing.stop(); back(); }} aria-label={backLabel}><ChevronRight size={22} /></button>
         <button type="button" className="cm-chat-person" aria-label={`عرض ملف ${connection.person.alias}${connection.person.familyManager ? '، التواصل مع ' + connection.person.familyManager : ''}`} onClick={event => openPartnerProfile(event.currentTarget)}>
           <PersonAvatar person={connection.person} source={source} className="cm-avatar" />
           <span className="cm-chat-person-copy"><strong>{connection.person.familyManager
@@ -1894,7 +1900,7 @@ export function Chat({
         {!thread.accessDenied && <ThreadConnection state={thread.connectionState} retry={thread.refresh}/>}
         <div ref={setAgreementSlot} className="cm-agreement-slot"/>
         <div
-          ref={log} className="cm-chat-log" role="log" tabIndex={0} aria-label="رسائل المحادثة" aria-live="polite" aria-relevant="additions"
+          ref={log} className="cm-chat-log" data-has-messages={thread.rows.length > 0 || undefined} role="log" tabIndex={0} aria-label="رسائل المحادثة" aria-live="polite" aria-relevant="additions"
           onScroll={(e) => {
             const el = e.currentTarget;
             atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
@@ -1903,7 +1909,7 @@ export function Chat({
           onLoadCapture={()=>{if(atBottom.current && reading.positioned && log.current) log.current.scrollTop=log.current.scrollHeight;}}
         >
           {thread.loading && !thread.ready && !thread.error && <CommunitySkeleton variant="messages" label="جارٍ تحميل المحادثة…"/>}
-          {thread.ready && !reading.positioned && <p className="cm-reading-restore" role="status">جارٍ الوصول إلى موضع القراءة…</p>}
+          {thread.ready && !reading.positioned && <p className="cm-reading-restore mi-sr-only" role="status">جارٍ الوصول إلى موضع القراءة…</p>}
           {(replyNotice || jumpToId) && <p className="cm-reply-notice" role="status">{jumpToId ? 'جارٍ الوصول إلى الرسالة الأصلية…' : replyNotice}</p>}
           {reactionError && <div className="cm-reaction-error" role="alert"><span>{reactionError}</span><button type="button" aria-label="إغلاق تنبيه التفاعل" onClick={() => setReactionError('')}><X size={16}/></button></div>}
           {thread.error && (thread.accessDenied || thread.connectionState === 'online') && <div className="cm-chat-error" data-empty={!thread.rows.length || undefined}><Banner alert text={thread.error} />

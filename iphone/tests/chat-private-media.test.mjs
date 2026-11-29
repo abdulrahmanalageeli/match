@@ -7,7 +7,7 @@ import ts from 'typescript';
 const compiled = ts.transpileModule(await readFile(new URL('../src/community/ChatMedia.tsx', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
 const compiledPrivacy = ts.transpileModule(await readFile(new URL('../src/community/privatePhoto.ts', import.meta.url), 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const settle = () => new Promise(resolve => setImmediate(resolve));
-function mount({once = true, sender = false, openedAt = null, deferred = false, kind = 'photo', native = false, platform = native ? 'ios' : 'web', pluginAvailable = true, protectedAvailable = true, deferredViewer = false, viewerFails = false} = {}) {
+function mount({once = true, sender = false, openedAt = null, deferred = false, kind = 'photo', native = false, platform = native ? 'ios' : 'web', pluginAvailable = true, protectedAvailable = true, deferredViewer = false, viewerFails = false, viewerDisplayed = true} = {}) {
   const hooks = [], pending = [], docEvents = new Map(), winEvents = new Map(), revoked = [];
   let index = 0, downloads = 0, opens = 0, complete, finishViewer, nativeShows = 0;
   const document = {hidden:false, addEventListener:(name,fn)=>{if(!docEvents.has(name))docEvents.set(name,new Set());docEvents.get(name).add(fn);},removeEventListener:(name,fn)=>docEvents.get(name)?.delete(fn)};
@@ -29,7 +29,7 @@ function mount({once = true, sender = false, openedAt = null, deferred = false, 
     nativeShows++;
     if (viewerFails) throw Error('Native viewer failed');
     if(deferredViewer)await new Promise(resolve=>{finishViewer=resolve;});
-    return true;
+    return viewerDisplayed;
   };
   privacy.closePrivatePhoto = ()=>finishViewer?.();
   const exports = {}, context = {exports, document, window, Error, URL:{revokeObjectURL:url=>revoked.push(url)}, require:name=>name==='react'?react:name==='./privatePhoto'?privacy:name==='react/jsx-runtime'?{jsx:(tag,props)=>({tag,props}),jsxs:(tag,props)=>({tag,props}),Fragment:'fragment'}:{}};
@@ -103,6 +103,18 @@ test('viewer failure after consumption releases the photo and refuses replay',as
   instance.unmount();
 });
 
+test('an interrupted native presentation gives no viewed receipt and explains what happened', async () => {
+  const instance = mount({native:true, viewerDisplayed:false});
+  instance.button().props.onClick();
+  await settle();
+  assert.equal(instance.opens, 1);
+  assert.equal(instance.confirmations, 0);
+  assert.equal(instance.button().props.disabled, true);
+  assert.match(JSON.stringify(instance.render()), /ما انعرضت الصورة/);
+  assert.deepEqual(instance.revoked, ['blob:once']);
+  instance.unmount();
+});
+
 test('browser does not redeem or display a one-time image',async()=>{
   const instance=mount();instance.button().props.onClick();await settle();
   assert.equal(instance.opens,0);assert.equal(instance.downloads,0);assert.equal(instance.viewer(),null);
@@ -116,8 +128,21 @@ test('backgrounding closes and revokes a view-once image immediately',async()=>{
 });
 
 test('a one-time image finishing after backgrounding is discarded rather than displayed',async()=>{
-  const instance=mount({native:true,deferred:true});instance.button().props.onClick();await settle();await instance.hide();await instance.resolve();
-  assert.equal(instance.viewer(),null);assert.deepEqual(instance.revoked,['blob:once']);instance.unmount();
+  const instance = mount({native:true, deferred:true});
+  const tap = instance.button().props.onClick;
+  tap();
+  tap();
+  await settle();
+  assert.equal(instance.opens, 1, 'Consecutive taps during preflight must redeem only once');
+  await instance.hide();
+  await instance.show();
+  assert.equal(instance.button().props.disabled, true, 'The download is still in flight');
+  await instance.resolve();
+  assert.equal(instance.button().props.disabled, true, 'The download used the one-time opportunity');
+  assert.equal(instance.nativeShows, 0);
+  assert.equal(instance.confirmations, 0);
+  assert.deepEqual(instance.revoked, ['blob:once']);
+  instance.unmount();
 });
 
 test('leaving or deleting a message while its one-time download is pending discards the result',async()=>{

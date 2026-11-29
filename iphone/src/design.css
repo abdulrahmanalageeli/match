@@ -60,7 +60,18 @@
   -webkit-text-size-adjust: 100%;
 }
 * { box-sizing: border-box; }
-:where(html, body, body *) { scrollbar-width: thin; }
+:where(html, body, body *) {
+  scrollbar-width: thin;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+:where(input, textarea, [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *) {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
 :root:has(.phone-app > :is(.wd-welcome, .wd-paywall, .wd-gift-page)), .pg-lightbox {
   --wd-scroll-thumb: #d6c5c8;
   scrollbar-color: var(--wd-scroll-thumb) transparent;

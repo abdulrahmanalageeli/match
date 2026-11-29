@@ -7,7 +7,7 @@ import type { ActivityNotification } from '../../src/community/data';
 import { Chat } from '../../src/community/Community';
 import { routeUpdate, type ChatSignal } from '../../src/community/updates';
 import { CapturePrivacyHost } from '../../src/privacy/CapturePrivacy';
-import { resolveReply, demoCommunity, searchMessageRows, type CommunitySource, type Message, type Connection, type SeriousnessAgreement } from '../../src/community/data';
+import { resolveReply, demoCommunity, searchMessageRows, messagePageSize, type CommunitySource, type Message, type Connection, type SeriousnessAgreement } from '../../src/community/data';
 import { testProfile } from '../../src/testing/pair';
 import { memberChatDrafts } from '../../src/community/memberChatDrafts';
 import '../../src/design.css';import '../../src/flows.css';import '../../src/screens.css';import '../../src/motion.css';
@@ -85,7 +85,14 @@ const source:CommunitySource = {...base,
   if(action==='accept')agreement={...agreement,status:'accepted',manSignedAt:new Date().toISOString(),deadline:new Date(Date.now()+agreement.days!*86400000).toISOString()};
   return {...agreement};
  },
- thread:async()=>{if(deliveryTest)performance.mark('qa-thread-page');return params.has('agreement')?[]:read().map(asMessage);},
+ thread:async(_room,before)=>{
+  if(deliveryTest)performance.mark('qa-thread-page');
+  if(params.has('agreement'))return [];
+  const rows=read();
+  if(!params.has('paginate'))return rows.map(asMessage);
+  const end=before ? rows.findIndex(row=>row.id===before) : rows.length;
+  return end > 0 ? rows.slice(Math.max(0,end-messagePageSize),end).map(asMessage) : [];
+ },
  messageChanges:async(_room,ids)=>{if(deliveryTest)performance.mark('qa-thread-rows',{detail:ids});return read().filter(row=>ids.includes(row.id)).map(asMessage);},
  markRead:async()=>{},unreadCount:async()=>0,
  send:async(_room,body,clientId,replyToId,atSeconds)=>{if(failNextSend){failNextSend=false;throw Error('تعذّر إرسال الرسالة.');}await new Promise(resolve=>setTimeout(resolve,800));const id=crypto.randomUUID(),rows=read(),reply=resolveReply(rows.map(asMessage),replyToId,atSeconds);rows.push({id,clientId,sender:actor,body,createdAt:new Date().toISOString(),...(reply && {reply})});write(rows);setTimeout(()=>{const rows=read(),row=rows.find(item=>item.id===id);if(row){row.deliveredAt=new Date().toISOString();write(rows);}},1400);setTimeout(()=>{const rows=read(),row=rows.find(item=>item.id===id);if(row){row.readAt=new Date().toISOString();write(rows);}},2800);return id;},

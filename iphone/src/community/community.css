@@ -412,7 +412,9 @@ html[data-nf-chat-viewport] .cm-chat {
 }
 .cm-chat-log .cm-panel, .cm-chat-log .cm-banner { flex: none; width: 100%; }
 .cm-message-row { display: flex; flex: none; flex-direction: column; align-items: flex-end; width: 100%; }
-.cm-message-row:first-child { margin-block-start: auto; }
+/* Notices and the history control can precede the first row. An elastic spacer
+   keeps any short thread against the composer and vanishes as history grows. */
+.cm-chat-log[data-has-messages]::before { content:""; flex:1 0 0; }
 .cm-chat-day {
   align-self: stretch;
   display: flex;

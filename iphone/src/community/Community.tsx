@@ -37,8 +37,8 @@ import { ChatLibrary } from './ChatLibrary';
 import { useChatReading } from './useChatReading';
 import { useTyping } from './useTyping';
 import { journeyNext } from './journeyNext';
-import { NextStep } from './NextStep';
-import type { NextStepState } from './nextStepModel';
+import { useDiscoveryAvailability } from './useDiscoveryAvailability';
+import './next-step.css';
 import { readBrowseMemory, saveBrowseMemory } from './discoveryMemory';
 import { decisionContext } from '../profile/decisionContext';
 import { canRetryRead } from './readRecovery';
@@ -734,7 +734,6 @@ function Discovery({
   const [searchOpen, setSearchOpen] = useState(Boolean(remembered.query.trim()));
   const searchId = useId();
   const searchToggle = useRef<HTMLButtonElement>(null);
-  const [availability, setAvailability] = useState<NextStepState>({loaded:false,acceptedCount:0,exclusive:false,pendingIncomingCount:0});
   const [recoverable, setRecoverable] = useState(false);
   const [hiddenNotice, setHiddenNotice] = useState('');
   const [more, setMore] = useState(false);
@@ -966,6 +965,7 @@ function Discovery({
     catch(e){if(seq===sequence.current)setError(messageFor(e));}finally{setLoadingMore(false);}
   }
   const person = selectedPerson?.id === selected ? selectedPerson : list.find(p=>p.id===selected) ?? null;
+  const availability = useDiscoveryAvailability(source, !person);
   useCapturePrivacy(person ? null : 'discovery');
   function openProfile(item: PublicPerson, button: HTMLButtonElement) {
     lunaProfile.current=null;
@@ -1138,8 +1138,6 @@ function Discovery({
       <ScenePaths className="df-arrival-paths" parallax />
       <header className="cm-header df-header">
         <Brand />
-        <NextStep source={source}
-          onRequest={id=>onInbox({id,featured:false})} onConversation={onConversation} onStateChange={setAvailability}/>
         <div className="wd-discovery-membership">
           <MembershipEntry/>
         </div>

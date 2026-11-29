@@ -211,6 +211,36 @@ try{
  const first=page.getByRole('article',{name:'ملف سارة',exact:true});
  const ineligible=page.getByRole('article',{name:'ملف نورة',exact:true});
  const familyRow=page.getByRole('article',{name:'ملف لولو',exact:true});
+ const directoryAnchor=first.locator('.dr-row-profile');
+ await directoryAnchor.scrollIntoViewIfNeeded();
+ const directoryTop=await directoryAnchor.evaluate(button=>button.getBoundingClientRect().top);
+ await openProfileAtMembershipSeal(first);
+ await profile.locator('h1').waitFor();
+ const returnFocus=await page.evaluate(async()=>{
+   const original=document.startViewTransition;
+   const transitions=[];
+   document.startViewTransition=swap=>{
+     let finish;
+     const finished=new Promise(resolve=>{finish=resolve;});
+     transitions.push({swap,finish});
+     return {finished,ready:Promise.resolve(),skipTransition:finish};
+   };
+   try{
+     const back=document.querySelector('.mp-back');
+     back.click();
+     back.click();
+     for(const flight of transitions){
+       await flight.swap();
+       flight.finish();
+     }
+     return document.activeElement?.dataset.weeklyPerson;
+   }finally{
+     document.startViewTransition=original;
+   }
+ });
+ assert.equal(returnFocus,'p0','interrupted return restores focus to the same directory row');
+ assert.ok(Math.abs(await directoryAnchor.evaluate(button=>button.getBoundingClientRect().top)-directoryTop)<=1,
+   'an interrupted transition preserves the directory scroll anchor');
  await familyRow.locator('.dr-row-name').getByText('حساب عائلي',{exact:true}).waitFor();
  assert.equal(await familyRow.locator('.dr-row-interest').count(),0);
  await familyRow.locator('.dr-row-profile').click();

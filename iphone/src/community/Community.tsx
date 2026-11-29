@@ -980,8 +980,8 @@ function Discovery({
   function closeProfile() {
     const origin = identity.current?.querySelector<HTMLElement>('.mp-portrait');
     const anchor = listPosition.current;
-    listPosition.current = null;
     const restore = () => {
+      listPosition.current = null;
       flushSync(() => {setSelected(null);setSelectedPerson(null);});
       if (!anchor) return null;
       const button = directorySurface.current?.querySelector<HTMLButtonElement>(`[data-weekly-person="${CSS.escape(anchor.id)}"]`);

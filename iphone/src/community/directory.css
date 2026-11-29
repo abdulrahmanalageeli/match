@@ -35,7 +35,7 @@
 .dr-row-meta,.dr-row-occupation{font-size:11px;color:#78616a;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.4}
 .dr-row-occupation{color:#907a80;font-size:10px}
 .dr-row-fit{display:flex;align-items:center;gap:0;flex:none;padding:8px 2px;border:1px solid #ece3dd;border-radius:12px;background:#fffcf8}
-.dr-row-fit:is(button){font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dr-row-fit:is(button){font:inherit;cursor:pointer}
 .dr-row-fit:is(button):focus-visible{outline:2px solid var(--accent-fill);outline-offset:4px}
 .dr-row-fit:is(button):disabled{cursor:default}
 @media(prefers-reduced-motion:no-preference){html:not([data-nf-motion="reduced"]) .dr-row-fit:is(button){transition:transform 120ms ease-out}html:not([data-nf-motion="reduced"]) .dr-row-fit:is(button):active{transform:scale(.97)}}
@@ -56,7 +56,7 @@
 .dr-row-interest[aria-pressed=true]{background:#ead2dc!important;color:#642039}
 .dr-row-actions .dr-row-dismiss{background:transparent;color:#806a71}
 .dr-row-actions .dr-row-report{background:transparent;color:#9c828b;padding:5px}
-.dr-row-dismiss:hover,.dr-row-report:hover{background:#f5ecec!important}
+@media (hover: hover) { .dr-row-dismiss:hover, .dr-row-report:hover{background:#f5ecec!important} }
 .dr-row-actions button:focus-visible,.dr-row-profile:focus-visible{outline:2px solid #9b526a;outline-offset:3px}
 .dr-filter-intro{font-size:12px;line-height:1.9;color:#795d66;margin:0 0 6px}
 .dr-filter-section{border:1px solid #8a4b601a;border-radius:15px;background:#fffaf7;overflow:hidden}

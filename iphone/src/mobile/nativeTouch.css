@@ -1,0 +1,70 @@
+/* Installed only in the Capacitor iOS shell. The same markup also runs on the open web. */
+html[data-wd-native-touch] {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-wd-native-touch] :where(
+  button, a[href], summary, label, header, nav, footer, img,
+  [role="button"], [role="tablist"], [role="tab"], [role="menu"], [role="option"],
+  [role="radio"], [role="checkbox"], [role="switch"], [role="slider"],
+  [role="group"][aria-haspopup="dialog"], [data-wd-message-text], [data-wd-press-surface], [data-wd-pressable]
+) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+:where(html[data-wd-native-touch]) :where(button, a[href], summary, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="option"], [data-wd-pressable]) {
+  touch-action: manipulation;
+}
+html[data-wd-native-touch] :where(button, textarea, input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"])) { appearance: none; }
+html[data-wd-native-touch] :where(img, a[href]):not([draggable="true"]) {
+  -webkit-user-drag: none;
+}
+html[data-wd-native-touch] :where(input, textarea, [contenteditable]:not([contenteditable="false"]), [data-wd-selectable], [data-wd-selectable] *) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+html[data-wd-native-touch] .mi-contact {
+  -webkit-user-select: all;
+  user-select: all;
+  -webkit-touch-callout: default;
+}
+html[data-wd-native-touch] :where(dialog, [data-wd-scroll]) { overscroll-behavior: contain; }
+
+/* Keep larger authored identity, number and verification fields at their intended size. */
+html[data-wd-native-touch] :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"], [type="date"]), select, textarea, [contenteditable="true"]):not(:where(.nf-name-entry input, .wd-number-field input, .nf-sms-dialog input, .fb-connection-code input, .fb-claim-form > input)) {
+  font-size: max(16px, 1rem) !important;
+}
+
+/* A touched field keeps its cursor and the component's focus border. */
+html[data-wd-native-touch][data-wd-input="touch"] :where(input, textarea, select, [contenteditable="true"]):focus {
+  outline: none !important;
+}
+html[data-wd-native-touch][data-wd-input="touch"] :where(button, a[href], summary, [tabindex]):focus:not(:focus-visible) {
+  outline: none !important;
+}
+html[data-wd-native-touch]:not([data-wd-input="touch"]) :where(button, a[href], input, textarea, select, summary, [contenteditable], [tabindex]):focus-visible {
+  outline: 2px solid var(--accent, #54152a) !important;
+  outline-offset: 2px;
+}
+
+/* These static targets announce a new step and sit outside the tab sequence.
+   Route focus can inherit focus-visible from the previous keyboard control. */
+html[data-wd-native-touch] :is(.nf-intake, .wi-dialog) :is(h1, h2, h3, p, legend)[tabindex="-1"]:focus {
+  outline: none !important;
+}
+
+html[data-wd-native-touch] [data-wd-pressed] { filter: brightness(.96); }
+html[data-wd-native-touch] [data-wd-press-surface]:has(> [data-wd-pressed]:empty) {
+  background-color: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-wd-native-touch]:not([data-nf-motion="reduced"]) [data-wd-press-surface] {
+    transition: background-color var(--nf-motion-press, 140ms) ease-out;
+  }
+  html[data-wd-native-touch]:not([data-nf-motion="reduced"]) [data-wd-pressed] {
+    scale: .98;
+    transition-duration: 75ms;
+  }
+}

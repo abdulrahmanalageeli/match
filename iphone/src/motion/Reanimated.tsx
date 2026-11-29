@@ -6,6 +6,7 @@ import Animated, {
   cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming,
 } from 'react-native-reanimated';
 import { useDevicePreferences, useSystemReducedMotion } from '../settings/preferences';
+import { Pressable } from '../ui/Pressable';
 
 type Transform = Record<string, number | string>[];
 type MotionStyle = Omit<CSSProperties, 'transform'> & { transform?: string | Transform };
@@ -97,7 +98,7 @@ export function MotionReveal(props: MotionRevealProps) {
 
 type ButtonHostProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'style'> & { style?: HostStyle };
 const ButtonHost = forwardRef<HTMLButtonElement, ButtonHostProps>(function ButtonHost({ style, ...props }, ref) {
-  return <button {...props} ref={ref} style={domStyle(style)} />;
+  return <Pressable {...props} ref={ref} style={domStyle(style)} />;
 });
 const AnimatedButton = Animated.createAnimatedComponent(ButtonHost);
 
@@ -129,7 +130,11 @@ const AnimatedMotionPressButton = forwardRef<HTMLButtonElement, ButtonHTMLAttrib
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }), [scale]);
   return <AnimatedButton {...props} ref={ref} type={type} disabled={disabled}
     data-motion-press="" data-motion-engine="reanimated" style={[style, animatedStyle]}
-    onPointerDown={event => { onPointerDown?.(event); if (!event.defaultPrevented && event.button === 0) press(); }}
+    onPointerDown={event => {
+      onPointerDown?.(event);
+      const sharedPress = document.documentElement.hasAttribute('data-wd-native-touch') && event.pointerType !== 'mouse';
+      if (!event.defaultPrevented && !sharedPress && event.button === 0) press();
+    }}
     onPointerUp={event => { onPointerUp?.(event); settle(); }}
     onPointerCancel={event => { onPointerCancel?.(event); settle(); }}
     onPointerLeave={event => { onPointerLeave?.(event); settle(); }}
@@ -140,7 +145,7 @@ const AnimatedMotionPressButton = forwardRef<HTMLButtonElement, ButtonHTMLAttrib
 });
 
 export const MotionPressButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(function MotionPressButton(props, ref) {
-  return <MotionBoundary fallback={<button {...props} ref={ref} type={props.type ?? 'button'} data-motion-press="" data-motion-engine="fallback"/>}>
+  return <MotionBoundary fallback={<Pressable {...props} ref={ref} data-motion-press="" data-motion-engine="fallback"/>}>
     <AnimatedMotionPressButton {...props} ref={ref}/>
   </MotionBoundary>;
 });

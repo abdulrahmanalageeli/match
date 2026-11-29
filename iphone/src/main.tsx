@@ -15,6 +15,7 @@ import { AppBoundary, initializeFaultReporting } from './monitoring'
 import { initializeKeyboardViewport } from './mobile/keyboardViewport'
 import { initializeEdgeBack } from './mobile/edgeBack'
 import { initializeSafeAreaLight } from './mobile/safeAreaLight'
+import { initializeNativeTouch } from './mobile/nativeTouch'
 import './mobile/keyboard.css'
 import './onboarding/arrivalJourney.css'
 import './onboarding/arrivalAssessments.css'
@@ -24,6 +25,7 @@ import './arrivalSurfaces.css'
 import './typography.css'
 import './onboarding/memberRegistrationTheme.css'
 import './accessibility.css';
+import './mobile/nativeTouch.css'
 
 document.documentElement.lang='ar'
 document.documentElement.dir='rtl'
@@ -36,6 +38,8 @@ if (recoveryLink) window.history.replaceState(null, '', cleanRecoveryUrl(entryUr
 if (signupReturn) window.history.replaceState(null, '', entryUrl.pathname)
 initializeDevicePreferences()
 initializeFaultReporting()
+const stopNativeTouch = initializeNativeTouch()
+if (import.meta.hot) import.meta.hot.dispose(stopNativeTouch)
 const stopKeyboardViewport = initializeKeyboardViewport()
 const stopEdgeBack = initializeEdgeBack()
 if (import.meta.hot) import.meta.hot.dispose(stopEdgeBack)

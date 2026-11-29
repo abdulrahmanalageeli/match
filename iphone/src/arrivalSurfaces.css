@@ -48,7 +48,7 @@ html[data-nf-chat-keyboard] .phone-app .cm-shell .cm-chat-head { padding-block-s
   to { opacity: 1; translate: 0 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-nf-motion=reduced]) .phone-app .cm-shell > .cm-view { animation: nf-surface-arrive 320ms cubic-bezier(.22,.78,.28,1) both; }
+  html:not([data-nf-motion=reduced]) .phone-app .cm-shell > .cm-view:not(.df-discovery) { animation: nf-surface-arrive 320ms cubic-bezier(.22,.78,.28,1) both; }
   html:not([data-nf-motion=reduced]) .phone-app .df-title :is(.df-eyebrow,h1,p) { animation: nf-copy-arrive 480ms cubic-bezier(.22,.78,.28,1) both; }
   html:not([data-nf-motion=reduced]) .phone-app .df-title h1 { animation-delay: 70ms; }
   html:not([data-nf-motion=reduced]) .phone-app .df-title p { animation-delay: 150ms; }
@@ -61,9 +61,9 @@ html[data-nf-ambient-paused] .phone-app :is(.nf-scene-path,.cm-view,.df-title h1
   .phone-app :is(.mi-tab,.cm-segments button,.df-feed-tabs button) { transition: none; }
 }
 html[data-nf-motion=reduced] .phone-app :is(.mi-tab,.cm-segments button,.df-feed-tabs button) { transition: none; }
-/* Reanimated owns these transforms; do not layer old CSS motion on top. */
+/* Reanimated owns reveal transforms, plus press motion outside the iOS touch shell. */
 html .phone-app [data-motion-reveal] { animation: none !important; translate: none !important; }
-html .phone-app [data-motion-press] { transition: none !important; scale: none !important; }
+html:not([data-wd-native-touch]) .phone-app [data-motion-press] { transition: none !important; scale: none !important; }
 html .phone-app [data-motion-press]:active { translate: none !important; }
 
 
@@ -191,7 +191,6 @@ html .phone-app [data-motion-press]:active { translate: none !important; }
 .phone-app .mi-tab-active { font-weight: 600; }
 .phone-app .cm-shell .dr-avatar-online { inset: -3px; width: auto; height: auto; border: 2px solid #32805b; border-radius: 15px; background: transparent; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
 .phone-app .cm-shell .dr-avatar-online::after { content: ''; position: absolute; inset-inline-end: -3px; bottom: -3px; width: 9px; height: 9px; border: 2px solid #fff; border-radius: 50%; background: #32805b; }
-.phone-app .cm-shell .dr-online-label { color: var(--positive-ink, #276947); font-size: 10px; font-weight: 600; white-space: nowrap; }
 .phone-app .cm-shell .dr-row-context { flex-wrap: wrap; }
 .phone-app .cm-shell .dr-fit-visual { width: 74px; min-width: 74px; min-height: 40px; padding: 0; border: 0; background: transparent; align-items: center; justify-content: center; }
 .phone-app .cm-shell .dr-row-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -235,7 +234,6 @@ html .phone-app [data-motion-press]:active { translate: none !important; }
 .dr-search-explainer { min-width:0; display:flex; align-items:center; justify-content:flex-start; }
 .dr-search-explainer .wd-why-link { gap:4px; padding:0; min-height:30px; font-size: 0.625rem; line-height:1.4; text-align:center; }
 .dr-search-explainer .wd-why-link>svg { width:12px; height:12px; flex:none; }
-.phone-app :is(button, a, input, select, summary) { -webkit-tap-highlight-color: transparent; }
 .phone-app .cm-shell .df-discovery .dr-tools .dr-filter-shortcut > svg { stroke-width: 1.6; }
 .phone-app .cm-shell .df-discovery :is(.df-card-portrait, .df-portrait-placeholder, .dr-row-image) { background: #efeff0; }
 .phone-app .cm-shell .df-discovery .df-portrait-placeholder::before,
@@ -271,6 +269,8 @@ html .phone-app [data-motion-press]:active { translate: none !important; }
 .phone-app .cm-shell .df-discovery .dr-row-profile-group { position: relative; display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
 .phone-app .cm-shell .df-discovery .dr-row-profile-group > .dr-row-profile { position: absolute; inset: 0; z-index: 1; min-height: 0; border-radius: 6px; }
 .phone-app .cm-shell .df-discovery .dr-row-name { gap: 4px; }
+.phone-app .cm-shell .df-discovery .dr-row-name strong { font-size: 1.0625rem; font-weight: 650; }
+.phone-app .cm-shell .df-discovery .dr-row-name > .dr-row-age { color: var(--supporting-ink, #655d63); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .phone-app .cm-shell .df-discovery .dr-row-identity { container-type: inline-size; }
 .phone-app .cm-shell .df-discovery .dr-row-name .dr-row-interest {
   position: relative;
@@ -301,9 +301,12 @@ html .phone-app [data-motion-press]:active { translate: none !important; }
   .phone-app .cm-shell .df-discovery .dr-row-overview { gap: 6px; }
   .phone-app .cm-shell .df-discovery .dr-row-overview > .dr-fit-visual { padding-inline-start: 3px; }
   .phone-app .cm-shell .df-discovery .dr-row-profile-group { gap: 6px; }
-  .phone-app .cm-shell .df-discovery .dr-row-context { gap: 2px 3px; }
-  .phone-app .cm-shell .df-discovery .dr-row-meta { font-size: .75rem; }
-  .phone-app .cm-shell .df-discovery .dr-row-timeline { gap: 2px; }
+}
+.phone-app .cm-shell .df-discovery .dr-row-context { gap: 2px 6px; }
+.phone-app .cm-shell .df-discovery .dr-row-context > :is(.dr-row-meta,.dr-row-timeline) { font-size: .75rem; line-height: 1.5; }
+.phone-app .cm-shell .df-discovery .dr-row-meta + .dr-row-timeline::before {
+  content: ""; width: 3px; height: 3px; flex: none;
+  margin-inline-end: 2px; border-radius: 50%; background: var(--muted);
 }
 .phone-app .cm-shell .df-discovery .dr-fit-visual .nf-score-tile-copy {
   flex-direction: column;
@@ -358,7 +361,8 @@ html .phone-app [data-motion-press]:active { translate: none !important; }
   padding: 5px 0 0;
 }
 .phone-app .cm-shell .df-discovery .dr-row-actions .dr-row-request[data-add] { display: inline-flex; align-items: center; gap: 4px; width: auto; min-width: 58px; padding-inline: 4px; font-size: 0.75rem; }
-.phone-app .cm-shell .df-discovery .dr-row-actions .dr-row-request:is([data-connected], [data-pending], :hover:not(:disabled)) { background: transparent; box-shadow: none; }
+.phone-app .cm-shell .df-discovery .dr-row-actions .dr-row-request:is([data-connected], [data-pending]) { background: transparent; box-shadow: none; }
+@media (hover: hover) { .phone-app .cm-shell .df-discovery .dr-row-actions .dr-row-request:hover:not(:disabled) { background: transparent; box-shadow: none; } }
 .phone-app .cm-shell .df-discovery .dr-row-add-logo { flex: none; width:1.15em; height:1.15em; object-fit:contain; }
 .phone-app .cm-shell .df-discovery .dr-fit-visual .nf-score-logo { transform:scale(1.18,1.32); transform-origin:center; }
 .phone-app .cm-shell .df-discovery .dr-row-actions button > svg { stroke-width: 1.5; }

@@ -1,17 +1,54 @@
-import { deepSections, deepSnapshot, type DeepSnapshot } from './deepCompatibilityModel';
+import { deepSections, deepSnapshot, type DeepFinding, type DeepSnapshot } from './deepCompatibilityModel';
 
 export const deepReportTitle = 'تحليل وُدَين المعمّق';
 export const deepResearchUrl = 'https://sites.lsa.umich.edu/whirl/wp-content/uploads/sites/792/2020/08/Joel-et-al-2020-PNAS.pdf';
 export const deepMethodCopy = 'تعرض القراءة نقاط الاتفاق والاختلاف في إجاباتكما. لا تشخّص الشخصية أو تتنبأ بنجاح الزواج.';
 export const deepResearchCopy = 'وجدت دراسة شملت ٤٣ مجموعة بيانات لأزواج أن التنبؤ بتغيّر جودة العلاقة من التقارير الذاتية محدود. هذا مرجع لفهم حدود القراءة، وليس اعتمادًا علميًا لتحليل وُدَين.';
 export const deepKindCopy = { strength: 'نقطة قوة', manageable: 'مساحة للنقاش', incompatibility: 'تعارض مع شرط أساسي', uncertain: 'يحتاج توضيحًا' };
+const count = new Intl.NumberFormat('ar-SA');
+const sectionTitles = new Set<string>(Object.values(deepSections));
+const titleKey = (title: string) => title.replace(/[.!؟?]+$/u, '').trim();
 
-export function readingCopy(text: string) {
+function readingCopy(text: string) {
   // Older local reports appended labeled questionnaire responses to the interpretation.
   const paragraphs = text.trim().split(/\r?\n\s*\r?\n/).filter(paragraph =>
     !/^(?:«[^»]+»\r?\n)?(?:إجابتك|إجابة [^:«»\n]+|تفضيلك المحفوظ بخصوص الشريك|تفضيل [^:«»\n]+ بخصوص الشريك):\s*«/.test(paragraph));
   const [first = '', ...body] = paragraphs;
-  return body.length && first.length <= 110 ? { title: first, body } : { title: '', body: paragraphs };
+  const startsWithLabel = /^(?:إليك|إلى [^:\n]{1,70}|لكلٍّ منكما|الطرف [أب]|فرصة بينكما|ما قد يصعب|من الآن)\s*[:：]/u.test(first);
+  return body.length && first.length <= 110 && !startsWithLabel ? { title: first, body } : { title: '', body: paragraphs };
+}
+
+export function reportReadings(findings: readonly DeepFinding[]) {
+  const readings = findings.map(item => ({ ...item, ...readingCopy(item.text) }));
+  const supplied = new Set(readings.map(item => titleKey(item.title)));
+  const used = new Set<string>();
+  const nextNumber = new Map<DeepFinding['section'], number>();
+  return readings.map(item => {
+    const key = titleKey(item.title);
+    if (item.title && !sectionTitles.has(key) && !used.has(key)) {
+      used.add(key);
+      return item;
+    }
+
+    // Derive legacy titles from the report's own approved interpretation.
+    const [first = '', ...rest] = item.body;
+    const opening = first.match(/^[^:：.!؟?\n]{8,109}[.!؟?](?=\s|$)/u)?.[0];
+    const heading = opening && titleKey(opening);
+    const retainedTitle = item.title && !sectionTitles.has(key) ? [item.title] : [];
+    if (opening && heading && !sectionTitles.has(heading) && !supplied.has(heading) && !used.has(heading)) {
+      used.add(heading);
+      const remainder = first.slice(opening.length).trimStart();
+      return { ...item, title: heading, body: [...retainedTitle, ...(remainder ? [remainder] : []), ...rest] };
+    }
+    let number = nextNumber.get(item.section) ?? 1;
+    let title = `${deepSections[item.section]} · ${count.format(number)}`;
+    while (supplied.has(title) || used.has(title)) {
+      title = `${deepSections[item.section]} · ${count.format(++number)}`;
+    }
+    nextNumber.set(item.section, number + 1);
+    used.add(title);
+    return { ...item, title, body: [...retainedTitle, ...item.body] };
+  });
 }
 
 const escape = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
@@ -21,9 +58,10 @@ export function deepReportDocument(value: DeepSnapshot, peerName: string, export
   const snapshot = deepSnapshot(value);
   if (snapshot.status !== 'shared' || !snapshot.findings.length) throw Error('التقرير المشترك غير متاح للحفظ الآن.');
   const me = snapshot.requestedByMe ? 'أ' : 'ب', peer = snapshot.requestedByMe ? 'ب' : 'أ';
+  const readings = reportReadings(Object.keys(deepSections).flatMap(section => snapshot.findings.filter(item => item.section === section)));
   const sections = Object.entries(deepSections).map(([key, label]) => {
-    const findings = snapshot.findings.filter(item => item.section === key);
-    return findings.length ? `<section><h2>${label}</h2>${findings.map(item => { const {title, body} = readingCopy(item.text); return `<article><small>${deepKindCopy[item.kind]}</small>${title ? `<h3>${escape(title)}</h3>` : ''}${body.map(p => `<p>${escape(p)}</p>`).join('')}</article>`; }).join('')}</section>` : '';
+    const findings = readings.filter(item => item.section === key);
+    return findings.length ? `<section><h2>${label}</h2>${findings.map(item => `<article><small>${deepKindCopy[item.kind]}</small><h3>${escape(item.title)}</h3>${item.body.map(p => `<p>${escape(p)}</p>`).join('')}</article>`).join('')}</section>` : '';
   }).join('');
   // No remote assets, scripts, tracking, identifiers, private reviews, or raw evidence.
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>${deepReportTitle}</title><style>

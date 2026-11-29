@@ -14,7 +14,8 @@
 .nf-choice-select .nf-choice-list { max-height: min(260px, 38vh); overflow-y: auto; overscroll-behavior: contain; padding: 5px; scrollbar-width: thin; scroll-padding-block: 5px; }
 .nf-choice-select .nf-choice-group { padding: 10px 10px 5px; color: #9c7a83; font-size: 10px; font-weight: 600; }
 .phone-app .nf-choice-select .nf-choice-option { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; width: 100%; margin: 0; padding: 10px 11px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: #58313f; font: inherit; font-size: 14px; line-height: 1.6; font-weight: 450; text-align: start; cursor: pointer; }
-.phone-app .nf-choice-select .nf-choice-option[data-active], .phone-app .nf-choice-select .nf-choice-option:hover { background: #f6ece7; }
+.phone-app .nf-choice-select .nf-choice-option[data-active] { background: #f6ece7; }
+@media (hover: hover) { .phone-app .nf-choice-select .nf-choice-option:hover { background: #f6ece7; } }
 .phone-app .nf-choice-select .nf-choice-option[aria-selected=true] { color: #691c39; font-weight: 650; background: #f4e5e4; }
 .nf-choice-select .nf-choice-check { display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
 .nf-choice-select .nf-choice-empty { margin: 0; padding: 17px 15px; color: #97767e; font-size: 12px; line-height: 1.9; }

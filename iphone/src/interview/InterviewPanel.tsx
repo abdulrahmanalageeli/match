@@ -12,6 +12,7 @@ import { feedback } from '../feedback/haptics';
 import { InterviewError, requestInterview, type InterviewAuth } from './api';
 import { launchEvent } from '../launchEvents';
 import { ConfirmedAnswers, HybridAssessment, LunaSessionSteps, OpeningInsights } from './HybridAssessment';
+import { AnswerScale } from './AnswerScale';
 import { parentingApplicable, parentingContext } from '../compatibility/parenting.mjs';
 import { proposalOptions, proposalSide, proposalStatement, proposalTitle, type InterviewSelection } from './model';
 import { profileField, profileProposalLabel, profileProposalValue, profileProposalOptions, validProfileProposalValues, type ProfileContext, type ProfileProposal } from './profileCapture';
@@ -910,8 +911,18 @@ function ProposalReview({ proposal, values, onValues }: { proposal: InterviewPro
   const options = proposalOptions(proposal);
   const multiple = proposal.kind === 'beena' && proposal.side === 'partner';
   const label = options.filter(option => values.includes(option.value)).map(option => option.label).join('، ');
+  const statement = proposalStatement(proposal);
+  const editor = proposal.kind === 'personality'
+    ? <AnswerScale label={statement || proposalTitle(proposal)} value={values[0]} haptic
+        options={options.map(option => ({code: option.value, label: option.label}))} onChange={code => onValues([code])}/>
+    : multiple ? <div className="wi-multiple">{options.map(option => <label key={option.value}>
+        <input type="checkbox" checked={values.includes(option.value)} onChange={event => onValues(event.target.checked ? [...values, option.value] : values.filter(value => value !== option.value))}/>
+        <span>{option.label}</span></label>)}</div>
+    : <select value={values[0] ?? ''} onChange={event => onValues([event.target.value])} aria-label={`تعديل ${proposalTitle(proposal)}: ${proposalSide(proposal)}`}>
+        <option value="" disabled>اختر ما يمثّلك</option>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>;
   return <details className="wi-proposal" open={!values.length || undefined} data-defaulted={proposal.source === 'self_default' || undefined}>
-    <summary className="wi-proposal-summary"><span><small>{proposalTitle(proposal)} · {proposalSide(proposal)}</small>{proposal.source === 'self_default' && <span className="wi-default-note">مقترح من إجابتك · قابل للتعديل</span>}{proposalStatement(proposal) && <span className="wi-personality-statement">{proposalStatement(proposal)}</span>}<strong>{label || 'نحتاج توضيحك لهذه النقطة'}</strong></span><Pencil size={16} aria-label="تعديل الإجابة"/></summary>
-    <div className="wi-proposal-editor"><fieldset><legend>{proposalSide(proposal)}</legend>{multiple ? <div className="wi-multiple">{options.map(option => <label key={option.value}><input type="checkbox" checked={values.includes(option.value)} onChange={event => onValues(event.target.checked ? [...values, option.value] : values.filter(value => value !== option.value))}/><span>{option.label}</span></label>)}</div> : <select value={values[0] ?? ''} onChange={event => onValues([event.target.value])} aria-label={`تعديل ${proposalTitle(proposal)}: ${proposalSide(proposal)}`}><option value="" disabled>اختر ما يمثّلك</option>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>}</fieldset><details className="wi-evidence"><summary>من كلامك <ChevronDown size={13}/></summary><p>{proposal.summary}</p>{proposal.evidence.map((evidence, index) => <blockquote key={`${evidence.turnId}-${index}`}>{evidence.quote}</blockquote>)}</details></div>
+    <summary className="wi-proposal-summary"><span><small>{proposalTitle(proposal)} · {proposalSide(proposal)}</small>{proposal.source === 'self_default' && <span className="wi-default-note">مقترح من إجابتك · قابل للتعديل</span>}{statement && <span className="wi-personality-statement">{statement}</span>}<strong>{label || 'نحتاج توضيحك لهذه النقطة'}</strong></span><Pencil size={16} aria-label="تعديل الإجابة"/></summary>
+    <div className="wi-proposal-editor"><fieldset><legend>{proposalSide(proposal)}</legend>{editor}</fieldset><details className="wi-evidence"><summary>من كلامك <ChevronDown size={13}/></summary><p>{proposal.summary}</p>{proposal.evidence.map((evidence, index) => <blockquote key={`${evidence.turnId}-${index}`}>{evidence.quote}</blockquote>)}</details></div>
   </details>;
 }

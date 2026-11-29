@@ -534,7 +534,7 @@
 .nf-login-accounts > p { margin: 0 0 12px; color: #716b70; font-size: 14px; font-weight: 400; }
 .nf-login-accounts > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .nf-login-accounts a { display: flex; align-items: center; gap: 9px; min-height: 78px; padding: 12px 10px; border: 1px solid #e5e2de; border-radius: 10px; background: #fff; color: #242326; text-decoration: none; transition: border-color .2s ease; }
-.nf-login-accounts a:hover { border-color: #b8a6ad; }
+@media (hover: hover) { .nf-login-accounts a:hover { border-color: #b8a6ad; } }
 .nf-login-accounts a:focus-visible { outline: 2px solid #54152a; outline-offset: 3px; }
 .nf-login-accounts a[aria-disabled="true"] { opacity: .55; pointer-events: none; }
 .nf-login-accounts a > svg { margin-inline-start: auto; flex-shrink: 0; color: #716b70; }

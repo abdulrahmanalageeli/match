@@ -54,6 +54,7 @@ final class MarriageBridgeController: CAPBridgeViewController {
         // Capacitor has created its WKWebView. Keep that same instance, its
         // delegates, and its navigation history for the life of the bridge.
         if let webView {
+            webView.allowsLinkPreview = false
             content.frame = webView.frame
             content.backgroundColor = .systemBackground
             view = content

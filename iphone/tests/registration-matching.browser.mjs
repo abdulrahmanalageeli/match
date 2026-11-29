@@ -145,7 +145,7 @@ async function register(browser, gender) {
     for (let i=0;await card.count();i++) {
       assert(i<65,'assessment must advance');
       const id = await page.locator('.wi-question-route').getAttribute('data-active-field');
-      await card.locator('.wi-hybrid-field[data-field-id="' + id + '"] .wi-hybrid-option').first().press('Space');
+      await card.locator('.wi-hybrid-field[data-field-id="' + id + '"] :is(.wi-hybrid-option,.wi-answer-segment)').first().press('Space');
     }
     const carryProfile = page.locator('.wi-profile-carry-choice input');
     assert(await carryProfile.isVisible(),'the profile opt-in must be visible without opening a disclosure');

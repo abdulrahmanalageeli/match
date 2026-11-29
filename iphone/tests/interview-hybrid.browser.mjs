@@ -359,7 +359,7 @@ try {
       return { top: prompt.top - viewport.top, bottom: prompt.bottom - viewport.top, height: viewport.height };
     });
     assert(position.top >= 0 && position.bottom <= position.height, 'the active question must remain visible after navigation: ' + JSON.stringify(position));
-    const options = group.locator('.wi-hybrid-option');
+    const options = group.locator(':is(.wi-hybrid-option,.wi-answer-segment)');
     if (await group.getAttribute('data-compact') === 'true' && !testedKeyboardChoice) {
       assert.equal(await group.getByRole('slider').count(),0);
       assert.equal(await options.count(),5);
@@ -370,8 +370,12 @@ try {
       await page.keyboard.press('Tab');
       assert.equal(await title.innerText(),before);
       assert.equal(JSON.stringify(draft),saved,'Keyboard navigation does not choose a response');
-      const focus = await options.nth(3).evaluate(button=>({outer:getComputedStyle(button).outlineStyle, inner:getComputedStyle(button.firstElementChild).outlineStyle}));
-      assert.deepEqual(focus,{outer:'none',inner:'solid'},'Keyboard focus follows the circle');
+      const focused = options.nth(3);
+      assert(await focused.evaluate(button => button === document.activeElement && getComputedStyle(button).outlineStyle === 'solid'));
+      assert(!(await options.allTextContents()).some(label => /[0-9٠-٩]/.test(label)));
+      await page.keyboard.press('ArrowRight');
+      assert(await options.nth(2).evaluate(button => button === document.activeElement));
+      assert.equal(JSON.stringify(draft),saved,'The physical right arrow moves toward the lower RTL stop without saving');
       await page.screenshot({path:resolve(output,'personality-choices-390.png')});
       await options.nth(2).press('Enter');
       testedKeyboardChoice = true;
@@ -387,7 +391,7 @@ try {
   const reviewFields = review.locator('.wi-summary-fields [data-field-id]');
   assert.equal(await review.locator('.wi-summary-fields').count(), 1);
   assert.deepEqual(await reviewFields.evaluateAll(items => items.map(item => item.dataset.fieldId)), routeOrder);
-  assert.equal(await review.locator('select').count(),expectedIds.length);
+  assert.equal(await review.locator('select, .wi-personality-review > .wi-answer-scale').count(),expectedIds.length);
   const revealSummary = async container => {
     const list = container.locator('.wi-summary-fields');
     if (await list.isVisible()) return;
@@ -456,10 +460,12 @@ try {
   await page.screenshot({path:resolve(output,'summary-open-375.png'),animations:'disabled'});
   const line = saved.locator('[data-field-id="personality:group_energy:self"]');
   const revisedId = await line.getAttribute('data-field-id');
-  const picker = line.getByRole('combobox');
-  const original = await picker.inputValue();
-  const replacement = await picker.locator('option').evaluateAll((items,old) => items.find(item => item.value !== old).value,original);
-  await picker.selectOption(replacement);
+  await line.click();
+  const picker = line.locator('..').locator('.wi-answer-scale');
+  const original = await picker.getByRole('button', {pressed:true}).getAttribute('value');
+  const alternative = picker.getByRole('button', {pressed:false}).first();
+  const replacement = await alternative.getAttribute('value');
+  await alternative.press('Space');
   await page.locator('.wi-receipt-revision').waitFor();
   assert.equal(calls.at(-1).choices.find(field=>field.id===revisedId).values[0],original,'the receipt retains the confirmed value during review');
   if (await card.count()) {
@@ -470,7 +476,7 @@ try {
   await confirmation.click();
   await page.locator('.wi-complete').waitFor();
   assert.equal(calls.at(-1).choices.find(field=>field.id===revisedId).values[0],replacement);
-  assert.equal(await saved.locator('[data-field-id="'+revisedId+'"] select').inputValue(),replacement);
+  assert.equal(await picker.locator('[aria-pressed=true]').getAttribute('value'),replacement);
   await page.setViewportSize({width:320,height:568});
   await page.evaluate(()=>document.documentElement.dataset.nfText='large');
   await revealSummary(saved);
@@ -501,16 +507,17 @@ try {
     await evidenceSheet.waitFor({state:'hidden'});
   };
   await phrase(suggestions,supported[0]).click();
-  const extracted = evidenceSheet.getByRole('combobox', {name:'وجهات النظر، عن شخصيتي'});
-  assert.equal(await extracted.inputValue(), 'E');
-  await extracted.selectOption('C');
-  assert.equal(await extracted.inputValue(), 'C');
+  const extracted = evidenceSheet.locator('.wi-answer-scale');
+  const extractedCode = () => extracted.getByRole('button', {pressed:true}).getAttribute('value');
+  assert.equal(await extractedCode(), 'E');
+  await extracted.locator('button[value=C]').press('Space');
+  assert.equal(await extractedCode(), 'C');
   assert.deepEqual(draft['personality:explore_views:self'], ['C']);
   assert.equal(calls.length, callsBeforeEdit);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await suggestions.locator(':scope > summary').click();
   await phrase(suggestions,supported[0]).click();
-  assert.equal(await extracted.inputValue(), 'C');
+  assert.equal(await extractedCode(), 'C');
   const settled = page.locator('.wi-opening-result');
   assert.equal(Number(await settled.getAttribute('data-proposed')),1,'the original suggestion remains visible after correction');
   assert.equal(Number(await settled.getAttribute('data-pending')),0,'a corrected suggestion cannot remain pending after reload');
@@ -611,7 +618,7 @@ try {
         assert.match(legend, suggestionCount === 1 ? /عملك|ترغبين في العمل/ : /العمل|عمل|الزوجة/);
       }
       // Use the same explicit personality value as the carried-forward fixture.
-      const options = group.locator('.wi-hybrid-option');
+      const options = group.locator(':is(.wi-hybrid-option,.wi-answer-segment)');
       await page.waitForTimeout(360);
       if (await group.getAttribute('data-compact') === 'true') await options.last().click();
       else await options.first().click();
@@ -645,7 +652,7 @@ try {
   snapshot={revision:1,document:reviewedDoc,coverage:{answered:0,required:expectedReceipt.length}};
   await page.goto(url+'?children=0&mode=require');
   await page.locator('.wi-hybrid-review').waitFor();
-  assert.equal(await page.locator('.wi-hybrid-review select').count(),expectedReceipt.length);
+  assert.equal(await page.locator('.wi-hybrid-review .wi-summary-answer').count(),expectedReceipt.length);
   await confirmation.click();
   await page.locator('.wi-complete').waitFor();
   assert.equal(snapshot.document.confirmed.length,expectedReceipt.length);
@@ -671,7 +678,7 @@ try {
   snapshot={revision:1,document:{...reviewedDoc,promptVersion:'wudayn-interview-4'},coverage:{answered:0,required:44}};
   await page.goto(url+'?legacy');
   await page.locator('.wi-hybrid-review').waitFor();
-  assert.equal(await page.locator('.wi-hybrid-review select').count(),44);
+  assert.equal(await page.locator('.wi-hybrid-review .wi-summary-answer').count(),44);
   await confirmation.click();
   await page.locator('.wi-complete').waitFor();
   assert.equal(await page.locator('.wi-confirmed-answers .wi-summary-answer').count(),44);
@@ -918,14 +925,14 @@ try {
   assert.equal(await topic.getAttribute('data-assessment-topic'),'personality:social_rhythm');
   assert.equal(await card.locator('fieldset').count(),2,'the two related scales share one screen');
   const quiet = card.locator(`[data-field-id="${quietSettings}"]`);
-  await quiet.locator('.wi-hybrid-option').nth(2).press('Space');
+  await quiet.locator('.wi-answer-segment').nth(2).press('Space');
   assert.deepEqual(draft[quietSettings],['C']);
   assert.equal(draft[groupEnergy],undefined,'answering a neighboring scale writes only its own answer');
   assert.equal(await activeId(),groupEnergy);
   await page.reload();
   await expectField(groupEnergy);
   assert.equal(await quiet.count(),0,'a separately confirmed scale is skipped when resuming');
-  await (await activeGroup()).locator('.wi-hybrid-option').nth(1).press('Space');
+  await (await activeGroup()).locator('.wi-answer-segment').nth(1).press('Space');
   assert.deepEqual(draft[groupEnergy],['B']);
   assert.deepEqual(draft[quietSettings],['C']);
   console.log('PASS: related scales on one topic, independent answers, and partial-topic resume');

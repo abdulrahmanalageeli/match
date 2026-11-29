@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CircleAlert, Download, HeartHandshake, ListFilter, LockKeyhole, MessageCircle, Sparkles, X, type LucideIcon } from '../BrandIcons';
 import { deepSections, type DeepSnapshot, type DeepSection } from './deepCompatibilityModel';
-import { readingCopy, deepMethodCopy, deepResearchCopy, deepResearchUrl } from './deepReportDocument';
+import { reportReadings, deepMethodCopy, deepResearchCopy, deepResearchUrl } from './deepReportDocument';
 
 // Two perspectives meeting: decorative paths never encode a score or prediction.
 const paths: Record<DeepSection, [string, string]> = {
@@ -82,7 +82,8 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
   const activeChapter = useRef<HTMLButtonElement>(null);
   const moved = useRef(false);
   const pointer = useRef<{x:number;y:number} | null>(null);
-  const findings = Object.keys(deepSections).flatMap(section => snapshot.findings.filter(item => item.section === section));
+  const findings = useMemo(() => reportReadings(Object.keys(deepSections).flatMap(section =>
+    snapshot.findings.filter(item => item.section === section))), [snapshot.findings]);
   const index = Math.max(0, findings.findIndex(item => item.id === selected));
   const active = findings[index];
   // Local paired readings form a short opening. The index keeps every approved detail.
@@ -91,7 +92,6 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
   const position = active ? sequence.indexOf(active) : 0;
   const opensChapter = active && sequence[position - 1]?.section !== active.section;
   const next = sequence[position + 1];
-  const copy = active && readingCopy(active.text);
   const conversation = findings.findIndex(item => item.section === 'conversation');
   const sections = Object.entries(deepSections).filter(([section]) => findings.some(item => item.section === section));
   const FindingIcon = active ? findingKinds[active.kind].icon : Sparkles;
@@ -141,8 +141,13 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
           <ConnectionArtwork section={active.section}/>
           <span><b aria-hidden="true">{peerName.trim().charAt(0) || 'و'}</b><small>{peerName}</small></span>
         </div>}
-        <article className="wd-deep-story-copy" data-kind={active.kind} aria-labelledby={`deep-finding-${active.id}`} onTouchStart={event => { const t=event.touches[0]; pointer.current={x:t.clientX,y:t.clientY}; }} onTouchEnd={event => {
+        <article className="wd-deep-story-copy" data-kind={active.kind} aria-labelledby={`deep-finding-${active.id}`} onTouchStart={event => {
+          const t = event.touches[0];
+          pointer.current = event.touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1
+            ? { x: t.clientX, y: t.clientY } : null;
+        }} onTouchEnd={event => {
           const start=pointer.current; pointer.current=null; if (!start) return;
+          if (event.touches.length || event.changedTouches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1) return;
           const t=event.changedTouches[0], dx=t.clientX-start.x, dy=t.clientY-start.y;
           if(Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.5) go(findings.indexOf(sequence[position+(dx>0?1:-1)]));
         }} onTouchCancel={() => { pointer.current=null; }}>
@@ -150,14 +155,15 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
             <span><FindingIcon size={15}/>{findingKinds[active.kind].label}</span>
             <span aria-live="polite">{count.format(position + 1)} من {count.format(sequence.length)}</span>
           </div>
-          <h3 id={`deep-finding-${active.id}`} ref={heading} tabIndex={-1}>{copy?.title || deepSections[active.section]}</h3>
-          {copy && <FindingBody paragraphs={copy.body} section={active.section} ownSide={snapshot.requestedByMe?'الطرف أ':'الطرف ب'} peerName={peerName}/>}
+          <h3 id={`deep-finding-${active.id}`} ref={heading} tabIndex={-1}>{active.title}</h3>
+          {active.body.length > 0 && <FindingBody paragraphs={active.body} section={active.section} ownSide={snapshot.requestedByMe?'الطرف أ':'الطرف ب'} peerName={peerName}/>}
           {active.section === 'summary' && conversation >= 0 && <button type="button" className="wd-deep-discuss" onClick={() => go(conversation)}>انتقل إلى سؤال الحوار <ArrowLeft size={16}/></button>}
           {active.kind === 'incompatibility' && <small className="wd-deep-condition"><CircleAlert size={15}/> تعارض مع شرط أساسي · يستحق نقاشًا واضحًا بينكما</small>}
         </article>
       </div> : view === 'contents' ? <div className="wd-deep-index"><h3 ref={heading} tabIndex={-1}>محاور تحليلكما</h3><p className="wd-deep-index-lead">{count.format(findings.length)} نقاط مشتركة.</p><div className="wd-deep-index-grid">{findings.map((item, position) => {
         const ItemIcon = findingKinds[item.kind].icon;
-        return <button key={item.id} type="button" data-kind={item.kind} onClick={() => go(position)}><span className="wd-deep-index-icon"><ItemIcon size={17}/></span><span><small>{deepSections[item.section]}</small><b>{readingCopy(item.text).title || deepSections[item.section]}</b></span><ArrowLeft size={17}/></button>;
+        const startsSection = findings[position - 1]?.section !== item.section;
+        return <button key={item.id} type="button" data-kind={item.kind} onClick={() => go(position)}><span className="wd-deep-index-icon"><ItemIcon size={17}/></span><span>{startsSection && <small>{deepSections[item.section]}</small>}<b>{item.title}</b></span><ArrowLeft size={17}/></button>;
       })}</div></div>
       : view === 'method' ? <div className="wd-deep-method"><h3 ref={heading} tabIndex={-1}>كيف نقرأ إجاباتكما؟</h3><section><p>{deepMethodCopy}</p></section><section><h4>المرجع البحثي وحدوده</h4><p>{deepResearchCopy}</p><a href={deepResearchUrl} target="_blank" rel="noreferrer">Joel وآخرون · PNAS · 2020</a></section><section><h4>مشاركتكما، باختياركما</h4><p>يعرض التقرير النقاط التي وافقتما عليها. سحب المشاركة لا يحذف النسخ التي سبق حفظها.</p></section></div>
       : <p className="wd-deep-note">لم تتفقا على مشاركة نقاط. بقيت الإجابات خاصة بكل طرف.</p>}

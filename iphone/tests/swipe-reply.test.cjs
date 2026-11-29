@@ -8,13 +8,13 @@ const code = ts.transpileModule(fs.readFileSync(require.resolve('../src/communit
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
 
-function fixture({ disabled = false, interactive = false, link = false, photo = false, photoButton = false, oncePhoto = false, actions = false, actionsDisabled = false, bubble = true } = {}) {
+function fixture({ disabled = false, interactive = false, link = false, photo = false, photoButton = false, oncePhoto = false, actions = false, actionsDisabled = false, bubble = true, text = false, native = true } = {}) {
   const exports = {};
   let now = 0, timerId = 0;
   const timers = new Map(), events = new Map(), cleanups = [];
   const addEventListener = (name, fn) => { if (!events.has(name)) events.set(name, new Set()); events.get(name).add(fn); };
   const removeEventListener = (name, fn) => events.get(name)?.delete(fn);
-  const doc = { hidden: false, addEventListener, removeEventListener };
+  const doc = { hidden: false, addEventListener, removeEventListener, documentElement: { hasAttribute: () => native } };
   vm.runInNewContext(code, {
     exports, document: doc, window: { innerWidth: 390, addEventListener, removeEventListener,
       setTimeout: (fn, duration) => { const id = ++timerId; timers.set(id, { fn, at: now + duration }); return id; }, clearTimeout: id => timers.delete(id) },
@@ -28,7 +28,7 @@ function fixture({ disabled = false, interactive = false, link = false, photo = 
   });
   let replies = 0, holds = 0, captures = 0, prevented = 0;
   const node = exports.SwipeReply({ disabled, onReply: () => replies++, onHold: actions ? () => holds++ : undefined, actionsDisabled, children: null });
-  const target = { closest: selector => selector === '.cm-bubble' ? bubble : selector === 'a:not(.cm-message-photo)' ? link && !photo
+  const target = { closest: selector => selector === '[data-wd-message-text="available"]' ? text : selector === '.cm-bubble' ? bubble : selector === 'a:not(.cm-message-photo)' ? link && !photo
     : selector === 'button.cm-message-photo, button.cm-once-photo' ? photoButton || oncePhoto : interactive || photoButton || oncePhoto };
   const currentTarget = { hasPointerCapture: () => captures > 0, setPointerCapture: () => captures++, releasePointerCapture: () => captures-- };
   const event = (x, y, pointerType = 'touch') => ({ pointerId: 1, button: 0, isPrimary: true, clientX: x, clientY: y, pointerType, target, currentTarget, preventDefault: () => prevented++ });
@@ -41,6 +41,7 @@ function fixture({ disabled = false, interactive = false, link = false, photo = 
     key(key, { shiftKey = false, nested = false, repeat = false } = {}) { node.props.onKeyDown({ key, shiftKey, repeat, target: nested ? target : currentTarget, currentTarget, preventDefault: () => prevented++ }); },
     leave: () => node.props.onPointerLeave(),
     emit(name, value) { for (const fn of events.get(name) ?? []) fn(value); },
+    get activeListeners() { return [...events.values()].reduce((sum, handlers) => sum + handlers.size, 0); },
     hide() { doc.hidden = true; for (const fn of events.get('visibilitychange') ?? []) fn(); },
     unmount() { for (const cleanup of cleanups) cleanup(); },
     click() { let blocked = false; node.props.onClickCapture({ preventDefault: () => { blocked = true; }, stopPropagation() {} }); return blocked; },
@@ -59,6 +60,15 @@ test('photo-message swipes reply without opening the full-size image, while a ta
   tap.start(); tap.finish();
   assert.equal(tap.replies, 0);
   assert.equal(tap.click(), false);
+});
+
+test('an idle message has no global gesture listeners; release, scroll, blur and unmount promptly detach them', () => {
+  for (const stop of [f => f.finish(), f => f.move(150, 140), f => f.emit('blur'), f => f.unmount(), f => f.leave()]) {
+    const f = fixture({ actions: true });
+    assert.equal(f.activeListeners, 0);
+    f.start(); assert.equal(f.activeListeners, 3);
+    stop(f); assert.equal(f.activeListeners, 0); assert.equal(f.timers, 0);
+  }
 });
 
 test('short or cancelled horizontal swipes neither reply nor activate their underlying message link', () => {
@@ -123,6 +133,18 @@ test('actions support context menu and keyboard without hijacking controls or em
     const f = fixture({ actions: true, ...options }); f.start(); f.advance(); f.context();
     assert.equal(f.holds, 0); assert.equal(f.prevented, 0);
   }
+});
+
+test('website chat text keeps its selection menu and native text opens Wudayn message actions', () => {
+  for (const type of ['mouse', 'touch']) {
+    const web = fixture({ actions: true, text: true, native: false });
+    web.start(150, 100, type); web.advance(); web.context(); web.finish();
+    assert.equal(web.holds, 0); assert.equal(web.prevented, 0);
+    web.key('Enter'); assert.equal(web.holds, 1);
+  }
+  const native = fixture({ actions: true, text: true });
+  native.start(); native.advance(); native.finish();
+  assert.equal(native.holds, 1);
 });
 
 test('action availability is independent of swipe reply permission', () => {

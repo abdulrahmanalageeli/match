@@ -23,7 +23,8 @@ export function useWeeklyCardTransition() {
   return (origin: HTMLElement, swap: () => HTMLElement | null) => {
     clear();
     const root = document.documentElement;
-    if (!document.startViewTransition || document.hidden || origin.querySelector('[data-access-checked-portrait]') || root.dataset.nfMotion === "reduced" ||
+    if (!document.startViewTransition || document.hidden || (window.visualViewport?.scale ?? 1) !== 1 ||
+        origin.querySelector('[data-access-checked-portrait]') || root.dataset.nfMotion === "reduced" ||
         matchMedia("(prefers-reduced-motion: reduce)").matches) {
       swap();
       return;

@@ -1,33 +1,54 @@
-import { useId, type CSSProperties } from 'react';
+import type { KeyboardEvent } from 'react';
+import { Pressable } from '../ui/Pressable';
 import './answer-scale.css';
 
-const arabicNumber = new Intl.NumberFormat('ar-SA', { useGrouping: false });
+// The current catalog describes resemblance. Earlier assessments used frequency.
+const shortLabels: Record<string, string> = {
+  'لا يشبهني إطلاقًا': 'أبدًا',
+  'لا يشبهني كثيرًا': 'قليلًا',
+  'يشبهني إلى حد ما': 'نوعًا ما',
+  'يشبهني': 'كثيرًا',
+  'يشبهني كثيرًا': 'جدًا',
+  'يشبهني قليلًا': 'قليلًا',
+  'يشبهني أحيانًا': 'أحيانًا',
+  'يشبهني غالبًا': 'غالبًا',
+};
 
-export function AnswerScale({ label, value, options, onChange, disabled = false }: {
+function navigate(event: KeyboardEvent<HTMLDivElement>) {
+  const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+  const index = buttons.indexOf(event.target as HTMLButtonElement);
+  if (index === -1) return;
+  let next;
+  switch (event.key) {
+    case 'ArrowLeft': next = (index + 1) % buttons.length; break;
+    case 'ArrowRight': next = (index + buttons.length - 1) % buttons.length; break;
+    case 'Home': next = 0; break;
+    case 'End': next = buttons.length - 1; break;
+    default: return;
+  }
+  event.preventDefault();
+  buttons[next].focus();
+}
+
+export function AnswerScale({ label, value, options, onChange, disabled = false, haptic = false }: {
   label: string;
   value?: string;
   options: readonly { code: string; label: string }[];
   onChange: (code: string) => void;
   disabled?: boolean;
+  haptic?: boolean;
 }) {
-  const id = useId();
-  const selected = options.find(option => option.code === value);
-  const scaleStyle = { '--wi-answer-count': options.length } as CSSProperties;
-  return <fieldset className="wi-answer-scale" disabled={disabled} aria-label={label} style={scaleStyle}>
-    <p className="wi-answer-scale-reading" aria-live="polite">
-      <span>{selected ? 'اختيارك' : 'اختر الدرجة الأقرب إليك'}</span>
-      {selected && <strong>{selected.label}</strong>}
-    </p>
-    <div className="wi-answer-scale-options">
-      {options.map((option, index) => <label key={option.code} data-selected={value === option.code || undefined}>
-        <input type="radio" name={id} value={option.code} checked={value === option.code}
-          aria-label={`${arabicNumber.format(index + 1)} من ${arabicNumber.format(options.length)}: ${option.label}`}
-          onChange={() => onChange(option.code)}/>
-        <span aria-hidden="true">{arabicNumber.format(index + 1)}</span>
-      </label>)}
-    </div>
-    {options.length > 1 && <div className="wi-answer-scale-anchors" aria-hidden="true">
-      <span>{options[0].label}</span><span>{options[options.length - 1].label}</span>
-    </div>}
-  </fieldset>;
+  return <div className="wi-answer-scale" role="group" aria-label={label} dir="rtl" onKeyDown={navigate}>
+    {options.map(option => {
+      const short = shortLabels[option.label] ?? option.label;
+      const selected = value === option.code;
+      return <Pressable key={option.code} type="button" value={option.code} className="wi-answer-segment"
+        aria-label={option.label.includes(short) ? option.label : `${short}، ${option.label}`}
+        aria-pressed={selected} disabled={disabled} haptic={haptic && !selected ? 'selection' : undefined}
+        onClick={() => onChange(option.code)}>
+        <span className="wi-answer-short" aria-hidden="true">{short}</span>
+        <span className="wi-answer-full" aria-hidden="true">{option.label}</span>
+      </Pressable>;
+    })}
+  </div>;
 }

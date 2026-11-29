@@ -175,7 +175,7 @@
 .nf-studio-section small { display: block; color: var(--muted); font-size: .76rem; line-height: 1.6; margin-top: 3px; }
 .nf-studio-section > svg { color: #8d7378; flex: none; }
 .nf-studio-section-icon { display: grid; place-items: center; width: 40px; height: 43px; flex: none; color: var(--accent); background: #f5edef; border-radius: 13px; }
-.nf-studio-section:hover .nf-studio-section-icon { background: #ecdee2; }
+@media (hover: hover) { .nf-studio-section:hover .nf-studio-section-icon { background: #ecdee2; } }
 .nf-studio-finish { display: flex; gap: 13px; align-items: flex-start; color: var(--brass); padding: 18px; border-radius: 17px; border: 1px solid #e6d9c9; background: #f4eee5; }
 .nf-studio-finish > svg { flex: none; margin-top: 3px; }
 .nf-studio-finish strong { font-size: 1rem; color: var(--ink); }

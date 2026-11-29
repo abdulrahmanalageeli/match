@@ -7,8 +7,8 @@ import './message-focus.css';
 type FocusLayout = { left: number; top: number; width: number; bubbleWidth: number; bubbleHeight: number; menuMaxHeight: number; lift: number; above: boolean };
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 
-/** A visual snapshot only: holding media must never open it or start playback. */
-function bubbleSnapshot(anchor: HTMLElement) {
+/** Keep media and quoted-message controls inert. Only the permitted message body supports selection. */
+function bubbleSnapshot(anchor: HTMLElement, selectableText?: string) {
   const clone = anchor.cloneNode(true) as HTMLElement;
   clone.removeAttribute('data-composed');
   clone.removeAttribute('data-message-focus-source');
@@ -33,14 +33,23 @@ function bubbleSnapshot(anchor: HTMLElement) {
     node.removeAttribute('aria-describedby'); node.removeAttribute('aria-labelledby');
     if (node.matches('button,a,input,select,textarea,[tabindex]')) node.setAttribute('tabindex', '-1');
   }
-  clone.inert = true;
-  clone.setAttribute('aria-hidden', 'true');
+  const body = clone.querySelector<HTMLElement>(':scope > [data-wd-message-text="available"]');
+  if (body && selectableText !== undefined) {
+    body.textContent = selectableText;
+    body.setAttribute('data-wd-selectable', '');
+    for (const sibling of Array.from(clone.children)) {
+      if (sibling instanceof HTMLElement && sibling !== body) sibling.inert = true;
+    }
+  } else {
+    clone.inert = true;
+    clone.setAttribute('aria-hidden', 'true');
+  }
   clone.style.width = '100%'; clone.style.maxWidth = 'none'; clone.style.margin = '0';
   return clone;
 }
 
-export function MessageFocus({ anchor, label, self, reactions, children, onClose }: {
-  anchor: HTMLElement | null; label: string; self: boolean; reactions?: ReactNode; children: ReactNode; onClose: () => void;
+export function MessageFocus({ anchor, label, self, selectableText, reactions, children, onClose }: {
+  anchor: HTMLElement | null; label: string; self: boolean; selectableText?: string; reactions?: ReactNode; children: ReactNode; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null), preview = useRef<HTMLDivElement>(null);
   const menuContent = useRef<HTMLDivElement>(null);
@@ -53,7 +62,7 @@ export function MessageFocus({ anchor, label, self, reactions, children, onClose
     const node = dialog.current, host = preview.current, menu = menuContent.current;
     if (!node || !host || !menu || !anchor?.isConnected) { close.current(); return; }
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const clone = bubbleSnapshot(anchor);
+    const clone = bubbleSnapshot(anchor, selectableText);
     host.replaceChildren(clone);
     const place = () => {
       const viewport = window.visualViewport;
@@ -96,11 +105,11 @@ export function MessageFocus({ anchor, label, self, reactions, children, onClose
       window.visualViewport?.removeEventListener('resize', place);
       window.visualViewport?.removeEventListener('scroll', place);
       anchor.removeAttribute('data-message-focus-source');
-      host.replaceChildren();
+      clone.remove();
       node.close();
       if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
-  }, [anchor, self]);
+  }, [anchor, self, selectableText]);
 
   function dismiss() {
     if (closing) return;
@@ -117,8 +126,8 @@ export function MessageFocus({ anchor, label, self, reactions, children, onClose
     <div className="cm-message-focus-stage" data-side={self ? 'right' : 'left'} data-above={layout?.above || undefined}
       data-ready={layout ? '' : undefined} style={{ left: layout?.left, top: layout?.top, width: layout?.width ?? 288,
         '--cm-focus-lift': `${layout?.lift ?? 0}px` } as CSSProperties}>
-      <div ref={preview} className="cm-message-focus-snapshot" role="img" aria-label={label}
-        style={{ width: layout?.bubbleWidth, maxHeight: layout?.bubbleHeight }}/>
+      <div ref={preview} className="cm-message-focus-snapshot" data-wd-scroll="" role={selectableText === undefined ? 'img' : undefined}
+        aria-label={selectableText === undefined ? label : undefined} style={{ width: layout?.bubbleWidth, maxHeight: layout?.bubbleHeight }}/>
       <div className="cm-message-focus-tools" style={{ maxHeight: layout?.menuMaxHeight }}>
         <div ref={menuContent}>
           {reactions}

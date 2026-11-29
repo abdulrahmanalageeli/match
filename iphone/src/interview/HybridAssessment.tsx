@@ -7,6 +7,7 @@ import { resolvePartnerDefaults } from './partnerDefaults';
 import { portraitLines } from './personalPortrait';
 import { assessmentReviewPairs } from './assessmentReview';
 import { AssessmentReview, useAssessmentReviews } from './AssessmentReviewPanel';
+import { AnswerScale } from './AnswerScale';
 import { nextQuestion, questionResumeKey, readQuestion, rememberQuestion } from './questionJourney';
 import { Sheet } from '../community/Sheet';
 import { feedback } from '../feedback/haptics';
@@ -182,6 +183,11 @@ function AnswerList({ fields, choices, preview, inferred, sourceOf, onChoose, on
             <strong>{answer?.label ?? 'اختر إجابتك'}</strong>
             {field.id === 'preference:marriage_timeline:self' && answer?.code === 'D' && <small>يمكنك ترك الموعد مفتوحًا إلى أن تتضح خطتك.</small>}
           </span>{onChoose && <Pencil size={15} aria-hidden="true"/>}</>;
+          if (onChoose && field.id.startsWith('personality:')) return <details key={field.id} className="wi-personality-review">
+            <summary className="wi-summary-answer" data-field-id={field.id}>{content}</summary>
+            <AnswerScale label={field.prompt} options={field.options} value={answer?.code} disabled={disabled}
+              onChange={code => onChoose(field.id, code)}/>
+          </details>;
           return onChoose ? <label key={field.id} className="wi-summary-answer" data-field-id={field.id}>
             {content}
             <select aria-label={`${field.label}، ${side}`} value={answer?.code ?? ''} disabled={disabled} onChange={event => onChoose(field.id, event.target.value)}>
@@ -263,33 +269,26 @@ function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared 
 }) {
   const partner = field.id.endsWith(':partner');
   const timing = field.id.startsWith('preference:marriage_timeline:') && field.options.length === 6;
-  const numberedScale = compact && field.options.length === 5;
   return <fieldset className="wi-hybrid-field" data-field-id={field.id} data-compact={compact || undefined} data-side={partner ? 'partner' : 'self'}>
     <legend tabIndex={-1}>
       {!(compact && composed) && <span className="wi-field-side">{shared ? 'ترتيب أفضّله لنا' : compact ? 'عن شخصيتي' : partner ? 'في شريك حياتي' : 'في حياتي'}</span>}
       {field.prompt}
     </legend>
     {evidence}
-    <div className="wi-hybrid-options" data-scale={numberedScale || undefined}>
+    {compact ? <AnswerScale label={field.prompt} value={value} options={field.options} disabled={disabled} onChange={onChoose}/> :
+    <div className="wi-hybrid-options">
       {field.options.map((option, index) => <Fragment key={option.code}>
         {timing && (index === 0 || index === 3) && <p className="wi-hybrid-option-group">{index === 0 ? 'توقيت محدد' : 'مرونة في التوقيت'}</p>}
         <MotionPressButton
           className="wi-hybrid-option"
           aria-pressed={value === option.code}
-          aria-label={numberedScale ? `${number.format(index + 1)}، ${option.label}` : undefined}
           onClick={() => onChoose(option.code)}
           disabled={disabled}
         >
-          {numberedScale ? <span aria-hidden="true">{number.format(index + 1)}</span> : <>
-            <span className="wi-hybrid-option-mark" aria-hidden="true">{value === option.code && <Check size={13}/>}</span>{option.label}
-          </>}
+          <span className="wi-hybrid-option-mark" aria-hidden="true">{value === option.code && <Check size={13}/>}</span>{option.label}
         </MotionPressButton>
       </Fragment>)}
-    </div>
-    {numberedScale && <div className="wi-hybrid-scale-readable" aria-hidden="true">
-      <span>{field.options[0].label}</span><span>{field.options.at(-1)?.label}</span>
     </div>}
-    {numberedScale && value && <p className="wi-hybrid-scale-current">{field.options.find(option => option.code === value)?.label}</p>}
     {help}
   </fieldset>;
 }
@@ -399,6 +398,10 @@ function ReviewChoice({ field, value, suggested, source, side, disabled, onChoos
   if (!value && suggested && !editing) return <div className="wi-hybrid-review-row wi-hybrid-proposed-row">
     <span>{field.label}<small>{side} · مقترح</small><strong className="wi-hybrid-proposed-value">{suggested}</strong></span>
     <button type="button" className="wi-link" disabled={disabled} onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true"/> تعديل</button>
+  </div>;
+  if (field.id.startsWith('personality:')) return <div className="wi-hybrid-review-row wi-personality-review">
+    <span>{field.label}<small>{side}{source && ` · ${source}`}</small></span>
+    <AnswerScale label={field.prompt} options={field.options} value={value} disabled={disabled} onChange={onChoose}/>
   </div>;
   return <label className="wi-hybrid-review-row">
     <span>{field.label}<small>{side}{source && ` · ${source}`}</small>
@@ -650,7 +653,7 @@ export function HybridAssessment({
     const option = field?.options.find(item => item.code === code);
     if (field && option) setRecorded(`سُجّل · ${field.label} · ${id.endsWith(':partner') ? 'تفضيلي في الشريك' : 'عنّي'} · ${option.label}`);
     onChange({ ...explicit, [id]: [code] }, [id]);
-    if (option && savedChoices[id]?.[0] !== code) feedback('selection');
+    if (option && choices[id]?.[0] !== code) feedback('selection');
   }
 
   function advance(nextChoices: Choices = choices, completedId = activeField?.id) {
@@ -859,7 +862,7 @@ export function HybridAssessment({
       {capturedPartner && card && !summarized.includes(card.partner) && <p className="wi-self-echo" data-suggested><span>تفضيلك في الشريك من كلامك</span><strong>{capturedPartner.label}</strong></p>}
       {(!composed || !showChoiceCard) && questionEvidence}
       {card ? <div className="wi-hybrid-card" onClickCapture={event => {
-        if (!event.detail || !(event.target as Element).closest('.wi-hybrid-option')) return;
+        if (!event.detail || !(event.target as Element).closest('.wi-hybrid-option, .wi-answer-segment')) return;
         const previous = previousTap.current;
         const at = performance.now();
         if (previous && at - previous.at < 350 && Math.abs(event.clientX - previous.x) < 8 && Math.abs(event.clientY - previous.y) < 8) {

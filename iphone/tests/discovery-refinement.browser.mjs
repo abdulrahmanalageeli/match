@@ -149,6 +149,9 @@ try{
  await page.waitForFunction(()=>window.__accessReads.length>=3);
  await page.evaluate(()=>window.__accessReads.at(-1)(false));
  await page.getByText('الملف غير متاح.',{exact:true}).waitFor();
+  await page.locator('.mp-back').click();
+  await page.getByRole('button',{name:'عرض ملف سارة'}).waitFor();
+  assert.equal(await page.evaluate(()=>document.activeElement?.dataset.weeklyPerson),'p0','return from a revoked profile restores focus to its card');
  console.log('Passed: eight update signals coalesced behind one validation, profile-only refresh, all tabs and revocation.');
  await page.goto('http://127.0.0.1:5281/__discovery-fixture',{waitUntil:'domcontentloaded',timeout:60000});const weekly=page.locator('.df-recommendation').first();
  await weekly.getByRole('button',{name:'عرض ملف سارة'}).click({position:{x:20,y:20}});
@@ -329,7 +332,8 @@ try{
    assert.equal(await scoreText(first),percent(72));
    assert(await first.locator('.dr-fit-visual').evaluate(n=>n.getBoundingClientRect().height>=44),'percentage opens an accessible target at '+width);
  }
- assert.equal(await page.locator('.dr-online-label').count(),2);assert.equal(await page.locator('.dr-avatar-online').count(),2);
+ assert.equal(await page.locator('.dr-online-label').count(),0);
+ assert.equal(await page.locator('.dr-avatar-online[aria-label="نشط الآن"]').count(),2);
  const wave = first.locator('.nf-logo-wave').first();
  const badge = first.locator('.nf-score-tile');
  await badge.scrollIntoViewIfNeeded();
@@ -592,7 +596,11 @@ try{
  await row.scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>window.__portraits.size>0);
  await openProfileAtMembershipSeal(row);
- await page.waitForFunction(()=>window.__scope?.scope==='profile' && !window.__scope.portraitOnly && window.__portraits.size===0);
+ await page.waitForFunction(()=>window.__scope?.scope==='profile' && window.__scope.portraitOnly);
+ await page.locator('.mp-profile .wd-private-name[data-portrait-state="ready"]').waitFor();
+ const protectedProfile = page.locator('.mp-profile .mp-portrait .wd-private-portrait[data-portrait-state="ready"]');
+ await protectedProfile.waitFor();
+ assert.equal(await page.locator('.mp-profile .mp-portrait img').count(),0,'profile screenshots keep only the authorized native overlay and its redacted DOM backing');
  assert.equal(await page.locator('.mp-profile .wd-capture-trigger,.mp-profile .wd-capture-watermark').count(),0);
  assert.deepEqual(errors,[]);console.log('PASS: discovery layout, membership, interest, iPhone portrait bridge, capture backing and scope cleanup.');
 }catch(e){console.error('Browser errors:',errors,e);await page?.screenshot({path:resolve(output,'failure.png'),timeout:5000}).catch(()=>{});throw e;}finally{await browser?.close();await server.close();}

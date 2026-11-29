@@ -54,7 +54,8 @@
 .cm-chat[data-private-hidden] > :not(.cm-chat-privacy-cover) { visibility: hidden; }
 .cm-chat-privacy-cover { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: var(--accent-fill); background: var(--paper); font-size: .95rem; }
 .cm-chat .cm-delete-action { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 5px; margin: -5px 0; border: 0; border-radius: 50%; color: inherit; background: transparent; opacity: .65; }
-.cm-chat .cm-delete-action:hover, .cm-chat .cm-delete-action:focus-visible { opacity: 1; background: #c5838f21; }
+.cm-chat .cm-delete-action:focus-visible { opacity: 1; background: #c5838f21; }
+@media (hover: hover) { .cm-chat .cm-delete-action:hover { opacity: 1; background: #c5838f21; } }
 .cm-chat .cm-deleted-message { display: flex; align-items: center; gap: 7px; font-size: .8rem; font-style: italic; opacity: .7; }
 .cm-delete-confirm { text-align: center; padding: 3px 0 20px; }
 .cm-delete-emblem { width: 58px; height: 58px; display: grid; place-items: center; margin: 5px auto 18px; border-radius: 20px; color: var(--accent-fill); background: var(--blush); }

@@ -39,9 +39,12 @@ export function Sheet({
       close.current();
       return;
     }
+    const current = getComputedStyle(dialog);
+    const clipPath = current.clipPath;
+    dialog.style.setProperty('--nf-sheet-exit-veil', getComputedStyle(dialog, '::backdrop').opacity);
     const animation = dialog.animate([
-      { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0)' },
-      { opacity: 0, transform: dialog.classList.contains('dr-filter-sheet') ? 'translateY(34px) scale(.995)' : 'translateY(16px) scale(.975)', filter: 'blur(2px)' },
+      { opacity: current.opacity, transform: current.transform, filter: current.filter, clipPath },
+      { opacity: 0, transform: dialog.classList.contains('dr-filter-sheet') ? 'translateY(34px) scale(.995)' : 'translateY(16px) scale(.975)', filter: 'blur(2px)', clipPath },
     ], { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' });
     exit.current = animation;
     dialog.dataset.dismissing = '';
@@ -57,11 +60,22 @@ export function Sheet({
       dir="rtl"
       aria-label={title}
       className={className ? `cm-sheet ${className}` : "cm-sheet"}
+      data-wd-scroll=""
       data-nf-back-scope={localBack || undefined}
       onCancel={(event) => {
         event.preventDefault();
         event.stopPropagation();
         dismiss();
+      }}
+      onClose={event => {
+        const dialog = event.currentTarget;
+        if (dialog.open || !dialog.isConnected) return;
+        // A second platform close request can finish the dialog during our exit.
+        if (dismissDisabled) { dialog.showModal(); return; }
+        if (exit.current) exit.current.onfinish = null;
+        exit.current?.cancel();
+        exit.current = null;
+        close.current();
       }}
     >
       {swipeToDismiss && !dismissDisabled && <SheetGrabber onDismiss={() => { if (!exit.current) close.current(); }}/>}

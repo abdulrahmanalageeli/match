@@ -27,7 +27,7 @@ export function PersonalPrompts({ answers, onAsk, askLabelShown, familyManaged =
             <div className="mp-prompt-title"><h3>{title}</h3>
               {onAsk && <ProfileStarterAction title={title} compact={askLabelShown || index > 0} onClick={() => onAsk(prompt.key)}/>}
             </div>
-            <p dir="auto">{prompt.answer}</p>
+            <p dir="auto" data-wd-selectable="">{prompt.answer}</p>
           </div>
         </li>;
       })}

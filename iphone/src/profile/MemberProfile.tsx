@@ -231,7 +231,7 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
             {ask && person.bio?.trim() && <ProfileStarterAction title={person.familyManager ? `عن ${person.alias}` : 'عنّي'} onClick={() => ask('bio')}/>}
           </div>
           <div className="mp-story-body">
-            {person.bio ? <p dir="auto">{person.bio}</p> : <p className="mp-empty">ما فيه نبذة في هذا الملف إلى الآن.</p>}
+            {person.bio ? <p dir="auto" data-wd-selectable="">{person.bio}</p> : <p className="mp-empty">ما فيه نبذة في هذا الملف إلى الآن.</p>}
             {person.interests.length > 0 && <ul className="mp-hero-interests" aria-label="الاهتمامات">
               {person.interests.map(item=><li key={item}>{interests.find(interest=>interest.id===item)?.label??item}</li>)}
             </ul>}

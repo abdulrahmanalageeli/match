@@ -6,7 +6,6 @@
 }
 .phone-app:has(.wd-welcome) { max-width: 1080px; background: #fcfaf7; }
 .wd-welcome::before,.wd-welcome::after { content: none !important; }
-.wd-welcome button,.wd-welcome a { -webkit-tap-highlight-color: transparent; }
 .wd-welcome button:focus-visible,.wd-welcome a:focus-visible { outline: 2px solid #7a364e; outline-offset: 5px; }
 .wd-welcome-nav { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 48px; }
 .wd-welcome-brand { display: flex; align-items: center; gap: 4px; }
@@ -21,9 +20,9 @@
 .wd-welcome .wd-hero-copy > p { margin: 0; max-width: 39ch; font-size: 15px; line-height: 1.9; color: #6e6467; }
 .wd-hero-actions { display: flex; align-items: center; gap: 18px; margin-top: 24px; }
 .wd-welcome .wd-welcome-primary { display: inline-flex; align-items: center; justify-content: center; gap: 24px; min-height: 52px; min-width: 154px; padding: 13px 19px; border: 1px solid transparent; border-radius: 9px; background: #54152a; color: #fff; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; }
-.wd-welcome .wd-welcome-primary:hover { background: #6c263f; }
+@media (hover: hover) { .wd-welcome .wd-welcome-primary:hover { background: #6c263f; } }
 .wd-welcome-explore { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #684c58; font-size: 12px; text-decoration: none; white-space: nowrap; }
-.wd-welcome-explore:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) { .wd-welcome-explore:hover { text-decoration: underline; text-underline-offset: 4px; } }
 .wd-hero-note { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 11px; color: #786c70; }
 .wd-hero-art { position: relative; margin: 0; min-width: 0; height: 245px; border-radius: 90px 9px 9px 9px; overflow: hidden; background: #e7decd; }
 .wd-hero-art picture,.wd-hero-art picture img { display: block; width: 100%; height: 100%; }
@@ -68,7 +67,7 @@
 .wd-welcome .wd-welcome-purpose h2 { font-size: clamp(25px,7.3vw,34px); margin: 16px 0; color: #fffaf4; }
 .wd-welcome-purpose p { max-width: 48ch; color: #e0cbd1; font-size: 14px; line-height: 1.95; margin: 0 0 22px; }
 .wd-welcome .wd-purpose-cta { background: #fcf6ee; color: #54152a; border: 0; font-size: 14px; }
-.wd-welcome .wd-purpose-cta:hover { background: #efe3d9; }
+@media (hover: hover) { .wd-welcome .wd-purpose-cta:hover { background: #efe3d9; } }
 .wd-purpose-note { display: block; margin-top: 14px; font-size: 11px; color: #d3b8c2; }
 .wd-welcome-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding-top: 32px; }
 .wd-welcome-footer .wudayn-wordmark { width: 58px; }
@@ -156,7 +155,7 @@ html[data-nf-motion='reduced'] .wd-launch-screen { display: none; }
 .wd-welcome .wd-hero-copy > p { color: #f0e9df; font-size: 14px; line-height: 1.75; max-width: 32ch; }
 .wd-hero-actions { display: grid; grid-template-columns: 1fr; gap: 5px; margin-top: 20px; }
 .wd-welcome .wd-hero-actions .wd-welcome-primary { width: 100%; background: #fcfaf6; color: #54152a; border-radius: 9px; min-height: 52px; }
-.wd-welcome .wd-hero-actions .wd-welcome-primary:hover { background: #eee8df; }
+@media (hover: hover) { .wd-welcome .wd-hero-actions .wd-welcome-primary:hover { background: #eee8df; } }
 .wd-seriousness-proof { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px 7px; margin: 6px 0 0; color: #eee4d7; font-size: 9.5px; line-height: 1.55; text-align: center; }
 .wd-seriousness-proof i { width: 2px; height: 2px; border-radius: 50%; background: #d9c5b4; }
 .wd-welcome-explore { justify-content: center; color: #f4eee6; }

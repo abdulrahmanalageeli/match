@@ -45,10 +45,25 @@ findings.push(
   {id:'f10',section:'patterns',kind:'manageable',text:'المبادرة بالنقاش والقدرة على تسمية الاحتياج ليستا الشيء نفسه. ب يفضّل حل الخلاف سريعًا، مع مباشرة أقل في التعبير عن الاحتياج؛ قد يبدأ الحديث بينما لم تتضح له بعد جملة «ما أحتاجه منك». أ قد يحتاج وقتًا أطول قبل النقاش، وهو ما قد يمنحه فرصة لصياغة الرد أو قد يُفهم خطأً كتأجيل. لا نعرف أي الاحتمالين يحدث فعليًا. قبل مناقشة الحل، جرّبا أن يصف كل طرف احتياجه بجملة واحدة دون اتهام.'},
   {id:'f11',section:'patterns',kind:'manageable',text:'اختلاف الطاقة الاجتماعية قد يظهر في توقيت القرب، لا في قيمته. أ يصف طاقة أقل بعد اللقاءات، بينما ب يستمد منها نشاطًا أكبر ويحب التواصل المتكرر. بعد مناسبة عائلية قد يرغب ب في استكمال الحديث، في الوقت الذي لا يكون أ مستعدًا للكلام بالقدر نفسه. لا يثبت ذلك عزلة أ ولا أن ب لا يحترم المساحة. اسألا عن شكل العودة المريح بعد اللقاءات: هل يكفي وقت هادئ معًا، أم يحتاج أحدكما حديثًا قصيرًا أولًا؟'}
 );
+const titles = [
+  'كيف يصبح الاهتمام واضحًا لكليكما؟',
+  'متى يصبح الحديث العميق مساحة قرب؟',
+  'الهدوء قد يحمل معنيين مختلفين',
+  'قد ينتظر كل طرف إشارة اهتمام مختلفة',
+  'مساحة للتجديد مع بعض التخطيط',
+  'مهلة الخلاف تحتاج موعدًا للعودة',
+  'كيف تقرآن الصمت بعد يوم مرهق؟',
+  'اتفاق صغير يجعل الإشارات أوضح',
+  'عمق الحديث لا يعني سهولة كشف المشاعر',
+  'المبادرة بالكلام لا تكفي لتسمية الاحتياج',
+  'اختلاف الطاقة الاجتماعية يغيّر توقيت القرب',
+];
+const sharedFindings = params.has('legacy') ? findings : findings.map((item, index) =>
+  ({ ...item, text: titles[index] + '\n\n' + item.text }));
 const view = () => deepSnapshot({ id: 'fixture-analysis', status, canRequest: tier === 'seriousness' && ['none', 'cancelled', 'declined', 'stale'].includes(status), requestedByMe: mine,
   canGenerate: status === 'ready' || status === 'failed', myReviewed: false, peerReviewed: true,
   review: findings.map(item => ({ id: item.id, section: item.section, ownInterpretation:'تحتاج إلى مساحة هادئة لاستعادة طاقتك، مع اهتمام بالقرب العاطفي. قد تساعدك مشاركة معنى هذه المساحة حتى لا تُفهم على أنها ابتعاد.', ownEvidence: [{key:'personality:space',label:'المساحة الشخصية',value:'أحتاج إلى وقت هادئ لنفسي'}, {key:'preference:closeness',label:'القرب العاطفي',value:'مهم جدًا لي'}] })),
-  findings: findings.filter(item => !approved || approved[item.id]),
+  findings: sharedFindings.filter(item => !approved || approved[item.id]),
 });
 source.deepAnalysis = {
   async request(_id, action, decisions) {
@@ -64,7 +79,13 @@ source.deepAnalysis = {
 };
 function Fixture() {
   const [connection, setConnection] = useState<Connection>();
-  useEffect(() => { void source.inbox().then(rows => setConnection(rows.find(row => row.status === 'accepted'))); }, []);
+  useEffect(() => {
+    void source.inbox().then(rows => {
+      const row = rows.find(item => item.status === 'accepted');
+      // Exercise the real report entry point with the in-memory test adapter.
+      if (row) setConnection({ ...row, person: { ...row.person, isDemo: false } });
+    });
+  }, []);
   return <div className="phone-app"><div className="cm-shell">{connection ? <Chat source={source} connection={connection} back={() => {}} close={() => {}} backLabel="العودة"/> : <p>جارٍ إعداد المعاينة المحلية…</p>}</div></div>;
 }
 const root = createRoot(document.getElementById('root')!);

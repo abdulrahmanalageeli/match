@@ -609,7 +609,7 @@ function DirectoryRow({person,source,open,explain,request,interest,busy}:{person
   return <article className="dr-person-row" data-membership={person.membershipTier} aria-label={`ملف ${person.alias}`}>
     {person.membershipTier==='seriousness'&&<MembershipRowSpark/>}
     <div className="dr-row-overview">
-      <div className="dr-row-profile-group">
+      <div className="dr-row-profile-group" data-wd-press-surface="">
         <button type="button" className="dr-row-profile" data-weekly-person={person.id} onClick={event=>open(event.currentTarget)} aria-label={`عرض ملف ${person.alias}${person.familyManager ? '، حساب عائلي بإدارة ' + person.familyManager : ''} · ${status}`} />
         <span className="cm-weekly-identity dr-row-avatar" data-online={person.online===true||undefined}>
           <PersonAvatar person={person} source={source} className="dr-row-image" protectedDiscovery={nativePrivatePhoto()} showMembership={false}/>
@@ -619,7 +619,7 @@ function DirectoryRow({person,source,open,explain,request,interest,busy}:{person
         <span className="dr-row-identity">
           <span className="dr-row-name">
             <strong>{person.alias}</strong>
-            {Number.isInteger(person.age)&&person.age>=18&&person.age<=110&&<span>{ar.format(person.age)}</span>}
+            {Number.isInteger(person.age)&&person.age>=18&&person.age<=110&&<span className="dr-row-age">{ar.format(person.age)}</span>}
             <FamilyManagedIdentity manager={person.familyManager} variant="row"/>
             {!person.familyManager && !sampleOnly && !ineligible && source.setInterest && (
               <button type="button" className="dr-row-interest" aria-pressed={Boolean(person.interested)}
@@ -630,7 +630,12 @@ function DirectoryRow({person,source,open,explain,request,interest,busy}:{person
               </button>
             )}
           </span>
-          <span className="dr-row-context">{person.online===true&&<span className="dr-online-label">نشط الآن</span>}<span className="dr-row-meta">{person.city}</span>{timeline&&marriageTimelineLabels[timeline]&&<span className="dr-row-timeline" title={`الزواج ${marriageTimelineLabels[timeline]}`}><Clock3 size={11} aria-hidden="true"/><span>{timeline==='when_ready'?'عند التوافق':marriageTimelineLabels[timeline]}</span></span>}</span>
+          <span className="dr-row-context">
+            {person.city && <span className="dr-row-meta">{person.city}</span>}
+            {timeline && marriageTimelineLabels[timeline] && <span className="dr-row-timeline" title={`الزواج ${marriageTimelineLabels[timeline]}`}>
+              {timeline==='when_ready'?'عند التوافق':marriageTimelineLabels[timeline]}
+            </span>}
+          </span>
         </span>
       </div>
       {premium ? !person.compatibilityLocked && <button type="button" className="dr-fit-visual" onClick={explain} disabled={!person.fit}
@@ -807,7 +812,7 @@ function Discovery({
       if (!start) return;
       const touch = event.touches[0];
       const down = touch ? touch.clientY - start.y : 0;
-      if (event.touches.length !== 1 || window.scrollY > 2 || down < 0 || Math.abs(touch.clientX - start.x) > Math.max(12, down)) {
+      if (event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) !== 1 || window.scrollY > 2 || down < 0 || Math.abs(touch.clientX - start.x) > Math.max(12, down)) {
         pullStart.current = null; pullAmount.current = 0; updatePullDistance.current?.(0); return;
       }
       if (down < 6) return;
@@ -974,18 +979,21 @@ function Discovery({
   }
   function closeProfile() {
     const origin = identity.current?.querySelector<HTMLElement>('.mp-portrait');
-    const shell = origin?.closest(".cm-shell");
     const anchor = listPosition.current;
-    if (!origin || !anchor || !shell) { setSelected(null); setSelectedPerson(null); return; }
-    move(origin, () => {
+    listPosition.current = null;
+    const restore = () => {
       flushSync(() => {setSelected(null);setSelectedPerson(null);});
-      const button = shell.querySelector<HTMLButtonElement>(`[data-weekly-person="${CSS.escape(anchor.id)}"]`);
-      if (!button) { window.scrollTo(0, anchor.scroll); return null; }
-      window.scrollTo(0, window.scrollY + button.getBoundingClientRect().top - anchor.top);
+      if (!anchor) return null;
+      const button = directorySurface.current?.querySelector<HTMLButtonElement>(`[data-weekly-person="${CSS.escape(anchor.id)}"]`);
+      const top = button ? window.scrollY + button.getBoundingClientRect().top - anchor.top : anchor.scroll;
+      window.scrollTo({top,behavior:'instant'});
+      if (!button) return null;
       button.focus({ preventScroll: true });
       const card=button.closest('.dr-row-profile-group, .df-recommendation');
       return card?.querySelector<HTMLElement>('.df-portrait-media, .dr-row-avatar') ?? null;
-    });
+    };
+    if (origin && anchor) move(origin, restore);
+    else restore();
   }
   async function sendRequest(target=person) {
     if (!target || target.eligible===false || actionPending.current) return;
@@ -1057,14 +1065,18 @@ function Discovery({
     pullStart.current = null;
     pageSwipe.current = null;
     suppressPullClick.current = false;
-    if (event.touches.length !== 1) return;
+    if (event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) !== 1) {
+      pullAmount.current = 0;
+      if (!pullRefreshing) updatePullDistance.current?.(0);
+      return;
+    }
     const touch = event.touches[0];
     if (canRefreshDirectory && window.scrollY <= 2) pullStart.current = { x: touch.clientX, y: touch.clientY };
     const target = event.target;
     if (!(target instanceof Element) || !event.currentTarget.contains(target) || availability.exclusive ||
         document.documentElement.hasAttribute('data-nf-keyboard') || window.getSelection()?.isCollapsed === false ||
         filterOpen || fitPerson || reportTarget || rowBusy || pullRefreshing || document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])') ||
-        touch.clientX <= 26 || touch.clientX >= window.innerWidth - 26 || (window.visualViewport?.scale ?? 1) !== 1) return;
+        touch.clientX <= 26 || touch.clientX >= window.innerWidth - 26) return;
     const content = target.closest('.dr-pull-content, .df-discovery > .cm-panel');
     if (!content || target.closest('button:not([data-weekly-person]), a, input, select, textarea, [contenteditable="true"], [role="slider"], [data-nf-gesture-owner]')) return;
     for (let node: Element | null = target; node && node !== content; node = node.parentElement) {
@@ -1076,7 +1088,7 @@ function Discovery({
     const start = pageSwipe.current, touch = event.touches[0];
     if (!start || !touch) return;
     const dx = Math.abs(touch.clientX - start.x), dy = Math.abs(touch.clientY - start.y);
-    if (event.touches.length !== 1 || touch.identifier !== start.id || (!start.claimed && dy > 9 && dy * 1.35 >= dx)) {
+    if (event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) !== 1 || touch.identifier !== start.id || (!start.claimed && dy > 9 && dy * 1.35 >= dx)) {
       pageSwipe.current = null;
       return;
     }
@@ -1091,11 +1103,12 @@ function Discovery({
     pageSwipe.current = null;
     const start = pullStart.current;
     pullStart.current = null;
-    const ready = start && event.changedTouches.length === 1 && pullAmount.current >= 52 && window.scrollY <= 2;
+    const settled = !event.touches.length && (window.visualViewport?.scale ?? 1) === 1;
+    const ready = settled && start && event.changedTouches.length === 1 && pullAmount.current >= 52 && window.scrollY <= 2;
     pullAmount.current = 0;
     if (ready && canRefreshDirectory) void refreshDirectory();
     else if (!pullRefreshing) updatePullDistance.current?.(0);
-    if (!swipe?.claimed || event.touches.length || event.changedTouches.length !== 1) return;
+    if (!settled || !swipe?.claimed || event.changedTouches.length !== 1) return;
     const touch = event.changedTouches[0], dx = touch.clientX - swipe.x;
     if (touch.identifier !== swipe.id) return;
     if (event.cancelable) event.preventDefault();
@@ -1141,6 +1154,7 @@ function Discovery({
         <button className="dr-filter-shortcut" aria-label="تصفية الملفات" onClick={()=>setFilterOpen(true)}><SlidersHorizontal size={18}/>{count>0&&<b>{ar.format(count)}</b>}</button></div>}
       <LunaSearch key={preferenceRevision} filters={{...filters,search:query,mode:order}} source={source} open={(person,mode)=>{
         expandedLunaPerson.current=mode==='all'&&order==='recommended'?person.id:null;
+        listPosition.current=null;
         setSelectedPerson(person);setSelected(person.id);
       }}/>
       {count > 0 && (
@@ -1900,7 +1914,7 @@ export function Chat({
         {!thread.accessDenied && <ThreadConnection state={thread.connectionState} retry={thread.refresh}/>}
         <div ref={setAgreementSlot} className="cm-agreement-slot"/>
         <div
-          ref={log} className="cm-chat-log" data-has-messages={thread.rows.length > 0 || undefined} role="log" tabIndex={0} aria-label="رسائل المحادثة" aria-live="polite" aria-relevant="additions"
+          ref={log} className="cm-chat-log" data-wd-scroll="" data-has-messages={thread.rows.length > 0 || undefined} role="log" tabIndex={0} aria-label="رسائل المحادثة" aria-live="polite" aria-relevant="additions"
           onScroll={(e) => {
             const el = e.currentTarget;
             atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
@@ -1962,7 +1976,7 @@ export function Chat({
                 {!deleted && msg.reply && <button type="button" className="cm-reply-quote" aria-label="الانتقال إلى الرسالة الأصلية" onClick={() => { setReplyNotice(''); atBottom.current = false; setJumpToId(msg.reply!.id); setVoiceSeek(msg.reply!.atSeconds != null && !msg.reply!.deletedAt && !deletedIds.has(msg.reply!.id) ? {id:msg.reply!.id,atSeconds:msg.reply!.atSeconds} : null); }}>
                   <strong>{msg.reply.senderIsMe ? 'أنت' : chatName}</strong><span dir="auto">{msg.reply.deletedAt || deletedIds.has(msg.reply.id) ? "تم حذف هذه الرسالة" : <>{msg.reply.body}{msg.reply.atSeconds != null && <> · <bdi dir="ltr">{voiceTimeLabel(msg.reply.atSeconds)}</bdi></>}</>}</span>
                 </button>}
-                {deleted ? <p className="cm-deleted-message"><Ban size={16}/>تم حذف هذه الرسالة</p> : msg.attachment ? <MessageMedia source={source} requestId={connection.id} attachment={msg.attachment} senderIsMe={msg.senderIsMe} localFile={status?.localFile} onReplyAt={canReply ? seconds => chooseReply(msg, seconds) : undefined} seekTo={voiceSeek?.id === msg.id ? voiceSeek : undefined}/> : <p dir="auto">{msg.body}</p>}
+                {deleted ? <p className="cm-deleted-message"><Ban size={16}/>تم حذف هذه الرسالة</p> : msg.attachment ? <MessageMedia source={source} requestId={connection.id} attachment={msg.attachment} senderIsMe={msg.senderIsMe} localFile={status?.localFile} onReplyAt={canReply ? seconds => chooseReply(msg, seconds) : undefined} seekTo={voiceSeek?.id === msg.id ? voiceSeek : undefined}/> : <p dir="auto" data-wd-message-text={canCopy ? 'available' : 'restricted'}>{msg.body}</p>}
                 <div className="cm-message-meta">
                   <time dateTime={msg.createdAt}>{day ? time.format(new Date(msg.createdAt)) : ""}</time>
                   {!deleted && msg.senderIsMe && (status?.status === "sending" ?
@@ -2015,6 +2029,7 @@ export function Chat({
       </div>
       <span id={messageActionHelp} className="cm-message-action-help">اضغط مطولًا على الرسالة لعرض خياراتها، ومنها نسخ النص، أو انقر بزر الفأرة الأيمن. من لوحة المفاتيح اضغط Enter أو Shift مع F10. يمكنك أيضًا سحب الرسالة للرد.</span>
       {actionMessage && hasMessageActions && !privateHidden && <MessageFocus anchor={messageActionAnchor} self={actionMessage.senderIsMe}
+        selectableText={actionPermissions?.canCopy ? actionMessage.body : undefined}
         label={actionMessage.attachment ? actionMessage.attachment.kind === 'photo' ? actionMessage.attachment.viewOnce ? 'صورة لمرة واحدة' : 'صورة' : 'رسالة صوتية' : actionMessage.body}
         onClose={() => setMessageActionId(null)}
         reactions={actionPermissions?.canReact ? <ReactionPicker reactions={actionMessage.reactions} pending={thread.pendingReactionIds.has(actionMessage.id)} choose={reaction => void chooseReaction(actionMessage, reaction)}/> : undefined}>

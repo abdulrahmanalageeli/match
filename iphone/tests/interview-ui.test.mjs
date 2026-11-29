@@ -78,6 +78,7 @@ function mount(initial, intercept = () => null) {
       proposalTitle: item => item.kind==='personality' ? personalityCatalog.find(question=>question.id===item.fieldId)?.title??'' : 'الأطفال',
       proposalStatement: item => item.kind==='personality' ? personalityCatalog.find(question=>question.id===item.fieldId)?.prompt??'' : '',
     };
+    if (name === './AnswerScale') return { AnswerScale: 'verbal-scale' };
     if (name === './catalog.json') return { default: topics };
     if (name === './opening-scenarios.json') return { default: openingScenarios };
     if (name === './privateNextStep') return nextStepHelpers;
@@ -288,7 +289,7 @@ test('uncertain interpretations require correction while clear answers need no r
   const reviews=()=>nodes(tree).filter(node=>typeof node.type==='function'&&node.type.name==='ProposalReview');assert.equal(reviews().length,2);
   assert.match(textOf(reviews()[0].type(reviews()[0].props)),/أعترف بخطئي/);
   assert.equal(find(tree,'اعتماد الملخص').props.disabled,true);
-  nodes(reviews()[1].type(reviews()[1].props)).find(node=>node.type==='select').props.onChange({target:{value:'B'}});tree=ui.render();
+  nodes(reviews()[1].type(reviews()[1].props)).find(node=>node.type==='verbal-scale').props.onChange('B');tree=ui.render();
   assert.equal(find(tree,'اعتماد الملخص').props.disabled,false);find(tree,'اعتماد الملخص').props.onClick();await tick();ui.render();
   assert.deepEqual(ui.applied[0].map(({fieldId,values})=>({fieldId,values})),[{fieldId:'make_amends',values:['D']},{fieldId:'try_new_ideas',values:['B']}]);ui.unmount();
 });

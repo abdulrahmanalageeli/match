@@ -117,8 +117,8 @@ html[data-nf-motion="reduced"] *, html[data-nf-motion="reduced"] *::before, html
     transition: scale var(--nf-motion-press) var(--nf-ease-release), background-color var(--nf-motion-press) ease-out, border-color var(--nf-motion-press) ease-out, color var(--nf-motion-press) ease-out;
   }
   /* Independent scale preserves positioning transforms and keeps hit boxes stable. */
-  html:not([data-nf-motion="reduced"]) :where(button,summary):not([data-motion-press]):not(:disabled):not([aria-disabled="true"]):active { scale: .965; transition-duration: 75ms; }
+  html:not([data-wd-native-touch]):not([data-nf-motion="reduced"]) :where(button,summary):not([data-motion-press]):not(:disabled):not([aria-disabled="true"]):active { scale: .965; transition-duration: 75ms; }
 }
-@keyframes nf-sheet-veil-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes nf-sheet-veil-out { from { opacity: var(--nf-sheet-exit-veil, 1); } to { opacity: 0; } }
 /* Reduced motion retains a visible press response without shrinking controls. */
-:where(button,summary):not(:disabled):not([aria-disabled="true"]):active { filter: brightness(.96); }
+:where(html:not([data-wd-native-touch])) :where(button,summary):not(:disabled):not([aria-disabled="true"]):active { filter: brightness(.96); }

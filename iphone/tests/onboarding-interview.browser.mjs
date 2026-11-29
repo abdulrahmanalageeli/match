@@ -179,7 +179,7 @@ try{
    }
    await pickQuestion('personality:'+trait+':self');
    assert.equal(await page.evaluate(()=>document.activeElement?.matches('.wi-hybrid-card legend')),true);
-   await page.locator('.wi-hybrid-card .wi-hybrid-option').first().press('Space');
+   await page.locator('.wi-hybrid-card :is(.wi-hybrid-option,.wi-answer-segment)').first().press('Space');
    if (await page.locator('.wi-hybrid-actions button').count()) await page.locator('.wi-hybrid-actions button').first().click();
    const state=await page.evaluate(()=>window.__onboardingDraft.current.answers);
    assert.equal(state.personalityAnswers[trait],'A'); assert.equal(state.personalityAnswers.partner_openness,'E');
@@ -193,7 +193,7 @@ try{
    }
    if (earlyCatalog) {
      await openQuestion('preference:shared_budget:self');
-     await card.locator('.wi-hybrid-option').nth(1).press('Space');
+     await card.locator(':is(.wi-hybrid-option,.wi-answer-segment)').nth(1).press('Space');
      assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.surveyAnswers.shared_budget),'B');
      assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.surveyAnswers.partner_shared_budget),'A');
    }
@@ -201,7 +201,7 @@ try{
    const confirm=card.locator('.wi-button-primary');
    if (await confirm.count()) await confirm.click();
    else {
-     const options = card.locator('.wi-hybrid-option');
+     const options = card.locator(':is(.wi-hybrid-option,.wi-answer-segment)');
      if (earlyCatalog) {
        assert.equal(await options.count(),version==='marriage-v2'?6:4);
        assert.match(await options.nth(3).innerText(),/لم أحدد وقتًا بعد/);

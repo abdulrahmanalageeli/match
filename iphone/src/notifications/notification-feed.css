@@ -90,3 +90,66 @@ html[data-nf-motion="reduced"] :is(.nf-feed-filters button, .cm-notification-row
 }
 .nf-member-update-icon[data-cue="account"] { color: #35635b; }
 .nf-member-update-icon[data-cue="celebration"] { color: #825a41; }
+
+/* Reading state and event type remain independently reachable on a narrow phone. */
+.nf-inbox-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.phone-app .cm-shell .nf-inbox-toolbar .nf-feed-filters {
+  align-self: stretch; align-items: stretch; overflow: visible; border: 0; gap: 8px; margin: 0;
+}
+.phone-app .cm-shell .nf-inbox-toolbar .nf-feed-filters button {
+  border-radius: 0; min-height: 44px; padding-inline: 6px; gap: 5px; font-size: .86rem;
+}
+.phone-app .cm-shell .nf-inbox-toolbar .nf-feed-filters button[aria-pressed=true] { font-weight: 700; }
+.phone-app .cm-shell .nf-inbox-toolbar .nf-feed-filters button span {
+  border-radius: 12px; padding: 1px 6px; color: var(--accent-fill); background: var(--blush); font-size: .74rem; font-weight: 700;
+}
+.nf-inbox-category {
+  position: relative; display: inline-flex; align-items: center; min-height: 44px; color: var(--supporting-ink, #655d63);
+}
+.nf-inbox-category > svg { position: absolute; pointer-events: none; }
+.nf-inbox-category > svg:first-child { inset-inline-start: 3px; color: var(--accent-fill); }
+.nf-inbox-category > svg:last-child { inset-inline-end: 3px; }
+.phone-app .cm-shell .nf-inbox-category select {
+  appearance: none; width: auto; min-height: 44px; padding-block: 4px;
+  padding-inline: 23px 17px; border: 0; border-radius: 0; color: inherit; background: transparent;
+  font: inherit; font-size: .83rem; cursor: pointer;
+}
+.phone-app .cm-shell .cm-notification-feed :is(button,select):focus-visible { outline: 2px solid var(--accent-fill); outline-offset: -2px; }
+.phone-app .cm-shell .cm-notification-feed .nf-feed-day {
+  margin-block: 18px 2px; color: var(--accent-fill); font-size: .9rem; font-weight: 700; gap: 12px;
+}
+.phone-app .cm-shell .cm-notification-feed .nf-feed-day::after { background: linear-gradient(to left, var(--line), transparent); }
+.phone-app .cm-shell .cm-notification-feed .cm-notification-row {
+  min-height: 77px; align-items: center; padding: 9px 2px; gap: 11px; margin: 0;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
+}
+.phone-app .cm-shell .cm-notification-feed .cm-notification-row[data-unread] { margin: 0; border-radius: 0; background: transparent; }
+.phone-app .cm-shell .cm-notification-feed .cm-notification-row:active:not(:disabled) { background: color-mix(in srgb, var(--blush) 55%, transparent); }
+.phone-app .cm-shell .cm-notification-feed .nf-feed-avatar { width: 42px; height: 42px; flex-basis: 42px; }
+.phone-app .cm-shell .cm-notification-feed .nf-feed-avatar > i { width: 19px; height: 19px; }
+.phone-app .cm-shell .cm-notification-feed .nf-feed-avatar > i svg { width: 12px; height: 12px; }
+.phone-app .cm-shell .cm-notification-feed .nf-feed-copy { gap: 2px; }
+.phone-app .cm-shell .cm-notification-feed .nf-feed-row-head { gap: 6px; }
+.phone-app .cm-shell .cm-notification-feed .nf-feed-row-head strong {
+  font-size: .96rem; font-weight: 500; line-height: 1.45; color: var(--ink);
+}
+.phone-app .cm-shell .cm-notification-feed [data-unread] .nf-feed-row-head strong { font-weight: 700; }
+.phone-app .cm-shell .cm-notification-feed .cm-notification-row:not([data-unread]) .nf-feed-row-head strong { color: var(--supporting-ink, #655d63); font-weight: 500; }
+.phone-app .cm-shell .cm-notification-feed .nf-feed-copy > small { font-size: .81rem; line-height: 1.6; }
+.nf-feed-attention {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 3px;
+  color: var(--accent-fill); font-size: .76rem; line-height: 1.45; font-weight: 700;
+}
+.nf-feed-trailing { display: flex; flex: none; flex-direction: column; align-items: flex-end; justify-content: center; gap: 5px; }
+.nf-feed-trailing time { color: var(--supporting-ink, #655d63); font-size: .73rem; line-height: 1.45; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 360px) {
+  .phone-app .cm-shell .cm-notification-feed .cm-notification-row { gap: 8px; }
+  .phone-app .cm-shell .cm-notification-feed .nf-feed-avatar { width: 38px; height: 38px; flex-basis: 38px; }
+}

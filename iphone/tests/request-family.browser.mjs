@@ -6,7 +6,7 @@ import {createServer} from 'vite';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.NISFAYN_PLAYWRIGHT_MODULE||'C:/Users/timgo/PycharmProjects/Tracker/.venv/lib/site-packages/playwright/driver/package');
 const output=resolve('.tmp/request-family');await mkdir(output,{recursive:true});
-const server=await createServer({optimizeDeps:{entries:['tests/fixtures/agreement-qa.html','tests/fixtures/family-bridge-qa.html']},server:{host:'127.0.0.1',port:5285,strictPort:true}});await server.listen();
+const server=await createServer({optimizeDeps:{entries:['tests/fixtures/agreement-qa.html','tests/fixtures/family-bridge-qa.html']},server:{host:'127.0.0.1',port:5285,strictPort:true,hmr:false}});await server.listen();
 let browser;const errors=[],external=[];
 try {
  browser=await chromium.launch({headless:true,channel:'chrome'});
@@ -71,6 +71,15 @@ try {
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.waitForTimeout(500);
   await page.screenshot({path:resolve(output,`family-chat-${width}.png`)});
+  const roomOptions = page.getByRole('button',{name:'تفاصيل المساحة والمشاركون'});
+  assert.equal(await page.getByRole('button',{name:'إغلاق للجميع'}).count(),0);
+  await roomOptions.click();
+  const roomDetails = page.getByRole('dialog',{name:'تفاصيل المساحة'});
+  assert(await roomDetails.getByRole('heading',{name:'المشاركون'}).isVisible());
+  await roomDetails.getByRole('button',{name:'إغلاق للجميع'}).click();
+  const confirmClose = page.getByRole('dialog',{name:'إغلاق المساحة لجميع المشاركين؟'});
+  await confirmClose.getByRole('button',{name:'تراجع'}).click();
+  assert(await page.getByRole('textbox',{name:'رسالتك إلى الأسرة'}).isVisible());
   await page.getByRole('button',{name:'العودة لمساحات الأسرة'}).click();
   await page.locator('.fb-screen').evaluate(el=>el.scrollTo(0,el.scrollHeight));
   const exitBridge=page.getByRole('button',{name:'العودة للمحادثة'});

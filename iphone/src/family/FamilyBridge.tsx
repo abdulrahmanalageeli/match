@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { ArrowRight, Check, ChevronLeft, Clock3, Copy, Download, HeartHandshake, Link2, LockKeyhole, MessageCircle, Plus, Send, ShieldCheck, Trash2, UserPlus, UsersRound, X } from "../BrandIcons";
+import { ArrowRight, Check, ChevronLeft, Clock3, Copy, Download, HeartHandshake, Link2, LockKeyhole, LogOut, MessageCircle, MoreHorizontal, Plus, Send, ShieldCheck, Trash2, UserPlus, UsersRound, X } from "../BrandIcons";
+import { Sheet } from '../community/Sheet';
 import { Brand } from '../Brand';
 import { useCapturePrivacy } from '../privacy/CapturePrivacy';
 import { SupportContact } from '../help/SupportContact';
@@ -21,9 +22,9 @@ const day = (value: string) => Number.isFinite(Date.parse(value)) ? new Intl.Dat
 const message = (error: unknown) => error instanceof Error && /[\u0600-\u06ff]/.test(error.message) ? error.message : 'تعذّر إتمام الطلب. حاول مرة أخرى.';
 const isState = (value: unknown): value is FamilyState => Boolean(value && typeof value === 'object' && 'role' in value && Array.isArray((value as FamilyState).rooms) && Array.isArray((value as FamilyState).links));
 
-function FamilyFrame({ children, onBack, backLabel = 'رجوع', swipeBack = true, screenRef }: { children: ReactNode; onBack?: () => void; backLabel?: string; swipeBack?: boolean; screenRef?: RefObject<HTMLElement | null> }) {
+function FamilyFrame({ children, onBack, backLabel = 'رجوع', swipeBack = true, screenRef, inRoom = false }: { children: ReactNode; onBack?: () => void; backLabel?: string; swipeBack?: boolean; screenRef?: RefObject<HTMLElement | null>; inRoom?: boolean }) {
   useCapturePrivacy('chat');
-  return <main ref={screenRef} className="app-screen fb-screen" dir="rtl"><div className="screen-content fb-content"><header className="fb-navigation">{onBack ? <button data-nf-back={swipeBack || undefined} className="fb-back" type="button" onClick={onBack}><ArrowRight size={16} /> {backLabel}</button> : <span />}<Brand compact /></header>{children}</div></main>;
+  return <main ref={screenRef} className={'app-screen fb-screen' + (inRoom ? ' fb-in-room' : '')} dir="rtl"><div className="screen-content fb-content">{!inRoom && <header className="fb-navigation">{onBack ? <button data-nf-back={swipeBack || undefined} className="fb-back" type="button" onClick={onBack}><ArrowRight size={16} /> {backLabel}</button> : <span />}<Brand compact /></header>}{children}</div></main>;
 }
 
 function ConfirmFamilyAction({ title, description, busy, onCancel, onConfirm }: { title: string; description: string; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
@@ -79,6 +80,7 @@ function FamilyChat({ room, request, guardian, onBack, onClose, onLeave, initial
   const [loading, setLoading] = useState(true), [access, setAccess] = useState(true), [older, setOlder] = useState(false), [hasOlder, setHasOlder] = useState(false);
   const [pending, setPending] = useState<{ body: string; clientId: string; failed: boolean } | null>(null);
   const [preparing, setPreparing] = useState(false);
+  const [details, setDetails] = useState(false);
   const composer = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null), atBottom = useRef(true), latestRead = useRef(''), generation = useRef(0), sending = useRef(false), currentRows = useRef<FamilyMessage[]>([]);
   const readVisible = useCallback(() => {
@@ -113,7 +115,7 @@ function FamilyChat({ room, request, guardian, onBack, onClose, onLeave, initial
     void load(); const timer = window.setInterval(() => void load(), 5000); document.addEventListener('visibilitychange', visible);
     return () => { generation.current += 1; clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, [refresh]);
-  useLayoutEffect(() => { if (atBottom.current && log.current) log.current.scrollTop = log.current.scrollHeight; const frame = requestAnimationFrame(readVisible); return () => cancelAnimationFrame(frame); }, [rows, pending, preparing, readVisible]);
+  useLayoutEffect(() => { if (atBottom.current && log.current) log.current.scrollTop = log.current.scrollHeight; const frame = requestAnimationFrame(readVisible); return () => cancelAnimationFrame(frame); }, [rows, pending, preparing, details, readVisible]);
   useLayoutEffect(() => {
     const element = log.current;
     if (!element) return;
@@ -153,12 +155,33 @@ function FamilyChat({ room, request, guardian, onBack, onClose, onLeave, initial
     catch (cause) { if (ticket === generation.current) setError(message(cause)); }
     finally { if (ticket === generation.current) setOlder(false); }
   }
-  return <><section className="fb-chat" aria-label={`المحادثة العائلية: ${room.title}`}><header className="fb-chat-header"><button data-nf-back={!pending && !draft.trim() ? "local" : undefined} type="button" className="fb-back" onClick={onBack} aria-label="العودة لمساحات الأسرة"><ArrowRight size={20} /></button><div><h2>{room.title}</h2><p>{room.participants.filter(item => !item.left).map(item => item.name).join(' · ')}</p></div><KeyboardDismiss/><button className="fb-text-button" type="button" onClick={onClose}>إغلاق للجميع</button></header><div className="fb-chat-privacy"><LockKeyhole size={13} /> هذه المساحة منفصلة عن محادثة التعارف الخاصة</div><div className="fb-chat-tools"><button type="button" disabled={!access || !room.canSend || Boolean(pending) || Boolean(draft.trim())} onClick={() => setPreparing(true)}>{guardian ? 'تجهيز خطوة قادمة' : 'تجهيز تعريف أو خطوة قادمة'}</button><a href="#fb-chat-support">مساعدة أو إبلاغ</a></div><div className="fb-chat-log" ref={log} role="log" aria-label="رسائل جسر الأهل" onScroll={() => { if (log.current) atBottom.current = log.current.scrollHeight - log.current.scrollTop - log.current.clientHeight < 12; readVisible(); }}>
+  return <><section className="fb-chat" aria-label={`المحادثة العائلية: ${room.title}`}>
+    <header className="fb-chat-header">
+      <button data-nf-back={!pending && !draft.trim() ? 'local' : undefined} type="button" className="fb-room-icon" onClick={onBack} aria-label="العودة لمساحات الأسرة"><ArrowRight size={20}/></button>
+      <span className="fb-chat-emblem" aria-hidden="true"><UsersRound size={19}/></span>
+      <div className="fb-chat-identity"><h1>{room.title}</h1><p>جسر الأهل <i aria-hidden="true">·</i> المشاركون ({ar.format(room.participants.filter(item => !item.left).length)})</p></div>
+      <KeyboardDismiss/>
+      <button className="fb-room-icon" type="button" aria-label="تفاصيل المساحة والمشاركون" aria-haspopup="dialog" onClick={() => setDetails(true)}><MoreHorizontal size={21}/></button>
+    </header>
+    <div className="fb-chat-log" ref={log} role="log" aria-label="رسائل جسر الأهل" onScroll={() => { if (log.current) atBottom.current = log.current.scrollHeight - log.current.scrollTop - log.current.clientHeight < 12; readVisible(); }}>
     {hasOlder && <button className="fb-history" disabled={older} onClick={() => void loadOlder()}>{older ? 'جارٍ التحميل…' : 'الرسائل السابقة'}</button>}{loading && <FamilyLoading view="chat"/>}{!loading && access && !rows.length && <div className="fb-first-message"><HeartHandshake size={28} /><h3>مساحة لبداية واضحة</h3><p>ابدؤوا برسالة ترحيب.</p></div>}
     {rows.map((item, index) => <div key={item.id}>{(!index || day(rows[index - 1].createdAt) !== day(item.createdAt)) && <p className="fb-message-day">{day(item.createdAt)}</p>}<article tabIndex={-1} data-message-id={item.id} className={'fb-message' + (item.senderIsMe ? ' fb-message-mine' : '')}><strong>{item.senderIsMe ? 'أنت' : item.senderName}</strong><p dir="auto">{item.body}</p><small>{time(item.createdAt)}{item.senderIsMe && <Check size={12} aria-label="أُرسلت" />}</small></article></div>)}
     {pending && !rows.some(item => item.clientId === pending.clientId) && <article className="fb-message fb-message-mine fb-message-pending"><strong>أنت</strong><p dir="auto">{pending.body}</p><small>{pending.failed ? 'لم تُرسل' : 'جارٍ الإرسال…'}</small>{pending.failed && <div><button type="button" onClick={() => void send(true)}>إعادة المحاولة</button><button type="button" onClick={() => { setDraft(pending.body); setPending(null); }}>تعديل</button></div>}</article>}
-  </div>{error && <p className="fb-error" role="alert">{error}</p>}<form className="fb-composer" onSubmit={event => { event.preventDefault(); void send(); }}><button type="submit" className="fb-send" onPointerDown={event => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={!draft.trim() || Boolean(pending) || !access || !room.canSend} aria-label="إرسال رسالة إلى الأسرة"><Send size={18} /><span>إرسال</span></button><textarea ref={composer} enterKeyHint="enter" aria-label="رسالتك إلى الأسرة" placeholder="رسالتك إلى الأسرة…" maxLength={1000} rows={draft.includes('\n') ? 3 : 1} value={draft} disabled={!access || !room.canSend} onChange={event => setDraft(event.target.value)} /></form></section>
-    <section id="fb-chat-support" className="fb-chat-support" tabIndex={-1}><button type="button" className="btn-secondary" onClick={onLeave}>مغادرة المساحة لنفسي</button><SupportContact subject="مساعدة أو بلاغ في جسر الأهل" context={`المساحة العائلية: ${room.title}`}/><p>الرجوع يترك المساحة مفتوحة. «مغادرة المساحة لنفسي» يوقف وصولك وحدك مع بقاء رسائلك للآخرين؛ العودة تحتاج مساحة جديدة بموافقات جديدة. «إغلاق للجميع» يوقف وصول الجميع. اختر بنفسك التفاصيل التي ترسلها للمساعدة.</p></section>
+  </div>{error && <p className="fb-error" role="alert">{error}</p>}
+    <form className="fb-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
+      <textarea ref={composer} enterKeyHint="enter" aria-label="رسالتك إلى الأسرة" placeholder="رسالتك إلى الأسرة…" maxLength={1000} rows={draft.includes('\n') ? 3 : 1} value={draft} disabled={!access || !room.canSend} onChange={event => setDraft(event.target.value)} />
+      <button type="submit" className="fb-send" onPointerDown={event => { if (event.pointerType === 'touch') event.preventDefault(); }} disabled={!draft.trim() || Boolean(pending) || !access || !room.canSend} aria-label="إرسال رسالة إلى الأسرة"><Send size={19}/></button>
+    </form>
+  </section>
+    {details && <Sheet title="تفاصيل المساحة" className="fb-room-details" swipeToDismiss onClose={() => setDetails(false)}>
+      <p className="fb-room-privacy"><LockKeyhole size={15}/>هذه المساحة منفصلة عن محادثة التعارف الخاصة.</p>
+      <h3>المشاركون</h3>
+      <ul>{room.participants.map(person => <li key={person.id}><span className="fb-room-initial" aria-hidden="true">{Array.from(person.name)[0]}</span><strong>{person.name}</strong><small>{person.left ? 'غادر المساحة' : person.role === 'family' ? 'من الأسرة' : 'طرف التعارف'}</small></li>)}</ul>
+      <button type="button" className="fb-room-option" disabled={!access || !room.canSend || Boolean(pending) || Boolean(draft.trim())} onClick={() => { setDetails(false); setPreparing(true); }}><HeartHandshake size={18}/>{guardian ? 'تجهيز خطوة قادمة' : 'تجهيز تعريف أو خطوة قادمة'}<ChevronLeft size={15}/></button>
+      <details className="fb-room-support"><summary><ShieldCheck size={18}/>مساعدة أو إبلاغ</summary><SupportContact subject="مساعدة أو بلاغ في جسر الأهل" context={`المساحة العائلية: ${room.title}`}/></details>
+      <button type="button" className="fb-room-option" onClick={() => { setDetails(false); onLeave(); }}><LogOut size={17}/>مغادرة المساحة لنفسي</button>
+      <button type="button" className="fb-room-option fb-room-close" onClick={() => { setDetails(false); onClose(); }}><X size={17}/>إغلاق للجميع</button>
+    </Sheet>}
     {access && room.canSend && <FamilyPreparation room={room} guardian={guardian} open={preparing} onClose={() => setPreparing(false)} onDraft={body => { setDraft(body); setPreparing(false); requestAnimationFrame(() => composer.current?.focus()); }}/>} </>;
 }
 
@@ -223,7 +246,7 @@ function FamilyHub({ request, onBack, source, connectionId: initialConnection, n
   }, [bridge?.participants, eligibleFamily]);
   useEffect(()=>{ if(focusLink) document.getElementById(`family-link-${focusLink}`)?.scrollIntoView({block:"center"}); },[focusLink,state?.links.length]);
   function closeRoom(item: FamilyRoom) { setConfirm({ title: 'إغلاق المساحة لجميع المشاركين؟', description: 'هذا ليس خروجًا شخصيًا. يتوقف وصول الجميع إلى هذه الرسائل، ويمكن اقتراح مساحة جديدة بموافقات جديدة. للعودة فقط استخدم زر الرجوع. يمكنك طلب المساعدة أو الإبلاغ قبل الإغلاق.', action: 'close_room', payload: { roomId: item.id } }); }
-  return <FamilyFrame swipeBack={!guardian && !roomId && !busy && !create && !claimToken && !invite} screenRef={frame} onBack={onBack} backLabel={guardian ? 'خروج' : initialConnection ? 'العودة للمحادثة' : 'العودة للإعدادات'}>
+  return <FamilyFrame inRoom={room?.canRead && room.status === 'active'} swipeBack={!guardian && !roomId && !busy && !create && !claimToken && !invite} screenRef={frame} onBack={onBack} backLabel={guardian ? 'خروج' : initialConnection ? 'العودة للمحادثة' : 'العودة للإعدادات'}>
     {room?.canRead && room.status === 'active' ? <FamilyChat initialMessage={room.id===initialRoom?initialMessage:undefined} key={room.id} room={room} request={request} guardian={guardian} onBack={() => setRoomId(null)} onClose={() => closeRoom(room)} onLeave={() => setConfirm({ title: 'مغادرة المساحة لنفسك؟', description: 'يتوقف وصولك إلى هذه المحادثة وحدك، وتبقى المساحة ورسائلك متاحة للمشاركين الآخرين. لن تعود إلى سجلها بالربط من جديد؛ العودة تحتاج مساحة جديدة بموافقات جديدة. لا تُسحب موافقة جسر الأهل بهذا الإجراء.', action: 'leave_room', payload: { roomId: room.id } })} /> : <>
       <section className="fb-hub-title"><HeartHandshake size={28} strokeWidth={1.4} aria-hidden="true"/><div><h1 ref={heading} tabIndex={-1}>جسر الأهل</h1><p>محادثة مستقلة مع أفراد الأسرة الذين تدعونهم لتنسيق اللقاء.</p></div></section>
       {error && <div className="fb-feedback fb-error" role="alert"><p>{error}</p><button className="fb-text-button" onClick={() => setRetry(value => value + 1)}>إعادة المحاولة</button></div>}{notice && <p className="fb-feedback fb-success" role="status"><Check size={16} />{notice}</p>}

@@ -1,6 +1,6 @@
 import { nativePrivatePhoto } from './privatePhoto';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowUpRight, Image, LoaderCircle, LockKeyhole, MessageCircle, Mic, Search, X } from "../BrandIcons";
+import { ChevronLeft, Image, LoaderCircle, LockKeyhole, MessageCircle, Mic, Search, X } from "../BrandIcons";
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import type { CommunitySource, Message } from './data';
 import { MessageMedia } from './ChatMedia';
@@ -21,6 +21,12 @@ function combine(...groups: Message[][]) {
 function stamp(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : dates.format(date);
+}
+
+function searchExcerpt(body: string, query: string) {
+  const start = query ? body.indexOf(query) : -1;
+  if (start < 0) return body;
+  return <>{body.slice(0, start)}<mark>{body.slice(start, start + query.length)}</mark>{body.slice(start + query.length)}</>;
 }
 
 export function ChatLibrary({ source, requestId, name, onClose, onJump }: {
@@ -100,7 +106,7 @@ export function ChatLibrary({ source, requestId, name, onClose, onJump }: {
     onCancel={event => { event.preventDefault(); dismiss.current(); }}>
     <MotionReveal className="cm-library-shell" distance={14} duration={300}>
       <header className="cm-library-head">
-        <div><span>محادثتك مع {name}</span><h2>البحث والوسائط</h2></div>
+        <div><h2>البحث والوسائط</h2><span>محادثتك مع <bdi>{name}</bdi></span></div>
         <MotionPressButton aria-label="إغلاق البحث والوسائط" onClick={onClose} autoFocus><X size={21}/></MotionPressButton>
       </header>
       <div className="cm-library-search"><Search size={19} aria-hidden="true"/>
@@ -129,11 +135,16 @@ export function ChatLibrary({ source, requestId, name, onClose, onJump }: {
           </MotionReveal>}
           <div className="cm-library-grid">
             {results.map(message => <MotionReveal key={message.id} as="article" className={`cm-library-card ${message.attachment?.kind || 'text'}`} distance={5} duration={230}>
-              {message.attachment ? <MessageMedia source={source} requestId={requestId} attachment={message.attachment} senderIsMe={message.senderIsMe}/>
-                : <button type="button" className="cm-library-text" onClick={() => onJump(message.id)}><p dir="auto">{message.body}</p></button>}
-              <footer><span>{message.senderIsMe ? 'أنت' : name}<time dateTime={message.createdAt}>{stamp(message.createdAt)}</time></span>
-                <MotionPressButton className="cm-library-jump" aria-label="الانتقال إلى الرسالة في المحادثة" onClick={() => onJump(message.id)}><ArrowUpRight size={17}/></MotionPressButton>
-              </footer>
+              {message.attachment ? <>
+                <MessageMedia source={source} requestId={requestId} attachment={message.attachment} senderIsMe={message.senderIsMe}/>
+                <footer><span><bdi>{message.senderIsMe ? 'أنت' : name}</bdi><time dateTime={message.createdAt}>{stamp(message.createdAt)}</time></span>
+                  <MotionPressButton className="cm-library-jump" aria-label="الانتقال إلى الرسالة في المحادثة" onClick={() => onJump(message.id)}><ChevronLeft size={16}/></MotionPressButton>
+                </footer>
+              </> : <button type="button" className="cm-library-text" onClick={() => onJump(message.id)}>
+                <span className="cm-library-byline"><bdi>{message.senderIsMe ? 'أنت' : name}</bdi><time dateTime={message.createdAt}>{stamp(message.createdAt)}</time></span>
+                <span className="cm-library-excerpt" dir="auto">{searchExcerpt(message.body, settledQuery)}</span>
+                <ChevronLeft size={15} aria-hidden="true"/>
+              </button>}
             </MotionReveal>)}
           </div>
           {!waiting && !error && hasOlder && <MotionPressButton className="cm-library-more" disabled={loadingOlder} onClick={() => more.current()}>{loadingOlder ? 'جارٍ تحميل المزيد…' : 'نتائج أقدم'}</MotionPressButton>}

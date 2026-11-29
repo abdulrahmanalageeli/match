@@ -89,6 +89,7 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
   const paired = findings.filter(item => item.id.startsWith('interaction-'));
   const sequence = active && paired.includes(active) ? paired : findings;
   const position = active ? sequence.indexOf(active) : 0;
+  const opensChapter = active && sequence[position - 1]?.section !== active.section;
   const next = sequence[position + 1];
   const copy = active && readingCopy(active.text);
   const conversation = findings.findIndex(item => item.section === 'conversation');
@@ -96,7 +97,7 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
   const FindingIcon = active ? findingKinds[active.kind].icon : Sparkles;
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
-    if (view !== 'reading' || !moved.current) return;
+    if (!moved.current) return;
     const frame = requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
     moved.current = false;
     return () => cancelAnimationFrame(frame);
@@ -117,19 +118,29 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
     setSelected(findings[next].id);
     setView('reading');
   }
+  function switchView(target: typeof view) {
+    moved.current = true;
+    setView(target);
+  }
   return <div className="wd-deep-experience" data-section={active?.section} data-view={view}>
-    <div className="wd-deep-toolbar"><span><LockKeyhole size={13}/> خاص بكما</span>{save && <button type="button" disabled={saving || !findings.length} onClick={save}><Download size={16}/>{saving ? 'جارٍ الحفظ…' : 'حفظ'}</button>}</div>
+    <div className="wd-deep-toolbar">
+      <span><LockKeyhole size={13}/> خاص بكما</span>
+      <div className="wd-deep-tools">
+        <button type="button" aria-pressed={view==='contents'} onClick={()=>switchView(view==='contents'?'reading':'contents')}><ListFilter size={16}/> المحاور</button>
+        <button type="button" aria-pressed={view==='method'} onClick={()=>switchView(view==='method'?'reading':'method')}><BookOpen size={16}/> المنهجية</button>
+        {save && <button type="button" disabled={saving || !findings.length} onClick={save} aria-label={saving?'جارٍ الحفظ…':'حفظ التقرير'} title="حفظ التقرير"><Download size={17}/></button>}
+      </div>
+    </div>
+    {view==='reading' && active && <nav className="wd-deep-section-nav" aria-label="محاور التحليل">
+      {sections.map(([section, label]) => <button type="button" key={section} ref={active.section === section ? activeChapter : undefined} aria-current={active.section === section ? 'page' : undefined} onClick={() => go(findings.findIndex(item => item.section === section))}>{label}</button>)}
+    </nav>}
     <div className="wd-deep-story-scroll" ref={scroller}>
       {view === 'reading' && active ? <div className="wd-deep-story" data-direction={direction} key={active.id}>
-        <div className="wd-deep-couple" aria-label={`قراءة مشتركة بينك وبين ${peerName}`}>
+        {opensChapter && <div className="wd-deep-couple" aria-label={`قراءة مشتركة بينك وبين ${peerName}`}>
           <span><b aria-hidden="true">أ</b><small>أنت</small></span>
-          <i aria-hidden="true"><img src="/brand/wudayn-emblem-v2.png" alt="" width="26" height="26"/></i>
+          <ConnectionArtwork section={active.section}/>
           <span><b aria-hidden="true">{peerName.trim().charAt(0) || 'و'}</b><small>{peerName}</small></span>
-        </div>
-        <nav className="wd-deep-section-nav" aria-label="محاور التحليل">
-          {sections.map(([section, label]) => <button type="button" key={section} ref={active.section === section ? activeChapter : undefined} aria-current={active.section === section ? 'page' : undefined} onClick={() => go(findings.findIndex(item => item.section === section))}>{label}</button>)}
-        </nav>
-        <ConnectionArtwork section={active.section}/>
+        </div>}
         <article className="wd-deep-story-copy" data-kind={active.kind} aria-labelledby={`deep-finding-${active.id}`} onTouchStart={event => { const t=event.touches[0]; pointer.current={x:t.clientX,y:t.clientY}; }} onTouchEnd={event => {
           const start=pointer.current; pointer.current=null; if (!start) return;
           const t=event.changedTouches[0], dx=t.clientX-start.x, dy=t.clientY-start.y;
@@ -144,19 +155,18 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
           {active.section === 'summary' && conversation >= 0 && <button type="button" className="wd-deep-discuss" onClick={() => go(conversation)}>انتقل إلى سؤال الحوار <ArrowLeft size={16}/></button>}
           {active.kind === 'incompatibility' && <small className="wd-deep-condition"><CircleAlert size={15}/> تعارض مع شرط أساسي · يستحق نقاشًا واضحًا بينكما</small>}
         </article>
-      </div> : view === 'contents' ? <div className="wd-deep-index"><h3>محاور تحليلكما</h3><p className="wd-deep-index-lead">{count.format(findings.length)} نقاط مشتركة.</p><div className="wd-deep-index-grid">{findings.map((item, position) => {
+      </div> : view === 'contents' ? <div className="wd-deep-index"><h3 ref={heading} tabIndex={-1}>محاور تحليلكما</h3><p className="wd-deep-index-lead">{count.format(findings.length)} نقاط مشتركة.</p><div className="wd-deep-index-grid">{findings.map((item, position) => {
         const ItemIcon = findingKinds[item.kind].icon;
         return <button key={item.id} type="button" data-kind={item.kind} onClick={() => go(position)}><span className="wd-deep-index-icon"><ItemIcon size={17}/></span><span><small>{deepSections[item.section]}</small><b>{readingCopy(item.text).title || deepSections[item.section]}</b></span><ArrowLeft size={17}/></button>;
       })}</div></div>
-      : view === 'method' ? <div className="wd-deep-method"><h3>كيف نقرأ إجاباتكما؟</h3><section><p>{deepMethodCopy}</p></section><section><h4>المرجع البحثي وحدوده</h4><p>{deepResearchCopy}</p><a href={deepResearchUrl} target="_blank" rel="noreferrer">Joel وآخرون · PNAS · 2020</a></section><section><h4>مشاركتكما، باختياركما</h4><p>يعرض التقرير النقاط التي وافقتما عليها. سحب المشاركة لا يحذف النسخ التي سبق حفظها.</p></section></div>
+      : view === 'method' ? <div className="wd-deep-method"><h3 ref={heading} tabIndex={-1}>كيف نقرأ إجاباتكما؟</h3><section><p>{deepMethodCopy}</p></section><section><h4>المرجع البحثي وحدوده</h4><p>{deepResearchCopy}</p><a href={deepResearchUrl} target="_blank" rel="noreferrer">Joel وآخرون · PNAS · 2020</a></section><section><h4>مشاركتكما، باختياركما</h4><p>يعرض التقرير النقاط التي وافقتما عليها. سحب المشاركة لا يحذف النسخ التي سبق حفظها.</p></section></div>
       : <p className="wd-deep-note">لم تتفقا على مشاركة نقاط. بقيت الإجابات خاصة بكل طرف.</p>}
     </div>
     <div className="wd-deep-navigation">
       {view === 'reading' && active ? <>
         <div className="wd-deep-progress"><span style={{ width: `${((position + 1) / sequence.length) * 100}%` }}/></div>
-        <div className="wd-deep-next-row"><button type="button" className="wd-deep-back" disabled={position===0} onClick={()=>go(findings.indexOf(sequence[position-1]))} aria-label="النقطة السابقة"><ArrowRight size={20}/></button><button type="button" className="wd-deep-next" onClick={()=>next?go(findings.indexOf(next)):setView('contents')}><span><small>{next?'التالي':sequence===paired?'اكتملت قراءة الشخصيتين':'اكتملت القراءة'}</small>{next?(readingCopy(next.text).title || deepSections[next.section]):'استعراض كل المحاور'}</span><ArrowLeft size={19}/></button></div>
-      </> : <button type="button" className="wd-deep-return" onClick={()=>setView('reading')}><X size={17}/> العودة إلى آخر نقطة</button>}
-      <div className="wd-deep-utilities"><button type="button" aria-current={view==='contents'?'page':undefined} onClick={()=>setView(view==='contents'?'reading':'contents')}><ListFilter size={16}/> المحاور</button><button type="button" aria-current={view==='method'?'page':undefined} onClick={()=>setView(view==='method'?'reading':'method')}><BookOpen size={16}/> المنهجية</button></div>
+        <div className="wd-deep-next-row"><button type="button" className="wd-deep-back" disabled={position===0} onClick={()=>go(findings.indexOf(sequence[position-1]))} aria-label="النقطة السابقة"><ArrowRight size={20}/></button><button type="button" className="wd-deep-next" onClick={()=>next?go(findings.indexOf(next)):switchView('contents')}><span>{next ? (next.section===active.section?'النقطة التالية':`التالي · ${deepSections[next.section]}`) : 'استعراض كل المحاور'}</span><ArrowLeft size={19}/></button></div>
+      </> : view !== 'reading' && <button type="button" className="wd-deep-return" onClick={()=>switchView('reading')}><X size={17}/> العودة إلى آخر نقطة</button>}
     </div>
   </div>;
 }

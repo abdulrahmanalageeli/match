@@ -106,3 +106,82 @@
 .cm-history-entry > summary small, .cm-history-actions > small { color:var(--muted); font-size:.76rem; font-weight:400; line-height:1.7; }
 .cm-history-actions { display:grid; gap:3px; padding-block-end:10px; }
 .cm-history-actions > button { min-height:44px; background:transparent; border:0; padding:0; color:var(--accent); font:inherit; font-size:.86rem; text-align:start; }
+
+/* The member and the conversation share one continuous page surface. */
+.phone-app .cm-shell .mo-view .mo-current-card {
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 9px 10px;
+  padding: 10px 2px 5px;
+  overflow: visible;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.phone-app .cm-shell .mo-view .mo-portrait-link {
+  width: 52px;
+  height: 52px;
+  outline: 1px solid color-mix(in srgb, var(--accent) 19%, var(--line));
+  outline-offset: 1px;
+}
+.mo-current-member {
+  grid-column: 1/3; display: flex; min-width: 0; align-items: center; gap: 10px; padding: 0; border: 0;
+  background: transparent; color: inherit; text-align: start; font: inherit; cursor: pointer;
+}
+.mo-current-member .mo-portrait-link { flex: none; }
+.phone-app .cm-shell .mo-view .mo-current-copy { min-height: 48px; }
+.phone-app .cm-shell .mo-view .mo-name { font-size: 1.08rem; line-height: 1.45; }
+.phone-app .cm-shell .mo-view .mo-person-detail,
+.phone-app .cm-shell .mo-view .mo-identity > span:not(.mo-person-heading) { font-size: .81rem; line-height: 1.55; }
+.mo-person-detail { color: var(--supporting-ink, #655d63); }
+.phone-app .cm-shell .mo-view .mo-exclusive { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-fill); font-size: .75rem; }
+.phone-app .cm-shell .mo-view .mo-current-actions { width: auto; }
+.phone-app .cm-shell .mo-view .mo-compatibility-copy { gap: 4px; }
+.phone-app .cm-shell .mo-view .mo-current-actions .nf-score-tile-copy { font-size: .69rem; }
+.phone-app .cm-shell .mo-view .mo-current-actions button { min-height: 44px; font-size: .76rem; padding-inline: 6px; }
+.mo-connection-footer { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.phone-app .cm-shell .mo-connection-footer .mo-action-current {
+  display: inline-flex;
+  width: auto;
+  min-height: 44px;
+  gap: 8px;
+  padding: 3px 14px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--accent-ink, white);
+  background: var(--accent-fill);
+  font-size: .88rem;
+  font-weight: 650;
+}
+.phone-app .cm-shell .mo-connection-footer .mo-unread {
+  position: static; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 100px;
+  background: var(--accent-ink, white); color: var(--accent-fill); font-size: .74rem; font-weight: 700;
+}
+.phone-app .cm-shell .mo-connection-footer .mo-remove-match {
+  min-height: 44px; padding: 0 6px; font-size: .8rem; font-weight: 500; color: var(--supporting-ink, #655d63);
+}
+.phone-app .cm-shell .mo-view .mo-section-heading h2 { font-size: 1.03rem; line-height: 1.55; }
+.phone-app .cm-shell .mo-view .mo-section-heading > span { font-size: .8rem; }
+.phone-app .cm-shell .mo-view .mo-requests { margin-top: 22px; }
+.phone-app .cm-shell .mo-view .mo-filters { gap: 16px; }
+.phone-app .cm-shell .mo-view .mo-filters button { min-height: 44px; gap: 5px; font-size: .84rem; }
+.phone-app .cm-shell .mo-view .mo-filters button span { font-size: .75rem; }
+.phone-app .cm-shell .mo-view .mo-request { padding: 10px 2px; gap: 6px; }
+.phone-app .cm-shell .mo-view .mo-request-profile { gap: 9px; min-height: 50px; }
+.phone-app .cm-shell .mo-view .mo-identity { gap: 0; }
+.phone-app .cm-shell .mo-view .mo-identity strong { font-size: .96rem; }
+.phone-app .cm-shell .mo-view .mo-request-status { display: inline-flex; gap: 5px; align-items: baseline; flex-wrap: wrap; font-size: .73rem; line-height: 1.4; }
+.mo-request-status time { color: var(--supporting-ink, #655d63); }
+.mo-request-status time::before { content: '·'; margin-inline-end: 5px; }
+.phone-app .cm-shell .mo-view .mo-request-decisions { gap: 0; }
+.phone-app .cm-shell .mo-view .mo-request-action .mo-action { min-height: 44px; min-width: 44px; font-size: .81rem; }
+.phone-app .cm-shell .mo-view .mo-action-incoming { background: var(--blush); color: var(--accent-fill); border: 0; padding-inline: 12px; }
+.phone-app .cm-shell .mo-view :is(.mo-action-quiet,.mo-action-link) { color: var(--supporting-ink, #655d63); background: transparent; border: 0; padding-inline: 5px; }
+.phone-app .cm-shell .mo-view .mo-action-link { color: var(--accent-fill); }
+.phone-app .cm-shell .mo-view .mo-empty-slot { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+@media (max-width: 360px) {
+  .phone-app .cm-shell .mo-view .mo-current-card { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 7px; }
+  .phone-app .cm-shell .mo-view .mo-portrait-link { width: 46px; height: 46px; }
+  .phone-app .cm-shell .mo-view .mo-request-profile { gap: 6px; }
+}

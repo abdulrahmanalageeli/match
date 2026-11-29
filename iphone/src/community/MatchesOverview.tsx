@@ -1,7 +1,7 @@
 import memberAr from '../member-copy.ts';
 import {useMembershipAccess,MembershipPrompt} from '../membership/access';
 import { useId, useMemo, useState } from 'react';
-import { ArrowLeft, Check, CircleMinus, LockKeyhole, MessageCircle, Ring, Search } from '../BrandIcons';
+import { ArrowLeft, Check, LockKeyhole, MessageCircle, Ring, Search } from '../BrandIcons';
 import { Brand } from '../Brand';
 import { PersonAvatar } from '../avatars/PersonAvatar';
 import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
@@ -50,15 +50,14 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
           const unread = row.unreadCount ? number.format(row.unreadCount) : null;
           const profileLabel = row.person.familyManager ? `عرض ملف ${row.person.alias}، بإدارة ${row.person.familyManager}` : `عرض ملف ${row.person.alias}`;
           return <MotionReveal as="article" key={row.id} className="mo-current-card" data-request-row={row.id} delay={Math.min(index*55,110)} distance={8}>
-            <button className="mo-portrait-link" onClick={()=>onProfile(row.id)} aria-label={profileLabel}>
-              <PersonAvatar person={row.person} source={source} className="mo-portrait"/>
+            <button className="mo-current-member" onClick={()=>onProfile(row.id)} aria-label={profileLabel}>
+              <span className="mo-portrait-link"><PersonAvatar person={row.person} source={source} className="mo-portrait"/></span>
+              <span className="mo-current-copy">
+                <span className="mo-person-heading"><strong className="mo-name">{row.person.alias}</strong><FamilyManagedIdentity manager={row.person.familyManager}/></span>
+                <span className="mo-person-detail">{[row.person.age > 0 ? number.format(row.person.age) : '',row.person.city].filter(Boolean).join(' · ')}</span>
+                {row.person.exclusive && <span className="mo-exclusive"><Ring size={13} aria-hidden="true"/>ارتباط حصري</span>}
+              </span>
             </button>
-            <div className="mo-current-copy">
-              <span className="mo-person-heading"><button className="mo-name" onClick={()=>onProfile(row.id)} aria-label={profileLabel}>{row.person.alias}</button><FamilyManagedIdentity manager={row.person.familyManager}/></span>
-              <p>{[row.person.age > 0 ? number.format(row.person.age) : '',row.person.city].filter(Boolean).join(' · ')}</p>
-              {row.person.exclusive && <span className="mo-exclusive">ارتباط حصري</span>}
-              <button className="mo-remove-match" disabled={busy} onClick={()=>onRemove(row.id)} aria-label={`إنهاء التعارف مع ${row.person.alias}`}>إنهاء التعارف</button>
-            </div>
             <div className="mo-current-actions">
             {score !== null && <span className="mo-compatibility-copy" role="img" aria-label={`توافق التفضيلات ${number.format(score)} من ١٠٠`}>
               <span className="mo-logo-progress" aria-hidden="true">
@@ -81,17 +80,18 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
               <span className="nf-score-tile mo-compatibility-caption"><span className="nf-score-tile-copy"><span>توافق التفضيلات</span><strong><bdi>{number.format(score)} من ١٠٠</bdi></strong></span></span>
             </span>}
             {!premium&&<button type="button" className="mo-action" onClick={()=>upgrade('premium')} aria-label="عرض العضوية لفتح نسبة التوافق"><LockKeyhole size={16} aria-hidden="true"/>فتح النسبة</button>}
-            {score !== null && <span className="mo-action-divider" aria-hidden="true"/>}
+            </div>
+            <div className="mo-connection-footer">
             <MotionPressButton
               className="mo-action mo-action-current"
               aria-label={`فتح المحادثة مع ${row.person.alias}${unread ? `، ${unread} غير مقروءة` : ''}`}
               onClick={event=>onConversation(row.id,event.currentTarget.closest('.mo-current-card')?.querySelector('.mo-portrait')??null)}
             >
-              <span className="mo-chat-symbol" aria-hidden="true"><MessageCircle size={18} strokeWidth={1.5}/>
-                {unread && <span className="mo-unread">{unread}</span>}
-              </span>
-              <span>محادثة</span>
+              <MessageCircle size={17} aria-hidden="true"/>
+              <span>فتح المحادثة</span>
+              {unread && <span className="mo-unread" aria-hidden="true">{unread}</span>}
             </MotionPressButton>
+            <button className="mo-remove-match" disabled={busy} onClick={()=>onRemove(row.id)} aria-label={`إنهاء التعارف مع ${row.person.alias}`}>إنهاء التعارف</button>
             </div>
           </MotionReveal>;
         })}
@@ -104,7 +104,7 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
         </div> : !error && <div className="mo-empty"><p>مساحتك لبداية جادّة مع الشخص المناسب.</p><MotionPressButton className="btn-secondary" onClick={onBrowse}>استكشف الملفات<ArrowLeft size={16}/></MotionPressButton></div>}
       </section>
       <section className="mo-requests" aria-labelledby="mo-requests-title">
-        <div className="mo-section-heading"><h2 id="mo-requests-title">طلبات التعارف</h2><span>{number.format(pending.length)}</span></div>
+        <div className="mo-section-heading"><h2 id="mo-requests-title">طلبات التعارف</h2></div>
         {pending.length > 0 && <div className="mo-filters" role="group" aria-label="تصفية الطلبات">{filters.map(item=><MotionPressButton key={item.id} aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label}<span>{number.format(item.id==='all'?pending.length:item.id==='incoming'?incoming:pending.length-incoming)}</span></MotionPressButton>)}</div>}
         {(pending.length>4 || query) && <label className="mo-search"><Search size={16}/><input type="search" aria-label="البحث بالاسم" placeholder="ابحث بالاسم" value={query} onChange={event=>setQuery(event.target.value)}/></label>}
         <div className="mo-request-list" aria-busy={loading}>{requests.map((row,index)=>{
@@ -114,12 +114,13 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
             <button className="mo-request-profile" onClick={()=>onProfile(row.id)} aria-label={`عرض ملف ${row.person.alias}${row.person.familyManager ? '، بإدارة '+row.person.familyManager : ''}`}>
               <PersonAvatar person={row.person} source={source} className="mo-request-avatar"/>
               <span className="mo-identity"><span className="mo-person-heading"><strong>{row.person.alias}</strong><FamilyManagedIdentity manager={row.person.familyManager}/></span>
-                <span>{[row.person.age>0?number.format(row.person.age):'',row.person.city].filter(Boolean).join(' · ')}</span><small data-incoming={incoming||undefined}>{incoming?'بانتظارك':'بانتظار الرد'}</small></span>
+                <span>{[row.person.age>0?number.format(row.person.age):'',row.person.city].filter(Boolean).join(' · ')}</span>
+                <small className="mo-request-status" data-incoming={incoming||undefined}>{incoming?'وارد':'بانتظار الرد'}{date && <time dateTime={date}>{dates.format(new Date(date))}</time>}</small></span>
             </button>
             <div className="mo-request-action">{incoming ? <div className="mo-request-decisions">
               <MotionPressButton className="mo-action mo-action-incoming" disabled={busy} onClick={()=>onAccept(row.id)} aria-label={`قبول طلب ${row.person.alias}`}><Check size={14}/>قبول</MotionPressButton>
-              <MotionPressButton className="mo-action" disabled={busy} onClick={()=>onDecline(row.id)} aria-label={`رفض طلب ${row.person.alias}`}><CircleMinus size={14}/>رفض</MotionPressButton>
-            </div> : <MotionPressButton className="mo-action" onClick={()=>onProfile(row.id)}>عرض الطلب<ArrowLeft size={14}/></MotionPressButton>}{date && <time dateTime={date}>{dates.format(new Date(date))}</time>}</div>
+              <MotionPressButton className="mo-action mo-action-quiet" disabled={busy} onClick={()=>onDecline(row.id)} aria-label={`رفض طلب ${row.person.alias}`}>رفض</MotionPressButton>
+            </div> : <MotionPressButton className="mo-action mo-action-link" onClick={()=>onProfile(row.id)}>عرض الطلب<ArrowLeft size={14}/></MotionPressButton>}</div>
           </MotionReveal>;
         })}</div>
         {!requests.length && !error && <p className="mo-quiet-empty">{search?'ما لقينا طلبات بهالاسم.':filter==='incoming'?'ما عندك طلبات تنتظر ردّك.':filter==='outgoing'?'ما عندك طلبات مرسلة.':memberAr.requestsEmpty}</p>}

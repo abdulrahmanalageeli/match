@@ -1,6 +1,6 @@
 import { Gift } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Check, ChevronLeft, Eye, Heart, HeartHandshake, MessageCircle, Route, Send, LockKeyhole, ShieldCheck, Sparkles } from "../BrandIcons";
+import { Bell, Check, ChevronDown, ChevronLeft, Clock3, Eye, Heart, HeartHandshake, MessageCircle, Route, Send, SlidersHorizontal, LockKeyhole, ShieldCheck, Sparkles } from "../BrandIcons";
 import { PersonAvatar } from '../avatars/PersonAvatar';
 import type { ActivityNotification, CommunitySource, Connection, FeedbackNotice, PublicPerson, StepProgress } from '../community/data';
 import { buildFeed, feedTime, filterFeed, isRecentNotification, type FeedFilter, type FeedItem } from './feed';
@@ -19,8 +19,9 @@ export function markViewedRequest(source: CommunitySource, row: Connection) {
   viewed.add('request:'+row.id+':'+(row.updatedAt || row.createdAt || ''));
   viewedRequests.set(source,viewed);
 }
-const filters: { id: FeedFilter; label: string }[] = [
-  {id:'all',label:'الكل'}, {id:'unread',label:'غير المقروءة'}, {id:'requests',label:'التعارف'},
+type FeedCategory = Exclude<FeedFilter, 'unread'>;
+const categories: { id: FeedCategory; label: string }[] = [
+  {id:'all',label:'جميع الأنواع'}, {id:'requests',label:'التعارف'},
   {id:'interests',label:'الاهتمام'},
   {id:'visits',label:'الزيارات'}, {id:'journey',label:'المسار'}, {id:'messages',label:'الرسائل'},
 ];
@@ -54,7 +55,8 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
   onBrowse?: () => void; onRetry?: () => void;
 }) {
   const [items, setItems] = useState<ActivityNotification[]>([]), [error, setError] = useState('');
-  const [loading, setLoading] = useState(true), [retry, setRetry] = useState(0), [filter, setFilter] = useState<FeedFilter>('all');
+  const [loading, setLoading] = useState(true), [retry, setRetry] = useState(0), [filter, setFilter] = useState<FeedCategory>('all');
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [progress, setProgress] = useState(new Map<string, StepProgress>()), [opening, setOpening] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FeedbackNotice[]>([]);
   const [memberUpdates,setMemberUpdates]=useState<InAppUpdate[]>([]);
@@ -131,6 +133,7 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
   useEffect(()=>{
     if(!initialInterest||loading)return;
     setFilter('interests');
+    setUnreadOnly(false);
     const item=events.find(row=>row.kind==='interest'&&
       (row.person.id===initialInterest||initialInterest==='tester-pair'));
     if(item){
@@ -143,7 +146,6 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
   const updateMatchesFilter = (update: InAppUpdate) => {
     const destination=updateEvents[update.event][1];
     if (filter==='all') return true;
-    if (filter==='unread') return update.unread;
     if (filter==='journey') return ['agreement','journey','family','family_room','analysis'].includes(destination);
     if (filter==='requests') return ['request','history'].includes(destination)||update.event==='introduction:accepted';
     if (filter==='messages') return destination==='chat';
@@ -152,17 +154,19 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
   const visibleUpdates=recentUpdates.filter(updateMatchesFilter);
   const recentFits=compatibilityUpdates.filter(row=>isRecentNotification(row.at,now));
   const fitDetail=recentFits.find(row=>row.id===openFit);
-  const visibleFits=recentFits.filter(row=>filter==='all'||filter==='journey'||filter==='unread'&&row.unread);
+  const visibleFits=filter==='all'||filter==='journey'?recentFits:[];
   const showCurated=curatedUpdate&&isRecentNotification(curatedUpdate.at,now);
-  const timeline = [
+  const categoryEntries = [
     ...visible.map(row=>({type:'activity' as const,row,id:row.id,at:row.at})),
     ...visibleUpdates.map(row=>({type:'update' as const,row,id:row.id,at:row.createdAt})),
     ...visibleFits.map(row=>({type:'fit' as const,row,id:'fit:'+row.id,at:row.at})),
-    ...(showCurated && ['all','unread','requests'].includes(filter) ? [{type:'curated' as const,row:curatedUpdate!,id:'curated:'+curatedUpdate!.id,at:curatedUpdate!.at}] : []),
+    ...(showCurated && (filter==='all'||filter==='requests') ? [{type:'curated' as const,row:curatedUpdate!,id:'curated:'+curatedUpdate!.id,at:curatedUpdate!.at}] : []),
   ].sort((a,b)=>feedTime(b.at)-feedTime(a.at)||a.id.localeCompare(b.id));
-  const unread=rows.filter(row=>row.unread).length+recentUpdates.filter(row=>row.unread).length+
-    recentFits.filter(row=>row.unread).length+Number(Boolean(showCurated));
-  const empty = emptyFeed(filter);
+  const unreadEntries = categoryEntries.filter(entry=>entry.type==='curated'||entry.row.unread);
+  const timeline = unreadOnly ? unreadEntries : categoryEntries;
+  const empty = unreadOnly && filter!=='all'
+    ? {title:'ما فيه إشعارات غير مقروءة من هذا النوع',detail:'تقدر تعرض كل التحديثات أو تختار نوعًا آخر.'}
+    : emptyFeed(unreadOnly ? 'unread' : filter);
   async function open(item: FeedItem) {
     if (openingRef.current || !item.target) return;
     openingRef.current = true; setOpening(item.id); setError('');
@@ -186,13 +190,24 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
     finally { openingRef.current = false; setOpening(null); }
   }
   return <section className="cm-notification-feed" aria-label="الإشعارات والتحديثات">
-    {unread > 0 && <div className="nf-feed-summary" role="status"><span>الإشعارات غير المقروءة</span><b>{new Intl.NumberFormat('ar').format(unread)}</b></div>}
-    <div className="nf-feed-filters" role="group" aria-label="تصفية الإشعارات">{filters.map(option => <button key={option.id} aria-pressed={filter === option.id} onClick={() => setFilter(option.id)}>{option.label}{option.id === 'unread' && unread > 0 && <span>{new Intl.NumberFormat('ar').format(unread)}</span>}</button>)}</div>
+    <div className="nf-inbox-toolbar">
+      <div className="nf-feed-filters" role="group" aria-label="حالة القراءة">
+        <button type="button" aria-pressed={!unreadOnly} onClick={()=>setUnreadOnly(false)}>الكل</button>
+        <button type="button" aria-pressed={unreadOnly} onClick={()=>setUnreadOnly(true)}>غير المقروءة{unreadEntries.length>0&&<span>{new Intl.NumberFormat('ar').format(unreadEntries.length)}</span>}</button>
+      </div>
+      <label className="nf-inbox-category">
+        <SlidersHorizontal size={15} aria-hidden="true"/>
+        <select aria-label="نوع الإشعار" value={filter} onChange={event=>setFilter(event.target.value as FeedCategory)}>
+          {categories.map(category=><option key={category.id} value={category.id}>{category.label}</option>)}
+        </select>
+        <ChevronDown size={11} aria-hidden="true"/>
+      </label>
+    </div>
     {(error || connectionError) && <div className="nf-feed-error" role="alert"><span>{error || connectionError}</span><button onClick={() => { setRetry(n => n + 1); onRetry?.(); }}>إعادة المحاولة</button></div>}
     {(loading || connectionsLoading) && !timeline.length && <div className="nf-feed-loading" role="status"><span/><span/><span/><span className="mi-sr-only">جارٍ تحميل الإشعارات…</span></div>}
-    {!loading && !connectionsLoading && !error && !connectionError && !timeline.length && <MotionReveal key={filter} className="nf-feed-empty" duration={320} distance={6}><span>{filter === 'unread' ? <Check size={24}/> : <Bell size={23}/>}</span><h2>{empty.title}</h2><p>{empty.detail}</p>
-      {filter !== 'all' && <MotionPressButton className="btn-secondary" onClick={() => setFilter('all')}>عرض كل التحديثات</MotionPressButton>}
-      {filter === 'all' && onBrowse && <MotionPressButton className="btn-secondary" onClick={onBrowse}>استكشف الملفات</MotionPressButton>}
+    {!loading && !connectionsLoading && !error && !connectionError && !timeline.length && <MotionReveal key={filter+unreadOnly} className="nf-feed-empty" duration={320} distance={6}><span>{unreadOnly ? <Check size={24}/> : <Bell size={23}/>}</span><h2>{empty.title}</h2><p>{empty.detail}</p>
+      {(unreadOnly || filter !== 'all') && <MotionPressButton className="btn-secondary" onClick={() => {setFilter('all');setUnreadOnly(false);}}>عرض كل التحديثات</MotionPressButton>}
+      {!unreadOnly && filter === 'all' && onBrowse && <MotionPressButton className="btn-secondary" onClick={onBrowse}>استكشف الملفات</MotionPressButton>}
     </MotionReveal>}
     <div className="nf-feed-timeline">{timeline.map((entry,index)=>{
       const group=dayLabel(entry.at), showGroup=index===0||group!==dayLabel(timeline[index-1].at);
@@ -228,13 +243,12 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
           disabled={Boolean(item&&!item.target)||opening!==null} aria-busy={opening===entry.id||undefined} onClick={()=>void activate()}>
           {item ? <span className="nf-feed-avatar"><PersonAvatar person={item.person} source={source}/><i><EventIcon item={item}/></i></span>
             : <span className="nf-member-update-icon" data-cue={style ? style[2] : undefined}><Icon size={17} aria-hidden="true"/></span>}
-          <span className="nf-feed-copy"><span className="nf-feed-row-head"><strong>{title}</strong>{unread&&<i className="nf-feed-unread" aria-label="غير مقروء"/>}</span>
+          <span className="nf-feed-copy"><span className="nf-feed-row-head"><strong>{title}</strong>{unread&&<span className="nf-feed-unread"><span className="mi-sr-only">غير مقروء</span></span>}</span>
             <small>{detail}</small>
-            <span className="nf-feed-meta">{unread&&<span className="nf-feed-read-state">جديد</span>}
-              {entry.at&&<time dateTime={entry.at} title={fullDate.format(new Date(entry.at))}>{timeFormat.format(new Date(entry.at))}</time>}
-              {item?.attention&&<em>بانتظارك</em>}</span>
+            {item?.attention&&<span className="nf-feed-attention"><Clock3 size={12} aria-hidden="true"/>بانتظار ردّك</span>}
           </span>
-          {(!item||item.target)&&<ChevronLeft className="nf-feed-chevron" size={15} aria-hidden="true"/>}
+          <span className="nf-feed-trailing">{entry.at&&<time dateTime={entry.at} title={fullDate.format(new Date(entry.at))}>{timeFormat.format(new Date(entry.at))}</time>}
+            {(!item||item.target)&&<ChevronLeft className="nf-feed-chevron" size={15} aria-hidden="true"/>}</span>
         </button>
       </div>;
     })}</div>

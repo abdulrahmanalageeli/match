@@ -9,7 +9,7 @@ import { build, preview } from 'vite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const folder = resolve(root, '.tmp/native-edge-audit');
-const outDir = resolve(folder, 'latency-build');
+const outDir = resolve(folder, process.env.WUDAYN_METRIC_BUILD || 'latency-build');
 const pages = ['edge-assessment-qa', 'explore-qa', 'chat-privacy-qa'];
 const count = Number(process.env.WUDAYN_METRIC_SAMPLES || 24);
 assert(Number.isInteger(count) && count > 0);
@@ -25,10 +25,11 @@ if (!process.env.WUDAYN_METRIC_REUSE_BUILD) await build({
   }],
   build:{outDir, rollupOptions:{input:pages.map(name=>resolve(root, 'tests/fixtures/'+name+'.html'))}},
 });
+if (process.env.WUDAYN_METRIC_BUILD_ONLY) process.exit(0);
 const server = await preview({...env, build:{outDir},preview:{host:'127.0.0.1',port:0}});
 let browser;
 try {
-  browser = await chromium.launch({channel:process.env.WUDAYN_CHROME_CHANNEL || 'chrome'});
+  browser = await chromium.launch({channel:process.env.WUDAYN_CHROME_CHANNEL || 'chrome',args:['--js-flags=--random-seed=42']});
   const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,locale:'ar-SA'});
   await context.route('**/*', route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page = await context.newPage(), cdp = await context.newCDPSession(page);
@@ -156,7 +157,10 @@ try {
   console.log('Measured sheet presentation and interruption');
   await open('explore-qa.html?tier=seriousness','.mi-tabbar');
   await page.getByRole('button',{name:/جميع الملفات/}).first().tap();
-  const row=page.locator('.dr-row-profile').first();
+  // Pin the fictional member across repetitions; the directory normally shuffles.
+  await page.locator('.dr-row-profile').first().waitFor();
+  const subject=(await page.locator('.dr-row-profile').evaluateAll(rows=>rows.map(r=>r.dataset.weeklyPerson).sort()))[0];
+  const row=page.locator('.dr-row-profile[data-weekly-person="'+subject+'"]');
   for(let i=0;i<=count;i++) {
     await row.waitFor();
     await release(row,[{metric:'profileNavigationInitiation',selector:'html[data-nf-weekly-card], .mp-profile'},
@@ -196,6 +200,7 @@ try {
   const output={platform:await browser.version(),viewport:'390x844, mobile Chromium, local production assets, touch enabled; native iOS touch policy explicitly enabled',
     method:'Trusted touch event timeStamp to observable DOM state and first requestAnimationFrame observing the state. Same-document monotonic clock. One excluded warm-up per metric. Pointerup excludes deliberate hold time. Render opportunity is not display scanout. Profile handoff uses the fictional, unprotected portrait path. The local chat adapter waits 800ms before acknowledgment.',
     interruptions, samplesPerMetric:count, metrics:Object.fromEntries(Object.entries(series).map(([k,rows])=>[k,{event:rows[0].event,domMs:summarize(rows,'domMs'),frameMs:summarize(rows,'frameMs'),samples:rows}]))};
-  await writeFile(resolve(folder,'interaction-metrics.json'),JSON.stringify(output,null,2)+'\n');
+  output.profileFixture=subject;
+  await writeFile(resolve(folder,process.env.WUDAYN_METRIC_OUTPUT || 'interaction-metrics.json'),JSON.stringify(output,null,2)+'\n');
   console.log(JSON.stringify(Object.fromEntries(Object.entries(output.metrics).map(([key,value])=>[key,value.frameMs]))));console.log(interruptions);
 } finally {await browser?.close();await server.close();}

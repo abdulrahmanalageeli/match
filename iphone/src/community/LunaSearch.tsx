@@ -2,45 +2,53 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {Sparkles, ChevronDown, ChevronLeft, LockKeyhole} from '../BrandIcons';
 import {useMembershipAccess} from '../membership/access';
 import type {LunaResults} from './lunaSearchClient';
-import {behaviorWindow} from './lunaBehavior.mjs';
 import type {CommunitySource, Filters, PublicPerson} from './data';
 import {nativePrivatePhoto} from './privatePhoto';
 import {PersonAvatar} from '../avatars/PersonAvatar';
 import {FamilyManagedIdentity} from '../family/FamilyManagedIdentity';
 import './luna-search.css';
 
-async function refreshCards(source:CommunitySource, options:LunaResults['options']) {
+async function readPage(source:CommunitySource, options:LunaResults['options']):Promise<LunaResults> {
+  if (source.lunaPage) return source.lunaPage(options);
   const [people,{lunaResultCard}] = await Promise.all([source.discover(options),import('./lunaResultCard.mjs')]);
-  return people.map(person=>lunaResultCard(person,options));
+  const nextOffset=people.length===24?(options.offset??0)+24:null;
+  return {options,people:people.map(person=>lunaResultCard(person,options)),nextOffset};
 }
 
-export function LunaSearch({source,filters,open}:{source:CommunitySource;filters:Filters;open:(person:PublicPerson,mode:Filters['mode'])=>void}) {
+export function LunaSearch({source,filters,open}:{source:CommunitySource;filters:Filters;open:(person:PublicPerson,options:LunaResults['options'])=>void}) {
   const {tier,upgrade}=useMembershipAccess();
   const accessId=useId();
   const [expanded,setExpanded]=useState(false),[query,setQuery]=useState('');
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const [result,setResult]=useState<LunaResults|null>(null);
+  const [previousOffsets,setPreviousOffsets]=useState<number[]>([]);
   const sequence=useRef(0),lock=useRef(false);
+  const heading=useRef<HTMLHeadingElement>(null),focusResults=useRef(false);
   const [opening,setOpening]=useState<string|null>(null);
   const scope=JSON.stringify(filters);
   useEffect(()=>{
-    function clear(){sequence.current++;lock.current=false;setResult(null);setBusy(false);setOpening(null);setError('');}
+    function clear(){sequence.current++;lock.current=false;setResult(null);setPreviousOffsets([]);setBusy(false);setOpening(null);setError('');}
     clear();
     return ()=>{sequence.current++;};
   },[source,tier,scope]);
   const options=result?.options;
+  const needsClarification=Boolean(result?.unsupported?.length);
   useEffect(()=>{
-    if(!options)return;
+    if(focusResults.current && result){focusResults.current=false;heading.current?.focus();}
+  },[result]);
+  useEffect(()=>{
+    if(!options || needsClarification)return;
     let active=true, reading=false, queued=false;
     const refresh=async()=>{
       if (!active || document.hidden) return;
       if (reading) { queued=true; return; }
       reading=true; queued=false;
+      const ticket=sequence.current;
       try {
-        const people=await refreshCards(source,options);
-        if(active && !queued)setResult(current=>current?.options===options?{...current,people}:current);
+        const next=await readPage(source,options);
+        if(active && !queued && ticket===sequence.current)setResult(current=>current?.options===options?{...next,options}:current);
       } catch {
-        if(active && !queued){setResult(null);setError('ما قدرنا نتأكد من الملفات المتاحة لك الآن. جرّب البحث مرة ثانية.');}
+        if(active && !queued && ticket===sequence.current){setResult(null);setError('ما قدرنا نتأكد من الملفات المتاحة لك الآن. جرّب البحث مرة ثانية.');}
       } finally {
         reading=false;
         if(active && queued)void refresh();
@@ -48,29 +56,35 @@ export function LunaSearch({source,filters,open}:{source:CommunitySource;filters
     };
     const stop=source.watch(()=>void refresh(), 'nonChat');
     return ()=>{active=false;stop();};
-  },[source,options]);
+  },[source,options,needsClarification]);
   const interpretations=options?.luna.flatMap(item=>item && typeof item==='object' && 'field' in item &&
     item.field==='behavior' && 'label' in item && typeof item.label==='string' ? [item.label] : []) ?? [];
   const interpretive=interpretations.length>0;
-  async function search(allEligible=false) {
+  const matching=result?.people.filter(person=>person.matchKind!=='eligible')??[];
+  const eligible=result?.people.filter(person=>person.matchKind==='eligible')??[];
+  const groups=[{kind:'match',people:matching},{kind:'eligible',people:eligible}];
+  const nextOffset=result?.nextOffset;
+  let resultTitle='ما لقينا ملف بهالوصف';
+  if(needsClarification) resultTitle='الوصف يحتاج توضيح';
+  else if(matching.length) resultTitle='ملفات تناسب بحثك';
+  else if(eligible.length) resultTitle='ملفات مؤهلة';
+  else if(result?.nextOffset!=null || interpretive) resultTitle='ما لقينا نتيجة في الملفات اللي راجعناها';
+  async function search(page?:LunaResults['options'], history:number[]=[]) {
     if(lock.current || !source.lunaSearch || tier!=='seriousness') return;
-    if(allEligible && (!result || result.options.mode!=='recommended' || result.people.length)) return;
-    lock.current=true;setBusy(true);setError('');setResult(null);
+    if(page && (!result || needsClarification)) return;
+    lock.current=true;setBusy(true);setError('');
+    if(!page)setResult(null);
     const ticket=++sequence.current;
     try {
-      let next:LunaResults;
-      if(allEligible && result) {
-        const options={...result.options,mode:'all' as const,eligibleOnly:true,offset:0};
-        next={...result,options,people:await refreshCards(source,options)};
-      } else {
-        next=await source.lunaSearch(query,filters);
+      const next=page?await readPage(source,page):await source.lunaSearch(query,filters);
+      if(ticket===sequence.current){
+        focusResults.current=Boolean(page);
+        setPreviousOffsets(history);
+        setResult(next);
       }
-      if(ticket===sequence.current)setResult(next);
     } catch(problem) {
-      if(ticket===sequence.current) {
-        if(allEligible)setResult(result);
-        setError(problem instanceof Error?problem.message:'تعذّر البحث.');
-      }
+      if(ticket===sequence.current)setError(problem instanceof Error && /\p{Script=Arabic}/u.test(problem.message)
+        ?problem.message:'تعذّر البحث مع لونا الآن. جرّب مرة ثانية.');
     }
     finally{if(ticket===sequence.current){lock.current=false;setBusy(false);}}
   }
@@ -83,7 +97,7 @@ export function LunaSearch({source,filters,open}:{source:CommunitySource;filters
       const people=await source.discover({...result.options,subjectId:id,offset:0});
       if(ticket!==sequence.current)return;
       const person=people.find(item=>item.id===id);
-      if(person)open(person,result.options.mode);
+      if(person)open(person,result.options);
       else {
         setResult(current=>current?{...current,people:current.people.filter(item=>item.id!==id)}:null);
         setError('هذا الملف لم يعد متاحًا.');
@@ -115,28 +129,34 @@ export function LunaSearch({source,filters,open}:{source:CommunitySource;filters
         {error&&<p role="alert" className="flow-error">{error}</p>}
         {busy&&<p role="status" className="luna-search-loading">جارٍ البحث…</p>}
         {result&&<section className="luna-search-results" aria-live="polite" aria-label="نتائج البحث">
-          <header><h3>{interpretive
-            ? (result.people.length?'ملفات فيها إشارات قريبة':'ما لقينا إشارات كافية في الملفات اللي راجعناها')
-            : (result.people.length?'ملفات تناسب بحثك':'ما لقينا ملف بهالوصف')}</h3>
-            {result.people.length>0&&<small>{result.options.mode==='recommended'?'من ترشيحاتك':result.options.eligibleOnly?'ضمن جميع الملفات المؤهلة':'من اكتشف'}</small>}
+          <header><h3 ref={heading} tabIndex={-1}>{resultTitle}</h3>
+            {!needsClarification&&result.people.length>0&&<small>{result.options.mode==='recommended'?'من ترشيحاتك':result.options.eligibleOnly?'ضمن جميع الملفات المؤهلة':'من اكتشف'}</small>}
           </header>
-          {interpretive&&<p>فهمت من وصفك «{interpretations.join('، ')}». {result.options.mode==='recommended'
-            ? 'راجعت ترشيحاتك وبحثت عن مواقف تدعم هالفهم.'
-            : `راجعت حتى ${behaviorWindow.toLocaleString('ar-SA',{numberingSystem:'arab'})} ملفًا من النتائج المتاحة وبحثت عن مواقف تدعم هالفهم.`}</p>}
-          {result.people.length===0
-            ? <>{result.options.mode==='recommended'
-              ? <button className="btn-secondary" type="button" onClick={()=>void search(true)}>ابحث في جميع الملفات المؤهلة</button>
-              : <p>جرّب تبحث بتفاصيل أقل.</p>}</>
-            : <ul>{result.people.map(person=><li key={person.id}>
-                <button type="button" className="luna-search-person" aria-busy={opening===person.id||undefined} disabled={opening!==null} onClick={()=>void openResult(person.id)}>
+          {needsClarification?<p>لونا ما قدرت تتحقق من هالجزء من وصفك «{result.unsupported?.join('، ')}». عدّل الوصف وجرّب مرة ثانية.</p>:<>
+            {interpretive&&<p>بحثت لونا عن مواقف تدعم هالوصف «{interpretations.join('، ')}».</p>}
+            {!result.people.length&&result.nextOffset==null&&result.options.mode!=='recommended'&&<p>جرّب تبحث بتفاصيل أقل.</p>}
+            {groups.map(({kind,people})=>people.length>0&&<div key={kind} className="luna-search-result-group">
+              {kind==='eligible'&&<>
+                {matching.length>0&&<h4>ملفات مؤهلة</h4>}
+                <p>ما لقينا في ملفاتهم ما يؤكد هالتفضيلات.</p>
+              </>}
+              <ul>{people.map(person=><li key={person.id}>
+                <button type="button" className="luna-search-person" aria-busy={opening===person.id||undefined} disabled={busy||opening!==null} onClick={()=>void openResult(person.id)}>
                   <PersonAvatar person={person} source={source} protectedDiscovery={nativePrivatePhoto()} showMembership={false}/>
                   <span className="luna-result-copy">
                     <span className="luna-result-heading"><strong>{person.alias}</strong><FamilyManagedIdentity manager={person.familyManager}/></span>
                     {result.options.mode==='recommended'&&person.recommendationKind==='close'&&<span className="df-close-recommendation">ترشيح قريب</span>}
-                    <small>{person.matchReasons?.length ? person.matchReasons.join(' · ') : 'الملف ضمن نتائج بحثك، لكن تفاصيله الظاهرة ما توضّح السبب.'}</small>
+                    {!!person.matchReasons?.length&&<small>{person.matchReasons.join(' · ')}</small>}
                   </span>{opening===person.id?<small role="status">جارٍ الفتح…</small>:<ChevronLeft size={16} aria-hidden="true"/>}
                 </button>
-              </li>)}</ul>}
+              </li>)}</ul>
+            </div>)}
+            {(previousOffsets.length>0||result.nextOffset!=null||result.options.mode==='recommended')&&<div className="luna-search-result-actions">
+              {previousOffsets.length>0&&<button className="btn-secondary" type="button" disabled={busy||opening!==null} onClick={()=>void search({...result.options,offset:previousOffsets.at(-1)},previousOffsets.slice(0,-1))}>النتائج السابقة</button>}
+              {nextOffset!=null&&<button className="btn-secondary" type="button" disabled={busy||opening!==null} onClick={()=>void search({...result.options,offset:nextOffset},[...previousOffsets,result.options.offset??0])}>عرض نتائج أكثر</button>}
+              {result.options.mode==='recommended'&&<button className="btn-secondary" type="button" disabled={busy||opening!==null} onClick={()=>void search({...result.options,mode:'all',eligibleOnly:true,offset:0})}>ابحث في جميع الملفات المؤهلة</button>}
+            </div>}
+          </>}
         </section>}
       </>}
     </div>}

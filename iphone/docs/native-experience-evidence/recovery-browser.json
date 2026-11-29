@@ -1,0 +1,13 @@
+{
+  "engine": "mobile Chromium 158.0.8127.89",
+  "fixture": "Fictional member and local chat source",
+  "rowReads": 2,
+  "sendAttempts": 1,
+  "checks": [
+    "Eight additional signals for the same row while its authorized read is held produce one follow-up and the deletion is visible.",
+    "The pending message is visible before the simulated server completes.",
+    "Going offline disables Send and leaves the next draft editable.",
+    "A lost response after simulated commit displays a retry control. Reconnecting reconciles the existing bubble without another send."
+  ],
+  "pageErrors": []
+}

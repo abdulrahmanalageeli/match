@@ -68,11 +68,17 @@ test('interpretive tester search explains eligible evidence on later pages and r
       return page(live,f);
     }},()=>({}),'verified-owner');
   const result=await source.lunaSearch('دلوعه',{mode:'all'});
-  assert.deepEqual(result.people.map(p=>p.id),[fixture.id]);
-  assert.match(result.people[0].matchReasons.join(' '),/رسالة صغيرة وقت الزحمة/);
+  assert.deepEqual(result.people.map(p=>p.id),live.map(p=>p.id));
+  assert.ok(result.people.every(p=>p.matchKind==='eligible'));
+  assert.equal(result.nextOffset,24);
+  const next=await source.lunaPage({...options,offset:result.nextOffset});
+  assert.deepEqual(next.people.map(p=>p.id),[fixture.id]);
+  assert.equal(next.people[0].matchKind,'match');
+  assert.match(next.people[0].matchReasons.join(' '),/رسالة صغيرة وقت الزحمة/);
+  assert.equal(next.nextOffset,null);
   assert.deepEqual((await source.discover({...options,subjectId:fixture.id})).map(p=>p.id),[fixture.id]);
   fixture.eligible=false;
-  assert.deepEqual(await source.discover(options),[]);
+  assert.equal((await source.discover(options)).length,24);
   assert.deepEqual(await source.discover({...options,subjectId:fixture.id}),[]);
 });
 

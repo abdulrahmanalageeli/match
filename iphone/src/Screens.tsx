@@ -189,7 +189,7 @@ export function Auth({
             البريد الإلكتروني
             <input
               dir="ltr"
-              autoComplete="email"
+              autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
               inputMode="email"

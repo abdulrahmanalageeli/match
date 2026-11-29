@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, BookOpen, Feather, HeartHandshake, MessageCircle, Route, Send } from "../BrandIcons";
+import { BookOpen, Feather, HeartHandshake, Mail, MessageCircle, Route, Send } from "../BrandIcons";
 import type { CommunitySource, SeriousnessAgreement, StepProgress } from './data';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import { chooseNextStep, nextStepState, type NextStepAssessment, type NextStepSnapshot, type NextStepState } from './nextStepModel';
 import './next-step.css';
 import {useMembershipAccess} from '../membership/access';
+
+const compactLabels = {
+  request: 'الدعوة', message: 'الرسائل', journey: 'المسار', agreement: 'الميثاق',
+  assessment: 'بيننا', capacity: 'الحديث', start: 'الحديث', waiting: 'طلبي',
+};
 
 export function NextStep({ source, assessment, onAssessment, onRequest, onConversation, onStateChange }: {
   source: CommunitySource;
@@ -51,23 +56,20 @@ export function NextStep({ source, assessment, onAssessment, onRequest, onConver
   if (!next) return null;
   const showAgreement = next.agreementPeer !== undefined;
   const Icon = next.kind === 'assessment' ? BookOpen : next.kind === 'agreement' || showAgreement ? Feather : next.kind === 'journey' ? Route
-    : next.kind === 'capacity' ? HeartHandshake : next.kind === 'waiting' ? Send : MessageCircle;
+    : next.kind === 'capacity' ? HeartHandshake : next.kind === 'waiting' ? Send : next.kind === 'request' ? Mail : MessageCircle;
   const open = () => {
     if (next.target === 'assessment') onAssessment?.();
     else if (next.connectionId && next.target === 'request') onRequest(next.connectionId);
     else if (next.connectionId && showAgreement) onConversation(next.connectionId, 'agreement');
     else if (next.connectionId) onConversation(next.connectionId, next.kind==='agreement'||next.kind==='journey' ? next.kind : undefined);
   };
-  return <MotionReveal key={next.key} className="df-next-step" duration={320} distance={5}>
-    <MotionPressButton className="df-next-step-action" data-agreement={showAgreement || undefined} type="button" onClick={open}>
-      <span className="df-next-step-mark" aria-hidden="true"><Icon size={showAgreement ? 21 : 17} strokeWidth={1.75}/></span>
-      {showAgreement ? <>
-        <span className="df-agreement-heading"><strong>ميثاق التعارف</strong>{next.agreementPeer && <small>مع <bdi>{next.agreementPeer}</bdi></small>}</span>
-        <span className="df-agreement-view">عرض <ChevronLeft size={13}/></span>
-      </> : <>
-        <strong className="df-next-step-label" dir="auto">{next.action}</strong>
-        <ChevronLeft className="df-next-step-chevron" size={15} aria-hidden="true"/>
-      </>}
+  const label = showAgreement ? `ميثاق التعارف${next.agreementPeer ? ` مع ${next.agreementPeer}` : ''}` : next.action;
+  const fullLabel = showAgreement ? `عرض ${label}` : label;
+  return <MotionReveal key={next.key} className="df-next-step" duration={180} distance={0}>
+    <MotionPressButton className="df-next-step-action" type="button" onClick={open} aria-label={fullLabel} title={fullLabel}>
+      <Icon size={17} strokeWidth={1.75} aria-hidden="true"/>
+      <span className="df-next-step-label">{label}</span>
+      <span className="df-next-step-short">{showAgreement ? compactLabels.agreement : compactLabels[next.kind]}</span>
     </MotionPressButton>
   </MotionReveal>;
 }

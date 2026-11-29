@@ -1,0 +1,1134 @@
+{
+  "units": "CSS pixels, live DOM elements and listeners, JavaScript heap bytes after explicit GC. No resident set or GPU measurements.",
+  "before": {
+    "scenario": "390x844 mobile Chromium, Vite demo fixtures, no remote network; 5 real history pages of 50; explicit GC per observation. Live DOM elements and active native listeners, not total iOS memory.",
+    "browser": "158.0.8127.89",
+    "measurements": [
+      {
+        "stage": "list before opening",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 86,
+        "heapBytesAfterGC": 9974796
+      },
+      {
+        "stage": "latest page",
+        "docPointerDown": 51,
+        "docVisibility": 65,
+        "windowBlur": 52,
+        "rows": 50,
+        "elements": 793,
+        "heapBytesAfterGC": 13783900
+      },
+      {
+        "stage": "five pages",
+        "docPointerDown": 251,
+        "docVisibility": 265,
+        "windowBlur": 252,
+        "rows": 250,
+        "elements": 3393,
+        "heapBytesAfterGC": 20461944
+      },
+      {
+        "stage": "closed 1",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 13270956
+      },
+      {
+        "stage": "closed 2",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 12946164
+      },
+      {
+        "stage": "closed 3",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 13027196
+      },
+      {
+        "stage": "closed 4",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 13127696
+      },
+      {
+        "stage": "closed 5",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 13246032
+      }
+    ],
+    "scroll": {
+      "top": 0,
+      "bottom": 17638,
+      "total": 18324,
+      "viewport": 686
+    },
+    "reopenSamples": [],
+    "delayedAssets": {
+      "fontRequests": 6,
+      "photoRequests": 4,
+      "placeholder": {
+        "x": 322.5625,
+        "y": 357,
+        "width": 44,
+        "height": 44,
+        "decoded": false
+      },
+      "afterFonts": {
+        "x": 322.5625,
+        "y": 357,
+        "width": 44,
+        "height": 44,
+        "decoded": false
+      },
+      "afterImages": {
+        "x": 322.5625,
+        "y": 357,
+        "width": 44,
+        "height": 44,
+        "decoded": true
+      },
+      "fontReleaseMs": 8356.5,
+      "imageReleaseMs": 8702.200000047684,
+      "screenTransitions": [
+        {
+          "ms": 34,
+          "kind": "screen",
+          "mode": "entry",
+          "cards": 0,
+          "skeleton": false
+        },
+        {
+          "ms": 6719,
+          "kind": "screen",
+          "mode": "recommended",
+          "cards": 0,
+          "skeleton": true
+        },
+        {
+          "ms": 6794,
+          "kind": "screen",
+          "mode": "recommended",
+          "cards": 2,
+          "skeleton": false
+        },
+        {
+          "ms": 6915,
+          "kind": "test switches feed",
+          "mode": "recommended",
+          "cards": 2,
+          "skeleton": false
+        },
+        {
+          "ms": 6973,
+          "kind": "screen",
+          "mode": "directory",
+          "cards": 2,
+          "skeleton": false
+        },
+        {
+          "ms": 6991,
+          "kind": "screen",
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true
+        },
+        {
+          "ms": 7527,
+          "kind": "screen",
+          "mode": "directory",
+          "cards": 18,
+          "skeleton": false
+        }
+      ],
+      "fontWindowLayoutShiftSum": 0.00011,
+      "imageWindowLayoutShiftSum": 0,
+      "shifts": [
+        {
+          "ms": 7134,
+          "score": 0.022408854324147808,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "element": "DIV.dr-pull-content",
+              "previous": [
+                14,
+                718,
+                363,
+                46
+              ],
+              "current": [
+                14,
+                785,
+                363,
+                46
+              ]
+            },
+            {
+              "element": "SECTION.luna-search",
+              "previous": [
+                14,
+                145,
+                363,
+                44
+              ],
+              "current": [
+                14,
+                197,
+                363,
+                44
+              ]
+            },
+            {
+              "element": "DIV.df-feed-tabs wd-paired-tabs",
+              "previous": [
+                14,
+                56,
+                363,
+                41
+              ],
+              "current": [
+                14,
+                108,
+                363,
+                41
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7137,
+          "score": 0.000012959573168870468,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                256,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                234,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7154,
+          "score": 0.00003140995134678593,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                234,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                191,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7164,
+          "score": 0.00001782776523208005,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                191,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                163,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7168,
+          "score": 0.000004038716387944842,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                163,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                155,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7173,
+          "score": 0.000003717454857085593,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                155,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                147,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7176,
+          "score": 0.0000033462493067230156,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                147,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                140,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7180,
+          "score": 0.0000029176756258498582,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                140,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                134,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7184,
+          "score": 0.000002676054558522944,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                134,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                129,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7188,
+          "score": 0.000002354343081542044,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                129,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                124,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7192,
+          "score": 0.0000021715524696210775,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                124,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                119,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7197,
+          "score": 0.0000019293689696420994,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                119,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                115,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7201,
+          "score": 0.0000017061956933029011,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                115,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                111,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7205,
+          "score": 0.0000015448900086907992,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                111,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                108,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7209,
+          "score": 0.0000013677237232904783,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                108,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                105,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 7629,
+          "score": 0.6543626200024304,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 18,
+          "skeleton": false,
+          "sources": [
+            {
+              "element": "DIV.dr-pull-content",
+              "previous": [
+                14,
+                785,
+                363,
+                46
+              ],
+              "current": [
+                14,
+                249,
+                363,
+                595
+              ]
+            },
+            {
+              "element": "DIV.df-discovery-help",
+              "previous": [
+                14,
+                787,
+                363,
+                44
+              ],
+              "current": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 8661,
+          "score": 0.00010900192267377135,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 18,
+          "skeleton": false,
+          "sources": [
+            {
+              "element": "",
+              "previous": [
+                36,
+                19,
+                64,
+                19
+              ],
+              "current": [
+                36,
+                18,
+                73,
+                19
+              ]
+            },
+            {
+              "element": "",
+              "previous": [
+                316,
+                822,
+                49,
+                19
+              ],
+              "current": [
+                312,
+                821,
+                57,
+                19
+              ]
+            },
+            {
+              "element": "SPAN.wd-entry-insignia",
+              "previous": [
+                105,
+                16,
+                23,
+                23
+              ],
+              "current": [
+                112,
+                16,
+                23,
+                23
+              ]
+            },
+            {
+              "element": "wudayn-wordmark-en",
+              "previous": [
+                269,
+                40,
+                57,
+                10
+              ],
+              "current": [
+                264,
+                39,
+                62,
+                10
+              ]
+            },
+            {
+              "element": "svg.[object SVGAnimatedString]",
+              "previous": [
+                135,
+                120,
+                16,
+                16
+              ],
+              "current": [
+                139,
+                120,
+                16,
+                16
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "after": {
+    "scenario": "390x844 mobile Chromium, Vite demo fixtures, no remote network; 5 real history pages of 50; explicit GC per observation. Live DOM elements and active native listeners, not total iOS memory.",
+    "browser": "158.0.8127.89",
+    "measurements": [
+      {
+        "stage": "list before opening",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 86,
+        "heapBytesAfterGC": 9954512
+      },
+      {
+        "stage": "latest page",
+        "docPointerDown": 1,
+        "docVisibility": 15,
+        "windowBlur": 2,
+        "rows": 50,
+        "elements": 793,
+        "heapBytesAfterGC": 13796924
+      },
+      {
+        "stage": "five pages",
+        "docPointerDown": 1,
+        "docVisibility": 15,
+        "windowBlur": 2,
+        "rows": 250,
+        "elements": 3393,
+        "heapBytesAfterGC": 20251304
+      },
+      {
+        "stage": "closed 1",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 13198476
+      },
+      {
+        "stage": "closed 2",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 12913300
+      },
+      {
+        "stage": "closed 3",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 12994988
+      },
+      {
+        "stage": "closed 4",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 13095652
+      },
+      {
+        "stage": "closed 5",
+        "docPointerDown": 1,
+        "docVisibility": 2,
+        "windowBlur": 1,
+        "rows": 0,
+        "elements": 87,
+        "heapBytesAfterGC": 13212612
+      }
+    ],
+    "scroll": {
+      "top": 0,
+      "bottom": 17638,
+      "total": 18324,
+      "viewport": 686
+    },
+    "reopenSamples": [
+      {
+        "holdMs": 0,
+        "frames": {
+          "current": 9
+        },
+        "sequence": [
+          {
+            "state": "current",
+            "ms": 28152
+          }
+        ],
+        "done": true
+      },
+      {
+        "holdMs": 0,
+        "frames": {
+          "current": 5
+        },
+        "sequence": [
+          {
+            "state": "current",
+            "ms": 29252
+          }
+        ],
+        "done": true
+      },
+      {
+        "holdMs": 450,
+        "frames": {
+          "loading": 111,
+          "current": 4
+        },
+        "sequence": [
+          {
+            "state": "loading",
+            "ms": 7328
+          },
+          {
+            "state": "current",
+            "ms": 7938
+          }
+        ],
+        "done": true
+      }
+    ],
+    "delayedAssets": {
+      "fontRequests": 6,
+      "photoRequests": 4,
+      "placeholder": {
+        "x": 322.5625,
+        "y": 533,
+        "width": 44,
+        "height": 44,
+        "decoded": false
+      },
+      "afterFonts": {
+        "x": 322.5625,
+        "y": 533,
+        "width": 44,
+        "height": 44,
+        "decoded": false
+      },
+      "afterImages": {
+        "x": 322.5625,
+        "y": 533,
+        "width": 44,
+        "height": 44,
+        "decoded": true
+      },
+      "fontReleaseMs": 3186.7000000476837,
+      "imageReleaseMs": 3490.5,
+      "screenTransitions": [
+        {
+          "ms": 58,
+          "kind": "screen",
+          "mode": "entry",
+          "cards": 0,
+          "skeleton": false
+        },
+        {
+          "ms": 1526,
+          "kind": "screen",
+          "mode": "recommended",
+          "cards": 0,
+          "skeleton": true
+        },
+        {
+          "ms": 1569,
+          "kind": "screen",
+          "mode": "recommended",
+          "cards": 2,
+          "skeleton": false
+        },
+        {
+          "ms": 1726,
+          "kind": "test switches feed",
+          "mode": "recommended",
+          "cards": 2,
+          "skeleton": false
+        },
+        {
+          "ms": 1782,
+          "kind": "screen",
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true
+        },
+        {
+          "ms": 2332,
+          "kind": "screen",
+          "mode": "directory",
+          "cards": 18,
+          "skeleton": false
+        }
+      ],
+      "fontWindowLayoutShiftSum": 0.00011,
+      "imageWindowLayoutShiftSum": 0,
+      "shifts": [
+        {
+          "ms": 1647,
+          "score": 0.6739275401456328,
+          "recentInput": false,
+          "mode": "recommended",
+          "cards": 2,
+          "skeleton": false,
+          "sources": [
+            {
+              "element": "DIV.dr-pull-content",
+              "previous": [
+                14,
+                203,
+                363,
+                575
+              ],
+              "current": [
+                14,
+                255,
+                363,
+                589
+              ]
+            },
+            {
+              "element": "SECTION.luna-search",
+              "previous": [
+                14,
+                151,
+                363,
+                44
+              ],
+              "current": [
+                14,
+                203,
+                363,
+                44
+              ]
+            },
+            {
+              "element": "DIV.df-feed-tabs wd-paired-tabs",
+              "previous": [
+                14,
+                62,
+                363,
+                41
+              ],
+              "current": [
+                14,
+                114,
+                363,
+                41
+              ]
+            },
+            {
+              "element": "DIV.df-discovery-help",
+              "previous": [
+                14,
+                734,
+                363,
+                44
+              ],
+              "current": [
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 1911,
+          "score": 0.035041784156597956,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "element": "DIV.df-discovery-help",
+              "previous": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "current": [
+                14,
+                795,
+                363,
+                44
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 1917,
+          "score": 0.000022522053119271286,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 0,
+          "skeleton": true,
+          "sources": [
+            {
+              "previous": [
+                256,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                222,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 2487,
+          "score": 0.049118969498116415,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 18,
+          "skeleton": false,
+          "sources": [
+            {
+              "element": "DIV.df-discovery-help",
+              "previous": [
+                14,
+                795,
+                363,
+                44
+              ],
+              "current": [
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "previous": [
+                222,
+                147,
+                60,
+                3
+              ],
+              "current": [
+                74,
+                147,
+                60,
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "ms": 3445,
+          "score": 0.00010900192267377135,
+          "recentInput": false,
+          "mode": "directory",
+          "cards": 18,
+          "skeleton": false,
+          "sources": [
+            {
+              "element": "",
+              "previous": [
+                36,
+                19,
+                64,
+                19
+              ],
+              "current": [
+                36,
+                18,
+                73,
+                19
+              ]
+            },
+            {
+              "element": "",
+              "previous": [
+                316,
+                822,
+                49,
+                19
+              ],
+              "current": [
+                312,
+                821,
+                57,
+                19
+              ]
+            },
+            {
+              "element": "SPAN.wd-entry-insignia",
+              "previous": [
+                105,
+                16,
+                23,
+                23
+              ],
+              "current": [
+                112,
+                16,
+                23,
+                23
+              ]
+            },
+            {
+              "element": "wudayn-wordmark-en",
+              "previous": [
+                269,
+                40,
+                57,
+                10
+              ],
+              "current": [
+                264,
+                39,
+                62,
+                10
+              ]
+            },
+            {
+              "element": "svg.[object SVGAnimatedString]",
+              "previous": [
+                135,
+                120,
+                16,
+                16
+              ],
+              "current": [
+                139,
+                120,
+                16,
+                16
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

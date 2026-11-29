@@ -57,7 +57,7 @@ let agreement: SeriousnessAgreement = {
  ...(params.has('pendingFamily') && {familyProposalId:'previous-family-request',familyAgreed:{[peer]:true}}),
 };
 let failNextSend = params.has('interrupt');
-const source:CommunitySource = {...base,
+export const source:CommunitySource = {...base,
  drafts: memberChatDrafts(key + '-' + actor),
  ...(params.has('captureGallery') && {
    gallery: async () => [{id:'protected-gallery',path:'/demo/portraits/sarah-realistic-v2.webp'}],
@@ -90,6 +90,7 @@ const source:CommunitySource = {...base,
   return {...agreement};
  },
  thread:async(_room,before)=>{
+  if (params.has('holdThread') && !before) await fetch('/__qa/thread-gate');
   if(deliveryTest)performance.mark('qa-thread-page');
   if(params.has('agreement'))return [];
   const rows=read();

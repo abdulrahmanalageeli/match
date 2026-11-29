@@ -259,15 +259,14 @@ export function usePushNotifications(owner: string | null, onOpen: (requestId: s
         if (notification.actionId) { await native.acknowledgeOpen({actionId:notification.actionId}); acknowledged=true; }
         return;
       }
-      if (validRemote(notification)) {
-        const pairedChat = notification.requestId === testerRequestId;
-        if (scope !== notification.scope || !canRoute(notification)) {
-          if(notification.actionId){await native.acknowledgeOpen({actionId:notification.actionId});acknowledged=true;}return;
-        }
-        await callback.current.onOpen(pairedChat ? 'tester-pair' : notification.requestId, notification.kind,notification);
-        if(notification.actionId){await native.acknowledgeOpen({actionId:notification.actionId});acknowledged=true;}
-        failures=0;
+      if (validRemote(notification) && scope === notification.scope && canRoute(notification)) {
+        const target = notification.requestId === testerRequestId ? 'tester-pair' : notification.requestId;
+        await callback.current.onOpen(target, notification.kind, notification);
       }
+      // The native bridge peeks until acknowledged. An unsupported event
+      // (e.g. from a newer release) must yield its slot to the next tap.
+      if(notification.actionId){await native.acknowledgeOpen({actionId:notification.actionId});acknowledged=true;}
+      failures=0;
       }catch{
         // Keep the native action until sending succeeds. The stable actionId
         // makes a retry safe even when a response was lost after delivery.

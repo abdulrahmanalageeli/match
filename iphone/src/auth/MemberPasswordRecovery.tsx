@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { useResendCountdown } from './useResendCountdown';
 import { ArrowLeft, Check, Eye, EyeOff, LockKeyhole, Mail } from "../BrandIcons";
 import { Frame } from '../Screens';
 import { cloudLogout, createRecoveryClient } from '../cloud';
@@ -13,8 +14,8 @@ export function MemberPasswordRecovery({ callback, onBack }: { callback?: Recove
   const [stage, setStage] = useState<'request' | 'checking' | 'reset' | 'invalid' | 'done'>(callback ? 'checking' : 'request');
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [sent, setSent] = useState(false);
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [confirmation, setConfirmation] = useState('');
-  const [visible, setVisible] = useState(false), [remaining, setRemaining] = useState(0), [sessionsRevoked, setSessionsRevoked] = useState(true);
-  const inflight = useRef(false), cooldown = useRef(0);
+  const [visible, setVisible] = useState(false), [deadline, setDeadline] = useState(0), [sessionsRevoked, setSessionsRevoked] = useState(true);
+  const remaining = useResendCountdown(deadline), inflight = useRef(false);
   useLayoutEffect(() => {
     if (callback) window.history.replaceState(null, '', cleanRecoveryUrl(window.location.href));
   }, [callback]);
@@ -27,22 +28,16 @@ export function MemberPasswordRecovery({ callback, onBack }: { callback?: Recove
     });
     return () => { current = false; };
   }, [callback, flow]);
-  useEffect(() => {
-    if (!sent) return;
-    const tick = () => setRemaining(Math.max(0, Math.ceil((cooldown.current - Date.now()) / 1000)));
-    tick(); const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [sent]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!flow || inflight.current || !event.currentTarget.reportValidity()) return;
-    if (stage === 'request' && (!redirect || Date.now() < cooldown.current)) return;
+    if (stage === 'request' && (!redirect || Date.now() < deadline)) return;
     if (stage === 'reset' && password !== confirmation) { setError('كلمتا المرور غير متطابقتين.'); return; }
     inflight.current = true; setBusy(true); setError('');
     try {
       if (stage === 'request') {
         await flow.request(email, redirect!);
-        cooldown.current = Date.now() + 60_000; setRemaining(60); setSent(true);
+        setDeadline(Date.now() + 60_000); setSent(true);
       } else if (stage === 'reset') {
         const result = await flow.update(password);
         const cleanup = await Promise.allSettled([cloudLogout(), clearSession()]);

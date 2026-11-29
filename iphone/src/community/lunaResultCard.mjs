@@ -1,5 +1,6 @@
 import catalog from '../interview/profile-catalog.json' with {type:'json'};
 import {behaviorReasons} from './lunaBehavior.mjs';
+import {matchLunaJobTitle} from './lunaJobTitle.mjs';
 
 const fields = new Map(catalog.filter(item => item.path[0] === 'marriageBasics'
   || ['city','familyPreference','profession','education'].includes(item.fieldId)).map(item => [item.path.at(-1), item]));
@@ -24,6 +25,11 @@ function numericMatch(value, terms) {
 function reason(person, {field='profileText',kind,terms,label}) {
   if (!Array.isArray(terms) || !terms.length) return;
   const matches = value => publicValue(value) && terms.some(term => fold(value) === fold(term));
+  if (field === 'jobTitle') {
+    const title = kind !== 'exclude' && matchLunaJobTitle(person,terms);
+    if (title) return 'المسمى المذكور: '+title.trim();
+    return;
+  }
   if (field === 'profileText') {
     if (kind === 'exclude') return;
     const snippets = [person.bio,person.lookingFor,person.valuesStatement,person.lifeTogether,person.marriageIntent,
@@ -83,6 +89,10 @@ function reason(person, {field='profileText',kind,terms,label}) {
 
 export function lunaResultCard(person, {luna, lunaFields}) {
   const reasons = new Set(behaviorReasons(person,luna).slice(0,2));
+  const preferences = luna.filter(item=>item.kind==='prefer');
+  const matchedPreference = behaviorReasons(person,preferences).length > 0
+    || (typeof person.lunaPreferenceScore === 'number' ? person.lunaPreferenceScore > 0
+      : preferences.some(item=>reason(person,item)));
   const add = item => { const text = reason(person,item); if (text) reasons.add(text); };
   for (const item of luna) {
     if (reasons.size === 2) break;
@@ -95,5 +105,6 @@ export function lunaResultCard(person, {luna, lunaFields}) {
   const {id,alias,portrait,publicAvatar,familyManager} = person;
   return {id,alias,portrait,publicAvatar, ...(typeof familyManager==='string' && familyManager.trim() && {familyManager}),
     ...(person.recommendationKind==='close' && {recommendationKind:'close'}), ...(person.isDemo ? {isDemo:true} : {}),
-    ...(person.isDemo && person.demoPhoto?.startsWith('/demo/portraits/') ? {demoPhoto:person.demoPhoto} : {}), matchReasons:[...reasons]};
+    ...(person.isDemo && person.demoPhoto?.startsWith('/demo/portraits/') ? {demoPhoto:person.demoPhoto} : {}),
+    matchKind:preferences.length && !matchedPreference ? 'eligible' : 'match', matchReasons:[...reasons]};
 }

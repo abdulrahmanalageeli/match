@@ -1,7 +1,7 @@
 import {demoCommunity,demoPeople,type CommunitySource,type Filters,type PublicPerson} from './data';
 import type {LunaPerson,LunaResults} from './lunaSearchClient';
 import {demoLunaScore} from './demoLunaSearch';
-import {browseWithBehavior,hasBehavior} from './lunaBehavior.mjs';
+import {browseLunaPage,browseWithBehavior,hasBehavior} from './lunaBehavior.mjs';
 import {selectRecommendations} from './recommendations';
 import type {Profile} from '../types';
 
@@ -79,7 +79,8 @@ export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, te
         const ageOrder=filters.sort==='youngest'?a.person.age-b.person.age:filters.sort==='oldest'?b.person.age-a.person.age:0;
         return ageOrder||b.score-a.score;
       });
-      fixtures=matches.slice(sampleOffset,sampleOffset+limit).map(match=>match.person);
+      fixtures=matches.slice(sampleOffset,sampleOffset+limit)
+        .map(({person,score})=>({...person,lunaPreferenceScore:score}));
     }else{
       fixtures=(await samples.discover({...sampleFilters,offset:sampleOffset})).map(sampleCard);
     }
@@ -90,17 +91,20 @@ export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, te
     lunaSearch:real.lunaSearch && (async(query,filters)=>{
       await requireDiscovery();
       const result=await real.lunaSearch!(query,filters);
-      if (hasBehavior(result.options.luna)) {
-        const {lunaResultCard}=await import('./lunaResultCard.mjs');
-        const people=await source.discover(result.options);
-        return {...result,people:people.map(person=>lunaResultCard(person,result.options))};
-      }
+      if (result.unsupported?.length) return result;
+      if (hasBehavior(result.options.luna)) return source.lunaPage!(result.options);
       const people = await appendSamples(result.people,result.options);
-      if(!people.some(person=>person.isDemo))return {...result,people};
+      const nextOffset=result.options.mode==='all'&&people.length===24 ? 24 : null;
       const {lunaResultCard}=await import('./lunaResultCard.mjs');
-      return {...result,people:people.map(person => person.isDemo
+      return {...result,nextOffset,people:people.map(person => person.isDemo
         ? lunaResultCard(person as PublicPerson,result.options) : person)};
     }),
+    async lunaPage(options) {
+      await requireDiscovery();
+      const {lunaResultCard}=await import('./lunaResultCard.mjs');
+      const {people,nextOffset,offset}=await browseLunaPage(options,page=>source.discover(page));
+      return {options:{...options,offset},nextOffset,people:people.map(person=>lunaResultCard(person,options))};
+    },
     demoInteractions:testingOwnerId?samples:undefined,
     inbox: readConnections,
     async act(id,action,reason,allowRematch){if(action==='accept') await requireDiscovery();return (localConnection(id)?samples:real).act(id,action,reason,allowRematch);},

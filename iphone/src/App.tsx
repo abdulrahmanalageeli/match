@@ -154,6 +154,9 @@ function problem(err: unknown) {
     ? err.message
     : "تعذّر إتمام العملية. حاول مجددًا.";
 }
+function nativeErrorCode(error: unknown) {
+  return error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+}
 function Modal({
   title,
   close,
@@ -857,7 +860,12 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   }
   function signInSocial(provider: 'apple' | 'google', initialReceipt?: SignupAgreements) {
     void run(async () => {
-      const userId = await socialSignIn(provider);
+      let userId: string;
+      try { userId = await socialSignIn(provider); }
+      catch (error) {
+        if (nativeErrorCode(error) === 'CANCELLED') return;
+        throw error;
+      }
       const status = await callRpc<{ required: boolean; email: string }>('marriage_social_onboarding_status', {}, userId);
       if (status.required) { setSocialPending({ userId, email: status.email, initialReceipt }); return; }
       remember(userId);
@@ -996,7 +1004,8 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   }
   function verifyPurchase(restore: boolean,plan: 'premium'|'seriousness'='premium',offer?:MembershipOffer) {
     void run(async () => {
-      if (!live || !ios) throw new Error("الشراء متاح عبر تطبيق iPhone.");
+      if (!live || !token || !ios) throw new Error("الشراء متاح عبر تطبيق iPhone.");
+      const destination = navigationVersion.current;
       let buyer=live;
       let sandboxOnly=false;
       const displayedOffer=plan==='seriousness'?offer:price??undefined;
@@ -1020,12 +1029,18 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
           ? await restoreMembership()
           : await purchaseMembership(buyer.user.appAccountToken, buyer.profile?.gender, plan==='seriousness'?false:price?.trialEligible, displayedOffer,plan,sandboxOnly);
       } catch (error) {
+        if (tokenRef.current !== token || nativeErrorCode(error) === 'CANCELLED') return;
+        if (nativeErrorCode(error) === 'PENDING') { setNotice('عملية الشراء بانتظار موافقة App Store.'); return; }
         if (error instanceof MembershipOfferChangedError) { setPrice(null); setOfferRevision(revision=>revision+1); }
         throw error;
       }
-      await update("/membership", "POST", { signedTransaction: jws });
+      if (tokenRef.current !== token) return;
+      let verified: AccountState | undefined;
+      try { verified = await update("/membership", "POST", { signedTransaction: jws }); }
+      catch (error) { if (tokenRef.current !== token) return; throw error; }
+      if (!verified || verified.user.id !== buyer.user.id || tokenRef.current !== token) return;
       await completeMembership(jws);
-      go("main");
+      if (tokenRef.current === token && navigationVersion.current === destination) go("main");
     });
   }
   function signOut() {

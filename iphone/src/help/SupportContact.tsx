@@ -5,7 +5,7 @@ import type { SupportCategory, SupportInput, SupportSource, SupportTicket } from
 import { feedback } from '../feedback/haptics';
 import { KeyboardDismiss } from '../mobile/KeyboardDismiss';
 import { MemberData } from '../settings/MemberData';
-import {chapters,type Chapter} from '../onboarding/draft';
+import {chapters,latinDigits,type Chapter} from '../onboarding/draft';
 import './support.css';
 
 const contact = 'privacy@blindmatch.app';
@@ -31,7 +31,7 @@ function SupportDialog({ source, subject: initialSubject, context, close, focusT
       if(phoneTicket===id && source.sendAuthPhone && source.confirmAuthPhone){
         if(!smsSent){await source.sendAuthPhone(phone);setSmsSent(true);return;}
         await source.confirmAuthPhone(id,phone,otp);
-      }else{const state=await source.verifyCase(id);if(state==='authPhone'){setPhoneTicket(id);setSmsSent(false);return;}if(state==='cancelled')return;}
+      }else{const state=await source.verifyCase(id);if(state==='authPhone'){setPhoneTicket(id);setSmsSent(false);setPhone('');setOtp('');return;}if(state==='cancelled')return;}
       setPhoneTicket('');setPhone('');setOtp('');setReceipt('اكتمل التحقق من حسابك.');await load();
     }catch(e){setError(e instanceof Error?e.message:'تعذّر التحقق.');}finally{setSending(false);}
   }
@@ -112,7 +112,15 @@ function SupportDialog({ source, subject: initialSubject, context, close, focusT
     {error && <p className="nf-support-feedback nf-support-error" role="alert">{error}</p>}{receipt && <p className="nf-support-feedback nf-support-receipt" role="status">{receipt}</p>}
     <section className="nf-support-requests" aria-label="طلبات المساعدة"><header><h3>طلباتي</h3><button type="button" disabled={loading || sending} onClick={() => void load()}>تحديث</button></header>
       {loading && (items.length ? <p className="nf-support-refresh" role="status">جارٍ تحديث طلباتك…</p> : <SupportTicketsLoading/>)}{!loading && !items.length && !error && <div className="nf-support-empty"><p>ما عندك طلبات مساعدة سابقة.</p></div>}
-      {items.map(item => <article className="nf-support-ticket" id={`support-${item.id}`} key={item.id}><strong>{item.subject}</strong><p className="nf-support-state" data-status={item.status}>{statuses[item.status]}</p><small>رقم الطلب: <bdi>{item.id}</bdi><br/>{new Date(item.createdAt).toLocaleDateString('ar-SA')}</small><details><summary>تفاصيل الطلب</summary><p>{item.body}</p></details>{item.response && <div className="nf-support-response"><strong>رد فريق وُدَين</strong><p>{item.response}</p><small>{new Date(item.updatedAt).toLocaleString('ar-SA')}</small></div>}{item.status!=='resolved'&&item.needsVerification&&source.verifyCase&&<div className="nf-support-response">{phoneTicket===item.id&&<label>{smsSent?'رمز تأكيد الرقم الجديد':'رقم الجوال الجديد'}<input dir="ltr" inputMode={smsSent?'numeric':'tel'} value={smsSent?otp:phone} onChange={e=>smsSent?setOtp(e.target.value):setPhone(e.target.value)}/></label>}<button type="button" disabled={sending} onClick={()=>void verifyCase(item.id)}>{phoneTicket===item.id?(smsSent?'تأكيد الرقم':'إرسال رمز التحقق'):'التحقق من ملكية الحساب'}</button></div>}
+      {items.map(item => <article className="nf-support-ticket" id={`support-${item.id}`} key={item.id}><strong>{item.subject}</strong><p className="nf-support-state" data-status={item.status}>{statuses[item.status]}</p><small>رقم الطلب: <bdi>{item.id}</bdi><br/>{new Date(item.createdAt).toLocaleDateString('ar-SA')}</small><details><summary>تفاصيل الطلب</summary><p>{item.body}</p></details>{item.response && <div className="nf-support-response"><strong>رد فريق وُدَين</strong><p>{item.response}</p><small>{new Date(item.updatedAt).toLocaleString('ar-SA')}</small></div>}{item.status!=='resolved'&&item.needsVerification&&source.verifyCase&&
+        <form className="nf-support-response" onSubmit={event=>{event.preventDefault();void verifyCase(item.id);}}>
+          {phoneTicket===item.id && <label>{smsSent?'رمز تأكيد الرقم الجديد':'رقم الجوال الجديد'}
+            <input key={smsSent?'code':'phone'} type={smsSent?'text':'tel'} dir="ltr" inputMode={smsSent?'numeric':'tel'}
+              autoComplete={smsSent?'one-time-code':'tel'} enterKeyHint={smsSent?'done':'next'} disabled={sending}
+              value={smsSent?otp:phone} onChange={e=>smsSent?setOtp(latinDigits(e.target.value).replace(/\D/g,'')):setPhone(e.target.value)}/>
+          </label>}
+          <button type="submit" disabled={sending}>{phoneTicket===item.id?(smsSent?'تأكيد الرقم':'إرسال رمز التحقق'):'التحقق من ملكية الحساب'}</button>
+        </form>}
       {item.status!=='resolved'&&item.editStep&&reviewSection&&<button type="button" onClick={()=>{const chapter=chapters.find(c=>c.key===item.editStep)?.key;if(chapter){close();reviewSection(chapter,item.editField??'');}}}>مراجعة {item.editField}</button>}
       {item.status!=='resolved'&&item.exportOffered&&source.ownerId&&<button type="button" onClick={()=>setExportTicket(item.id)}>فتح نسخة بياناتي الخاصة</button>}
       {item.status!=='resolved'&&item.requestFilters&&source.shareDirectory&&<button disabled={sending} type="button" onClick={()=>void shareDirectory(item.id)}>مشاركة عدد نتائج اكتشافي فقط</button>}

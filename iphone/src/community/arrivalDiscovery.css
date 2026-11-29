@@ -62,6 +62,7 @@
 
 /* Featured recommendations keep the photograph prominent. */
 .phone-app .cm-shell .df-feed { gap: 24px; }
+.df-feed > .cm-skeleton { grid-column: 1 / -1; }
 .phone-app .cm-shell .cm-person.df-person { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: none; }
 .phone-app .cm-shell .df-card-portrait { aspect-ratio: 1.18 / 1; }
 .phone-app .cm-shell .df-portrait-shade { background: linear-gradient(180deg, #201c2010, transparent 35%, #201c2020 60%, #201c20db 100%); }

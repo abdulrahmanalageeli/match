@@ -16,9 +16,11 @@ function mount(initialProgress = {}) {
   const hooks = [], effects = [], modules = new Map(), calls = []; let cursor = 0, dirty = false;
   let progress = { stage: 0, exclusive: false, mine: false, peer: false, consentMine: false, consentPeer: false, ...initialProgress };
   const react = {
+    useRef: value => { const i = cursor++; return hooks[i] ??= { current: value }; },
     useState: value => { const i = cursor++; if (!(i in hooks)) hooks[i] = typeof value === 'function' ? value() : value; return [hooks[i], next => { const result = typeof next === 'function' ? next(hooks[i]) : next; if (result !== hooks[i]) { hooks[i] = result; dirty = true; } }]; },
     useEffect: (fn, deps) => { const i = cursor++, old = hooks[i]; if (!old || deps.some((value, j) => value !== old.deps[j])) { old?.cleanup?.(); const item = hooks[i] = { deps }; effects.push(() => { item.cleanup = fn(); }); } },
   };
+  react.useLayoutEffect = react.useEffect;
   const source = { progress: async () => progress, inbox: async () => [{ id: 'other', status: 'accepted', person: { alias: 'اسم آخر' } }], watch: () => () => {},
     nextStep: async (...args) => { calls.push(['next', ...args]); progress = { ...progress, consentMine: true }; return progress; },
     rewindStep: async (...args) => { calls.push(['rewind', ...args]); return { ...progress, rewindMine: true }; },

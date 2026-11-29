@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import personas from '../src/community/demoPersonas.json' with {type:'json'};
 import {lunaResultCard} from '../src/community/lunaResultCard.mjs';
 import {parseSearch,validatePlan,createLunaSearch,searchRequest} from '../api/_lib/luna-search.mjs';
 const plan={summary:'الرياض',minAge:25,maxAge:35,city:'الرياض',smoking:'never',maritalStatus:null,criteria:[{kind:'prefer',label:'القراءة',terms:['قراءة','reading']}]};
@@ -14,6 +15,8 @@ test('each result distinguishes selected interests, literal mentions, and unmatc
     ['من الاهتمامات: التصوير','ورد في الملف «الفلك»']);
   assert.deepEqual(card({marriageBasics:{heightCm:170}}).matchReasons,['الطول ١٧٠ سم']);
   assert.deepEqual(card({internalNotes:'الفلك',marriageBasics:{heightCm:159}}).matchReasons,[]);
+  assert.equal(card({marriageBasics:{heightCm:159}}).matchKind,'eligible');
+  assert.equal(card({marriageBasics:{heightCm:170}}).matchKind,'match');
 });
 test('input and generated filters are bounded',()=>{
  assert.equal(parseSearch({query:'  أحب القراءة  '}),'أحب القراءة');
@@ -39,7 +42,7 @@ test('Arabic nationality-only requests use the declared nationality and preserve
   const calls=[];
   const search=createLunaSearch({env:{},clientFactory:()=>assert.fail('simple nationality needs no model'),
     fetcher:async(url,request)=>{calls.push([url,JSON.parse(request.body)]);return {ok:true,json:async()=>[]};}});
-  for (const [query,kind] of [['بنت مو سعودية','exclude'],['أبي بنت غير سعودية','exclude'],['بنت مصرية','must']]) {
+  for (const [query,kind] of [['بنت مو سعودية','exclude'],['أبي بنت غير سعودية','exclude'],['بنت مصرية','must'],['أفضّل بنت مصرية','prefer']]) {
     const result=await search({query,filters:{eligibleOnly:true,city:'الرياض'}},{authorization:'Bearer test'});
     const options=calls.at(-1)[1].options;
     assert.match(calls.at(-2)[0],/reserve$/);
@@ -72,7 +75,8 @@ test('planner uses published directory choices for sectors, degrees and selected
   for (const [field,term] of [['profession','جرّاح قلب'],['education','درجة جامعية'],['interest','photography']]) {
     assert.throws(()=>validatePlan({...plan,criteria:[criterion(field,term)]}));
   }
-  const exactTitle=criterion('profileText','جرّاح قلب');
+  assert.match(guide,/جرّاح قلب» استخدمي jobTitle/u);
+  const exactTitle=criterion('jobTitle','جرّاح قلب');
   assert.deepEqual(validatePlan({...plan,criteria:[exactTitle]}).criteria,[exactTitle]);
 });
 
@@ -89,7 +93,7 @@ test('compact results include the published reason without returning biography o
   const family={...row,id:'family',familyManager:'والدتها'};
   const search=createLunaSearch({env:{},fetcher:async url=>({ok:true,json:async()=>url.endsWith('reserve')?{}:[row,family]})});
   const response=await search({query:'بنت مصرية'},{authorization:'Bearer test',accept:'application/vnd.wudayn.search-cards+json'});
-  const card={id:'p',alias:'ريم',publicAvatar:null,portrait:null,matchReasons:['الجنسية: مصري']};
+  const card={id:'p',alias:'ريم',publicAvatar:null,portrait:null,matchKind:'match',matchReasons:['الجنسية: مصري']};
   assert.deepEqual(response.people,[card,{...card,id:'family',familyManager:'والدتها'}]);
   assert.equal(response.summary,undefined);
   assert.equal(response.criteria,undefined);
@@ -182,7 +186,7 @@ test('interpretation and explicit requirements travel separately; no candidate d
   assert.ok(browse.eligibleOnly);
   assert.throws(()=>validatePlan({...plan,criteria:[behavior]}, false));
   assert.ok(!searchRequest(query,false).response_format.json_schema.schema.properties.criteria.items.properties.field.enum.includes('behavior'));
-  assert.throws(()=>validatePlan({...plan,criteria:[{...behavior,kind:'exclude'}]}));
+  assert.equal(validatePlan({...plan,criteria:[{...behavior,kind:'exclude'}]}).criteria[0].field,'unsupported');
   assert.throws(()=>validatePlan({...plan,criteria:[{...behavior,terms:['دلع']}]}));
   assert.throws(()=>validatePlan({...plan,criteria:[{field:'relativeHeight',kind:'must',label:'الطول',terms:['guess']}]}));
 });
@@ -212,4 +216,89 @@ test('ordinary standalone Arabic height searches need no AI provider or API key'
     await run({query},{authorization:'Bearer test'});
     assert.deepEqual(options.at(-1).luna.map(c=>[c.field,c.kind,c.terms]),[['heightCm',kind,[term]]]);
   }
+});
+
+test('Arabic requirements stay binding while missing and negated preferences stay eligible',async()=>{
+  const behavior={field:'behavior',kind:'prefer',label:'تقدّر لفتات الاهتمام',terms:['تفرحني رسالة بسيطة']};
+  const city={field:'city',kind:'must',label:'جدة',terms:['جدة']};
+  const rows=[{id:'negative',alias:'أ',city:'جدة',bio:'أحب المشي وما تفرحني رسالة بسيطة.'},
+    {id:'positive',alias:'ب',city:'جدة',bio:'تفرحني رسالة بسيطة.'},
+    {id:'unknown',alias:'ج',city:'جدة',bio:'أحب المشي.'}];
+  const mock=plannedSearch([city,behavior],{rows});
+  const query='لازم من جدة، ويا ليت تفرحها الرسائل البسيطة';
+  const {people,nextOffset}=await mock.run(query);
+  assert.deepEqual(mock.calls.at(-1).args.options.luna,[city]);
+  assert.deepEqual(people.map(({id,matchKind})=>[id,matchKind]),[['positive','match'],['negative','eligible'],['unknown','eligible']]);
+  assert.deepEqual(people[1].matchReasons,['مدينة الإقامة: جدة']);
+  assert.equal(nextOffset,null);
+});
+
+test('unsupported exclusions explicitly ask for clarification without browsing',async()=>{
+  const title={field:'jobTitle',kind:'exclude',label:'استبعاد جرّاح قلب',terms:['جرّاح قلب']};
+  const mock=plannedSearch([title]);
+  const result=await mock.run('ما أبي شخص يشتغل جرّاح قلب');
+  assert.deepEqual(result.unsupported,['استبعاد جرّاح قلب']);
+  assert.deepEqual(result.people,[]);
+  assert.equal(result.nextOffset,null);
+  assert.deepEqual(mock.calls.map(c=>c.name),['marriage_luna_search_reserve']);
+});
+
+test('one Luna result combines a demo bio with a published interest while SQL applies the required city',async()=>{
+  const city={kind:'must',field:'city',label:'الرياض',terms:['الرياض']};
+  const planning={kind:'prefer',field:'behavior',label:'يرتب أموره من بدري',terms:['أخطط من بدري']};
+  const cooking={kind:'prefer',field:'activity',label:'الطبخ',terms:['الطبخ']};
+  const saud=personas.find(person=>person.id==='p02');
+  assert.ok(saud.interests.includes('cooking'));
+  const profile={id:saud.id,alias:saud.name,bio:saud.bio,city:saud.city,interests:['المشي','الطبخ']};
+  const planningOnly={...profile,id:'bio-only',interests:[],valuesStatement:planning.terms[0]};
+  const cookingOnly={...profile,id:'interest-only',bio:'وما أحب أرتب أموري من بدري.'};
+  const query='لازم يكون بالرياض وأفضّل واحد يخطط من بدري ويحب الطبخ';
+  const mock=plannedSearch([city,planning,cooking],{rows:[planningOnly,cookingOnly,profile]});
+  const result=await mock.run(query);
+  assert.deepEqual(mock.calls.at(-1).args.options.luna,[city]);
+  assert.deepEqual(mock.prompts,[[query]]);
+  assert.equal(result.people[0].id,saud.id);
+  assert.match(result.people[0].matchReasons.join('\n'),/أحب أرتب أموري من بدري/u);
+  assert.match(result.people[0].matchReasons.join('\n'),/من الاهتمامات.*الطبخ/u);
+  assert.ok(!result.people.find(person=>person.id==='interest-only').matchReasons.some(reason=>reason.includes('أرتب أموري')));
+  assert.throws(()=>validatePlan({...plan,criteria:[cooking]},false));
+  assert.throws(()=>validatePlan({...plan,criteria:[{...cooking,terms:['طبخ كبسة']}]}));
+  assert.equal(validatePlan({...plan,criteria:[{...cooking,kind:'exclude'}]}).criteria[0].field,'unsupported');
+  const schema=behaviorEnabled=>searchRequest(query,behaviorEnabled).response_format.json_schema.schema.properties.criteria.items.properties.field.enum;
+  assert.ok(schema(true).includes('activity')&&!schema(false).includes('activity'));
+});
+
+test('standalone trait searches use published indirect signals without a model call',async()=>{
+  const calls=[];
+  const rows=[{id:'generic',alias:'أ',bio:'أبرمج من البيت.'},
+    {id:'strong',alias:'ب',bio:'أحب البيت ودائرتي صغيرة.'}];
+  const run=createLunaSearch({env:{},clientFactory:()=>assert.fail('a known standalone trait needs no model'),
+    fetcher:async(url,request)=>{
+      calls.push(JSON.parse(request.body));
+      return {ok:true,json:async()=>url.endsWith('reserve')?{}:rows};
+    }});
+  const headers={authorization:'Bearer test',accept:'application/vnd.wudayn.search-cards+json',behaviorSearch:true};
+  const preferred=await run({query:'شخص انطوائي',filters:{city:'الرياض'}},headers);
+  assert.deepEqual(calls.at(-1).options.luna,[]);
+  assert.equal(calls.at(-1).options.city,'الرياض');
+  assert.deepEqual(preferred.people.map(({id,matchKind})=>[id,matchKind]),[['strong','match'],['generic','eligible']]);
+  const required=await run({query:'لازم يكون انطوائي'},headers);
+  assert.deepEqual(required.people.map(({id})=>id),['strong']);
+  const charisma=await run({query:'شخص كاريزما'},headers);
+  assert.deepEqual(charisma.options.luna[0].terms,['charisma']);
+});
+
+test('generated trait facets stay local, and malformed criteria fail validation',async()=>{
+  const city={field:'city',kind:'must',label:'الرياض',terms:['الرياض']};
+  const trait={field:'trait',kind:'prefer',label:'مراعي',terms:[],signals:[['أسأل إذا حسيت أحد متضايق'],['أسمع له قبل أعطي رأيي']]};
+  const {run,calls}=plannedSearch([city,trait],{rows:[{id:'grounded',alias:'أ',city:'الرياض',
+    bio:'أسأل إذا حسيت أحد متضايق.',valuesStatement:'أسمع له قبل أعطي رأيي.'}]});
+  const result=await run('أبي شخص بالرياض ويفضل يكون مراعي');
+  assert.deepEqual(calls.at(-1).args.options.luna,[city]);
+  assert.equal(result.people[0].matchKind,'match');
+  assert.equal(result.options.luna[1].signals.length,2);
+  assert.throws(()=>validatePlan({...plan,criteria:[trait]},false));
+  assert.throws(()=>validatePlan({...plan,criteria:[{...trait,signals:[['أسأل إذا حسيت أحد متضايق']]}]}));
+  assert.throws(()=>validatePlan({...plan,criteria:[{...city,signals:trait.signals}]}));
+  assert.equal(validatePlan({...plan,criteria:[{...trait,kind:'exclude'}]}).criteria[0].field,'unsupported');
 });

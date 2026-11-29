@@ -2,6 +2,7 @@ import { Sheet } from './Sheet';
 import {DemoDeepReading} from './DemoDeepReading';
 import {RelocationCities} from './RelocationCities';
 import {LunaSearch} from './LunaSearch';
+import type {LunaResults} from './lunaSearchClient';
 import {MemberBadge} from '../membership/MemberBadge';
 import {MembershipEntry} from '../membership/MembershipEntry';
 import {shuffleWithVisibility} from './visibilityOrder';
@@ -749,7 +750,7 @@ function Discovery({
   const [showReceipt, setShowReceipt] = useState(profileSaved);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedPerson, setSelectedPerson] = useState<PublicPerson | null>(null);
-  const expandedLunaPerson = useRef<string | null>(null);
+  const lunaProfile = useRef<{id:string;options:LunaResults['options']} | null>(null);
   const [fitPerson, setFitPerson] = useState<PublicPerson | null>(null);
   const openPeople = useRef<PublicPerson[]>([]);
   openPeople.current = [selectedPerson, fitPerson].filter((value): value is PublicPerson => value !== null);
@@ -876,8 +877,12 @@ function Discovery({
       window.removeEventListener('nisfayn:before-navigation',leave);
     };
   }, [source,filters,order,query,selected,loading,fitPerson,filterOpen,reportTarget,list.length]);
-  useEffect(() => {
+  // A new mode or filter owns a different result set. Synchronize before the
+  // browser paints the old cards under the newly selected tab.
+  useLayoutEffect(() => {
+    lunaProfile.current=null;
     setList([]);
+    setMore(false);
     setSelected(null);
     setSelectedPerson(null);
     setFitPerson(null);
@@ -894,8 +899,8 @@ function Discovery({
        try{
         if(selected){
           needsRefresh.current=true; // Reconcile the directory when the member returns.
-          const scope=expandedLunaPerson.current===selected?{mode:'all' as const,eligibleOnly:true}:{mode:order};
-          const rows=await source.discover({...filters,...scope,subjectId:selected,offset:0});
+          const scope=lunaProfile.current?.id===selected?lunaProfile.current.options:{...filters,mode:order};
+          const rows=await source.discover({...scope,subjectId:selected,offset:0});
           if(!active||seq!==sequence.current||actionPending.current)return;
           const person=rows.find(row=>row.id===selected);
           setSelectedPerson(person??null);
@@ -914,8 +919,8 @@ function Discovery({
         // Re-query the authorized directory rather than freezing its old score.
         await Promise.all([...new Map(openPeople.current.map(person=>[person.id,person])).values()].map(async person=>{
           if(latest.has(person.id)){details.set(person.id,latest.get(person.id)!);return;}
-          const lookupScope=expandedLunaPerson.current===person.id?{mode:'all' as const,eligibleOnly:true}:{mode:order};
-          const eligible=await source.discover({...filters,...lookupScope,subjectId:person.id,offset:0});
+          const lookupScope=lunaProfile.current?.id===person.id?lunaProfile.current.options:{...filters,mode:order};
+          const eligible=await source.discover({...lookupScope,subjectId:person.id,offset:0});
           details.set(person.id,eligible.find(candidate=>candidate.id===person.id)??null);
         }));
         if(!active||seq!==sequence.current||actionPending.current)return;
@@ -963,7 +968,7 @@ function Discovery({
   const person = selectedPerson?.id === selected ? selectedPerson : list.find(p=>p.id===selected) ?? null;
   useCapturePrivacy(person ? null : 'discovery');
   function openProfile(item: PublicPerson, button: HTMLButtonElement) {
-    expandedLunaPerson.current=null;
+    lunaProfile.current=null;
     const anchor = button.closest('.dr-person-row')?.querySelector<HTMLButtonElement>('.dr-row-profile') ?? button;
     const origin = (anchor.closest('.dr-row-profile-group, .df-recommendation') ?? anchor).querySelector<HTMLElement>(".cm-weekly-identity");
     listPosition.current = { id: item.id, top: anchor.getBoundingClientRect().top, scroll: window.scrollY, featured: order === "recommended" && anchor.closest(".df-recommendation")?.matches(":first-child") === true };
@@ -978,6 +983,7 @@ function Discovery({
     else move(origin.querySelector<HTMLElement>('.df-portrait-media') ?? origin, open);
   }
   function closeProfile() {
+    lunaProfile.current=null;
     const origin = identity.current?.querySelector<HTMLElement>('.mp-portrait');
     const anchor = listPosition.current;
     const restore = () => {
@@ -1132,14 +1138,14 @@ function Discovery({
       <ScenePaths className="df-arrival-paths" parallax />
       <header className="cm-header df-header">
         <Brand />
+        <NextStep source={source}
+          onRequest={id=>onInbox({id,featured:false})} onConversation={onConversation} onStateChange={setAvailability}/>
         <div className="wd-discovery-membership">
           <MembershipEntry/>
         </div>
       </header>
       {showReceipt && <SuccessNotice title="حُفظ ملفك وتفضيلاتك" detail="ملفك جاهز للاستكشاف. ابدأ بأقرب الترشيحات، ويمكنك تعديل اختياراتك من الإعدادات." close={()=>setShowReceipt(false)}/>}
       {reportSent && <ReportReceipt demo={reportSent==='local'} close={()=>setReportSent(null)}/>}
-      <NextStep source={source}
-        onRequest={id=>onInbox({id,featured:false})} onConversation={onConversation} onStateChange={setAvailability}/>
       {availability.exclusive ? <Panel icon={<LockKeyhole/>} title="أنتما في تعارف حصري" description="توقّف ظهوركما في الاكتشاف، وأُغلقت طلبات التعارف والمحادثات الأخرى."/> : <>
       <div className="df-feed-controls">
         <div className="df-feed-tabs wd-paired-tabs" role="group" aria-label="ترتيب الملفات">
@@ -1152,8 +1158,8 @@ function Discovery({
         {searchOpen&&<label className="dr-search" id={searchId}><input autoFocus aria-label="البحث بالاسم أو المهنة أو النبذة" placeholder="ابحث في الملفات" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){setSearchOpen(false);searchToggle.current?.focus();}}} maxLength={80}/>{query&&<button type="button" onClick={()=>setQuery('')} aria-label="مسح البحث"><X size={14}/></button>}</label>}
       </div>
         <button className="dr-filter-shortcut" aria-label="تصفية الملفات" onClick={()=>setFilterOpen(true)}><SlidersHorizontal size={18}/>{count>0&&<b>{ar.format(count)}</b>}</button></div>}
-      <LunaSearch key={preferenceRevision} filters={{...filters,search:query,mode:order}} source={source} open={(person,mode)=>{
-        expandedLunaPerson.current=mode==='all'&&order==='recommended'?person.id:null;
+      <LunaSearch key={preferenceRevision} filters={{...filters,search:undefined,mode:order}} source={source} open={(person,options)=>{
+        lunaProfile.current={id:person.id,options};
         listPosition.current=null;
         setSelectedPerson(person);setSelected(person.id);
       }}/>
@@ -1195,9 +1201,6 @@ function Discovery({
           </button>
         </>
       )}
-      {loading && !error && !list.length && (
-        <CommunitySkeleton variant={order === 'all' ? 'directory' : 'profile'} label={order === 'all' ? 'جارٍ تحميل الملفات…' : 'جارٍ تجهيز الترشيحات…'}/>
-      )}
       {!error && !loading && !list.length && (
         <Panel
           icon={<Compass />}
@@ -1220,6 +1223,7 @@ function Discovery({
       )}
       <DirectoryPullContent directory={order === 'all'} refreshing={pullRefreshing} distanceRef={updatePullDistance}>
       <div key={order} className={"cm-list df-feed"+(order === "all"?" dr-rows":"")} aria-label="ملفات للتعارف الجاد" aria-busy={loading}>
+        {loading && !error && !list.length && <CommunitySkeleton variant={order === 'all' ? 'directory' : 'profile'} label={order === 'all' ? 'جارٍ تحميل الملفات…' : 'جارٍ تجهيز الترشيحات…'}/>}
         {people.map((item, index) => (
           order==='all'?<DirectoryRow key={item.id} person={item} source={source} busy={busy||rowBusy!==null} open={button=>openProfile(item,button)} request={()=>item.connectionId?onInbox({id:item.connectionId,featured:false}):void sendRequest(item)} interest={()=>void rowAction(item,'interest')} explain={()=>setFitPerson(item)}/>:<PersonCard
             key={item.id}

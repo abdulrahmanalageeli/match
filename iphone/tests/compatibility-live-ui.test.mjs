@@ -15,6 +15,7 @@ import { shuffleWithVisibility } from '../src/community/visibilityOrder.ts';
 const communityCode = compile(await readFile(new URL('../src/community/Community.tsx', import.meta.url), 'utf8') + '\nexport { Discovery, Requests, DirectoryRow, PersonCard, FilterSheet };');
 const decisionCode = compile(await readFile(new URL('../src/community/FamilyContact.tsx', import.meta.url), 'utf8'));
 const lunaCode = compile(await readFile(new URL('../src/community/LunaSearch.tsx', import.meta.url), 'utf8'));
+const lunaClientCode = compile(await readFile(new URL('../src/community/lunaSearchClient.ts', import.meta.url), 'utf8'));
 const insightsCode = compile(await readFile(new URL('../src/community/ChatInsights.tsx', import.meta.url), 'utf8'));
 const relationshipCountsCode = compile(await readFile(new URL('../src/community/useRelationshipCounts.ts', import.meta.url), 'utf8'));
 const updatesCode = compile(await readFile(new URL('../src/community/updates.ts', import.meta.url), 'utf8'));
@@ -136,6 +137,97 @@ test('an empty Luna recommendation can search all eligible profiles with the sam
   assert.equal(plans,1);
   assert.equal(calls.length,3);
   for(const call of calls) assert.deepEqual(call,{...options,mode:'all',eligibleOnly:true,offset:0});
+  m.close();
+});
+
+test('Luna keeps the resolved filters while paging and widens a recommendation with matches', async () => {
+  const filters = {mode:'recommended',minAge:26,excludeCities:['جدة']};
+  const options = {...filters,offset:0,lunaFields:{smoking:'never'},luna:[{field:'interest',kind:'prefer',terms:['القراءة']}]};
+  const match = {...person(77,'match'),alias:'رهام',matchKind:'match',matchReasons:['من الاهتمامات: القراءة']};
+  const eligible = {...person(76,'eligible'),alias:'هند',matchKind:'eligible'};
+  const source = sourceWith();
+  let plans = 0;
+  const calls = [];
+  source.lunaSearch = async () => { plans++; return {options,people:[match,eligible],nextOffset:24}; };
+  source.lunaPage = async page => {
+    calls.push({...page});
+    if (page.mode==='all') return {options:page,people:[eligible],nextOffset:null};
+    return {options:page,people:[],nextOffset:48};
+  };
+  const m = mount(lunaCode,'LunaSearch',{source,filters,open:noop},{tier:'seriousness'});
+  const button = label => nodes(m.render()).find(node=>node.type==='button'&&textOf(node)===label);
+  nodes(m.render()).find(node=>node.props?.['aria-label']==='ابحث مع لونا').props.onClick();
+  nodes(m.render()).find(node=>node.type==='textarea').props.onChange({target:{value:'يفضّل يحب القراءة'}});
+  nodes(m.render()).find(node=>node.type==='form').props.onSubmit({preventDefault:noop});
+  await settle();
+  const first = textOf(m.render());
+  assert.ok(first.includes('ملفات تناسب بحثك'));
+  assert.ok(first.includes('ملفات مؤهلة'));
+  assert.ok(first.includes('ما لقينا في ملفاتهم ما يؤكد هالتفضيلات.'));
+  assert.ok(button('ابحث في جميع الملفات المؤهلة'));
+  button('عرض نتائج أكثر').props.onClick();
+  await settle();
+  assert.ok(textOf(m.render()).includes('ما لقينا نتيجة في الملفات اللي راجعناها'));
+  assert.ok(button('عرض نتائج أكثر'));
+  assert.ok(button('النتائج السابقة'));
+  source.notify();
+  await settle();
+  button('النتائج السابقة').props.onClick();
+  await settle();
+  assert.equal(button('النتائج السابقة'),undefined);
+  button('ابحث في جميع الملفات المؤهلة').props.onClick();
+  await settle();
+  assert.ok(textOf(m.render()).includes('هند'));
+  assert.ok(!textOf(m.render()).includes('ملفات تناسب بحثك'));
+  assert.equal(plans,1);
+  assert.deepEqual(calls,[{...options,offset:24},{...options,offset:24},options,{...options,mode:'all',eligibleOnly:true}]);
+  m.close();
+});
+
+test('Luna asks for clarification without silently widening unsupported criteria', async () => {
+  const filters = {mode:'recommended',city:'الرياض'};
+  const source = sourceWith();
+  source.lunaSearch = async () => ({options:{...filters,luna:[],lunaFields:{}},people:[],unsupported:['يملك بيت خاص']});
+  const m = mount(lunaCode,'LunaSearch',{source,filters,open:noop},{tier:'seriousness'});
+  nodes(m.render()).find(node=>node.props?.['aria-label']==='ابحث مع لونا').props.onClick();
+  nodes(m.render()).find(node=>node.type==='textarea').props.onChange({target:{value:'يملك بيت خاص'}});
+  nodes(m.render()).find(node=>node.type==='form').props.onSubmit({preventDefault:noop});
+  await settle();
+  const text = textOf(m.render());
+  assert.ok(text.includes('الوصف يحتاج توضيح'));
+  assert.ok(text.includes('يملك بيت خاص'));
+  assert.ok(!text.includes('ابحث في جميع الملفات المؤهلة'));
+  assert.ok(!text.includes('ما لقينا ملف بهالوصف'));
+  m.close();
+});
+
+test('Luna translates gateway HTML and a timed-out request into actionable Arabic', async () => {
+  const modules = {
+    '@capacitor/core':{Capacitor:{isNativePlatform:()=>false}},
+    '../cloud':{cloud:{auth:{getSession:async()=>({data:{session:{user:{id:'viewer'},access_token:'test-session'}}})}}},
+    '../deployment':{},
+  };
+  const load = fetch => {
+    const exports = {};
+    vm.runInNewContext(lunaClientCode,{exports,require:name=>modules[name],fetch,URLSearchParams,AbortSignal,Error});
+    return exports.searchWithLuna;
+  };
+  const gateway = load(async()=>new Response('<html>Bad Gateway</html>',{status:502}));
+  await assert.rejects(gateway('viewer','أحب القراءة',{mode:'recommended'}),/تعذّر البحث مع لونا الآن/);
+  const timeout = load(async()=>{throw new DOMException('Timeout','TimeoutError');});
+  await assert.rejects(timeout('viewer','أحب القراءة',{mode:'recommended'}),/تأخّر البحث مع لونا/);
+});
+
+test('Luna retains directory filters without inheriting the ordinary text search', async () => {
+  const source = sourceWith();
+  saveBrowseMemory(source,{filters:{minAge:26,city:'الرياض',search:'اسم سابق'},order:'recommended',query:'اسم سابق',scroll:0,pages:1});
+  const m = mount(communityCode,'Discovery',baseProps(source));
+  m.render();
+  await settle();
+  const luna = named(m.render(),'LunaSearch');
+  assert.equal(luna.props.filters.minAge,26);
+  assert.equal(luna.props.filters.city,'الرياض');
+  assert.equal(luna.props.filters.search,undefined);
   m.close();
 });
 
@@ -311,19 +403,22 @@ test('an unchanged message does not freeze the active chat fit; queued updates f
 });
 
 test('a profile opened from expanded Luna results refreshes in the eligible directory', async () => {
-  const source=sourceWith(), m=mount(communityCode,'Discovery',baseProps(source));
+  const source=sourceWith();
+  saveBrowseMemory(source,{filters:{search:'اسم سابق'},order:'recommended',query:'اسم سابق',scroll:0,pages:1});
+  const m=mount(communityCode,'Discovery',baseProps(source));
   m.render(); await settle();
-  named(m.render(),'LunaSearch').props.open(person(80),'all');
+  const options={mode:'all',eligibleOnly:true,luna:[{field:'smoking',kind:'must',terms:['never']}],lunaFields:{},offset:24};
+  named(m.render(),'LunaSearch').props.open(person(80),options);
   assert.equal(m.render().type.name,'MemberProfile');
   const lookups=[];
   source.discover=async filters=>{
     if (!filters.subjectId) return [];
-    lookups.push([filters.mode,filters.eligibleOnly,filters.subjectId]);
+    lookups.push({...filters});
     return filters.mode==='all'?[person(75)]:[];
   };
   source.notify(); await settle();
   assert.equal(m.render().props.person.fit.preference,75);
-  assert.deepEqual(lookups,[['all',true,'partner']]);
+  assert.deepEqual(lookups,[{...options,subjectId:'partner',offset:0}]);
   m.close();
 });
 

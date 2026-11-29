@@ -3,7 +3,8 @@ import {canonicalCity, canonicalEducation, canonicalProfession, cityOptions, edu
 import type {MarriageBasics} from '../compatibility/marriage';
 import type {PublicPerson} from './data';
 import type {LunaResults} from './lunaSearchClient';
-import {rankBehavior} from './lunaBehavior.mjs';
+import {isProfileEvidenceCriterion,profilePreferenceScore} from './lunaBehavior.mjs';
+import {matchLunaJobTitle} from './lunaJobTitle.mjs';
 
 type Plan = Pick<LunaResults['options'], 'luna' | 'lunaFields'>;
 type Criterion = {kind:'must'|'exclude'|'prefer'; field?:string; terms:string[]};
@@ -29,12 +30,13 @@ function criterion(value:unknown): value is Criterion {
   if (!value || typeof value!=='object') return false;
   const {kind,field,terms}=value as Partial<Criterion>;
   return (kind==='must'||kind==='prefer'||kind==='exclude') && (typeof field==='string'||(field===undefined&&kind==='prefer'))
-    && Array.isArray(terms) && terms.length>=1 && terms.length<=8
+    && Array.isArray(terms) && (terms.length>=1||field==='trait') && terms.length<=8
     && terms.every(term=>typeof term==='string'&&term.trim().length>0&&term.length<=80);
 }
 
 function matchPublished(person:PublicPerson, {field,terms,kind}:Criterion): boolean | undefined {
   const basics=person.marriageBasics;
+  if (field==='jobTitle') return kind==='exclude' ? undefined : Boolean(matchLunaJobTitle(person,terms));
   if (field==='profileText' || field===undefined) {
     if (kind==='exclude') return undefined;
     const prose=[person.alias,person.bio,person.occupation,person.education,person.city,person.lookingFor,person.valuesStatement,
@@ -87,11 +89,11 @@ export function demoLunaScore(person:PublicPerson, {luna,lunaFields}:Plan):numbe
       || (typeof city==='string' && cityKey(person.city)!==cityKey(city))
       || (smoking!=null && person.marriageBasics?.smoking!==smoking)
       || (maritalStatus!=null && person.marriageBasics?.maritalStatus!==maritalStatus)) return -1;
-  let score=rankBehavior(person,luna);
+  let score=profilePreferenceScore(person,luna);
   if (score<0) return -1;
   for (const item of luna) {
     if (!criterion(item)||item.field==='unsupported') return -1;
-    if (item.field==='behavior') continue;
+    if (isProfileEvidenceCriterion(item)) continue;
     const hit=matchPublished(person,item);
     if (item.kind==='prefer') score+=Number(hit===true);
     else if (hit===undefined || hit!==(item.kind==='must')) return -1;

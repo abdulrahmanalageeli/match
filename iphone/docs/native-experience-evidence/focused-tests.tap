@@ -1,0 +1,781 @@
+TAP version 13
+# (node:57276) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reload restores my draft and an authorized voice reference without storing the other member’s words
+ok 1 - reload restores my draft and an authorized voice reference without storing the other member’s words
+  ---
+  duration_ms: 4.0963
+  ...
+# Subtest: send, permission loss, closure of unopened threads and retiring an account erase drafts
+ok 2 - send, permission loss, closure of unopened threads and retiring an account erase drafts
+  ---
+  duration_ms: 10.1521
+  ...
+# Subtest: typing while an old read is in flight wins and a deleted quote cannot be recovered
+ok 3 - typing while an old read is in flight wins and a deleted quote cannot be recovered
+  ---
+  duration_ms: 1.135
+  ...
+# (node:16624) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reply targets survive retries while the next reply draft stays independent
+ok 4 - reply targets survive retries while the next reply draft stays independent
+  ---
+  duration_ms: 27.6943
+  ...
+# Subtest: history ordering retains server microseconds, offsets and the UUID tie-break
+ok 5 - history ordering retains server microseconds, offsets and the UUID tie-break
+  ---
+  duration_ms: 0.9244
+  ...
+# Subtest: two rapid sends appear immediately and commit in order without replacing the next draft
+ok 6 - two rapid sends appear immediately and commit in order without replacing the next draft
+  ---
+  duration_ms: 6.809
+  ...
+# Subtest: failed sends retry with the same key and reconcile if the response was lost after commit
+ok 7 - failed sends retry with the same key and reconcile if the response was lost after commit
+  ---
+  duration_ms: 2.0755
+  ...
+# Subtest: attachment retries reuse the blob and identity, keep the next draft and reconcile a lost response
+ok 8 - attachment retries reuse the blob and identity, keep the next draft and reconcile a lost response
+  ---
+  duration_ms: 12.3561
+  ...
+# Subtest: closing an accepted request clears its draft and queued messages, including unfinished responses
+ok 9 - closing an accepted request clears its draft and queued messages, including unfinished responses
+  ---
+  duration_ms: 15.3658
+  ...
+# Subtest: iPhone outbox persists before sending and restores an uncertain reply without copying quoted text or sending again
+ok 10 - iPhone outbox persists before sending and restores an uncertain reply without copying quoted text or sending again
+  ---
+  duration_ms: 36.5558
+  ...
+# Subtest: a locked Keychain prevents dispatch and closing a conversation cancels queued writes
+ok 11 - a locked Keychain prevents dispatch and closing a conversation cancels queued writes
+  ---
+  duration_ms: 1.8655
+  ...
+# Subtest: a notification reply losing its response is restored under the native action ID
+ok 12 - a notification reply losing its response is restored under the native action ID
+  ---
+  duration_ms: 2.8736
+  ...
+# Subtest: a commit outside the newest page clears the recovered send without retransmission
+ok 13 - a commit outside the newest page clears the recovered send without retransmission
+  ---
+  duration_ms: 1.0611
+  ...
+# (node:36316) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: account RPCs use expected owner, hash the entire baseline, and never send it as raw profile data
+ok 14 - account RPCs use expected owner, hash the entire baseline, and never send it as raw profile data
+  ---
+  duration_ms: 11159.7032
+  ...
+# Subtest: new account-session vault restores answers but never final consent or server photo metadata
+ok 15 - new account-session vault restores answers but never final consent or server photo metadata
+  ---
+  duration_ms: 3.3424
+  ...
+# Subtest: a later publication choice survives a fresh session independently of the starting receipt
+ok 16 - a later publication choice survives a fresh session independently of the starting receipt
+  ---
+  duration_ms: 2.7085
+  ...
+# Subtest: logout release invalidates queued writes while retaining the account draft for a new login
+ok 17 - logout release invalidates queued writes while retaining the account draft for a new login
+  ---
+  duration_ms: 1.3017
+  ...
+# Subtest: explicit discard clears its account draft and rejects old leases without clearing another owner
+ok 18 - explicit discard clears its account draft and rejects old leases without clearing another owner
+  ---
+  duration_ms: 0.9181
+  ...
+# Subtest: RPC failures propagate without falsely reporting a successful save or deleting the draft
+ok 19 - RPC failures propagate without falsely reporting a successful save or deleting the draft
+  ---
+  duration_ms: 1.4678
+  ...
+# Subtest: server clock ahead of the phone does not erase a valid draft or extend its server retention
+ok 20 - server clock ahead of the phone does not erase a valid draft or extend its server retention
+  ---
+  duration_ms: 1.4653
+  ...
+# Subtest: a repaired draft revision travels only with the device and account that loaded it
+ok 21 - a repaired draft revision travels only with the device and account that loaded it
+  ---
+  duration_ms: 1.6183
+  ...
+# (node:9960) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: loaded history and reply excerpts refresh after deletion while drafts and pending sends survive
+ok 22 - loaded history and reply excerpts refresh after deletion while drafts and pending sends survive
+  ---
+  duration_ms: 40.1949
+  ...
+# Subtest: denied historical authorization clears loaded content and private drafts
+ok 23 - denied historical authorization clears loaded content and private drafts
+  ---
+  duration_ms: 32.5527
+  ...
+# Subtest: an open sender thread shows a recipient device acknowledgement on its existing update subscription
+ok 24 - an open sender thread shows a recipient device acknowledgement on its existing update subscription
+  ---
+  duration_ms: 5.0977
+  ...
+# (node:24104) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fixture avatars survive discovery and pair cards without overriding photos or explicit privacy
+ok 25 - fixture avatars survive discovery and pair cards without overriding photos or explicit privacy
+  ---
+  duration_ms: 21.7771
+  ...
+# Subtest: city filters use canonical exact values for inclusion and exclusion
+ok 26 - city filters use canonical exact values for inclusion and exclusion
+  ---
+  duration_ms: 1.2457
+  ...
+# Subtest: structured discovery filters honor qualifications, profession, boundaries, and missing facts
+ok 27 - structured discovery filters honor qualifications, profession, boundaries, and missing facts
+  ---
+  duration_ms: 1.0631
+  ...
+# Subtest: simulated test conversations persist per tester and refresh paused, without crossing identities
+ok 28 - simulated test conversations persist per tester and refresh paused, without crossing identities
+  ---
+  duration_ms: 115.1976
+  ...
+# Subtest: interactive simulated journey requires explicit user signature and supports permission, advancement and rewind
+ok 29 - interactive simulated journey requires explicit user signature and supports permission, advancement and rewind
+  ---
+  duration_ms: 28.1601
+  ...
+# Subtest: age preferences leave introductions eligible and an explicit age filter leaves an accepted pact usable
+ok 30 - age preferences leave introductions eligible and an explicit age filter leaves an accepted pact usable
+  ---
+  duration_ms: 26.053
+  ...
+# Subtest: score filters and displays reject incomplete, unsupported and invalid scores consistently
+ok 31 - score filters and displays reject incomplete, unsupported and invalid scores consistently
+  ---
+  duration_ms: 1.2774
+  ...
+# Subtest: demo discovery searches bios and keeps interest, dismissal and reporting distinct
+ok 32 - demo discovery searches bios and keeps interest, dismissal and reporting distinct
+  ---
+  duration_ms: 11.4497
+  ...
+# Subtest: paired discovery honors actual interests, work filters and combined ordering before pagination
+ok 33 - paired discovery honors actual interests, work filters and combined ordering before pagination
+  ---
+  duration_ms: 44.0322
+  ...
+# Subtest: verified member testers can use the same bot workflow in either discovery pool
+ok 34 - verified member testers can use the same bot workflow in either discovery pool
+  ---
+  duration_ms: 100.8282
+  ...
+# Subtest: visible form fields stay still; a covered field gets only the required scroll
+ok 35 - visible form fields stay still; a covered field gets only the required scroll
+  ---
+  duration_ms: 5.1212
+  ...
+# Subtest: registration contains keyboard scrolling and restores the reader position after closing
+ok 36 - registration contains keyboard scrolling and restores the reader position after closing
+  ---
+  duration_ms: 1.739
+  ...
+# Subtest: Safari viewport panning updates the registration shell without recentering its field
+ok 37 - Safari viewport panning updates the registration shell without recentering its field
+  ---
+  duration_ms: 1.3318
+  ...
+# Subtest: leaving registration releases the document without restoring the old route scroll
+ok 38 - leaving registration releases the document without restoring the old route scroll
+  ---
+  duration_ms: 1.1704
+  ...
+# Subtest: support dialog scrolls its own content, not the underlying page
+ok 39 - support dialog scrolls its own content, not the underlying page
+  ---
+  duration_ms: 1.3808
+  ...
+# Subtest: manual viewport panning does not pull the reader back to the focused field
+ok 40 - manual viewport panning does not pull the reader back to the focused field
+  ---
+  duration_ms: 1.1501
+  ...
+# Subtest: sticky onboarding actions reserve their visible space above the keyboard
+ok 41 - sticky onboarding actions reserve their visible space above the keyboard
+  ---
+  duration_ms: 1.1888
+  ...
+# Subtest: direct chat and fitted family composers retain their own scrolling
+ok 42 - direct chat and fitted family composers retain their own scrolling
+  ---
+  duration_ms: 1.1181
+  ...
+# Subtest: pinch zoom and desktop window resizing do not act as keyboard opens
+ok 43 - pinch zoom and desktop window resizing do not act as keyboard opens
+  ---
+  duration_ms: 2.3975
+  ...
+# Subtest: resized native viewport works without VisualViewport; blur and cleanup reset state
+ok 44 - resized native viewport works without VisualViewport; blur and cleanup reset state
+  ---
+  duration_ms: 1.6252
+  ...
+# (node:47336) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: only fresh incoming requests and unread visits are queued once across overlapping snapshots
+ok 45 - only fresh incoming requests and unread visits are queued once across overlapping snapshots
+  ---
+  duration_ms: 5.214
+  ...
+# Subtest: a background transition, changed account and muted activity cannot replay previous events
+ok 46 - a background transition, changed account and muted activity cannot replay previous events
+  ---
+  duration_ms: 0.6515
+  ...
+# Subtest: foreground notice preferences respect the category, local quiet hours and unresolved settings
+ok 47 - foreground notice preferences respect the category, local quiet hours and unresolved settings
+  ---
+  duration_ms: 49.6477
+  ...
+# Subtest: every supported delivery has concise Arabic copy, a preference and its original route
+ok 48 - every supported delivery has concise Arabic copy, a preference and its original route
+  ---
+  duration_ms: 8.0665
+  ...
+# Subtest: push and authorized snapshots share one request pill in either order; a replay stays dismissed
+ok 49 - push and authorized snapshots share one request pill in either order; a replay stays dismissed
+  ---
+  duration_ms: 0.9922
+  ...
+# Subtest: queue preserves distinct repeat updates and separate family messages, and discards late deliveries
+ok 50 - queue preserves distinct repeat updates and separate family messages, and discards late deliveries
+  ---
+  duration_ms: 0.5935
+  ...
+# Subtest: simulated notices name only the verified fictional peer and use the same destinations as real activity
+ok 51 - simulated notices name only the verified fictional peer and use the same destinations as real activity
+  ---
+  duration_ms: 2.5821
+  ...
+# (node:55596) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: only recovery callbacks are accepted, and callback credentials are removed from the address
+ok 52 - only recovery callbacks are accepted, and callback credentials are removed from the address
+  ---
+  duration_ms: 3.0875
+  ...
+# Subtest: native cannot invent a redirect; configured URLs are HTTPS and never retain routing or tokens
+ok 53 - native cannot invent a redirect; configured URLs are HTTPS and never retain routing or tokens
+  ---
+  duration_ms: 0.4306
+  ...
+# Subtest: request uses the provider reset endpoint without authenticating or disclosing account existence
+ok 54 - request uses the provider reset endpoint without authenticating or disclosing account existence
+  ---
+  duration_ms: 0.853
+  ...
+# Subtest: password update is gated by verified recovery and current owner, then revokes sessions
+ok 55 - password update is gated by verified recovery and current owner, then revokes sessions
+  ---
+  duration_ms: 1.6405
+  ...
+# Subtest: expired, mismatched and cancelled recovery sessions cannot update passwords
+ok 56 - expired, mismatched and cancelled recovery sessions cannot update passwords
+  ---
+  duration_ms: 0.9363
+  ...
+# Subtest: token hash recovery uses the recovery type; update errors allow retry without false success
+ok 57 - token hash recovery uses the recovery type; update errors allow retry without false success
+  ---
+  duration_ms: 0.5635
+  ...
+# Subtest: a revocation outage does not claim that other sessions were revoked or repeat the password update
+ok 58 - a revocation outage does not claim that other sessions were revoked or repeat the password update
+  ---
+  duration_ms: 1.0413
+  ...
+# (node:5900) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: discount checkout sends the quoted localized terms, signed promotion and account token to StoreKit
+ok 59 - discount checkout sends the quoted localized terms, signed promotion and account token to StoreKit
+  ---
+  duration_ms: 5.8365
+  ...
+# Subtest: monthly Saudi pricing is gender-specific on all advertised surfaces
+ok 60 - monthly Saudi pricing is gender-specific on all advertised surfaces
+  ---
+  duration_ms: 2.0298
+  ...
+# Subtest: offer and purchase select the same product and bind the account token
+ok 61 - offer and purchase select the same product and bind the account token
+  ---
+  duration_ms: 3.6744
+  ...
+# Subtest: an exhausted launch offer never silently converts a promised trial into a paid purchase
+ok 62 - an exhausted launch offer never silently converts a promised trial into a paid purchase
+  ---
+  duration_ms: 7.2121
+  ...
+# Subtest: a changed storefront price requires a fresh offer before opening checkout
+ok 63 - a changed storefront price requires a fresh offer before opening checkout
+  ---
+  duration_ms: 2.8293
+  ...
+# Subtest: unknown gender, old native bridge and browser fail closed
+ok 64 - unknown gender, old native bridge and browser fail closed
+  ---
+  duration_ms: 4.9049
+  ...
+# Subtest: local StoreKit catalog and native product IDs match the advertised monthly plans
+ok 65 - local StoreKit catalog and native product IDs match the advertised monthly plans
+  ---
+  duration_ms: 21.3277
+  ...
+# Subtest: higher-tier offer and checkout select the correct gender product
+ok 66 - higher-tier offer and checkout select the correct gender product
+  ---
+  duration_ms: 6.7557
+  ...
+# Subtest: sandbox-only checkout is confirmed again for each gender and plan before invoking StoreKit
+ok 67 - sandbox-only checkout is confirmed again for each gender and plan before invoking StoreKit
+  ---
+  duration_ms: 8.6296
+  ...
+# Subtest: subscription changes preserve the call provider; account/access changes replace it
+ok 68 - subscription changes preserve the call provider; account/access changes replace it
+  ---
+  duration_ms: 6.8528
+  ...
+# Subtest: unfinished gifts retry on the payer account and notify the gift screen only after verified delivery
+ok 69 - unfinished gifts retry on the payer account and notify the gift screen only after verified delivery
+  ---
+  duration_ms: 12.4531
+  ...
+# Subtest: failed delivery retries on connectivity and only finishes after server delivery
+ok 70 - failed delivery retries on connectivity and only finishes after server delivery
+  ---
+  duration_ms: 3.7614
+  ...
+# Subtest: transient verification failures retry without reconnect; hidden and old sessions do not deliver
+ok 71 - transient verification failures retry without reconnect; hidden and old sessions do not deliver
+  ---
+  duration_ms: 3.3924
+  ...
+# Subtest: late verification after logout cannot unlock or finish for the next account
+ok 72 - late verification after logout cannot unlock or finish for the next account
+  ---
+  duration_ms: 10.2342
+  ...
+# Subtest: reaction appears immediately, prevents duplicate writes, preserves draft/reply, then settles
+ok 73 - reaction appears immediately, prevents duplicate writes, preserves draft/reply, then settles
+  ---
+  duration_ms: 13.528
+  ...
+# Subtest: network retries back off, preserve the draft and resume on the next normal service update after three timed attempts
+ok 74 - network retries back off, preserve the draft and resume on the next normal service update after three timed attempts
+  ---
+  duration_ms: 7.8119
+  ...
+# Subtest: offline startup waits for the online event and cleanup cancels scheduled work
+ok 75 - offline startup waits for the online event and cleanup cancels scheduled work
+  ---
+  duration_ms: 2.3521
+  ...
+# Subtest: failed removal rolls back only the optimistic reaction and keeps the composer
+ok 76 - failed removal rolls back only the optimistic reaction and keeps the composer
+  ---
+  duration_ms: 2.824
+  ...
+# Subtest: a stale poll cannot undo an acknowledged reaction while the fresh poll is pending
+ok 77 - a stale poll cannot undo an acknowledged reaction while the fresh poll is pending
+  ---
+  duration_ms: 2.7557
+  ...
+# Subtest: remote deletion or revoked conversation never restores a pending reaction
+ok 78 - remote deletion or revoked conversation never restores a pending reaction
+  ---
+  duration_ms: 5.748
+  ...
+# Subtest: a burst changing the same row during a slow row read rechecks once and displays the deletion
+ok 79 - a burst changing the same row during a slow row read rechecks once and displays the deletion
+  ---
+  duration_ms: 9.3698
+  ...
+# Subtest: a page or row read settling after disconnection preserves the offline state and draft
+ok 80 - a page or row read settling after disconnection preserves the offline state and draft
+  ---
+  duration_ms: 15.0407
+  ...
+# Subtest: a StoreKit sheet returning after an account change cannot submit or finish a receipt
+ok 81 - a StoreKit sheet returning after an account change cannot submit or finish a receipt
+  ---
+  duration_ms: 101.4541
+  ...
+# Subtest: stale verification leaves the transaction recoverable and keeps the current route
+ok 82 - stale verification leaves the transaction recoverable and keeps the current route
+  ---
+  duration_ms: 26.0952
+  ...
+# Subtest: a current member can finish an acknowledged restore and continue
+ok 83 - a current member can finish an acknowledged restore and continue
+  ---
+  duration_ms: 30.8117
+  ...
+# Subtest: a settled purchase preserves a newer destination and a pending purchase stays recoverable
+ok 84 - a settled purchase preserves a newer destination and a pending purchase stays recoverable
+  ---
+  duration_ms: 157.1346
+  ...
+# Subtest: a canceled provider returns to the form while genuine failures propagate
+ok 85 - a canceled provider returns to the form while genuine failures propagate
+  ---
+  duration_ms: 25.8939
+  ...
+# (node:41384) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: all four voluntary closure notices describe the peer’s decision and family contact status
+ok 86 - all four voluntary closure notices describe the peer’s decision and family contact status
+  ---
+  duration_ms: 2.3809
+  ...
+# Subtest: check-in opens the active chat and each stage has its own unread state
+ok 87 - check-in opens the active chat and each stage has its own unread state
+  ---
+  duration_ms: 2.0993
+  ...
+# Subtest: interest notifications open a profile without implying an accepted match
+ok 88 - interest notifications open a profile without implying an accepted match
+  ---
+  duration_ms: 0.6684
+  ...
+# Subtest: visits, requests, and journey proposals share chronological order and filters
+ok 89 - visits, requests, and journey proposals share chronological order and filters
+  ---
+  duration_ms: 0.6013
+  ...
+# Subtest: unknown timestamps remain undated instead of appearing newly generated
+ok 90 - unknown timestamps remain undated instead of appearing newly generated
+  ---
+  duration_ms: 2.1263
+  ...
+# Subtest: commitment supersedes redundant mutual-match row and closed history cannot open a stale chat
+ok 91 - commitment supersedes redundant mutual-match row and closed history cannot open a stale chat
+  ---
+  duration_ms: 0.3939
+  ...
+# Subtest: read activity and viewed requests leave unread filter; messages keep server-owned read state
+ok 92 - read activity and viewed requests leave unread filter; messages keep server-owned read state
+  ---
+  duration_ms: 0.8232
+  ...
+# Subtest: a screenshot is a private activity notice that opens its own accepted chat
+ok 93 - a screenshot is a private activity notice that opens its own accepted chat
+  ---
+  duration_ms: 0.3893
+  ...
+# Subtest: feed entries expire after seven days, including unread and undated entries
+ok 94 - feed entries expire after seven days, including unread and undated entries
+  ---
+  duration_ms: 0.7107
+  ...
+# Subtest: an unread incoming message remains dated after you send the newest message
+ok 95 - an unread incoming message remains dated after you send the newest message
+  ---
+  duration_ms: 0.8355
+  ...
+# Subtest: foreground iOS push presents only scoped metadata for the visible account without running tap actions
+ok 96 - foreground iOS push presents only scoped metadata for the visible account without running tap actions
+  ---
+  duration_ms: 400.1329
+  ...
+# Subtest: an unsupported notification event cannot block the following scoped closure tap
+ok 97 - an unsupported notification event cannot block the following scoped closure tap
+  ---
+  duration_ms: 139.6265
+  ...
+# Subtest: unlock during an in-flight check replays reply without waiting for registration
+ok 98 - unlock during an in-flight check replays reply without waiting for registration
+  ---
+  duration_ms: 107.2557
+  ...
+# Subtest: a reply from another member is discarded and logout clears the installation before network cleanup
+ok 99 - a reply from another member is discarded and logout clears the installation before network cleanup
+  ---
+  duration_ms: 85.3958
+  ...
+# Subtest: an opted-in iPhone recovers from a failed device registration without another tap
+ok 100 - an opted-in iPhone recovers from a failed device registration without another tap
+  ---
+  duration_ms: 70.6037
+  ...
+# (node:51636) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: explicit origin and marriage plans are reviewable without replacing current city or existing answers
+ok 101 - explicit origin and marriage plans are reviewable without replacing current city or existing answers
+  ---
+  duration_ms: 6.4932
+  ...
+# Subtest: an explicit not-divorced preference keeps the actual exclusion without claiming never-married only
+ok 102 - an explicit not-divorced preference keeps the actual exclusion without claiming never-married only
+  ---
+  duration_ms: 1.7289
+  ...
+# Subtest: reviewed profile and partner facts merge without changing unrelated fields or the source object
+ok 103 - reviewed profile and partner facts merge without changing unrelated fields or the source object
+  ---
+  duration_ms: 1.2137
+  ...
+# Subtest: uncertain proposals, unknown fields and forged consent or verification writes never apply
+ok 104 - uncertain proposals, unknown fields and forged consent or verification writes never apply
+  ---
+  duration_ms: 0.4699
+  ...
+# Subtest: sensitive disclosures need consent for applying and sharing draft context
+ok 105 - sensitive disclosures need consent for applying and sharing draft context
+  ---
+  duration_ms: 1.1404
+  ...
+# Subtest: numbers, range bounds and any/prefer/require are validated without inventing a stricter rule
+ok 106 - numbers, range bounds and any/prefer/require are validated without inventing a stricter rule
+  ---
+  duration_ms: 2.292
+  ...
+# Subtest: context includes existing answers to prevent repeats but excludes unsupported and empty values
+ok 107 - context includes existing answers to prevent repeats but excludes unsupported and empty values
+  ---
+  duration_ms: 1.8021
+  ...
+# Subtest: age edits preserve draft strings and reject inverted ranges
+ok 108 - age edits preserve draft strings and reject inverted ranges
+  ---
+  duration_ms: 1.4554
+  ...
+# Subtest: review corrections replace the addressed value, leaving language and other criteria intact
+ok 109 - review corrections replace the addressed value, leaving language and other criteria intact
+  ---
+  duration_ms: 1.7728
+  ...
+# (node:1492) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: read recovery stops after three backoff attempts and manual recovery starts a new bounded cycle
+ok 110 - read recovery stops after three backoff attempts and manual recovery starts a new bounded cycle
+  ---
+  duration_ms: 4.3919
+  ...
+# Subtest: offline and hidden pages do not consume recovery reads
+ok 111 - offline and hidden pages do not consume recovery reads
+  ---
+  duration_ms: 2.1764
+  ...
+# Subtest: healthy screens do not poll automatically and invalid or unauthorized requests do not qualify for automatic retries
+ok 112 - healthy screens do not poll automatically and invalid or unauthorized requests do not qualify for automatic retries
+  ---
+  duration_ms: 1.8994
+  ...
+# Subtest: browsing position and filters are scoped to source identity and not another signed-in account
+ok 113 - browsing position and filters are scoped to source identity and not another signed-in account
+  ---
+  duration_ms: 1.4558
+  ...
+# Subtest: support rejects absent, changed, and failed sessions before any RPC
+ok 114 - support rejects absent, changed, and failed sessions before any RPC
+  ---
+  duration_ms: 2.776
+  ...
+# Subtest: support suppresses a response after an in-flight account change
+ok 115 - support suppresses a response after an in-flight account change
+  ---
+  duration_ms: 26.6343
+  ...
+# Subtest: separate member and guardian sources keep their expected owner and bounded RPC shape
+ok 116 - separate member and guardian sources keep their expected owner and bounded RPC shape
+  ---
+  duration_ms: 1.9117
+  ...
+# Subtest: a failed support create can retry the identical client id and return the server receipt
+ok 117 - a failed support create can retry the identical client id and return the server receipt
+  ---
+  duration_ms: 1.1603
+  ...
+# Subtest: support shows bounded server validation while transport failure does not invent success
+ok 118 - support shows bounded server validation while transport failure does not invent success
+  ---
+  duration_ms: 1.5801
+  ...
+# Subtest: photo-message swipes reply without opening the full-size image, while a tap still opens it
+ok 119 - photo-message swipes reply without opening the full-size image, while a tap still opens it
+  ---
+  duration_ms: 10.5219
+  ...
+# Subtest: an idle message has no global gesture listeners; release, scroll, blur and unmount promptly detach them
+ok 120 - an idle message has no global gesture listeners; release, scroll, blur and unmount promptly detach them
+  ---
+  duration_ms: 5.7499
+  ...
+# Subtest: short or cancelled horizontal swipes neither reply nor activate their underlying message link
+ok 121 - short or cancelled horizontal swipes neither reply nor activate their underlying message link
+  ---
+  duration_ms: 3.2954
+  ...
+# Subtest: vertical scrolling, interactive controls, ordinary links, browser edges and mouse drags do not reply
+ok 122 - vertical scrolling, interactive controls, ordinary links, browser edges and mouse drags do not reply
+  ---
+  duration_ms: 9.1416
+  ...
+# Subtest: swipe reply works in either direction
+ok 123 - swipe reply works in either direction
+  ---
+  duration_ms: 2.2417
+  ...
+# Subtest: holding a bubble opens actions once, suppresses the release tap, and never replies
+ok 124 - holding a bubble opens actions once, suppresses the release tap, and never replies
+  ---
+  duration_ms: 3.1258
+  ...
+# Subtest: scrolling, pinching, cancellation, visibility changes and unmount cancel pending holds
+ok 125 - scrolling, pinching, cancellation, visibility changes and unmount cancel pending holds
+  ---
+  duration_ms: 7.6778
+  ...
+# Subtest: actions support context menu and keyboard without hijacking controls or empty row space
+ok 126 - actions support context menu and keyboard without hijacking controls or empty row space
+  ---
+  duration_ms: 10.5059
+  ...
+# Subtest: website chat text keeps its selection menu and native text opens Wudayn message actions
+ok 127 - website chat text keeps its selection menu and native text opens Wudayn message actions
+  ---
+  duration_ms: 5.2162
+  ...
+# Subtest: action availability is independent of swipe reply permission
+ok 128 - action availability is independent of swipe reply permission
+  ---
+  duration_ms: 3.8176
+  ...
+# Subtest: regular and view-once photo buttons open actions on hold or right-click without activating the photo
+ok 129 - regular and view-once photo buttons open actions on hold or right-click without activating the photo
+  ---
+  duration_ms: 8.803
+  ...
+# (node:30816) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: transient voice requests retry with bounded backoff
+ok 130 - transient voice requests retry with bounded backoff
+  ---
+  duration_ms: 3.1371
+  ...
+# Subtest: authorization and microphone rejection never retry
+ok 131 - authorization and microphone rejection never retry
+  ---
+  duration_ms: 0.867
+  ...
+# Subtest: hangup during backoff never retries or resurrects a call
+ok 132 - hangup during backoff never retries or resurrects a call
+  ---
+  duration_ms: 1.2398
+  ...
+# Subtest: persistent transient failure is bounded to three attempts
+ok 133 - persistent transient failure is bounded to three attempts
+  ---
+  duration_ms: 0.5668
+  ...
+# (node:16584) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ringing prewarm downloads once without opening a client or microphone; accepted join reuses it
+ok 134 - ringing prewarm downloads once without opening a client or microphone; accepted join reuses it
+  ---
+  duration_ms: 14.2069
+  ...
+# Subtest: unused/demo transport boundary does not load SDK, request microphone, or call native plugin
+ok 135 - unused/demo transport boundary does not load SDK, request microphone, or call native plugin
+  ---
+  duration_ms: 5.9016
+  ...
+# Subtest: cancelling while microphone permission is pending closes its late track without joining
+ok 136 - cancelling while microphone permission is pending closes its late track without joining
+  ---
+  duration_ms: 5.8426
+  ...
+# Subtest: cancelling during asynchronous channel join closes capture and never publishes
+ok 137 - cancelling during asynchronous channel join closes capture and never publishes
+  ---
+  duration_ms: 5.1895
+  ...
+# Subtest: cancelling during publish releases capture even before publish settles
+ok 138 - cancelling during publish releases capture even before publish settles
+  ---
+  duration_ms: 6.155
+  ...
+# Subtest: microphone permission rejection cleans listeners without caller-side cleanup
+ok 139 - microphone permission rejection cleans listeners without caller-side cleanup
+  ---
+  duration_ms: 7.7952
+  ...
+# Subtest: channel join failure closes the already acquired microphone and listeners
+ok 140 - channel join failure closes the already acquired microphone and listeners
+  ---
+  duration_ms: 4.506
+  ...
+# Subtest: publish failure releases capture and leaves the joined channel
+ok 141 - publish failure releases capture and leaves the joined channel
+  ---
+  duration_ms: 4.906
+  ...
+# Subtest: normal leave stops remote playback and detaches every client and autoplay listener
+ok 142 - normal leave stops remote playback and detaches every client and autoplay listener
+  ---
+  duration_ms: 8.4342
+  ...
+# Subtest: a late subscription completion after cancellation cannot start remote audio
+ok 143 - a late subscription completion after cancellation cannot start remote audio
+  ---
+  duration_ms: 21.7339
+  ...
+# Subtest: teardown of an older transport cannot remove a newer call's autoplay recovery
+ok 144 - teardown of an older transport cannot remove a newer call's autoplay recovery
+  ---
+  duration_ms: 10.1272
+  ...
+# Subtest: terminal SDK disconnection reaches the call error or ended callback
+ok 145 - terminal SDK disconnection reaches the call error or ended callback
+  ---
+  duration_ms: 4.1995
+  ...
+# Subtest: recovery applies mute before any audio publication
+ok 146 - recovery applies mute before any audio publication
+  ---
+  duration_ms: 3.7581
+  ...
+# Subtest: foreground resume restores audio playback without joining or unmuting again
+ok 147 - foreground resume restores audio playback without joining or unmuting again
+  ---
+  duration_ms: 4.6796
+  ...
+# Subtest: ended microphone or disconnected channel requires a new transport on resume
+ok 148 - ended microphone or disconnected channel requires a new transport on resume
+  ---
+  duration_ms: 6.8819
+  ...
+# Subtest: repeated leave is idempotent and a closed transport cannot resume playback
+ok 149 - repeated leave is idempotent and a closed transport cannot resume playback
+  ---
+  duration_ms: 3.7607
+  ...
+1..149
+# tests 149
+# suites 0
+# pass 149
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12871.2025

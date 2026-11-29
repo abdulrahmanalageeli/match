@@ -1,23 +1,19 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { useResendCountdown } from './useResendCountdown';
 import { resendSignupConfirmation } from '../cloud';
 
 export function ResendConfirmation({ disabled }: { disabled: boolean }) {
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
   const [email, setEmail] = useState(''), [message, setMessage] = useState(''), [error, setError] = useState('');
-  const [remaining, setRemaining] = useState(0);
-  const cooldown = useRef(0), inflight = useRef(false);
-  useEffect(() => {
-    if (!remaining) return;
-    const timer = window.setInterval(() => setRemaining(Math.max(0, Math.ceil((cooldown.current - Date.now()) / 1000))), 1000);
-    return () => window.clearInterval(timer);
-  }, [remaining > 0]);
+  const [deadline, setDeadline] = useState(0);
+  const remaining = useResendCountdown(deadline), inflight = useRef(false);
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (disabled || inflight.current || Date.now() < cooldown.current || !event.currentTarget.reportValidity()) return;
+    if (disabled || inflight.current || Date.now() < deadline || !event.currentTarget.reportValidity()) return;
     inflight.current = true; setBusy(true); setError(''); setMessage('');
     try {
       await resendSignupConfirmation(email);
-      cooldown.current = Date.now() + 60_000; setRemaining(60);
+      setDeadline(Date.now() + 60_000);
       setMessage('إذا كان البريد بحاجة إلى تأكيد، ستصلك رسالة برابط جديد. تحقق أيضًا من البريد غير المرغوب فيه.');
     } catch (cause) {
       setError(cause instanceof Error && /[\u0600-\u06ff]/.test(cause.message) ? cause.message : 'تعذّر إرسال الرابط. حاول مجددًا.');

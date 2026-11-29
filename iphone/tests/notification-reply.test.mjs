@@ -33,13 +33,14 @@ test('foreground iOS push presents only scoped metadata for the visible account 
   cleanup();
 });
 
-test('a scoped tester closure tap opens its immutable archive ID on iOS',async()=>{
+test('an unsupported notification event cannot block the following scoped closure tap',async()=>{
   const id='c0000000-0000-4000-8000-000000000052', opened=[], acks=[];
   const event={kind:'update',event:'introduction:closed',requestId:id,scope:'tester-scope',actionId:'open-closure'};
-  let cleanup,pending=true;
+  let cleanup;
+  const queue=[{...event,event:'future:status',actionId:'unsupported'},event];
   const native={status:async()=>({installationId:'test-installation'}),setOwner:async()=>{},
-    addListener:async()=>({remove(){}}),consumeOpen:async()=>({notification:pending?event:null}),
-    acknowledgeOpen:async({actionId})=>{pending=false;acks.push(actionId);}};
+    addListener:async()=>({remove(){}}),consumeOpen:async()=>({notification:queue[0]??null}),
+    acknowledgeOpen:async({actionId})=>{assert.equal(actionId,queue[0].actionId);queue.shift();acks.push(actionId);}};
   const modules={'@capacitor/core':{Capacitor:{isNativePlatform:()=>true,getPlatform:()=> 'ios'},registerPlugin:()=>native},
     react:{useRef:value=>({current:value}),useEffect:fn=>{cleanup=fn();}},'./scope':{notificationScope:async()=>'tester-scope'},
     '../../admin/server/updateEvents':{isUpdateEvent:value=>value==='introduction:closed'},'../cloud':{},
@@ -50,7 +51,7 @@ test('a scoped tester closure tap opens its immutable archive ID on iOS',async()
   new Function('require','exports','document','window',code)(name=>modules[name],api,dom,dom);
   api.usePushNotifications('tester:fixture',async target=>opened.push(target));
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(opened,[id]);assert.deepEqual(acks,['open-closure']);
+  assert.deepEqual(opened,[id]);assert.deepEqual(acks,['unsupported','open-closure']);
   cleanup();
 });
 

@@ -26,3 +26,19 @@ test('omitted, uncertain and private values cannot prove an exclusion',()=>{
   assert.equal(score([rule('prefer','unsupported','anything')]),-1);
   assert.equal(score([rule('must','profileText','secret')],{},{...card,reasons:['secret']}),-1);
 });
+
+test('exact job titles require an occupation or a current self-description',()=>{
+  const required=[rule('must','jobTitle','جرّاح قلب')];
+  const optional=[rule('prefer','jobTitle','جرّاح قلب')];
+  for (const person of [{occupation:'جرّاح قلب'},{bio:'وأعمل كجراح قلب في مستشفى خاص.'}]) {
+    assert.equal(score(required,{},{...card,...person}),0);
+    assert.equal(score(optional,{},{...card,...person}),1);
+  }
+  for (const person of [{lookingFor:'أبحث عن جرّاح قلب'},{bio:'أبحث عن جرّاح قلب.'},
+    {bio:'وما أشتغل جراح قلب.'},{bio:'أعمل كجراح قلب، سابقًا.'},{bio:'أنا جرّاح قلب؟'},
+    {bio:'بشتغل جراح قلب.'},{bio:'أنا جرّاح قلب في مسلسل.'},
+    {bio:'أنا جرّاح قلب.',familyManager:'والدها'},{occupation:'مساعد جرّاح قلب'}]) {
+    assert.equal(score(required,{},{...card,...person}),-1);
+    assert.equal(score(optional,{},{...card,...person}),0);
+  }
+});

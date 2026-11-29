@@ -1,0 +1,12 @@
+{
+  "sheetEntranceContinuity": {
+    "opacity": 0.682621,
+    "transform": "matrix(0.989401, 0, 0, 0.989401, 0, 5.61709)",
+    "exitOpacity": 1,
+    "exitTransform": "translateY(0px) scale(1)",
+    "opacityJump": 0.31737899999999997,
+    "jumpY": 5.61709
+  },
+  "sheetDetachedAfterDoubleEscape": false,
+  "sheetReopenedAfterDoubleEscape": false
+}

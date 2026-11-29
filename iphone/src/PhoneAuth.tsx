@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, MessageSquareText } from "./BrandIcons";
 import { sendPhoneOtp, verifyPhoneOtp } from "./cloud";
 import { latinDigits } from "./onboarding/draft";
+import { useResendCountdown } from "./auth/useResendCountdown";
 
 function saudiMobile(raw: string) {
   const number = latinDigits(raw).replace(/[\s()-]/g, "");
@@ -17,19 +18,9 @@ export function PhoneAuth({ login, onVerified, busy, setBusy }: {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [cooldown, setCooldown] = useState({ phone: "", until: 0 });
-  const [remaining, setRemaining] = useState(0);
+  const remaining = useResendCountdown(cooldown.until);
   const input = useRef<HTMLInputElement>(null);
   const inflight = useRef(false);
-  useEffect(() => {
-    if (!cooldown.until) return;
-    const tick = () => setRemaining(Math.max(0, Math.ceil((cooldown.until - Date.now()) / 1000)));
-    tick();
-    const timer = window.setInterval(() => {
-      tick();
-      if (Date.now() >= cooldown.until) window.clearInterval(timer);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [cooldown]);
   useEffect(() => { if (sentTo) input.current?.focus(); }, [sentTo]);
 
   async function submit(event: FormEvent | null, resend = false) {

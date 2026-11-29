@@ -17,6 +17,23 @@ import '../../src/typography.css';
 
 // The real Explore components with fictional local data; no login or hosted writes.
 const source = demoCommunity(() => ({ ...demoProfile, gender: 'man' }));
+const relationshipCase = new URLSearchParams(location.search).get('delayedRelationship');
+if (relationshipCase === 'invitation' || relationshipCase === 'none') {
+  const inbox = source.inbox;
+  let gate: Promise<Response> | undefined;
+  source.inbox = async () => {
+    await (gate ??= fetch('/__qa/discovery-relationship-gate'));
+    const rows = await inbox();
+    return relationshipCase === 'none' ? [] : rows.filter(row => row.direction === 'incoming' && row.status === 'pending');
+  };
+}
+if (new URLSearchParams(location.search).has('holdDirectory')) {
+  const discover = source.discover;
+  source.discover = async options => {
+    if (options.mode === 'all' && !options.subjectId) await fetch('/__qa/directory-gate');
+    return discover(options);
+  };
+}
 if(new URLSearchParams(location.search).has('luna')) source.lunaSearch=async()=>({summary:'أبحث عن شخص يحب القراءة والحياة الهادئة.',criteria:[{label:'القراءة',kind:'prefer'}],people:(await source.discover({mode:'all'})).slice(0,3)});
 const noop = () => {};
 
@@ -41,4 +58,5 @@ function ExplorePreview() {
 
 initializeDevicePreferences();
 const tier=new URLSearchParams(location.search).get('tier')==='seriousness'?'seriousness':new URLSearchParams(location.search).get('tier')==='free'?'free':'premium';
-createRoot(document.getElementById('root')!).render(<MembershipAccess.Provider value={{premium:tier!=='free',tier,upgrade:()=>location.href='/tests/fixtures/membership-qa.html'}}><ExplorePreview /></MembershipAccess.Provider>);
+const gift = new URLSearchParams(location.search).has('gift') ? noop : undefined;
+createRoot(document.getElementById('root')!).render(<MembershipAccess.Provider value={{premium:tier!=='free',tier,gift,upgrade:()=>location.href='/tests/fixtures/membership-qa.html'}}><ExplorePreview /></MembershipAccess.Provider>);

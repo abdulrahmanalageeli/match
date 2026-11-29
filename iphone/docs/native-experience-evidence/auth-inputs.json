@@ -1,0 +1,9 @@
+{
+  "engine": "158.0.8127.89",
+  "simulatedSuspensionMs": 65000,
+  "smsRequests": 1,
+  "signupVerifications": 1,
+  "leadingZeroAndBothDigitSetsPreserved": true,
+  "supportKeyboardSubmission": true,
+  "source": "Local dialogs and synthetic SMS service"
+}

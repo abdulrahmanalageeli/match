@@ -23,7 +23,7 @@ import { describeFit, normalizeNationality, preferencePercentage, assessmentVers
 import { selectRecommendations } from './recommendations';
 export { selectRecommendations };
 import { demoLunaScore } from './demoLunaSearch';
-import { browseWithBehavior, hasBehavior } from './lunaBehavior.mjs';
+import { browseLunaPage, browseWithBehavior, hasBehavior } from './lunaBehavior.mjs';
 import { sharedBeenaStory, type SharedBeenaStory } from "../beena/model";
 import { createDemoReadiness, normalizeReadinessDraft, type ReadinessRequest } from '../readiness/model';
 import { boundedFamilyPayload, createDemoFamily, unwrapFamilyResult, type FamilyRequest } from '../family/model';
@@ -32,6 +32,7 @@ import { demoMembershipTier } from './simulationRhythm.ts';
 
 export type GalleryPhoto = { id: string; path?: string };
 export type PublicPerson = {
+  lunaPreferenceScore?: number;
   familyManager?: string;
   membershipTier?:'free'|'premium'|'seriousness';
   premium?: boolean;
@@ -194,6 +195,7 @@ export interface CommunitySource extends ManualVerificationSource {
   committedSends?(requestId: string, clientIds: string[]): Promise<string[]>;
   relocationCities?(destinations?:string[]):Promise<string[]>;
   lunaSearch?(query:string, filters:Filters):Promise<LunaResults>;
+  lunaPage?(options:LunaResults['options']):Promise<LunaResults>;
   deepAnalysis?: DeepAnalysisSource;
   profileReading?: DeepAnalysisSource;
   suggestOpener?(person: PublicPerson): Promise<string>;
@@ -329,6 +331,12 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
       const result = await searchWithLuna(userId, query, filters);
       launchEvent('activity', 'luna', userId);
       return result;
+    },
+    async lunaPage(options) {
+      const { lunaResultCard } = await import('./lunaResultCard.mjs');
+      const {people,nextOffset,offset} = await browseLunaPage(options,
+        page => timedRpc<PublicPerson[]>('marriage_browse', {options:page}));
+      return {options:{...options,offset},nextOffset,people:people.map(person=>lunaResultCard(person,options))};
     },
     deepAnalysis: deepCompatibilitySource(userId),
     sendMedia: async (...args) => (await media()).sendMedia!(...args),
@@ -1159,9 +1167,13 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
           !hiddenPeople.has(p.id) && !blockedPeople.has(p.id) && matchesDiscoveryFilters(p,f) &&
           !records.some((r) => r.peer === p.id && r.status === "closed" && !r.allowRematch) &&
           (!recommended || !records.some(r => r.peer === p.id)) &&
-          (!('luna' in f) || demoLunaScore(p,f)>=0) &&
           !f.work,
       );
+      if ('luna' in f) {
+        options = options.map(person=>({...person,lunaPreferenceScore:demoLunaScore(person,f)}))
+          .filter(person=>person.lunaPreferenceScore>=0)
+          .sort((a,b)=>b.lunaPreferenceScore-a.lunaPreferenceScore);
+      }
       if(f.sort === "youngest") options.sort((a,b)=>a.age-b.age);
       if(f.sort === "oldest") options.sort((a,b)=>b.age-a.age);
       if(recommended) options = selectRecommendations(options);

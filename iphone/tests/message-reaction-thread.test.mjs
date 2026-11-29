@@ -16,7 +16,7 @@ const message = (extra = {}) => ({ id: 'message', senderIsMe: false, body: 'Hell
 
 function mount(initial = [message()], online = true) {
   const hooks = [], effects = [], timers = new Map(), events = new Map(), network = { onLine: online };
-  let cursor = 0, dirty = false, wake = noop, snapshot = initial, threadImpl, writes = 0, reads = 0, timerId = 0;
+  let cursor = 0, dirty = false, wake = noop, messageWake = noop, snapshot = initial, threadImpl, writes = 0, reads = 0, timerId = 0;
   const memo = (fn, deps) => { const at = cursor++, old = hooks[at]; if (!old || deps.some((v, i) => v !== old.deps[i])) hooks[at] = { deps, value: fn() }; return hooks[at].value; };
   const react = {
     useMemo: memo, useCallback: (fn, deps) => memo(() => fn, deps),
@@ -30,7 +30,7 @@ function mount(initial = [message()], online = true) {
   const result = deferred();
   const source = {
     thread: () => { reads++; return threadImpl ? threadImpl() : Promise.resolve(snapshot); },
-    watch: callback => { wake = callback; return noop; },
+    watch: (callback, scope) => { wake = callback; messageWake = scope.onMessage; return noop; },
     reactToMessage: () => { writes++; return result.promise; },
   };
   const exports = {};
@@ -55,6 +55,7 @@ function mount(initial = [message()], online = true) {
     runRetry() { const [id, timer] = timers.entries().next().value ?? []; if (timer) { timers.delete(id); timer.fn(); return timer.delay; } },
     set snapshot(value) { snapshot = value; }, set threadImpl(value) { threadImpl = value; },
     wake: () => wake(),
+    messageWake: id => messageWake(id),
     render() { let value, passes = 0; do { dirty = false; cursor = 0; value = exports.useThread(source, 'connection'); for (const effect of effects.splice(0)) effect(); if (++passes > 20) throw Error('Unstable hook'); } while (dirty); return value; },
     close() { for (const hook of hooks) hook?.cleanup?.(); },
   };
@@ -125,6 +126,42 @@ test('remote deletion or revoked conversation never restores a pending reaction'
     f.result.resolve(reaction()); await pending; await tick(); thread = f.render();
     assert.equal(thread.pendingReactionIds.size, 0);
     if (revoked) assert.equal(thread.rows.length, 0); else assert.equal(thread.rows[0].reactions.length, 0);
+    f.close();
+  }
+});
+
+test('a burst changing the same row during a slow row read rechecks once and displays the deletion', async () => {
+  const f = mount(), initialRead = deferred();
+  let rowReads = 0;
+  f.source.messageChanges = (_room, ids) => {
+    assert.deepEqual([...ids], ['message']);
+    return ++rowReads === 1 ? initialRead.promise : Promise.resolve([message({ deletedAt: '2026-11-08T11:00:00Z' })]);
+  };
+  f.render(); await tick(); f.render();
+  f.messageWake('message');
+  for (let i = 0; i < 8; i++) f.messageWake('message');
+  assert.equal(rowReads, 1);
+  initialRead.resolve([message()]); await tick();
+  assert.equal(rowReads, 2);
+  assert.equal(f.render().rows[0].body, 'تم حذف هذه الرسالة');
+  assert.equal(f.reads, 1, 'only the initial full page was fetched');
+  f.close();
+});
+
+test('a page or row read settling after disconnection preserves the offline state and draft', async () => {
+  for (const incremental of [false, true]) {
+    const f = mount(), slow = deferred();
+    f.render(); await tick(); f.render();
+    if (incremental) { f.source.messageChanges = () => slow.promise; f.messageWake('message'); }
+    else { f.threadImpl = () => slow.promise; f.wake(); }
+    f.online(false);
+    slow.resolve([message()]); await tick();
+    const offline = f.render();
+    assert.equal(offline.connectionState, 'offline');
+    assert.equal(offline.ready, true);
+    assert.equal(offline.rows.length, 1);
+    assert.equal(offline.outbox.read().draft, 'Unfinished draft');
+    f.online(true); await tick(); assert.equal(f.render().connectionState, 'online');
     f.close();
   }
 });

@@ -83,3 +83,79 @@ test('Luna enforces tiers, searches past page one, preserves blocks and quotas; 
   await assert.rejects(call(viewer,'public.marriage_admin_membership($1,$2,$3,$4,$5,$6,$7)',args));
  } finally {await db.close();}
 });
+
+test('Luna job titles require positive self-description in a published field', async () => {
+  const db = await createDatabase();
+  const required = {field:'jobTitle',kind:'must',terms:['جرّاح قلب','جرّاحة قلب','heart surgeon']};
+  const preference = {...required,kind:'prefer'};
+  const score = async (card, criteria) => (await db.query('select marriage.luna_score($1,$2) as value', [card,JSON.stringify(criteria)])).rows[0].value;
+  try {
+    for (const card of [
+      {occupation:'جَرّاح قلب'},
+      {occupation:'Heart Surgeon'},
+      {occupation:'جرّاحة قلب',familyManager:'والدها'},
+      {bio:'أحب القراءة. وأنا أشتغل كجرّاحة قلب في الرياض.'},
+      {bio:'مهنتي: جراح قلب؛ وأحب البحر.'},
+      {bio:'I’m a heart surgeon at the city hospital.'},
+      {bio:'My job is a heart surgeon, and I live in Riyadh.'},
+    ]) {
+      assert.equal(await score(card,[required]),0,JSON.stringify(card));
+      assert.equal(await score(card,[preference]),1,JSON.stringify(card));
+    }
+
+    for (const card of [
+      {occupation:'مجال الصحة'},
+      {occupation:'Heart Surgeon Assistant'},
+      {bio:'أنا جرّاح قلبية.'},
+      {bio:'أنا مو جرّاح قلب، أنا أشتغل في الإدارة.'},
+      {bio:'أنا لا أعمل جرّاحة قلب.'},
+      {bio:'ماني جرّاحة قلب.'},
+      {bio:'أنا جرّاح قلب سابقًا.'},
+      {bio:'بشتغل جرّاح قلب.'},
+      {bio:'أنا جرّاح قلب في المستقبل.'},
+      {bio:'أنا جرّاح قلب في مسلسل.'},
+      {bio:'أنا أبحث عن جرّاح قلب.'},
+      {bio:'أبوي جرّاح قلب.'},
+      {bio:'أنا جرّاح قلب؟'},
+      {bio:'جرّاحة قلب شريكة حياتي المثالية.'},
+      {bio:'I am not a heart surgeon.'},
+      {bio:'I was a heart surgeon.'},
+      {bio:'I want to marry a heart surgeon.'},
+      {bio:'I work as a heart surgeon assistant.'},
+      {bio:'I’m a heart surgeon in Riyadh, formerly.'},
+      {bio:'I am a heart surgeon in my dreams.'},
+      {bio:'أنا جرّاح قلب.',familyManager:'والدها'},
+      {lookingFor:'جرّاح قلب',lifeTogether:'heart surgeon'},
+      {privateNotes:'جرّاح قلب',beenaStory:{text:'heart surgeon'}},
+    ]) {
+      assert.equal(await score(card,[required]),-1,JSON.stringify(card));
+      assert.equal(await score(card,[preference]),0,JSON.stringify(card));
+    }
+
+    assert.equal(await score({occupation:'جرّاح قلب'},[{...required,kind:'exclude'}]),-1);
+    assert.equal(await score({occupation:'مهندسة'},[{...required,kind:'exclude'}]),-1);
+    assert.equal(await score({lookingFor:'أبحث عن جرّاح قلب'},[{...required,field:'profileText'}]),0);
+    assert.equal(await score({occupation:'جرّاح قلب',bio:'أحب القراءة'},[preference,{field:'profileText',kind:'prefer',terms:['القراءة']}]),2);
+    await assert.rejects(score({},[{...required,terms:[42]}]),/Invalid search criterion/);
+
+    async function member(gender) {
+      const user = {id:randomUUID(),sessionId:randomUUID(),email:randomUUID()+'@example.test'};
+      await addUser(db,user);
+      await seedCommunicationMember(db,user,gender);
+      return user;
+    }
+    const viewer = await member('man');
+    const positive = await member('woman');
+    const wish = await member('woman');
+    const browse = (options) => asMember(db,viewer.id,viewer.sessionId,async () =>
+      (await db.query('select public.marriage_browse($1) as value',[{mode:'all',...options}])).rows[0].value);
+    await db.query("insert into marriage.admin_membership_grants values($1,'seriousness',now()+interval '1 day')",[viewer.id]);
+    await db.query("update marriage.profiles set bio='أنا أشتغل كجرّاحة قلب في الرياض.' where member_id=$1",[positive.id]);
+    await db.query("update marriage.profiles set bio='أنا أبي أتزوج جرّاح قلب.' where member_id=$1",[wish.id]);
+    assert.ok((await browse({})).every(card=>!Object.hasOwn(card,'lunaPreferenceScore')));
+    assert.deepEqual((await browse({luna:[required]})).map(card=>[card.id,card.lunaPreferenceScore]),[[positive.id,0]]);
+    assert.deepEqual((await browse({luna:[preference]})).map(card=>[card.id,card.lunaPreferenceScore]),[[positive.id,1],[wish.id,0]]);
+    await db.query('insert into marriage.blocks(member_id,blocked_id) values($1,$2)',[viewer.id,positive.id]);
+    assert.deepEqual(await browse({luna:[required]}),[]);
+  } finally { await db.close(); }
+});

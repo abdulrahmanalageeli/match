@@ -56,9 +56,10 @@ export function useThread(source: CommunitySource, requestId: string, showDraftA
     let accessRevoked = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const clearRetry = () => { clearTimeout(retryTimer); retryTimer = undefined; };
+    const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
     async function refresh(incremental = false) {
       if (!active || document.hidden) return;
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (isOffline()) {
         clearRetry(); setConnectionState('offline'); setLoading(false); return;
       }
       if (retryTimer !== undefined || accessRevoked) return;
@@ -77,7 +78,7 @@ export function useThread(source: CommunitySource, requestId: string, showDraftA
           if (changed.length === ids.length) {
             setRemote(previous => mergeMessages(previous, protectRecentReactions(changed, previous, reactionSnapshot)));
             outbox.reconcile(changed);
-            setConnectionState('online');
+            setConnectionState(isOffline() ? 'offline' : 'online');
             setError('');
             retries = 0;
             return;
@@ -111,12 +112,12 @@ export function useThread(source: CommunitySource, requestId: string, showDraftA
         setError("");
         setAccessDenied(false);
         retries = 0;
-        setConnectionState('online');
+        setConnectionState(isOffline() ? 'offline' : 'online');
       } catch (err) {
         if (!active) return;
         dirty = false;
         if (denied(err)) { revoke(); accessRevoked = true; setAccessDenied(true); setConnectionState('unavailable'); }
-        else if (typeof navigator !== 'undefined' && navigator.onLine === false) setConnectionState('offline');
+        else if (isOffline()) setConnectionState('offline');
         else if (retries < 3) {
           setConnectionState('reconnecting');
           retryTimer = setTimeout(() => { retryTimer = undefined; void refresh(); }, [2000, 5000, 10000][retries++]);
@@ -137,18 +138,20 @@ export function useThread(source: CommunitySource, requestId: string, showDraftA
     function recover() {
       if (document.hidden) return;
       clearRetry(); retries = 0; accessRevoked = false;
-      setConnectionState(previous => typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : previous === 'online' ? 'online' : 'reconnecting');
+      setConnectionState(previous => isOffline() ? 'offline' : previous === 'online' ? 'online' : 'reconnecting');
       void refresh();
     }
     const offline = () => { clearRetry(); setConnectionState('offline'); };
     requestRefresh.current = recover;
     void refresh();
     const onMessage = (id: string) => {
-      if (!active || inFlightIds.has(id)) return;
+      if (!active) return;
       changedIds.add(id);
       void refresh(true);
     };
-    requestMessage.current = onMessage;
+    // An acknowledgement just needs an existing read. A new server signal can
+    // represent another change after that read took its snapshot.
+    requestMessage.current = id => { if (!inFlightIds.has(id)) onMessage(id); };
     const unwatch = source.watch(refresh, {threadId: requestId, onMessage, onReceipt() {
       if (!initialized || fetching) { void refresh(); return; }
       for (const row of remoteRef.current) {

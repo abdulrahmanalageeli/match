@@ -28,6 +28,8 @@ async function entry(href, mode = 'production') {
     './settings/preferences': { initializeDevicePreferences: () => events.push(['preferences']) },
     './monitoring': { AppBoundary: 'AppBoundary', initializeFaultReporting: () => events.push(['monitoring']) },
     './mobile/keyboardViewport': { initializeKeyboardViewport: () => { events.push(['keyboard']); return () => {}; } },
+    './mobile/edgeBack': { initializeEdgeBack: () => () => {} },
+    './mobile/nativeTouch': { initializeNativeTouch: () => { events.push(['touch']); return () => {}; } },
     './mobile/safeAreaLight': { initializeSafeAreaLight: () => { events.push(['safeAreaLight']); return () => {}; } },
   };
   const source = await readFile(new URL('../src/main.tsx', import.meta.url), 'utf8');
@@ -52,6 +54,7 @@ test('recovery takes precedence over family and demo routes and is scrubbed befo
     assert.match(result.hint, /رابط استعادة الحساب/);
     assert.deepEqual(result.screen.props.recoveryLink, { kind: 'tokens', accessToken: 'a', refreshToken: 'b' });
     assert.deepEqual(result.events[0], ['scrub', '/']);
+    assert(result.events.findIndex(([event]) => event === 'touch') > 0);
     assert(result.events.findIndex(([event]) => event === 'keyboard') > 0);
     assert.equal(result.href, 'https://app.example/');
     assert(!result.href.includes('private'));

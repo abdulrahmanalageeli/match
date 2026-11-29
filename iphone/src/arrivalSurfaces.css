@@ -446,8 +446,7 @@ html:has(.dr-directory) { overscroll-behavior-y: contain; }
 /* Conversation-first chrome: one context row, one composer, details on demand. */
 .phone-app .cm-shell .cm-chat-stage {
   isolation: isolate;
-  background: linear-gradient(color-mix(in srgb, var(--paper) 72%, transparent), color-mix(in srgb, var(--paper) 72%, transparent)),
-    var(--paper) url('/brand/nisfayn-silk-thread.svg') center 42% / max(110%, 440px) auto no-repeat;
+  background: var(--paper);
 }
 .phone-app .cm-shell .cm-chat[data-conversation-id] {
   --font-chat: "Noto Sans Arabic", var(--font-ui);

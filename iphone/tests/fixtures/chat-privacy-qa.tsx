@@ -59,6 +59,10 @@ let agreement: SeriousnessAgreement = {
 let failNextSend = params.has('interrupt');
 const source:CommunitySource = {...base,
  drafts: memberChatDrafts(key + '-' + actor),
+ ...(params.has('captureGallery') && {
+   gallery: async () => [{id:'protected-gallery',path:'/demo/portraits/sarah-realistic-v2.webp'}],
+   galleryUrl: async () => imageUrl('/demo/portraits/sarah-realistic-v2.webp'),
+ }),
  conversationPilot: async () => params.has('feedback')
    ? {initialOpen:true, followupOpen:false, followupTalked:null, answer:null, mutualContinue:false}
    : null,
@@ -111,6 +115,7 @@ const source:CommunitySource = {...base,
  },
 };
 const connection:Connection={id:'local-privacy-qa',status:'accepted',direction:'incoming',person:{id:peer,alias:peer==='reham'?'رهام':'عبدالرحمن',age:29,city:'الرياض',occupation:'ملف اختبار',bio:peer==='reham'?'كل جمعة أسوّي فطور لأهلي.':'أحب المشي بعد المغرب.',lifeTogether:peer==='reham'?'ودي يبقى لنا وقت نطبخ فيه سوا.':'أحب نطلع نتمشى آخر اليوم ونسولف.',interests:[],reasons:[]}};
+if (params.has('captureGallery')) connection.person.demoPhoto = '/demo/portraits/sarah-realistic-v2.webp';
 const captures = params.has('captures');
 if (deliveryTest) {
   const upload = source.sendMedia!;

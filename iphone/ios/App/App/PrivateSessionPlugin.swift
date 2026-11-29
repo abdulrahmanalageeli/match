@@ -132,7 +132,7 @@ final class PrivateSessionPlugin: CAPPlugin, CAPBridgedPlugin {
                   box[2] <= 2000, box[3] <= 2000 else {
                 host.removePortrait(id); call.resolve(["placed": false]); return
             }
-            guard host.discoveryPortraitsEnabled, NisfaynPrivacy.shared.mayOpen else {
+            guard host.protectedPortraitsEnabled, NisfaynPrivacy.shared.mayOpen else {
                 host.removePortrait(id); call.resolve(["placed": false]); return
             }
             let cutouts = (call.getArray("cutouts") ?? []).compactMap { entry -> CGRect? in

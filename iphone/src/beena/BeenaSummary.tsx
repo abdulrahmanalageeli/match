@@ -1,10 +1,10 @@
-import {useId} from 'react';
+import {useId, type ReactNode} from 'react';
 import {MessageCircle} from '../BrandIcons';
 import {beenaScenarios,type SharedBeenaStory} from './model';
 import './beena.css';
 
 /** Only explicitly shared profile Q&A belongs here; Beena is not a third score. */
-export function BeenaSummary({story, name}:{story?:SharedBeenaStory; name:string}) {
+export function BeenaSummary({story, name}:{story?:SharedBeenaStory; name:ReactNode}) {
   const id = useId();
   if (!story?.text.trim()) return null;
   const question = beenaScenarios.find(item => item.id === story.scenarioId)?.prompt ?? 'ما الذي تود مشاركته عن نفسك؟';

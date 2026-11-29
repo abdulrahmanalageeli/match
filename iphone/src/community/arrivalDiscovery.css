@@ -209,7 +209,7 @@
 .phone-app .mp-secondary .cm-safety button { min-height: 44px; border: 0; border-radius: 0; color: var(--muted); background: transparent; font-size: 0.8125rem; }
 .phone-app .mp-profile .pg-heading h2 { font-size: 1rem; }
 .phone-app .mp-profile .pg-open { border-radius: 12px; border-color: var(--line); box-shadow: none; }
-.phone-app .mp-profile .pg-open > span { font-size: 0.75rem; color: #fff; background: #242326a8; border: 0; border-radius: 4px; }
+.phone-app .mp-profile .pg-open > .pg-photo-number { font-size: 0.75rem; color: #fff; background: #242326a8; border: 0; border-radius: 4px; }
 .phone-app .mp-profile .pg-add { border-color: #cfc9c6; border-radius: 12px; background: var(--raised-tint, #eeece8); color: var(--muted); }
 .phone-app .mp-profile .pg-remove,
 .phone-app .pg-lightbox .pg-close,

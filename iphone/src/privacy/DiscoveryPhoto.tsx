@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { placeDiscoveryPortrait } from '../session';
 
 // Read the same authorized (possibly blurred) image the ordinary portrait
@@ -46,10 +46,11 @@ async function thumbnail(url: string, max: number, signal: AbortSignal, crop?: {
 
 // Keep at most a short strip on either side of the viewport warm during a flick.
 const preloadDistance = 240;
-const covers = '.mi-tabbar, .wd-tier-change, [role="alertdialog"]';
+const covers = '.mi-tabbar, .wd-tier-change, [role="alertdialog"], .mp-navigation, .mp-sections';
 function visibleCoverRects() {
   const root = document.documentElement;
-  if (root.dataset.captureScope !== 'discovery' || document.hidden ||
+  const scope = root.dataset.captureScope;
+  if ((scope !== 'discovery' && scope !== 'member-profile') || document.hidden ||
       root.matches('[data-portrait-pending],[data-capture-pending],[data-capture-hidden],[data-capture-native-hidden]') ||
       document.querySelector('dialog[open],[aria-modal="true"]:not([hidden])') ||
       (window.visualViewport?.scale ?? 1) !== 1) return null;
@@ -60,7 +61,7 @@ function visibleCoverRects() {
     rects.push(rect);
     if (cover.matches('.mi-tabbar')) footer = rect;
   }
-  return { rects, footer };
+  return { scope, rects, footer };
 }
 
 type CoverGeometry = ReturnType<typeof visibleCoverRects>;
@@ -79,15 +80,19 @@ function placement(node: HTMLElement, compact: boolean, covers: CoverGeometry) {
   covers.rects.forEach(rect => { if (rect !== covers.footer) exclude(rect); });
   node.closest('.dr-row-avatar')?.querySelectorAll('.wd-member-badge,.dr-online-dot')
     .forEach(cover => exclude(cover.getBoundingClientRect()));
+  const photoNumber = node.parentElement?.querySelector('.pg-photo-number');
+  if (photoNumber) exclude(photoNumber.getBoundingClientRect());
   const centerX = Math.max(0, (Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2);
   const centerY = Math.max(0, (Math.max(0, rect.top) + Math.min(innerHeight, rect.bottom)) / 2);
-  const card = node.closest('.df-recommendation,.dr-person-row');
+  const profile = covers.scope === 'member-profile';
+  const card = node.closest(profile ? '.mp-profile' : '.df-recommendation,.dr-person-row');
   if (!card) return;
   if (rect.bottom > 0 && rect.top < innerHeight) {
     const underChrome = covers.rects.some(r => centerX >= r.left && centerX < r.right && centerY >= r.top && centerY < r.bottom);
     if (!underChrome && !card.contains(document.elementFromPoint(centerX, centerY))) return;
   }
-  return { scrollOrigin: [window.scrollX, window.scrollY], box: [rect.x, rect.y, rect.width, rect.height], radius: compact ? rect.width / 2 : 12,
+  const radius = profile ? parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0 : compact ? rect.width / 2 : 12;
+  return { scrollOrigin: [window.scrollX, window.scrollY], box: [rect.x, rect.y, rect.width, rect.height], radius,
     footerHeight: covers.footer?.height ?? 0, cutouts };
 }
 
@@ -153,11 +158,35 @@ function unwatch(node: HTMLElement) {
   if (!visible.size) { stopWatching?.(); stopWatching = undefined; }
 }
 
-export function DiscoveryPhoto({ src, name, compact = false, illustrated = false, observe }: { src?: string; name: string; compact?: boolean; illustrated?: boolean; observe?: (node: HTMLElement | null) => void }) {
-  const anchor = useRef<HTMLSpanElement>(null);
+// The visible label uses the same protected native surface as a portrait.
+// Only the redaction and the label's layout occupy the capturable WebView.
+async function nameImage(node: HTMLElement, text: string, width: number, height: number) {
+  const style = getComputedStyle(node);
+  const font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+  await document.fonts.load(font, text);
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(2, 640 / Math.max(width, height));
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw Error('Name unavailable');
+  ctx.scale(scale, scale);
+  ctx.fillStyle = style.getPropertyValue('--paper').trim() || '#fdfdfd';
+  ctx.fillRect(0, 0, width, height);
+  ctx.font = font;
+  ctx.fillStyle = style.color;
+  ctx.direction = style.direction === 'rtl' ? 'rtl' : 'ltr';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, width / 2, height / 2, width);
+  return canvas.toDataURL('image/jpeg', .94).split(',')[1];
+}
+
+function useProtectedItem(anchor: RefObject<HTMLSpanElement | null>, src: string | undefined,
+  text: string | undefined, compact: boolean, illustrated: boolean) {
   useLayoutEffect(() => {
     const node = anchor.current;
-    if (!node || !src) return;
+    if (!node || (!src && !text)) return;
     const id = crypto.randomUUID();
     delete node.dataset.portraitState;
     let request: AbortController | undefined;
@@ -191,7 +220,8 @@ export function DiscoveryPhoto({ src, name, compact = false, illustrated = false
           const position = getComputedStyle(node).objectPosition.split(' ')[1];
           const focus = position?.endsWith('%') ? parseFloat(position) / 100 : .5;
           const crop = illustrated ? undefined : { aspect: width / height, focus };
-          const image = await thumbnail(src, compact ? 192 : 640, current.signal, crop);
+          const image = text ? await nameImage(node, text, width, height)
+            : src && await thumbnail(src, compact ? 192 : 640, current.signal, crop);
           if (disposed || current.signal.aborted) return;
           bitmap = image;
           // Measure again on the next shared frame after asynchronous encoding.
@@ -247,7 +277,18 @@ export function DiscoveryPhoto({ src, name, compact = false, illustrated = false
       unwatch(node);
       remove();
     };
-  }, [src, compact, illustrated]);
+  }, [anchor, src, text, compact, illustrated]);
+}
+
+export function ProtectedProfileName({ name }: { name: string }) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  useProtectedItem(anchor, undefined, name, false, false);
+  return <span ref={anchor} className="wd-private-name" role="img" aria-label={name}><span aria-hidden="true">{name}</span></span>;
+}
+
+export function DiscoveryPhoto({ src, name, compact = false, illustrated = false, observe }: { src?: string; name: string; compact?: boolean; illustrated?: boolean; observe?: (node: HTMLElement | null) => void }) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  useProtectedItem(anchor, src, undefined, compact, illustrated);
   return <span data-access-checked-portrait="" ref={node => { anchor.current = node; observe?.(node); }} className={'wd-private-portrait' + (compact ? ' wd-private-portrait--small' : '')}
     role="img" aria-label={`الصورة الشخصية لـ ${name}`}/>;
 }

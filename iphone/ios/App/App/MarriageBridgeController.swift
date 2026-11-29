@@ -23,7 +23,8 @@ final class MarriageBridgeController: CAPBridgeViewController {
     private let content = UIView()
     private var secureField: PhotoSecureField?
     private var backing: WudaynPrivacyNote?
-    private(set) var discoveryPortraitsEnabled = false
+    private var portraitScope: CaptureScope?
+    var protectedPortraitsEnabled: Bool { portraitScope != nil }
     private var portraits: [String: DiscoveryPortraitView] = [:]
     private let portraitViewport = UIView()
     private let portraitPlane = UIView()
@@ -96,12 +97,13 @@ final class MarriageBridgeController: CAPBridgeViewController {
         if let chatView = webView as? MarriageWebView {
             chatView.chatKeyboard = scope == .chat
         }
-        discoveryPortraitsEnabled = scope == .discovery && portraitOnly
-        if !discoveryPortraitsEnabled {
+        let protectedItems = portraitOnly && (scope == .discovery || scope == .profile)
+        if portraitScope != (protectedItems ? scope : nil) {
             clearPortraits()
         }
+        portraitScope = protectedItems ? scope : nil
         guard let webView else { return }
-        if scope == .publicScreen || discoveryPortraitsEnabled {
+        if scope == .publicScreen || protectedPortraitsEnabled {
             guard secureField != nil else { return }
             content.addSubview(webView)
             webView.frame = content.bounds
@@ -217,7 +219,7 @@ final class MarriageBridgeController: CAPBridgeViewController {
     // WebKit owns all labels and hit targets. Only the authorized bitmap is
     // mounted in a capture-excluded layer above the matching artwork in HTML.
     private func placePortrait(_ id: String, frame: CGRect, measuredOffset: CGPoint?, radius: CGFloat, sample: CMSampleBuffer?, cutouts: [CGRect]) -> Bool {
-        guard discoveryPortraitsEnabled, let webView, frame.width > 0, frame.height > 0 else { return false }
+        guard protectedPortraitsEnabled, let webView, frame.width > 0, frame.height > 0 else { return false }
         let scroll = webView.scrollView
         let field: DiscoveryPortraitView
         if let existing = portraits[id] {

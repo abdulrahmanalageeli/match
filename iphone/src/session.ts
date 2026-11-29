@@ -40,8 +40,11 @@ export function placeDiscoveryPortrait(options: PortraitPlacement) {
   return native.discoveryPortrait(options).catch(() => ({ placed: false }));
 }
 
-export function setNativeCaptureScope(scope: 'discovery' | 'profile' | 'chat' | 'public') {
-  if (useKeychain()) return native.setCaptureScope({scope, portraitOnly: scope === 'discovery'}).catch(() => {});
+export function setNativeCaptureScope(scope: 'discovery' | 'member-profile' | 'profile' | 'chat' | 'public') {
+  if (useKeychain()) return native.setCaptureScope({
+    scope: scope === 'member-profile' ? 'profile' : scope,
+    portraitOnly: scope === 'discovery' || scope === 'member-profile',
+  }).catch(() => {});
 }
 
 // The draft store deliberately has no web storage fallback.

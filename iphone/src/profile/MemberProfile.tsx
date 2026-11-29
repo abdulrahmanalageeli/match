@@ -19,6 +19,8 @@ import { BeenaSummary } from '../beena/BeenaSummary';
 import { ProfileGallery } from '../photos/ProfileGallery';
 import { PortraitPhoto } from '../photos/PortraitPhoto';
 import { useCapturePrivacy } from '../privacy/CapturePrivacy';
+import { DiscoveryPhoto, ProtectedProfileName } from '../privacy/DiscoveryPhoto';
+import { nativePrivatePhoto } from '../community/privatePhoto';
 import { marriageTimelineLabels, meetingPreferenceLabels, polygynyLabels, prayerPracticeLabels, religiousAffiliationLabels } from '../compatibility/marriage';
 import './member-profile.css';
 import { VerifiedBadge } from '../verification/VerifiedBadge';
@@ -77,10 +79,12 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
   const canGift=Boolean(gift&&!preview&&!person.isDemo);
   const [section,setSection]=useState<'about'|'details'|'fit'>('about');
   const [backward,setBackward]=useState(false);
-  useCapturePrivacy('profile');
   const [failed,setFailed]=useState(false);
   const [readingId,setReadingId]=useState<string>();
   const [passportOpen,setPassportOpen]=useState(false);
+  useCapturePrivacy(readingId || passportOpen ? 'profile' : 'member-profile');
+  const protectIdentity = nativePrivatePhoto();
+  const displayName = protectIdentity ? <ProtectedProfileName name={person.alias}/> : person.alias;
   const passportButton=useRef<HTMLButtonElement>(null);
   const sections=useRef<HTMLDivElement>(null);
   const [alignPinned,setAlignPinned]=useState(false);
@@ -183,22 +187,30 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
       {corners.map(({area,label,value,icon:Icon})=>value && <div key={area} className="mp-portrait-fact" style={{gridArea:area}}>
         <Icon size={16} strokeWidth={1.6} aria-hidden="true"/><span className="mp-fact-label">{label}</span><bdi>{value}</bdi>
       </div>)}
-<div className="mp-portrait-column">{person.portrait?<PortraitPhoto portrait={person.portrait} source={source} frameClassName="mp-portrait" captionClassName={person.isDemo?undefined:'mp-portrait-caption'} alt={`الصورة الشخصية لـ ${person.alias}`}/>:<div className={'mp-portrait'+(!person.publicAvatar&&!photo?' mp-portrait-private':'')}>{person.publicAvatar?<AvatarPortrait avatar={person.publicAvatar}/>:photo?<img src={photo} alt={privateDemo ? `الصورة الشخصية لـ ${person.alias}` : `صورة توضيحية لملف ${person.alias}`} onError={()=>setFailed(true)}/>:<img src="/brand/wudayn-privacy-lock.webp" alt="صورة خاصة"/>}</div>}
+      <div className="mp-portrait-column">
+        {person.portrait
+          ? <PortraitPhoto portrait={person.portrait} source={source} frameClassName="mp-portrait" captionClassName={person.isDemo?undefined:'mp-portrait-caption'} alt={`الصورة الشخصية لـ ${person.alias}`} discovery={protectIdentity ? {name:person.alias} : undefined}/>
+          : <div className={'mp-portrait'+(!person.publicAvatar&&!photo?' mp-portrait-private':'')}>
+            {person.publicAvatar ? <AvatarPortrait avatar={person.publicAvatar} discovery={protectIdentity ? {name:person.alias} : undefined}/>
+              : photo && protectIdentity ? <DiscoveryPhoto src={photo} name={person.alias}/>
+              : photo ? <img src={photo} alt={privateDemo ? `الصورة الشخصية لـ ${person.alias}` : `صورة توضيحية لملف ${person.alias}`} onError={()=>setFailed(true)}/>
+              : <img src="/brand/wudayn-privacy-lock.webp" alt="صورة خاصة"/>}
+          </div>}
         {(!person.portrait||person.isDemo)&&!privateDemo&&<div className="mp-portrait-caption">{person.isDemo?'ملف للمعاينة':person.publicAvatar?'صورة رمزية اختيارية':photo?'شخصية توضيحية · صورة مولّدة':<><LockKeyhole size={12}/> الصور تُشارك بخصوصية</>}</div>}
       </div>
     </div>
     <section className="mp-hero" data-weekly-featured={featured||undefined} aria-label={`ملف ${person.alias}`}>
       <div className="mp-hero-copy">
         <div className="mp-name-row">
-          <h1 ref={heading} tabIndex={-1}>{person.alias}</h1>
-          <FamilyManagedIdentity manager={person.familyManager} variant="profile"/>
+          <h1 ref={heading} tabIndex={-1}>{displayName}</h1>
+          <FamilyManagedIdentity manager={person.familyManager} variant="profile" protectedName={protectIdentity}/>
           <MemberBadge tier={person.membershipTier} active={person.premium} labeled/>
         </div>
       </div>
     </section>
     {!preview&&primary&&<div className="mp-primary">{primary}</div>}
     {acceptedConnection && readingSource && (demoReading || liveReading) && <>
-      <MotionPressButton className="mp-passport-link" onClick={()=>setReadingId(acceptedConnection)}><BookOpenCheck size={22} aria-hidden="true"/><span><strong>تحليل وُدَين المعمّق</strong><small>قراءة التوافق مع {person.alias}</small></span><ArrowRight size={16} aria-hidden="true"/></MotionPressButton>
+      <MotionPressButton className="mp-passport-link" onClick={()=>setReadingId(acceptedConnection)}><BookOpenCheck size={22} aria-hidden="true"/><span><strong>تحليل وُدَين المعمّق</strong><small>قراءة التوافق مع {displayName}</small></span><ArrowRight size={16} aria-hidden="true"/></MotionPressButton>
       {readingId===acceptedConnection && (demoReading
         ? <DemoDeepReading person={person} read={demoReading} watch={readingSource.watch} open onClose={()=>setReadingId(undefined)}/>
         : <DeepCompatibility profileRequest source={liveReading} watch={readingSource.watch} connectionId={acceptedConnection} peerName={person.alias} open
@@ -215,7 +227,7 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     <div id={contentId} className="mp-content" key={visibleSection} data-pinned={alignPinned||undefined} data-backward={backward||undefined} onClick={unfoldReading}>
       {visibleSection==='about'&&<>
         <section className="mp-story">
-          <div className="mp-prompt-title"><h2><Feather size={16} aria-hidden="true"/>{person.familyManager ? `عن ${person.alias}` : 'عنّي'}</h2>
+          <div className="mp-prompt-title"><h2><Feather size={16} aria-hidden="true"/>{person.familyManager ? <>عن {displayName}</> : 'عنّي'}</h2>
             {ask && person.bio?.trim() && <ProfileStarterAction title={person.familyManager ? `عن ${person.alias}` : 'عنّي'} onClick={() => ask('bio')}/>}
           </div>
           <div className="mp-story-body">
@@ -226,8 +238,8 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
           </div>
         </section>
         <PersonalPrompts key={person.id} answers={person} familyManaged={Boolean(person.familyManager)} onAsk={ask} askLabelShown={Boolean(person.bio?.trim())}/>
-        {source&&<ProfileGallery source={source} subject={preview?undefined:person.id} name={person.alias}/>}
-        {person.beenaStory&&<BeenaSummary story={person.beenaStory} name={person.alias}/>}
+        {source&&<ProfileGallery source={source} subject={preview?undefined:person.id} name={person.alias} protectProfile={protectIdentity}/>}
+        {person.beenaStory&&<BeenaSummary story={person.beenaStory} name={displayName}/>}
       </>}
       {visibleSection==='details'&&<>
         <VerifiedBadge claims={person.manualVerifications}/>

@@ -5,7 +5,7 @@ import { setNativeCaptureScope } from '../session';
 import { nativePrivatePhoto } from '../community/privatePhoto';
 import './capturePrivacy.css';
 
-type Scope = 'discovery' | 'profile' | 'chat';
+type Scope = 'discovery' | 'member-profile' | 'profile' | 'chat';
 const active = new Map<symbol, Scope>();
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -14,7 +14,8 @@ const subscribe = (listener: () => void) => {
 };
 function currentScope() {
   const scopes = new Set(active.values());
-  return scopes.has('chat') ? 'chat' : scopes.has('profile') ? 'profile' : scopes.has('discovery') ? 'discovery' : null;
+  return scopes.has('chat') ? 'chat' : scopes.has('profile') ? 'profile'
+    : scopes.has('member-profile') ? 'member-profile' : scopes.has('discovery') ? 'discovery' : null;
 }
 
 export function useCapturePrivacy(scope: Scope | null) {
@@ -33,11 +34,13 @@ export function useCapturePrivacy(scope: Scope | null) {
 const noteTitle: Record<Scope, string> = {
   chat: 'هذه المحادثة خاصة',
   profile: 'لهذا الملف خصوصيته',
+  'member-profile': 'لهذا الملف خصوصيته',
   discovery: 'هذه الصور خاصة',
 };
 const noteText: Record<Scope, string> = {
   chat: 'ما يدور بينكما يبقى بينكما. استأذن قبل مشاركة حديثكما.',
   profile: 'صورة وقصة شاركهما صاحبهما للتعارف. استأذن قبل نقلهما خارج وُدَين.',
+  'member-profile': 'استأذن قبل مشاركة محتوى الملف خارج وُدَين.',
   discovery: 'خلف كل صورة شخص اختار أن تتعرّف عليه هنا. استأذن قبل مشاركتها.',
 };
 
@@ -73,7 +76,7 @@ function NativeCapturePrivacyHost() {
     // Cover entry into a protected route until the native bridge has moved
     // the WebView. Public routes and ordinary browsers have no handshake.
     if (nativeUpdate) {
-      const pending = scope === 'discovery' ? 'data-portrait-pending' : 'data-capture-pending';
+      const pending = scope === 'discovery' || scope === 'member-profile' ? 'data-portrait-pending' : 'data-capture-pending';
       root.setAttribute(pending, '');
       void nativeUpdate.finally(() => { if (current) root.removeAttribute(pending); });
     }
@@ -103,6 +106,7 @@ function NativeCapturePrivacyHost() {
       }
     };
     const shortcut = (event: KeyboardEvent) => {
+      if (scope === 'member-profile') return;
       // Operating systems may consume these shortcuts or deliver them late.
       const screenshotChord = event.metaKey && event.shiftKey && !event.ctrlKey && !event.altKey &&
         (['Digit3', 'Digit4', 'Digit5'].includes(event.code) ||

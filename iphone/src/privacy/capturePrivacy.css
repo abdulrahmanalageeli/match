@@ -39,6 +39,19 @@
   background: var(--raised-tint, #efedee);
 }
 .dr-row-image > .wd-private-portrait--small { border-radius: 50%; }
+.mp-portrait > .wd-private-portrait,
+.mp-profile .pg-open > .wd-private-portrait {
+  border-radius: inherit;
+  background: var(--raised-tint, #efedee) url('/brand/wudayn-private-avatar.webp') center / min(72%, 68px) auto no-repeat;
+}
+.mp-profile .pg-open > .wd-private-portrait { position: absolute; inset: 0; }
+html:not([data-capture-scope="profile"]:not([data-capture-pending])) .pg-lightbox-photo[data-profile-capture-guard] > img { visibility: hidden; }
+.wd-private-name { position: relative; display: inline-block; max-width: 100%; overflow: hidden; vertical-align: bottom; white-space: nowrap; }
+.wd-private-name > span { visibility: hidden; }
+.wd-private-name::after {
+  content: ""; position: absolute; inset: 30% 0;
+  border-radius: 4px; background: color-mix(in srgb, var(--muted) 24%, var(--paper));
+}
 
 /* The note is also the sole printable child of body. A modal places the
    deliberate cover above an already-open photo viewer or conversation sheet. */

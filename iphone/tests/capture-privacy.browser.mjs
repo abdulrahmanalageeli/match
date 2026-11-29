@@ -43,7 +43,7 @@ try {
       .every(([x,y]) => node.contains(document.elementFromPoint(x,y)))), 'Privacy cover must cover the entire viewport, including top-layer dialogs');
   }
 
-  await page.goto(server.resolvedUrls.local[0] + 'tests/fixtures/chat-privacy-qa.html?actor=abdulrahman&case=capture', {waitUntil:'commit',timeout:90000});
+  await page.goto(server.resolvedUrls.local[0] + 'tests/fixtures/chat-privacy-qa.html?actor=abdulrahman&case=capture&captureGallery', {waitUntil:'commit',timeout:90000});
   const open = page.getByRole('button', {name:/فتح المحادثة مع/});
   await open.waitFor({timeout:90000});
   assert.equal(await page.locator('html').getAttribute('data-capture-scope'), null);
@@ -85,13 +85,20 @@ try {
   await page.getByRole('button',{name:'عرض ملف رهام'}).click();
   await page.locator('.mp-hero h1').waitFor();
   await assertWebScope();
+  await snapshot('profile-ordinary-browser');
 
   // Repeat in a native iOS bridge fixture to exercise the protected scope and lifecycle.
   await page.addInitScript(() => {
     window.CapacitorCustomPlatform = {name:'ios'};
+    window.captureRequests = [];
     window.Capacitor = {
-      PluginHeaders:[{name:'PrivateSession', methods:['setCaptureScope','read','save','clear'].map(name=>({name, rtype:'promise'}))}],
-      nativePromise:async (_plugin, method) => method === 'read' ? {token:null} : {},
+      PluginHeaders:[{name:'PrivateSession', methods:['setCaptureScope','discoveryPortrait','read','save','clear'].map(name=>({name, rtype:'promise'}))}],
+      nativePromise:async (_plugin, method, options) => {
+        if (method === 'read') return {token:null};
+        if (method === 'setCaptureScope') window.captureRequests.push(options);
+        if (method === 'discoveryPortrait') return {placed:Boolean(options.box)};
+        return {};
+      },
     };
   });
   await page.reload();
@@ -195,9 +202,29 @@ try {
   await page.getByRole('button',{name:'إغلاق الصورة',exact:true}).waitFor({state:'hidden'});
 
   await page.getByRole('button',{name:'عرض ملف رهام'}).click();
+  await scope('member-profile');
+  await page.waitForFunction(() => window.captureRequests.at(-1)?.scope === 'profile' && window.captureRequests.at(-1)?.portraitOnly);
+  const name = page.locator('.mp-hero .wd-private-name');
+  await page.locator('.mp-hero .wd-private-name[data-portrait-state="ready"]').waitFor();
+  const profilePortrait = page.locator('.mp-portrait .wd-private-portrait[data-portrait-state="ready"]');
+  await profilePortrait.waitFor();
+  assert.match(await profilePortrait.evaluate(node=>getComputedStyle(node).backgroundImage), /wudayn-private-avatar/);
+  assert.equal(await page.locator('.mp-portrait img, .mp-portrait svg').count(), 0);
+  assert.equal(await name.locator('span').evaluate(node=>getComputedStyle(node).visibility), 'hidden');
+  const gallery = page.getByRole('button',{name:'تكبير الصورة 1'});
+  await gallery.locator('.wd-private-portrait[data-portrait-state="ready"]').waitFor();
+  assert.equal(await gallery.locator('img').count(), 0);
+  await page.keyboard.press('PrintScreen');
+  assert.equal(await note.isVisible(), false, 'The member profile should be capturable with identity redacted');
+  await snapshot('profile-redacted');
+  await gallery.click();
   await scope('profile');
-  await page.locator('.mp-hero h1').waitFor();
-  await snapshot('profile');
+  await page.locator('.pg-lightbox-photo img').waitFor();
+  await page.keyboard.press('PrintScreen');
+  await coversViewport();
+  await page.locator('.wd-capture-resume:visible').click();
+  await page.getByRole('button',{name:'إغلاق الصورة',exact:true}).click();
+  await scope('member-profile');
   await page.getByRole('button',{name:'العودة للمحادثة'}).click();
   await scope('chat');
   assert.equal(await input.inputValue(), draft);

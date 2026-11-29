@@ -6,6 +6,28 @@ const turn = (id, answer, extra = {}) => ({ id, answer, skipped: false, ...extra
 const fact = (topic, subject, quote, turnId, more = {}) => ({ topic, subject, quote, turnId, ...more });
 const from = (...turns) => reconcileStatements([], [], turns);
 
+test('partner descriptions in a mixed opening keep their subject without assigning numeric filters', () => {
+  const question = 'وش تحبين أعرف عنك وعن شريك حياتك؟';
+  const source = turn('intro', 'أنا مرحة وأحب الرجل الطويل والرياضي', {question});
+  assert.deepEqual(from(source).map(s => [s.subject, s.topic, s.quote]), [
+    ['self','description','مرحة'], ['partner','height','الطويل'], ['partner','description','الرياضي'],
+  ]);
+  for (const answer of ['ما أحب الرجل الطويل والرياضي','أحب الرجل الطويل النظر','قالت أختي أحب الرجل الرياضي']) {
+    assert.deepEqual(from(turn('intro',answer,{question})), []);
+  }
+});
+
+test('nested observations of one statement become one private note on analysis and reload', () => {
+  const source = turn('intro', 'عادة أحب الرسم بالألوان وأهوى السباحة');
+  const shorter = fact('interest', 'self', 'أحب الرسم', 'intro');
+  const full = fact('interest', 'self', 'عادة أحب الرسم بالألوان', 'intro');
+  const second = fact('interest', 'self', 'أهوى السباحة', 'intro');
+  for (const notes of [[shorter, full, second], [full, shorter, second]]) {
+    assert.deepEqual(validatedStatements(notes, [source]), [full, second]);
+    assert.deepEqual(reconcileStatements([], notes, [source]), [full, second]);
+  }
+});
+
 test('an unpunctuated introduction keeps independent self, partner and intent statements with exact evidence', () => {
   const opening = turn('one', 'أنا طموحة أحب الرسم أبي شريك جاد طويل وأبي أتزوج قريب وأقابله قبل الزواج');
   const statements = from(opening);

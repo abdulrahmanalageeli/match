@@ -2,6 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statementContext } from '../src/interview/statementContext.ts';
 
+test('a social description among several adjectives can personalize the right question without answering it', () => {
+  const notes = [{topic:'description',subject:'self',quote:'متفائلة واجتماعية مع صديقاتي'}];
+  assert.equal(statementContext('personality:group_energy:self', notes)?.quote, notes[0].quote);
+  assert.equal(statementContext('personality:group_energy:self', notes)?.prompt, undefined);
+  assert.equal(statementContext('preference:social_rhythm:partner', notes), undefined);
+});
+
 const note = (topic, subject, quote) => ({topic, subject, quote, turnId:'intro'});
 test('narrows the unanswered distinction with the correct person’s own words', () => {
   const notes = [note('social','self','أرتاح مع الناس'), note('social','partner','أبيها اجتماعية')];

@@ -70,7 +70,8 @@ export async function checkCatalogAnswers(client, model, data, timeout) {
   const item = {
     type:'object', additionalProperties:false, required:['id','code','turnId','quote'],
     properties:{
-      id:{type:'string',enum:data.fields.map(f => f.id)}, code:{type:'string',enum:['A','B','C','D','E']},
+      id:{type:'string',enum:data.fields.map(f => f.id)},
+      code:{type:'string',enum:[...new Set(data.fields.flatMap(field => field.options.map(option => option.code)))]},
       turnId:{type:'string'}, quote:{type:'string',maxLength:240},
     },
   };
@@ -91,9 +92,18 @@ export async function checkCatalogAnswers(client, model, data, timeout) {
 }
 
 export async function groundHybridChoices(proposals, turns, gender, verify, previouslyGrounded = []) {
+  const statement = catalogStatement(turns);
+  if (statement && !proposals.some(p => p.id === statement.id)) {
+    // An exact, complete declaration is still an answer if the extractor omitted it.
+    const [, fieldId, side] = statement.id.split(':');
+    const quote = turns[0].answer.trim();
+    if (quote.length <= 240) proposals = [...proposals, {
+      id:statement.id, kind:'preference', fieldId, side, values:[statement.code],
+      evidence:[{turnId:turns[0].id, quote}], needsClarification:false,
+    }];
+  }
   const eligible = proposals.filter(p => ['preference','personality'].includes(p.kind) && !p.source && !p.needsClarification &&
     p.evidence.every(e => !genericEvidence(e.quote) && turns.some(t => t.id === e.turnId && t.answer.includes(e.quote))));
-  const statement = catalogStatement(turns);
   const direct = eligible.filter(p => directlySupported(p, statement));
   const accepted = new Map(direct.map(p => [p.id, p]));
   const explicitPartner = explicitPartnerChildren(turns);

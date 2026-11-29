@@ -23,3 +23,17 @@ export function marriagePlanLabel(key: keyof MarriagePlans, value: string | unde
   const options = marriagePlanQuestions[key].options;
   return value && Object.hasOwn(options, value) ? (options as Record<string, string>)[value] : undefined;
 }
+
+// The public choices cannot express a temporary stay with family or a privacy condition.
+const housingChoices = new Map<string, NonNullable<MarriagePlans['housingPlan']>>([['A','independent'], ['C','with_family']]);
+const expenseChoices = new Map<string, NonNullable<MarriagePlans['expenseSharing']>>([['A','husband_essentials'], ['B','equal'], ['C','proportional']]);
+
+export function matchingPublicPlans(version?: string, answers?: Readonly<Record<string, string>>): MarriagePlans {
+  if (!answers || (version !== 'marriage-v3' && version !== 'marriage-v4')) return {};
+  const housingPlan = housingChoices.get(answers.housing_arrangement);
+  const expenseSharing = expenseChoices.get(answers.financial_provision);
+  return {
+    ...(housingPlan && {housingPlan}),
+    ...(expenseSharing && {expenseSharing}),
+  };
+}

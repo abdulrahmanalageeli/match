@@ -134,6 +134,21 @@ try{
      }
      await options.first().press('Space');
    }
+   if (version === 'marriage-v4' && traitVersion === 'personality-v2') {
+     await page.getByText('من اختياراتك في جلسة التوافق',{exact:true}).click();
+     const housing = page.getByRole('checkbox',{name:/ترتيب السكن.*منزل مستقل/});
+     const expenses = page.getByRole('checkbox',{name:/توزيع مصاريف البيت/});
+     assert.equal(await housing.isChecked(),false);
+     assert.equal(await expenses.isChecked(),false);
+     await housing.check();
+     await expenses.check();
+     await expenses.uncheck();
+     assert.deepEqual(await page.evaluate(() => {
+       const {housingPlan,expenseSharing} = window.__onboardingDraft.current.answers.marriageBasics;
+       return [housingPlan,expenseSharing ?? null];
+     }), ['independent',null]);
+     await capture('03-public-plan-choices');
+   }
    await page.getByRole('button',{name:'اعتماد إجاباتي',exact:true}).click();
    await page.locator('main[data-chapter="details"]').waitFor();
    assert.equal(await page.evaluate(()=>window.__interviewCalls?.length??0),0);

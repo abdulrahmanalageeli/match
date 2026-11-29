@@ -34,6 +34,15 @@ test('the writing editor offers only grounded phrases from the confirmed intervi
   assert.doesNotMatch(generatedBio(answers),/الرسم/);
 });
 
+test('private companionship wording is available for the partner prompt without copying personal notes into the profile', async () => {
+  const { writingNotes } = await loader.ssrLoadModule('/src/onboarding/PrivateWritingNotes.tsx');
+  const answers = ['ودي نكون أصدقاء', 'موعد خاص في الأسبوع'];
+  const doc = {status:'confirmed', turns:answers.map((answer,i) => ({id:String(i),answer})),
+    statements:answers.map((quote,i) => ({topic:'other',subject:'partner',turnId:String(i),quote}))};
+  assert.deepEqual(writingNotes(doc), {bio:[],lookingFor:[answers[0]]});
+  assert.deepEqual(writingNotes({...doc, pendingAnalysis:true}), {bio:[],lookingFor:[]});
+});
+
 test('resuming confirmed age bounds respects member edits, both default endpoints, and withdrawals across devices', async () => {
   const {restoreLunaFields,markLunaFields,manualLunaFields,retractLunaFields} = await loader.ssrLoadModule('/src/onboarding/lunaDraftFields.ts');
   const original = {preferredMinAge:'18',preferredMaxAge:'110',partnerCriteria:{}};

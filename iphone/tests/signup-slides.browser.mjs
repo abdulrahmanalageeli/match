@@ -52,7 +52,7 @@ export const cloud={},cloudSelected=true,cloudConnection={url:'http://127.0.0.1'
 export class CloudError extends Error{}
 export async function cloudSessionId(){return '${owner}'}
 export async function cloudLogout(){}
-export async function callRpc(name,params,expectedUser){const response=await fetch('/__interview-draft-rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,params,expectedUser})});if(!response.ok)throw Error('Mock draft failure');return response.json()}
+export async function callRpc(name,params,expectedUser){if(name==='marriage_launch_note')return true;const response=await fetch('/__interview-draft-rpc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,params,expectedUser})});if(!response.ok)throw Error('Mock draft failure');return response.json()}
 export function createRecoveryClient(){return cloud}
 export async function cloudRequest(){throw Error('Submitting a real application is forbidden')}
 export async function resendSignupConfirmation(){throw Error('No email in this check')}
@@ -135,7 +135,8 @@ try{
  assert.equal(await publication.isChecked(),false);
  await next();
  await page.locator('.wd-slide-error').waitFor();
- await publication.check();
+ await publication.click();
+ await page.waitForFunction(()=>window.__onboardingDraft.current.permissions?.sensitivePublication === true);
  await next();await page.getByText('المظهر واللباس',{exact:true}).first().waitFor();assert.equal(await page.locator('.nf-marriage-group').count(),1);
  await page.getByRole('spinbutton',{name:/^الطول/}).fill('165');await page.getByRole('spinbutton',{name:/^الوزن/}).fill('60');assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.heightCm),165);assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.weightKg),60);await next();await page.getByText('اختر درجة البشرة الأقرب لك.',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'أفضل عدم الإفصاح',exact:true}).count(),0);await capture('04-appearance');
  await page.locator('.nf-tone-choices button').nth(2).click();await next();await page.getByRole('heading',{name:'اللغات والتواصل',exact:true}).waitFor();assert.equal(await page.locator('.nf-marriage-group').count(),1);checks.push('single details section, required skin after consent, publication remains separate');

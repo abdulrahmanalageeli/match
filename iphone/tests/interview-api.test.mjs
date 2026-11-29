@@ -98,6 +98,21 @@ test('the optional next step preserves grounded answers and allows confirmation 
   assert.equal(confirmed.structuredConfirmation,true);
 });
 
+test('the independent reader can attest every timing choice offered by the questionnaire', async () => {
+  const phrase = 'يناسبني أي موعد تحدده للخطوة الرسمية';
+  const id = 'preference:marriage_timeline:self';
+  const h = harness({
+    proposals: turns => [{ ...candidate, values:['F'], evidence:[{turnId:turns[0].id, quote:phrase}] }],
+    checkChoices: ({turns}) => [{id, code:'F', turnId:turns[0].id, quote:phrase}],
+  });
+  const first = await start(h);
+  const result = await h.service({action:'answer', revision:first.revision, requestId:randomUUID(), answer:phrase, hybrid:true, openingFlow:true}, headers);
+  const checker = h.modelCalls.find(({request}) => request.response_format.json_schema.name === 'wudayn_check_choices');
+  assert.deepEqual(checker.request.response_format.json_schema.schema.properties.answers.items.properties.code.enum,
+    preferenceCatalog.dimensions.find(topic => topic.id === 'marriage_timeline').options.map(option => option.code));
+  assert.deepEqual(result.carryForwardIds, [id]);
+});
+
 test('the optional follow-up retains independently verified decisions without another catalog check', async () => {
   const fieldId = 'housing_arrangement';
   const id = 'preference:' + fieldId + ':partner';
@@ -115,6 +130,20 @@ test('the optional follow-up retains independently verified decisions without an
   const after = await h.service({action:'answer',revision:intro.revision,requestId:randomUUID(),answer:'أكلم أهلي بعد ما نتفاهم.',hybrid:true,openingFlow:true},headers);
   assert.deepEqual(after.carryForwardIds,[id]);
   assert.equal(h.modelCalls.length,3);
+});
+
+test('an omitted exact catalog declaration carries through the optional follow-up without an extra model call', async () => {
+  const h = harness({proposals:()=>[]});
+  const session = await start(h);
+  const written = await h.service({action:'answer',revision:session.revision,requestId:randomUUID(),
+    answer:'لا أرغب في الإنجاب',hybrid:true,openingFlow:true},headers);
+  const id = 'preference:children_plan:self';
+  assert.deepEqual(written.carryForwardIds,[id]);
+  assert.deepEqual(written.document.proposals.find(p=>p.id===id).values,['B']);
+  const skipped = await h.service({action:'answer',revision:written.revision,requestId:randomUUID(),
+    answer:'',skip:true,hybrid:true,openingFlow:true},headers);
+  assert.deepEqual(skipped.carryForwardIds,[id]);
+  assert.equal(h.modelCalls.length,1);
 });
 
 test('a grounded next step avoids a second prompt and remains editable', async () => {

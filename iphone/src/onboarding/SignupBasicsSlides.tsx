@@ -67,8 +67,8 @@ export function signupSlideError(chapter: Chapter, index: number, p: Answers, re
   return null;
 }
 
-type Props={ privateNotes?: WritingNotes; optionalPublication?:boolean; trackingOwner?:string; chapter: Chapter; answers: Answers; update:(value:Partial<Answers>)=>void; gender:(value:'man'|'woman')=>void; consents:SignupConsents; consent:(kind:'sensitiveProfile'|'sensitivePublication',value:boolean)=>void; required:boolean; reviewing?:boolean };
-export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function SignupBasicsSlides({privateNotes,optionalPublication=false,trackingOwner,chapter,answers:p,update,gender,consents,consent,required,reviewing=false},ref){
+type Props={ privateNotes?: WritingNotes; nextStep?:string; optionalPublication?:boolean; trackingOwner?:string; chapter: Chapter; answers: Answers; update:(value:Partial<Answers>)=>void; gender:(value:'man'|'woman')=>void; consents:SignupConsents; consent:(kind:'sensitiveProfile'|'sensitivePublication',value:boolean)=>void; required:boolean; reviewing?:boolean };
+export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function SignupBasicsSlides({privateNotes,nextStep,optionalPublication=false,trackingOwner,chapter,answers:p,update,gender,consents,consent,required,reviewing=false},ref){
   const total=signupSlideCount(chapter);
   // Keep the questions shown on entering a section stable while the member answers.
   const [entryAnswers, setEntryAnswers] = useState(p);
@@ -193,6 +193,8 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
           <button type="button" className="nf-intake-policy" aria-pressed={allDetails} onClick={()=>setAllDetails(!allDetails)}>{allDetails?'عرض الأسئلة المتبقية فقط':'عرض كل تفاصيل الملف'}</button>
         </details>}
       </>}
+      {visibleIndex === 4 && chapter === 'details' && !basics.meetingPreference && nextStep && /(?:مقابل|نتقابل|أقابل|اقابل|لقاء|نلتقي|ألتقي|التقي|الشوفة|النظرة الشرعية)/u.test(nextStep) &&
+        <details className="nf-intake-draft-help"><summary>عن اللقاء، قلت للونا</summary><p dir="auto">{nextStep}</p></details>}
       {chapter==='details'&&visibleIndex>0&&<MarriageBasicsFields fields={remaining?.filter(item=>item.slide===visibleIndex).map(item=>item.field)} activeSection={details[visibleIndex-1]} required={required} skinRequired={consents.sensitiveProfile} value={basics} gender={p.gender} sensitiveAllowed={consents.sensitiveProfile} onChange={marriageBasics=>answer({marriageBasics})}/>}
       </div>
     </MotionReveal>

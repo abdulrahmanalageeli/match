@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assessmentContextFromAnswers, answersFromAssessmentContext } from '../src/interview/assessmentContext.ts';
+import { matchingPublicPlans } from '../src/compatibility/marriagePlans.ts';
+
+test('only equivalent self choices from the supported catalogs can be offered for a public profile', () => {
+  for (const version of ['marriage-v3','marriage-v4']) {
+    assert.deepEqual(matchingPublicPlans(version, {housing_arrangement:'A',financial_provision:'B'}), {housingPlan:'independent',expenseSharing:'equal'});
+    assert.deepEqual(matchingPublicPlans(version, {housing_arrangement:'C',financial_provision:'C'}), {housingPlan:'with_family',expenseSharing:'proportional'});
+    assert.deepEqual(matchingPublicPlans(version, {housing_arrangement:'B',financial_provision:'A'}), {expenseSharing:'husband_essentials'});
+    assert.deepEqual(matchingPublicPlans(version, {housing_arrangement:'D',financial_provision:'D',partner_housing_arrangement:'A'}), {});
+  }
+  assert.deepEqual(matchingPublicPlans('marriage-v2', {housing_arrangement:'A',shared_budget:'B'}), {});
+});
 test('existing explicit answers keep self and partner independent and exclude unknown values', () => {
   const result = assessmentContextFromAnswers({ surveyAnswers: { marriage_timeline: 'A', partner_wife_work: 'B', children_plan: 'invalid', arbitrary: 'A' }, personalityAnswers: { start_conversation: 'D', depth: 'unknown' } });
   assert.deepEqual(JSON.parse(JSON.stringify(result)).sort((a,b)=>a.id.localeCompare(b.id)), [

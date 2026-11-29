@@ -2,6 +2,10 @@ import type { InterviewDocument } from '../interview/types';
 
 export type WritingNotes = { bio: string[]; lookingFor: string[] };
 
+// Older sessions can file a clear wish for companionship under "other".
+// Offer only this relationship wording from that broad category.
+const companionship = /^(?:(?:أبي|ابي|أبغى|ابغى|أتمنى|اتمنى|ودي)\s+(?:(?:أحد|احد|شخص|شريك|شريكة)\s+)?)?نكون\s+(?:(?:زي|مثل)\s+)?(?:ال)?[أا]صدقاء(?:\s+(?:متفتح|متفاهم|قريب)(?:ة|ه|ين)?)?[.!؟]?$/u;
+
 export function writingNotes(document?: InterviewDocument | null): WritingNotes {
   const notes: WritingNotes = { bio: [], lookingFor: [] };
   if (document?.status !== 'confirmed' || document.pendingAnalysis) return notes;
@@ -9,7 +13,8 @@ export function writingNotes(document?: InterviewDocument | null): WritingNotes 
   for (const { subject, topic, turnId, quote } of document.statements ?? []) {
     if (!quote.trim() || !answers.get(turnId)?.includes(quote)) continue;
     const field = subject === 'self' && ['description','social','interest'].includes(topic) ? 'bio'
-      : subject === 'partner' && ['seriousness','interest','social','description'].includes(topic) ? 'lookingFor' : null;
+      : subject === 'partner' && (['seriousness','interest','social','description'].includes(topic)
+        || (topic === 'other' && companionship.test(quote.trim()))) ? 'lookingFor' : null;
     if (field && !notes[field].includes(quote)) notes[field].push(quote);
   }
   return notes;

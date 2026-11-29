@@ -43,6 +43,9 @@ function validStatement(item, turns, sources) {
 // affirmative clauses; unseen wording stays available to the normal model extraction.
 const partnerOpening = /^(?:(?:أنا|انا)\s+)?(?:(?:(?:أبي|ابي|أبغى|ابغى|أريد|اريد|أتمنى|اتمنى|أفضل|افضل|أفضّل|ودي|أبحث عن|ابحث عن)\s+|(?:أرغب|ارغب)\s+ب)(?:بنت|رجل|زوج[هة]?|شريك[هة]?|شخص)|(?:أبي|ابي|أفضّل|أفضل|افضل)(?:ها|ه))(?=\s|$)/u;
 const me = /^(?:أنا|انا|عن نفسي)(?=\s|$)/u;
+// In a question about the desired partner, colloquial "أحب الرجل..." can introduce
+// a description of that partner. A bare adjective never establishes ownership.
+const likedPartner = /^(?:أحب|احب|أفضّل|أفضل|افضل)\s+(?:البنت|الرجل|الزوجة|الزوج|الشريكة|الشريك)(?=\s)/u;
 const hobby = '(?:الفلسف[ةه]|التصوير|القراء[ةه]|السفر|الرسم|الرياض[ةه]|الموسيقى|التاريخ|الشطرنج|السباح[ةه]|الطبخ|الكتابة|الكتب|الأفلام)';
 // The verb 'like' also introduces partner wishes. Explicit hobby declarations can name any
 // activity; ordinary 'I like …' needs a recognizable activity before treating it as an interest.
@@ -60,6 +63,8 @@ const wording = [
   ['both', 'height', /^(?:قصير|طويل)(?:[ةه])?(?:\s+القام[ةه])?/u],
   ['partner', 'skinTone', /^(?:بيضاء|أسمر|اسمر|سمراء|حنطي[ةه]?)/u],
   ['partner', 'appearance', /^(?:حلو[ةه]?|جميل[ةه]?|وسيم[ةه]?)/u],
+  ['partner', 'height', /^ال(?:طويل|قصير)(?:[ةه])?(?:\s+القام[ةه])?/u],
+  ['partner', 'description', /^(?:ال)?رياضي(?:[ةه])?/u],
 ];
 const uncertain = /(?:^|\s)(?:مو|مب|لست|ليس|ما|لا|لو|يمكن|مثلا|مثلًا|قال|تقول|قالت|يقول|يقولون|كنت)(?:\s|$)|[«»"“”]/u;
 const correctionLead = /^(?:قصدي|أقصد|اقصد|تصحيحًا|تصحيحا)[،,:\s]+/u;
@@ -69,7 +74,7 @@ const restrictedSuffix = /^\s+(?:(?:فقط|إلا|احيانا|أحيانًا|ج
 const word = /[\p{L}\p{M}\p{N}]/u;
 const otherSpeaker = /^(?:امي|ابي يقول|والدي|والدتي|اختي|اخوي|اخي|صديقي|صديقتي|اهلي)\s+(?:يقول|تقول|يتمن|تتمن|يحب|تحب|يبغ|تبغ|يبي|تبي|يفضل|تفضل)/u;
 
-function parseClause(text, initialSubject, turnId) {
+function parseClause(text, initialSubject, turnId, asksAboutPartner) {
   let input = text.trim();
   let subject = initialSubject;
   const statements = [];
@@ -86,7 +91,7 @@ function parseClause(text, initialSubject, turnId) {
     if (input.startsWith('و')) alternatives.push(input.slice(1).trimStart());
     let matched = false;
     for (const clean of alternatives) {
-      const partner = clean.match(partnerOpening);
+      const partner = clean.match(partnerOpening) ?? (asksAboutPartner ? clean.match(likedPartner) : null);
       const self = clean.match(me);
       if (partner || self) {
         subject = partner ? 'partner' : 'self';
@@ -125,6 +130,7 @@ function clauses(turn, opening) {
   const pieces = [];
   let start = 0;
   const question = normal((turn.question ?? '').split('\u2029').at(-1));
+  const asksAboutPartner = /(?:شريك حياتك|شريكك|شريكتك|شريكه حياتك)(?=\s|[،.؟?]|$)/u.test(question);
   const partnerQuestion = /(?:في شريك(?:ك|تك| حياتك)|(?:تفضل|تتمنى) شريك(?:ك|تك)|تبغى شريك(?:ك|تك))(?:\s|[؟?]|$)/u.test(question)
     && !/(?:عن نفسك|عنك|الطرفين|كليكما|بينكما)/u.test(question);
   const defaultOwner = opening ? 'self' : partnerQuestion ? 'partner' : null;
@@ -137,7 +143,7 @@ function clauses(turn, opening) {
     inReport ||= reported.test(text) || otherSpeaker.test(normal(text));
     const declaration = text.replace(/^(?:أما أنا|بالنسبة لي|لكن أنا)\s*/u, 'أنا ');
     const parsed = inReport ? { statements: [], subject: null } :
-      parseClause(declaration + (/[؟?]/u.test(separator) ? '؟' : ''), owner, turn.id);
+      parseClause(declaration + (/[؟?]/u.test(separator) ? '؟' : ''), owner, turn.id, asksAboutPartner);
     pieces.push({ start: start + turn.answer.slice(start, end).indexOf(text), end, text, owner,
       records: parsed.statements, inReport, question: /[؟?]/u.test(separator) });
     if (/[.;؛!؟?\n]/u.test(separator)) {
@@ -216,7 +222,14 @@ function reconcile(previous, candidates, turns, recover) {
     // A model can supply a more complete literal quote for a phrase the parser recognized.
     const additions = recovered.filter(item => !observed.some(o => o.topic === item.topic && o.subject === item.subject &&
       (o.quote.includes(item.quote) || item.quote.includes(o.quote))));
-    const statements = [...additions, ...observed].sort((a, b) => turn.answer.indexOf(a.quote) - turn.answer.indexOf(b.quote));
+    const candidatesForTurn = [...additions, ...observed];
+    // One source span may be returned twice with a shorter and a fuller quote.
+    // Keep the context, including qualifiers, without merging different subjects or topics.
+    const statements = candidatesForTurn.filter(item => item.replacesQuote || !candidatesForTurn.some(other =>
+      other.subject === item.subject && other.topic === item.topic && other.quote.length > item.quote.length &&
+      other.quote.includes(item.quote) && turn.answer.indexOf(item.quote) >= turn.answer.indexOf(other.quote) &&
+      turn.answer.indexOf(item.quote) < turn.answer.indexOf(other.quote) + other.quote.length
+    )).sort((a, b) => turn.answer.indexOf(a.quote) - turn.answer.indexOf(b.quote));
     for (const item of statements) {
       const duplicate = records.find(r => r.turnId === item.turnId && r.topic === item.topic && r.subject === item.subject && r.quote === item.quote);
       if (duplicate && !item.replacesQuote) continue;

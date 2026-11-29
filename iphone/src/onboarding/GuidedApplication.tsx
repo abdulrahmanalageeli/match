@@ -3,7 +3,7 @@ import { MemberNameFields } from './MemberNameFields';
 import { writingNotes, type WritingNotes } from './PrivateWritingNotes';
 import { privateNextStep } from '../interview/privateNextStep';
 import { interviewWritingDrafts } from '../interview/writingDraft';
-import {marriagePlanKeys,marriagePlanQuestions,marriagePlanLabel} from '../compatibility/marriagePlans';
+import {marriagePlanKeys,marriagePlanQuestions,marriagePlanLabel,matchingPublicPlans} from '../compatibility/marriagePlans';
 import { applicableFamilyAnswers, familyContext } from './familyContext';
 import { SignupBasicsSlides, type SignupSlidesHandle } from './SignupBasicsSlides';
 import { RegistrationProgress } from './RegistrationProgress';
@@ -45,7 +45,7 @@ import { applyInterviewAnswers } from '../interview/model';
 import { markLunaFields, manualLunaFields, restoreLunaFields, retractLunaFields, type LunaDraftFields } from './lunaDraftFields';
 import { applyProfileProposals, profileContextFromAnswers, type ProfileProposal } from '../interview/profileCapture';
 import { assessmentContextFromAnswers } from '../interview/assessmentContext';
-import { applyAssessmentDraftChoices } from './assessmentDraft';
+import { applyAssessmentDraftChoices, restoreAssessmentReceipt } from './assessmentDraft';
 import { HybridAssessment } from '../interview/HybridAssessment';
 import { buildProfileAnswerProvenance, type ProfileAnswerProvenance } from '../interview/profileProvenance';
 import { requestInterview, type InterviewAuth } from '../interview/api';
@@ -152,6 +152,21 @@ function PartnerTraitFields({ p, update }: { p: Answers; update: (values: Partia
         update({ personalityAnswers: answers });
       }}/> )}</div>
   </fieldset>;
+}
+
+function PublicPlanChoices({ p, update }: { p:Answers; update:(values:Partial<Answers>) => void }) {
+  const suggested = matchingPublicPlans(p.assessmentVersion, p.surveyAnswers);
+  const [offered] = useState(() => marriagePlanKeys.filter(key => suggested[key] && !p.marriageBasics?.[key]));
+  const available = offered.filter(key => suggested[key] && (!p.marriageBasics?.[key] || p.marriageBasics[key] === suggested[key]));
+  if (!available.length) return null;
+  return <details className="nf-story-more"><summary>من اختياراتك في جلسة التوافق</summary>
+    <p>اختر اللي تحب يظهر في ملفك. تقدر تتركها خاصة.</p>
+    {available.map(key => <label key={key} className="nf-consent-choice">
+      <input type="checkbox" checked={p.marriageBasics?.[key] === suggested[key]}
+        onChange={event => update({marriageBasics:{...p.marriageBasics, [key]:event.target.checked ? suggested[key] : undefined}})}/>
+      <span><strong>{marriagePlanQuestions[key].label}</strong><small>{marriagePlanLabel(key,suggested[key])}</small></span>
+    </label>)}
+  </details>;
 }
 
 function TraitProfile({ answers }: { answers: Answers }) {
@@ -272,8 +287,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   includeCompatibility = true, draftRef, draftOwner = "", demo = false, interviewAuth = null, accountAgreements = null, defaultContact }: Props) {
   const [interviewOpen, setInterviewOpen] = useState(Boolean(supportField && (startAt==='compatibility'||startAt==='personality') && (!initial||supportField==='قسم التوافق كاملًا'||supportField==='قسم الشخصية كاملًا')));
   const [fallbackAvailable, setFallbackAvailable] = useState(false);
-  const [privateWriting, setPrivateWriting] = useState<{ owner: string; notes: WritingNotes }>();
-  const [lunaStep, setLunaStep] = useState<ReturnType<typeof privateNextStep>>();
+  const [interviewNotes, setInterviewNotes] = useState<{ owner: string; writing: WritingNotes; plan: ReturnType<typeof privateNextStep> }>();
   const [aiComplete, setAiComplete] = useState(false);
   const [interviewApplied, setInterviewApplied] = useState(false);
   const [interviewRevision, setInterviewRevision] = useState(0);
@@ -298,6 +312,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const current = useRef(draft);
   const entryAuthorized = !initial && currentRegistrationReceipt(accountAgreements);
   const [consents,setConsents]=useState<SignupConsents>(()=>({...emptyConsents(),...recordedAccountAgreements(initial?.signupConsents ?? accountAgreements),sensitiveProfile:entryAuthorized || (draft.permissions?.sensitiveProfile??initial?.signupConsents?.sensitiveProfile===true),sensitivePublication:restorePublicationConsent(draft.permissions, entryAuthorized ? accountAgreements : initial?.signupConsents),assessment:entryAuthorized || (draft.permissions?.assessment??initial?.signupConsents?.assessment===true),photo:(entryAuthorized && accountAgreements?.photo === true) || initial?.signupConsents?.photo===true}));
+  const memberNotes = consents.assessment && interviewNotes?.owner === draftOwner ? interviewNotes : undefined;
   const consentRef = useRef(consents);
   consentRef.current = consents;
   const [saveProgress, setSaveProgress] = useState<'idle'|'pending'|'saving'|'saved'|'local'|'error'>('idle');
@@ -416,7 +431,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     setConsents(next);
     commit({permissions:{...current.current.permissions,version:next.version,sensitiveProfile:next.sensitiveProfile,sensitivePublication:next.sensitivePublication,assessment:next.assessment,...(kind==='assessment'?{interview:value}: {})}});
     if(kind==='sensitiveProfile'&&!value)update(withoutSensitive(current.current.answers));
-    if(kind==='assessment'&&!value){if(interviewAuth?.token)void interviewWritingDrafts.clear(interviewAuth.token).catch(()=>{});confirmedProfileProposals.current=[];interviewVersion.current={};setLunaStep(undefined);setPrivateWriting(undefined);update(withoutAssessment(current.current.answers));setInterviewOpen(false);setInterviewApplied(false);setAssessmentPath('choice');setReviewAllBeena(false);setReviewAllPersonality(false);setPersonalityDirect(false);}
+    if(kind==='assessment'&&!value){if(interviewAuth?.token)void interviewWritingDrafts.clear(interviewAuth.token).catch(()=>{});confirmedProfileProposals.current=[];interviewVersion.current={};setInterviewNotes(undefined);update(withoutAssessment(current.current.answers));setInterviewOpen(false);setInterviewApplied(false);setAssessmentPath('choice');setReviewAllBeena(false);setReviewAllPersonality(false);setPersonalityDirect(false);}
     if(kind==='photo'&&!value){setPortraitChange(null);setPortraitPolicy('never');}
     return true;
   }
@@ -432,8 +447,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     void requestInterview(interviewAuth, { action: 'load' }).then(snapshot => {
       if (!active) return;
       setFallbackAvailable(snapshot.fallbackAvailable === true);
-      setLunaStep(privateNextStep(snapshot.document));
-      if (draftOwner && consentRef.current.assessment) setPrivateWriting({ owner: draftOwner, notes: writingNotes(snapshot.document) });
+      if (draftOwner && consentRef.current.assessment) setInterviewNotes({ owner: draftOwner, writing: writingNotes(snapshot.document), plan: privateNextStep(snapshot.document) });
       confirmedProfileProposals.current = snapshot.document?.profileConfirmed ?? [];
       interviewVersion.current = snapshot.document ? { model:snapshot.document.model, promptVersion:snapshot.document.promptVersion, confirmedAt:snapshot.document.confirmedAt } : {};
       if (snapshot.document?.profileConfirmed?.length) setInterviewApplied(true);
@@ -445,18 +459,12 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
           update(restored.answers, restored.fields);
         }
       }
-      const confirmed = snapshot.document?.status === 'confirmed' ? snapshot.document.confirmed.filter(item => item.kind !== 'beena') : [];
       const saved = current.current.answers;
       const session = snapshot.document;
       const versions = session && !editing ? interviewDraftVersion(saved,session.promptVersion !== 'wudayn-interview-5') : saved;
-      const selected = applyInterviewAnswers({},confirmed);
-      const receipt = {...versions,surveyAnswers:selected.surveyAnswers,personalityAnswers:selected.personalityAnswers};
-      const complete = confirmed.length > 0 && validateStep('compatibility',receipt,true,true,true) === null;
-      if (versions !== saved) update(versions);
+      const {answers, complete} = restoreAssessmentReceipt(versions, snapshot);
+      if (JSON.stringify(answers) !== JSON.stringify(saved)) update(answers);
       setAiComplete(complete);
-      if (complete) {
-        update({ surveyAnswers: { ...selected.surveyAnswers, ...versions.surveyAnswers }, personalityAnswers: { ...selected.personalityAnswers, ...versions.personalityAnswers } });
-      }
     }).catch(() => { /* The session itself offers a retry; a network error is not a bypass. */ });
     return () => { active = false; };
   }, [checkingDevice, chooseRecovery, consents.assessment, draftOwner, editing, interviewAuth?.token, interviewAuth?.testSession]);
@@ -468,7 +476,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
       if (draftRef) draftRef.current = null;
       setStorageState(null);
       setDraft(fresh);
-      confirmedProfileProposals.current=[];interviewVersion.current={};setLunaStep(undefined);setPrivateWriting(undefined);
+      confirmedProfileProposals.current=[];interviewVersion.current={};setInterviewNotes(undefined);
       setAssessmentPath('choice');setReviewAllBeena(false);setReviewAllPersonality(false);setPersonalityDirect(false);setInterviewApplied(false);setInterviewOpen(false);setInterviewRevision(value=>value+1);
     }
     if (!deviceDraft || touched.current || (draftRef?.current?.owner === draftOwner && draftRef.current.baseline === baseline)) {
@@ -823,7 +831,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               </>}
             </div>
             <div className="flow-form nf-intake-fields">
-              {usesBasicSlides && <SignupBasicsSlides privateNotes={consents.assessment && draftOwner && privateWriting?.owner === draftOwner ? privateWriting.notes : undefined} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={chapter.key} ref={basicSlides} chapter={chapter.key} answers={p} update={update} gender={selectGender} consents={consents} consent={chooseConsent} required={includeCompatibility}/>}
+              {usesBasicSlides && <SignupBasicsSlides privateNotes={memberNotes?.writing} nextStep={memberNotes?.plan?.text} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={chapter.key} ref={basicSlides} chapter={chapter.key} answers={p} update={update} gender={selectGender} consents={consents} consent={chooseConsent} required={includeCompatibility}/>}
               {initial && chapter.key === 'identity' && <>
                 <MemberNameFields answers={p} update={update} required={Boolean(initial.firstName || p.firstName || p.lastName)} savedNames={initial}/>
                 <ChoiceSelect {...field('city')} label="مدينة الإقامة" value={p.city} onChange={city=>update({city})} options={cityOptions} placeholder="اختر مدينتك" required/>
@@ -891,12 +899,14 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                       childrenCount={p.marriageBasics?.childrenCount} partnerChildren={p.partnerCriteria?.children} gender={p.gender || undefined}
                       unresolvedPartnerIds={p.hardRequirements?.map(id => `preference:${id}:partner`)} disabled={formBlocked}
                       onChange={choices => saveAssessmentChoices(choices,'manual')}
+                      reviewOptions={<PublicPlanChoices p={p} update={update}/>}
                       onComplete={() => form.current?.requestSubmit()}/>
                     <CompatibilityFields extrasOnly registration required remainingOnly version={p.assessmentVersion}
                       childrenCount={p.marriageBasics?.childrenCount} partnerChildren={p.partnerCriteria?.children}
                       interestIds={p.interestIds ?? []} surveyAnswers={p.surveyAnswers ?? {}} hardRequirements={p.hardRequirements ?? []}
                       priorityCategories={p.priorityCategories ?? []} onChange={update}/>
                   </div>}
+                  {assessmentApproved && <PublicPlanChoices p={p} update={update}/>}
                 </div>}
               </>}
               {chapter.key === "preferences" && <>
@@ -937,7 +947,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                   <small><LockKeyhole size={14} aria-hidden="true" />تظهر في الترشيح الخاص بعد موافقتكما معًا فقط.</small></div>
               </>}
               {chapter.key === 'readiness' && <div data-field="membershipReadiness" tabIndex={-1}>
-                <ReadinessStep plan={consents.assessment ? lunaStep : undefined} answers={p} value={p.membershipReadiness ?? {}} familyPreference={p.familyPreference} formalTiming={p.surveyAnswers?.marriage_timeline}
+                <ReadinessStep plan={memberNotes?.plan} answers={p} value={p.membershipReadiness ?? {}} familyPreference={p.familyPreference} formalTiming={p.surveyAnswers?.marriage_timeline}
                   onChange={membershipReadiness => update({ membershipReadiness })}/>
               </div>}
               {chapter.key === "review" && <>
@@ -1016,8 +1026,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
           void saveProgressNow();
         }}
         onApply={(confirmed, document) => {
-          setLunaStep(privateNextStep(document));
-          if (draftOwner && consentRef.current.assessment) setPrivateWriting({ owner: draftOwner, notes: writingNotes(document) });
+          if (draftOwner && consentRef.current.assessment) setInterviewNotes({ owner: draftOwner, writing: writingNotes(document), plan: privateNextStep(document) });
           setAiComplete(true);
           update(applyInterviewAnswers(current.current.answers, !editing ? confirmed.filter(item => item.kind !== 'beena') : confirmed));
           setInterviewApplied(true);

@@ -9,7 +9,7 @@ import personalityCatalog from '../src/compatibility/personality-catalog.json' w
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const plain = value => JSON.parse(JSON.stringify(value));
-let loader, interview, draft, applyAssessmentDraftChoices, consent, compatibility, personalityModel, beena, decodeDraft, createDraftVault;
+let loader, interview, draft, applyAssessmentDraftChoices, restoreAssessmentReceipt, consent, compatibility, personalityModel, beena, decodeDraft, createDraftVault;
 before(async () => {
   loader = await createServer({ configFile: false, appType: 'custom', logLevel: 'error',
     plugins: [{ name: 'interview-integration-no-live-services', enforce: 'pre', load(id) {
@@ -19,7 +19,7 @@ before(async () => {
     } }], optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false } });
   interview = await loader.ssrLoadModule('/src/interview/model.ts');
   draft = await loader.ssrLoadModule('/src/onboarding/draft.ts');
-  ({ applyAssessmentDraftChoices } = await loader.ssrLoadModule('/src/onboarding/assessmentDraft.ts'));
+  ({ applyAssessmentDraftChoices, restoreAssessmentReceipt } = await loader.ssrLoadModule('/src/onboarding/assessmentDraft.ts'));
   consent = await loader.ssrLoadModule('/src/legal/consent.ts');
   compatibility = await loader.ssrLoadModule('/src/compatibility/model.ts');
   personalityModel = await loader.ssrLoadModule('/src/compatibility/personality.ts');
@@ -47,6 +47,27 @@ function preferences(code) {
     summary: 'اختيار مؤكد للاختبار', evidence: [{ turnId: 'synthetic', quote: 'إجابة افتراضية' }], needsClarification: false,
   })));
 }
+
+test('resume recovers reviewed choices even when new parenting questions or server attestation are outstanding', () => {
+  const saved = { ...newDraft().answers, surveyAnswers:{residence_plan:'B'}, personalityAnswers:{partner_openness:'E'} };
+  const selections = [
+    ...compatibility.dimensions.filter(topic => topic.id !== 'parenting_approach').flatMap(topic =>
+      compatibility.practicalAnswerKeys(topic, saved.assessmentVersion).map(key => ({
+        id:'preference:' + topic.id + ':' + (key === topic.id ? 'self' : 'partner'), values:['A'],
+      }))),
+    ...personalityCatalog.map(question => ({id:'personality:' + question.id + ':self', values:['D']})),
+  ];
+  for (const status of ['confirmed','review']) {
+    const restored = restoreAssessmentReceipt(saved, {document:{status,confirmed:selections}, structuredConfirmation:true});
+    assert.equal(restored.complete,false);
+    assert.equal(restored.answers.surveyAnswers.marriage_timeline,'A');
+    assert.equal(restored.answers.personalityAnswers.group_energy,'D');
+    assert.equal(restored.answers.surveyAnswers.residence_plan,'B');
+    assert.equal(restored.answers.personalityAnswers.partner_openness,'E');
+    assert.equal(restored.answers.surveyAnswers.parenting_approach,undefined);
+  }
+  assert.equal(restoreAssessmentReceipt(saved, {document:{status:'review',confirmed:[],proposals:selections}}).answers,saved);
+});
 function personality(code) {
   return personalityCatalog.map(question => ({
     ...preferences('A')[0], id: `${question.id}:personality`, kind: 'personality', fieldId: question.id, side: 'self', values: [code],

@@ -59,7 +59,8 @@ jobs:
       - name: Exercise and record both conversations
         run: |
           xcrun simctl bootstatus "$SIMULATOR_UDID" -b
-          xcrun simctl status_bar "$SIMULATOR_UDID" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryLevel 100
+          # Status-bar cosmetics are optional. Some hosted devices time out here after a successful boot.
+          xcrun simctl status_bar "$SIMULATOR_UDID" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryLevel 100 || echo 'Using the simulator status bar as displayed.'
           bash tests/simulator/native-chat/run-comparison.sh
       - name: Package the installable simulator preview
         if: always()

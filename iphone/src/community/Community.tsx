@@ -89,6 +89,7 @@ import {
 import { Brand } from "../Brand";
 import { MemberTabs } from "../Home";
 import { interests } from "../compatibility/model";
+import "./discoveryRefine.css";
 import { marriageTimelineLabels } from "../compatibility/marriage";
 import { cityOptions, nationalityChoices, canonicalCity, canonicalNationality, educationOptions, professionOptions, numericOptions } from '../profile/profileOptions';
 import { SheetChoiceSelect } from '../ui/SheetChoiceSelect';
@@ -1153,16 +1154,16 @@ function Discovery({
           <button type="button" aria-pressed={order === "all"} onClick={() => setOrder("all")}><Compass size={16} /> جميع الملفات</button>
         </div>
       </div>
-      {<div className="dr-tools" data-search-open={searchOpen||undefined}><div className="dr-search-explainer"><WhyWudayn label="كيف نختار من يناسبك؟"/></div><div className="dr-search-control">
+      {<div className="dr-tools" data-search-open={searchOpen||undefined}><LunaSearch key={preferenceRevision} filters={{...filters,search:undefined,mode:order}} source={source} open={(person,options)=>{
+        lunaProfile.current={id:person.id,options};
+        listPosition.current=null;
+        setSelectedPerson(person);setSelected(person.id);
+      }}/><div className="dr-search-control">
         <button ref={searchToggle} type="button" className="dr-search-toggle" aria-label={searchOpen?'طي البحث':query.trim()?'فتح البحث، يوجد بحث نشط':'فتح البحث'} aria-expanded={searchOpen} aria-controls={searchId} data-active={Boolean(query.trim())||undefined} onClick={()=>setSearchOpen(value=>!value)}><Search size={17} aria-hidden="true"/></button>
         {searchOpen&&<label className="dr-search" id={searchId}><input autoFocus aria-label="البحث بالاسم أو المهنة أو النبذة" placeholder="ابحث في الملفات" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){setSearchOpen(false);searchToggle.current?.focus();}}} maxLength={80}/>{query&&<button type="button" onClick={()=>setQuery('')} aria-label="مسح البحث"><X size={14}/></button>}</label>}
       </div>
         <button className="dr-filter-shortcut" aria-label="تصفية الملفات" onClick={()=>setFilterOpen(true)}><SlidersHorizontal size={18}/>{count>0&&<b>{ar.format(count)}</b>}</button></div>}
-      <LunaSearch key={preferenceRevision} filters={{...filters,search:undefined,mode:order}} source={source} open={(person,options)=>{
-        lunaProfile.current={id:person.id,options};
-        listPosition.current=null;
-        setSelectedPerson(person);setSelected(person.id);
-      }}/>
+
       {count > 0 && (
         <div className="cm-applied" aria-label="التصفية النشطة"><button onClick={()=>setFilters({search:query})}>مسح {ar.format(count)} فلاتر <X size={13}/></button>
           {(filters.minAge || filters.maxAge) && (
@@ -1214,7 +1215,7 @@ function Discovery({
             <div className="cm-empty-actions">
               {(count > 0 || Boolean(query.trim())) && <button className="btn-secondary" onClick={() => { setQuery(''); setFilters(emptyFilters); }}>مسح البحث والتصفية</button>}
               {availability.loaded && availability.acceptedCount >= (connectionLimit??(premium?2:1)) && availability.acceptedCount < 3 && <button className="btn-secondary" onClick={()=>upgrade(availability.acceptedCount===2?'seriousness':'premium')}>عرض عضوية تتيح تعارفًا إضافيًا</button>}
-              {order === 'recommended' && <button className="btn-secondary" onClick={()=>setOrder('all')}>استكشف جميع الملفات</button>}
+              {order === 'recommended' && <button className="btn-secondary" onClick={()=>setOrder('all')}>تصفّح كل الملفات</button>}
               <button className="btn-text" onClick={onAccount}>مراجعة ملفي وتفضيلاتي</button>
               <SupportContact subject="المساعدة في الترشيحات"/>
             </div>
@@ -1238,8 +1239,12 @@ function Discovery({
       {more && <button className="btn-secondary dr-more" disabled={loadingMore} onClick={()=>void loadMore()}>{loadingMore?"جارٍ التحميل…":"اكتشف المزيد"}<ArrowDown size={16}/></button>}
       {!!list.length && !loading && !more && <footer className="df-feed-end"><h2>{order === 'all' ? 'وصلت إلى نهاية الملفات المتاحة' : 'هذه ترشيحاتك لهذا الأسبوع'}</h2>
         <p>{order === "all" ? "يمكنك تعديل التصفية لرؤية ملفات أخرى تناسب تفضيلاتك." : "اختر «جميع الملفات» لرؤية المزيد، أو عدّل التصفية لتوسيع بحثك."}</p>
+        <div className="df-feed-end-actions">
+          {order === 'recommended' && <button type="button" className="df-feed-end-primary" onClick={()=>setOrder('all')}>تصفّح كل الملفات</button>}
+          <button type="button" className={order === 'all' ? 'df-feed-end-primary' : undefined} onClick={()=>setFilterOpen(true)}><SlidersHorizontal size={15} aria-hidden="true"/>تعديل التصفية</button>
+        </div>
         </footer>}
-      <div className="df-discovery-help"><HelpButton topic="discovery" label="كيف أبدأ؟ وما معنى التوافق؟"/></div>
+      <div className="df-discovery-help"><WhyWudayn label="كيف نختار من يناسبك؟"/><HelpButton topic="discovery" label="كيف أبدأ؟ وما معنى التوافق؟"/></div>
       </DirectoryPullContent>
       </>}
       {reportTarget&&<SafetySheet action="report" busy={rowBusy!==null} error={rowError} apply={reason=>void rowAction(reportTarget,'report',reason)} close={()=>{if(!rowBusy)setReportTarget(null);}}/>}

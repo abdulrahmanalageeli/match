@@ -9,9 +9,30 @@ import CryptoKit
 import Security
 
 private final class MarriageWebView: WKWebView {
-    var chatKeyboard = false
-    override var inputAccessoryView: UIView? {
-        chatKeyboard ? nil : super.inputAccessoryView
+    override var inputAccessoryView: UIView? { nil }
+}
+
+// WebKit shows its form bar (‹ › Done) from the private content view that
+// becomes first responder, not from the WKWebView. Swap that one instance to a
+// subclass whose accessory view is nil so no screen shows the web form bar.
+private enum FormAccessoryBar {
+    static func hide(in webView: WKWebView) {
+        guard let contentView = webView.scrollView.subviews.first(where: {
+            NSStringFromClass(type(of: $0)).hasPrefix("WKContent")
+        }) else { return }
+        let base: AnyClass = type(of: contentView)
+        let baseName = NSStringFromClass(base)
+        guard !baseName.hasSuffix("_WudaynNoAccessory") else { return }
+        let name = baseName + "_WudaynNoAccessory"
+        var subclass: AnyClass? = NSClassFromString(name)
+        if subclass == nil, let made = objc_allocateClassPair(base, name, 0) {
+            let selector = #selector(getter: UIResponder.inputAccessoryView)
+            let none: @convention(block) (AnyObject) -> UIView? = { _ in nil }
+            class_addMethod(made, selector, imp_implementationWithBlock(none), "@@:")
+            objc_registerClassPair(made)
+            subclass = made
+        }
+        if let subclass { object_setClass(contentView, subclass) }
     }
 }
 
@@ -55,6 +76,7 @@ final class MarriageBridgeController: CAPBridgeViewController {
         // delegates, and its navigation history for the life of the bridge.
         if let webView {
             webView.allowsLinkPreview = false
+            FormAccessoryBar.hide(in: webView)
             content.frame = webView.frame
             content.backgroundColor = .systemBackground
             view = content
@@ -95,9 +117,6 @@ final class MarriageBridgeController: CAPBridgeViewController {
     }
 
     func setProtectedContent(scope: CaptureScope, portraitOnly: Bool) {
-        if let chatView = webView as? MarriageWebView {
-            chatView.chatKeyboard = scope == .chat
-        }
         let protectedItems = portraitOnly && (scope == .discovery || scope == .profile)
         if portraitScope != (protectedItems ? scope : nil) {
             clearPortraits()

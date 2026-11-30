@@ -44,6 +44,37 @@ export function explicitPartnerChildren(turns) {
   }
 }
 
+// «وانا انجابي» inside a longer introduction: a self statement that stands as its own
+// clause. The clause must begin the text, follow punctuation or begin with the
+// conjunction و, and end the text, end in punctuation or be followed by a new
+// و-clause. Any qualifier (بس، لو، ما، مو، تقول…) breaks the clause, so nothing is proposed.
+const selfChildrenClause = /^انا انجابي(?:ة|ه)?$/u;
+const selfChildrenId = 'preference:children_plan:self';
+export function explicitSelfChildren(turns) {
+  const [opening, ...later] = turns;
+  if (!opening || later.some(turn => reproductiveContext.test(normalize(turn.answer)))) return;
+  const words = [...opening.answer.matchAll(/[^\s]+/gu)];
+  for (let i = 0; i + 1 < words.length; i++) {
+    const first = normalize(words[i][0]);
+    const conjunction = first.startsWith('و') && normalize(first.slice(1)) === 'انا';
+    if (first !== 'انا' && !conjunction) continue;
+    const previous = words[i - 1]?.[0];
+    if (!conjunction && previous && !/[.،,!؟;:]$/u.test(previous)) continue;
+    const second = words[i + 1][0];
+    const closedByPunctuation = /[.،,!؟;:]$/u.test(second);
+    const next = words[i + 2]?.[0];
+    if (!closedByPunctuation && next && !normalize(next).startsWith('و')) continue;
+    const start = words[i].index + (conjunction ? words[i][0].indexOf(words[i][0].match(/[اأإآ]/u)?.[0] ?? '') : 0);
+    const quote = opening.answer.slice(start, words[i + 1].index + second.length).replace(/[.،,!؟;:]+$/u, '');
+    if (!selfChildrenClause.test(normalize(quote))) continue;
+    const proposal = {
+      id: selfChildrenId, kind: 'preference', fieldId: 'children_plan', side: 'self',
+      values: ['A'], evidence: [{ turnId: opening.id, quote }], needsClarification: false,
+    };
+    return { ...proposal, summary: reviewedSummary(proposal) };
+  }
+}
+
 function directlySupported(p, statement) {
   return statement && p.id === statement.id && p.values[0] === statement.code &&
     p.evidence.some(e => normalize(e.quote).includes(statement.claim));

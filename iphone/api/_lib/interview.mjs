@@ -1,7 +1,7 @@
 import { completeLuna, LunaContentError } from './luna-safety.mjs';
 import memberAr from '../../src/member-ar.json' with { type: 'json' };
 import OpenAI from 'openai';
-import { checkCatalogAnswers, directCarryForward, eligibleCarryForward, explicitPartnerChildren, genericEvidence, groundHybridChoices } from './interview-grounding.mjs';
+import { checkCatalogAnswers, directCarryForward, eligibleCarryForward, explicitPartnerChildren, explicitSelfChildren, genericEvidence, groundHybridChoices } from './interview-grounding.mjs';
 import { randomUUID } from 'node:crypto';
 import { reconcileStatements, validatedStatements, statementGuidance, statementSchema } from './interview-memory.mjs';
 import { canRefine, endsInRefinement, refinementSelection, applyRefinement, correctedRefinementFields, ageRangeConflict } from './interview-refinement.mjs';
@@ -1050,8 +1050,10 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       if (structuredConfirmation) document.proposals = document.confirmed;
       else if (document.promptVersion === PROMPT_VERSION && document.status !== 'confirmed' && !document.pendingAnalysis &&
         document.lastMode === 'luna' && !document.turns[0]?.skipped && isOpeningQuestion(document.turns[0]?.question)) {
-        const proposal = explicitPartnerChildren(providerDocument(document, false).turns.filter(turn => !turn.skipped));
-        if (proposal && !document.proposals.some(item => item.id === proposal.id)) document.proposals.push(proposal);
+        const turns = providerDocument(document, false).turns.filter(turn => !turn.skipped);
+        for (const proposal of [explicitPartnerChildren(turns), explicitSelfChildren(turns)]) {
+          if (proposal && !document.proposals.some(item => item.id === proposal.id)) document.proposals.push(proposal);
+        }
       }
       return { ...value, document, coverage: interviewCoverage(document), fallbackAvailable: value.fallbackAvailable === true,
         carryForwardIds:document.proposals.filter(p => eligibleCarryForward(p, document.turns)).map(p => p.id),

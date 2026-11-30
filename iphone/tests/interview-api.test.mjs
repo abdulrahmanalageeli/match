@@ -1274,6 +1274,19 @@ test('an explicit colloquial partner wishlist carries the children preference ev
   }
 });
 
+test('a standalone «انا انجابي» clause carries the member\'s own children answer even if Luna omits it', async () => {
+  const self = 'preference:children_plan:self';
+  const intro = 'أنا شخص ذكي وأحب الشطرنج وأفضل أقابلها قبل الخطوبه وتكون خلال ٦ شهور وانا انجابي وطولي ١٧٥';
+  const { snapshot, calls } = await checkIntroduction(intro, []);
+  assert.deepEqual(snapshot.carryForwardIds, [self]);
+  assert.deepEqual(snapshot.document.proposals.map(p => [p.side, p.values, p.evidence[0].quote]), [['self', ['A'], 'انا انجابي']]);
+  assert.equal(calls, 1);
+  assert.deepEqual((await checkIntroduction('أحب السفر، أنا إنجابية، وأحب القراءة', [])).snapshot.carryForwardIds, [self]);
+  for (const answer of ['ما انا انجابي', 'وانا مو انجابي', 'انا انجابي بس متردد', 'انا انجابي لو لقيت الشخص المناسب', 'اختي تقول انا انجابي', 'انا شخص انجابي']) {
+    assert.deepEqual((await checkIntroduction(answer, [])).snapshot.carryForwardIds, [], answer);
+  }
+});
+
 test('a saved Luna session recovers the explicit partner preference without re-running the analysis', async () => {
   const document = initialInterviewDocument(true);
   document.turns = [{id:randomUUID(),topic:'intent',question:document.currentQuestion.text,answer:'أبي شريكة إنجابية وطويلة',skipped:false}];

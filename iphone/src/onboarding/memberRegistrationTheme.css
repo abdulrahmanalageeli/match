@@ -1153,3 +1153,125 @@ html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new {
     border-color: currentColor;
   }
 }
+
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] {
+  --nf-page-gutter: clamp(18px, 6vw, 28px);
+  --nf-page-left: calc(env(safe-area-inset-left, 0px) + var(--nf-page-gutter));
+  --nf-page-right: calc(env(safe-area-inset-right, 0px) + var(--nf-page-gutter));
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-header {
+  border-block-end: 0;
+  background: var(--paper);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-stage-count,
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-step-count {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-heading {
+  grid-template-columns: minmax(0,1fr);
+  align-items: center;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-actions .f-primary {
+  justify-content: center;
+  gap: 12px;
+  border-radius: 100px;
+  font-size: 1rem;
+}
+/* Identity: one quiet chapter bar and the signature emblem behind the portrait. */
+.phone-app .nf-intake.nf-intake--new .nf-intake-header:has(> .wd-registration-progress) {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-header .wd-registration-progress { margin: 0; min-width: 0; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-header .wd-registration-progress summary {
+  display: flex; align-items: center; min-height: 44px;
+}
+.nf-intake-header .wd-registration-progress .wd-stage-label { display: none; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-header .nf-intake-meter {
+  flex: 1; gap: 0; border-radius: 8px; overflow: hidden;
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-header .nf-intake-meter i { height: 5px; border-radius: 0; }
+.nf-intake-header:has(.wd-registration-progress[open]) { z-index: 3; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-header .wd-registration-progress ol {
+  position: absolute; inset: 100% var(--intake-pad) auto;
+  padding: 6px 16px; background: var(--paper); box-shadow: 0 8px 22px #29101d12;
+}
+.phone-app .nf-intake.nf-intake--new:has(.wd-name-screen) [data-nf-back] { background: transparent; }
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-slide-heading {
+  display: grid; justify-items: center; text-align: center;
+  margin: clamp(8px, 5vh, 46px) 0 0; gap: 12px;
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-slide-heading h1 {
+  font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.3; font-weight: 750;
+}
+.wd-identity-portrait {
+  position: relative; isolation: isolate; display: grid; place-items: center;
+  width: min(100%, 300px); height: clamp(110px, 18vh, 160px);
+}
+.wd-identity-portrait::before {
+  content: ''; position: absolute; z-index: -1; inset: 0;
+  background: url('/brand/wudayn-emblem-v2.png') center / auto 157% no-repeat;
+  opacity: .12; transform: rotate(-14deg);
+}
+.wd-identity-portrait img { width: auto; height: 109px; max-height: 100%; object-fit: contain; }
+.wd-identity-portrait > span {
+  display: grid; place-items: center; border-radius: 50%; width: 68px; height: 68px;
+  color: var(--accent); background: var(--blush); font-size: 2rem; font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-slide-body {
+  width: min(100%, 360px); margin: clamp(20px, 4vh, 38px) auto 0; gap: 16px;
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .nf-name-rows {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 12px;
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .nf-name-rows > label {
+  position: relative; display: block; padding: 0; margin: 0; border: 1px solid var(--registration-control-line);
+  border-radius: 15px; background: var(--paper); overflow: hidden;
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .nf-name-rows > label:focus-within,
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .nf-name-rows > label:has([aria-invalid=true]) {
+  border-color: var(--accent); box-shadow: inset 0 0 0 .5px var(--accent);
+}
+.wd-name-screen .nf-name-rows label > span {
+  position: absolute; top: 50%; inset-inline-start: 16px; pointer-events: none;
+  color: var(--muted); transform: translateY(-50%); font-size: 1.0625rem;
+  transform-origin: right top; line-height: 1.4;
+}
+.wd-name-screen .nf-name-rows label:is(:focus-within,:has(input:not(:placeholder-shown))) > span {
+  top: 6px; transform: scale(.78); color: var(--accent);
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .wd-name-screen .nf-name-rows > label > input[data-field] {
+  box-sizing: border-box; width: 100%; min-height: 58px; padding: 22px 16px 5px; font-size: 1.125rem;
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .nf-member-names > p {
+  margin: 12px 0 0; font-size: .875rem; text-align: center;
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .nf-gender-segment .choice-row button[aria-pressed=true] {
+  background: var(--accent); color: var(--accent-ink);
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-slide-error { margin: 0; padding: 0; border: 0; }
+@media (max-height: 700px) {
+  .phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-slide-heading { margin-top: 0; gap: 5px; }
+  .wd-identity-portrait { height: 96px; }
+}
+html:is([data-nf-form-viewport],[data-nf-text=large]) .wd-identity-portrait { display: none; }
+html[data-nf-form-viewport] .phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-slide-heading { margin-top: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wd-name-screen .nf-name-rows label > span {
+    transition: transform 170ms ease-out, top 170ms ease-out, color 170ms ease-out;
+  }
+  html:not([data-nf-motion=reduced]) .wd-identity-portrait::before {
+    animation: wd-identity-imprint 420ms cubic-bezier(.22,.78,.28,1) both;
+  }
+}
+@keyframes wd-identity-imprint {
+  from { opacity: 0; transform: rotate(-19deg) scale(.94); }
+  to { opacity: .12; transform: rotate(-14deg); }
+}

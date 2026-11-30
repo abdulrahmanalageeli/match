@@ -1,29 +1,35 @@
-import { useId } from 'react';
-import { Pencil } from '../BrandIcons';
+import { Fragment, useId, type ReactNode } from 'react';
 import type { Answers } from './draft';
 
-export function MemberNameFields({ answers, update, required, savedNames }: {
+const names = [
+  { field: 'firstName', label: 'الاسم الأول', placeholder: 'مثل سارة', autoComplete: 'given-name' },
+  { field: 'lastName', label: 'اسم العائلة', placeholder: 'مثل الناصر', autoComplete: 'family-name' },
+  { field: 'displayName', label: 'الاسم المستعار', placeholder: 'مثل ورد', autoComplete: 'nickname' },
+] as const;
+
+export function MemberNameFields({ answers, update, required, savedNames, invalidField, feedback, group }: {
+  group?: 'official' | 'public';
   answers: Answers; update: (patch: Partial<Answers>) => void; required: boolean; savedNames?: Pick<Answers, "firstName" | "lastName">;
+  invalidField?: (typeof names)[number]['field'] | 'gender'; feedback?: ReactNode;
 }) {
   const privacyNote = useId();
   return <div className="nf-member-names" role="group" aria-label="الأسماء" aria-describedby={privacyNote}>
     <div className="nf-name-rows">
-      {!savedNames?.firstName && <label>الاسم الأول
-        <input data-field="firstName" autoComplete="given-name" dir="rtl" lang="ar" placeholder="مثل سارة"
-          maxLength={60} required={required} value={answers.firstName ?? ''} onChange={e => update({ firstName: e.target.value })}/>
-        <Pencil className="nf-name-row-edit" size={15} aria-hidden="true"/>
-      </label>}
-      {!savedNames?.lastName && <label>اسم العائلة
-        <input data-field="lastName" autoComplete="family-name" dir="rtl" lang="ar" placeholder="مثل الناصر"
-          maxLength={60} required={required} value={answers.lastName ?? ''} onChange={e => update({ lastName: e.target.value })}/>
-        <Pencil className="nf-name-row-edit" size={15} aria-hidden="true"/>
-      </label>}
-      <label>الاسم المستعار
-        <input data-field="displayName" autoComplete="nickname" dir="rtl" lang="ar" placeholder="مثل ورد"
-          maxLength={60} required value={answers.displayName} onChange={e => update({ displayName: e.target.value })}/>
-        <Pencil className="nf-name-row-edit" size={15} aria-hidden="true"/>
-      </label>
+      {names.map(({ field, label, placeholder, autoComplete }) => {
+        if (group && (group === 'public') !== (field === 'displayName')) return null;
+        if (field !== 'displayName' && savedNames?.[field]) return null;
+        const invalid = invalidField === field;
+        return <Fragment key={field}>
+          <label><span>{label}</span>
+            <input data-field={field} autoComplete={autoComplete} dir="rtl" lang="ar" placeholder={group ? ' ' : placeholder}
+              maxLength={60} required={required || field === 'displayName'} value={answers[field] ?? ''}
+              aria-invalid={invalid || undefined} aria-describedby={invalid ? 'wd-slide-error' : undefined}
+              onChange={e => update({ [field]: e.target.value })}/>
+          </label>
+          {invalid && feedback}
+        </Fragment>;
+      })}
     </div>
-    <p id={privacyNote}>يظهر للأعضاء اسمك المستعار فقط.</p>
+    <p id={privacyNote}>{group === 'official' ? 'اسمك واسم عائلتك ما يظهرون للأعضاء.' : 'يظهر للأعضاء اسمك المستعار فقط.'}</p>
   </div>;
 }

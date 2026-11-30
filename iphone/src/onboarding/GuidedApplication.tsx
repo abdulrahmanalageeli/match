@@ -862,11 +862,12 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     {draftRef && (!editing || chapter.key==='review') && <details className="nf-intake-draft-help"><summary><LockKeyhole size={14} aria-hidden="true"/><span>كيف تُحفظ إجاباتي؟</span><ChevronLeft size={14} aria-hidden="true"/></summary><p>{accountDraft ? "مسودتك خاصة بحسابك لمدة ٣٠ يومًا من آخر حفظ. تقدر تكملها من جهاز آخر." : deviceDraft ? "تبقى مسودتك على هذا الجهاز لمدة ٣٠ يومًا." : "تقدر ترجع وتكمّل إجاباتك ما دام التطبيق مفتوح."} أكمل رفع الصورة أو تعديلها قبل المغادرة.</p></details>}
   </div>;
   const photoWarning = confirmPhotoDraftLoss && <section ref={photoDraftWarning} tabIndex={-1} role="alertdialog" aria-modal="false" aria-labelledby="photo-draft-warning" className="nf-intake-photo-warning"><h2 id="photo-draft-warning">حفظ الإجابات دون تعديل الصورة؟</h2><p>تعديل الصورة ما انحفظ. تقدر ترجع وتكمّله، أو تحفظ إجاباتك وتعدّل الصورة بعدين. صورتك المحفوظة تبقى مثل ما هي.</p><button type="button" className="f-secondary" onClick={()=>setConfirmPhotoDraftLoss(false)}>العودة إلى الملف</button><button type="button" className="f-primary" disabled={leaving} onClick={()=>{setConfirmPhotoDraftLoss(false);void leaveForLater(true);}}>حفظ الإجابات والمتابعة لاحقًا</button></section>;
+  const identityNavigation = !editing && usesBasicSlides && chapter.key === 'identity';
   return (
     <main className={`nf-intake${editing ? '' : ' nf-intake--new'}`} dir="rtl" data-editing={editing||undefined} data-basic-slides={usesBasicSlides||undefined} data-preview={preview||undefined} data-assessment={assessmentStep||undefined} data-chapter={editorHome ? 'studio' : chapter.key}>
       <header className="nf-intake-header">
         <button className="f-icon" type="button" data-nf-back onClick={goBack} disabled={busy || leaving || photoBusy} aria-label={editing&&editorHome?'العودة إلى الإعدادات':'رجوع'}><ArrowRight size={19} aria-hidden="true" />{editing&&<span>{editorHome?'الإعدادات':'رجوع'}</span>}</button>
-        {editing ? (editorHome ? <h1 className="pe-nav-title">تعديل الملف</h1> : <strong className="pe-nav-title">تعديل الملف</strong>) : <div className="nf-intake-brand"><Brand /></div>}
+        {identityNavigation ? <RegistrationProgress stages={milestones} index={milestoneIdx}/> : editing ? (editorHome ? <h1 className="pe-nav-title">تعديل الملف</h1> : <strong className="pe-nav-title">تعديل الملف</strong>) : <div className="nf-intake-brand"><Brand /></div>}
         <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة"/>{draftRef && !editing && <button type="button" className="nf-intake-later" onClick={() => void leaveForLater()} disabled={busy || photoBusy || leaving || chooseRecovery || (checkingDevice && !touched.current)}>{leaving ? "جارٍ الحفظ…" : "لاحقًا"}</button>}{exitPreview && <button type="button" className="f-icon" onClick={exitPreview} aria-label="العودة للبداية"><X size={19} aria-hidden="true"/></button>}</div>
       </header>
       <div className="nf-intake-main">
@@ -876,7 +877,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
           <div className="nf-intake-content" data-nf-intake-scroll={!editing || undefined}>
           {!editing && <>
             {draftNotices}
-            <RegistrationProgress key={chapter.key} stages={milestones} index={milestoneIdx}/>
+            {!identityNavigation && <RegistrationProgress key={chapter.key} stages={milestones} index={milestoneIdx}/>}
             {validationNotice}
           </>}
           <MotionReveal className="nf-intake-stage" key={chapter.key} active={editing || !usesBasicSlides} axis="x" distance={(direction.current === 'back' ? 1 : -1) * (editing ? 8 : 14)} duration={editing ? 240 : 260} fromOpacity={editing ? 0 : .84} data-dir={direction.current} inert={busy || leaving || checkingDevice || chooseRecovery || storageState==='loadError'}>

@@ -33,7 +33,7 @@ try {
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('http://127.0.0.1:5288/tests/fixtures/registration-qa.html?chapter=identity', { waitUntil: 'domcontentloaded' });
-    const name = page.locator('input[data-field="displayName"]');
+    const name = page.locator('input[data-field="firstName"]');
     await name.waitFor(); await page.getByLabel('الاسم الأول',{exact:true}).fill('سارة'); await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر'); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(700); await name.fill('نورة');
     const next = page.locator('.nf-intake-actions button[type=submit]');
     const restingAction = await next.boundingBox();
@@ -63,7 +63,6 @@ try {
     await page.evaluate(() => { window.__keyboard.height = 844; window.__keyboard.top = 0; window.visualViewport.dispatchEvent(new Event('resize')); });
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-nf-form-viewport'));
 
-    await page.getByRole('button', { name: 'امرأة', exact: true }).click();
     await next.click();
     await page.locator('[data-field="birthDate"]').fill('1998-05-12');
     assert.equal((await next.boundingBox()).y, restingAction.y, 'The action stays at the same height across short registration screens');

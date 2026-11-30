@@ -130,6 +130,7 @@ async function register(browser, gender) {
     await chapter('identity');
     await page.getByLabel('الاسم الأول',{exact:true}).fill(person);
     await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر');
+    await next();
     await page.locator('[data-field=displayName]').fill(person);
     await button(gender==='man'?'رجل':'امرأة').click(); await next();
     await page.locator('[data-field=birthDate]').fill(gender==='man'?'1995-03-02':'1997-04-15');

@@ -116,14 +116,10 @@ try{
  console.log('PASS: private Luna plan on resume, no repeated plan question, timing only if unresolved, editable declaration and explicit agreement');
  if(!process.argv.includes('--readiness-only')){
  await open('identity');assert.equal(await page.locator('.nf-intake-title').isVisible(),false);assert.equal(await page.getByRole('progressbar').count(),1);await capture('01-name');await next();await page.locator('.wd-slide-error').waitFor();assert.equal(await page.locator('[data-field=city]').count(),0);
- assert.equal(await page.locator('[data-field=displayName]').evaluate(node=>getComputedStyle(node).direction),'rtl');
- const brand=page.locator('.nf-intake-brand');
- assert.equal(await brand.locator('img').evaluate(node=>node.complete && node.naturalWidth>0),true);
- const header=await page.locator('.nf-intake-header').boundingBox(), mark=await brand.boundingBox();
- const actions=await page.locator('.nf-intake-header-actions').boundingBox();
- assert.ok(Math.abs(mark.x+mark.width/2-(header.x+header.width/2))<=2,'registration wordmark stays centered');
- assert.ok(actions.x+actions.width<=mark.x,'registration controls stay clear of the wordmark');
+ assert.equal(await page.locator('[data-field=firstName]').evaluate(node=>getComputedStyle(node).direction),'rtl');
+ assert.equal(await page.locator('.wd-identity-portrait img').evaluate(node=>node.complete && node.naturalWidth>0),true);
  await page.getByLabel('الاسم الأول',{exact:true}).fill('سارة');await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر');
+ await next();
  await page.locator('[data-field=displayName]').fill('نورة');await page.getByRole('button',{name:'امرأة',exact:true}).click();assert.equal(await page.locator('.wd-slide-content').getAttribute('data-complete'),'true');await capture('01-name-complete');await page.locator('[data-field=displayName]').press('Enter');await page.getByRole('heading',{name:'عمرك وإقامتك',exact:true}).waitFor();assert.equal(await page.locator('.nf-intake').getAttribute('data-chapter'),'identity');
  const birthday=page.getByLabel('تاريخ الميلاد · ميلادي',{exact:true});
  await capture('birthday-empty');

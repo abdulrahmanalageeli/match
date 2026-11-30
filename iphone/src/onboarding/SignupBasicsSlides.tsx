@@ -20,10 +20,11 @@ import './signup-slides.css';
 
 export type SignupSlidesHandle = { advance: () => boolean; back: () => boolean };
 const details = ['المظهر واللباس','اللغات والتواصل','الخلفية والعائلة','بداية تناسبك','الزواج والتعدد','الأبناء والعادات','الدين في حياتي','خطط الحياة الزوجية'];
-const identityTitles = ['أهلًا بك. نبدأ باسمك.','متى يوم ميلادك؟','مدينة إقامتك وجنسيتك','هل يناسبك مسار وُدَين؟'];
 const storyTitles = ['عن يومك وطموحك.','خلّنا نسمع منك.','ثلاث لمحات تشبهك.','نيّتك في ملفك.'];
+const identityTitles = ['وش اسمك؟','متى يوم ميلادك؟','مدينة إقامتك وجنسيتك','هل يناسبك مسار وُدَين؟','وش تحب نناديك؟'];
 // The existing validation IDs stay stable when related parts share a screen.
-const identityPages = [[0],[1,2],[3]];
+const publicNamePart = 4;
+const identityPages = [[0],[publicNamePart],[1,2],[3]];
 const storyPages = [[0],[1,3],[2]];
 const birthdayFormatter = new Intl.DateTimeFormat('ar-SA', {
   calendar: 'gregory', numberingSystem: 'arab', day: 'numeric', month: 'long', year: 'numeric',
@@ -33,10 +34,21 @@ export function signupSlideCount(chapter: Chapter) {
   return chapter === 'identity' ? identityPages.length : chapter === 'story' ? storyPages.length : 9;
 }
 
+function identityIssue(p: Answers, part: number) {
+  if (part === 0) {
+    if (!p.firstName?.trim()) return { field: 'firstName', text: 'أدخل اسمك الأول.' } as const;
+    if (!p.lastName?.trim()) return { field: 'lastName', text: 'أدخل اسم العائلة.' } as const;
+    return null;
+  }
+  if (!p.displayName.trim()) return { field: 'displayName', text: 'وش الاسم اللي تحب يظهر في ملفك؟' } as const;
+  if (!p.gender) return { field: 'gender', text: 'اختر لإكمال ملفك.' } as const;
+  return null;
+}
+
 /** Validates one registration topic part using the existing field rules. */
 export function signupSlideError(chapter: Chapter, index: number, p: Answers, required: boolean, sensitive: boolean, publication = false): string | null {
   if(chapter==='identity') {
-    if(index===0)return !p.firstName?.trim()?'أدخل اسمك الأول.':!p.lastName?.trim()?'أدخل اسم العائلة.':!p.displayName.trim()?'وش الاسم اللي تحب يظهر في ملفك؟':!p.gender?'اختر لإكمال ملفك.':null;
+    if(index===0 || index===publicNamePart)return identityIssue(p,index)?.text ?? null;
     if(index===1){const age=ageFromBirthday(p.birthDate??'');return age===null||age<18||age>110?'أدخل تاريخ ميلاد صحيحًا. التسجيل من عمر ١٨ عامًا.':null;}
     if(index===2){
       if(!p.city.trim())return 'اختر مدينة إقامتك.';
@@ -115,6 +127,9 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const unresolvedParts = page.filter(id => !knownSlide(id) || partError(id));
   const visibleParts = unresolvedParts.length ? unresolvedParts : page;
   const visibleIndex = visibleParts[0];
+  const nameScreen = chapter === 'identity' && (visibleIndex === 0 || visibleIndex === publicNamePart);
+  const officialName = nameScreen && visibleIndex === 0;
+  const invalidNameField = nameScreen && error ? identityIssue(p,visibleIndex)?.field : undefined;
   const shows = (id: number) => visibleParts.includes(id);
   const grouped = visibleParts.length > 1;
   useEffect(()=>{if(trackingOwner&&chapter==='identity'&&visibleIndex===3) launchEvent('reached','eligibility',trackingOwner);},[trackingOwner,chapter,visibleIndex]);
@@ -138,8 +153,8 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   }));
   useEffect(()=>{if(error&&!slideIssue&&!(chapter==='details'&&consentMissing))setError(null);},[error,slideIssue,chapter,consentMissing]);
   useLayoutEffect(()=>{
-    if (error && grouped) errorNotice.current?.scrollIntoView({block:'nearest',behavior:'instant'});
-  },[error,grouped]);
+    if (error && (grouped || nameScreen)) errorNotice.current?.scrollIntoView({block:'nearest',behavior:'instant'});
+  },[error,grouped,nameScreen]);
   useEffect(()=>{if(chapter!=='story'||!p.profession.trim())return;if(p.bio.trim())return;const bio=generatedBio(p);if(bio){update({bio});setGeneratedDraft(true);}},[chapter]);
   useLayoutEffect(()=>{
     if(previous.current===index)return;
@@ -175,9 +190,15 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
     ? birthdayFormatter.formatToParts(new Date(`${p.birthDate}T12:00:00`)) : [];
   const feedback = error && <p ref={errorNotice} id="wd-slide-error" className="wd-slide-error" role="alert">{error}</p>;
   const feedbackFor = (id: number) => grouped && invalidPart === id && feedback;
-  return <section ref={container} className="wd-signup-slides" aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={visibleIndex} data-topic={grouped || undefined}>
-    <MotionReveal key={`${chapter}:${index}`} className="wd-slide-content" data-complete={complete||undefined} axis="x" distance={direction==='next'?-16:16} fromOpacity={0.84} duration={270}>
+  return <section ref={container} className={nameScreen ? 'wd-signup-slides wd-name-screen' : 'wd-signup-slides'} aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={visibleIndex} data-topic={grouped || undefined}>
+    <MotionReveal key={`${chapter}:${index}`} className="wd-slide-content" data-complete={complete || undefined}
+      axis="x" distance={(direction === 'next' ? -1 : 1) * (nameScreen ? 56 : 16)}
+      fromOpacity={nameScreen ? 0.7 : 0.84} duration={nameScreen ? 310 : 270}>
       <div className="wd-slide-heading">
+        {nameScreen && <div className="wd-identity-portrait" aria-hidden="true">
+          {officialName ? <img src="/brand/sculptures/identity-portrait.webp" alt="" width="104" height="109" draggable={false}/> :
+            <span>{Array.from(p.displayName.trim())[0] || <Eye size={31}/>}</span>}
+        </div>}
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         <span className="wd-step-count" role="progressbar" aria-label="خطوات هذا القسم" aria-valuemin={1} aria-valuemax={count}
           aria-valuenow={index+1} aria-valuetext={`الخطوة ${arabicNumber(index+1)} من ${arabicNumber(count)}${complete?'، اكتملت الإجابة':''}`}>خطوة {arabicNumber(index+1)} من {arabicNumber(count)}</span>
@@ -185,7 +206,17 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       </div>
       <div className="wd-slide-body">
       {chapter==='story'&&draftReady&&<div className="wd-slide-draft-note" role="status"><div><strong>نبذة مقترحة من إجاباتك</strong></div></div>}
-      {chapter==='identity'&&visibleIndex===0&&<><MemberNameFields answers={p} update={answer} required/><fieldset className="nf-gender-segment"><legend>كيف نعرّفك؟</legend><div className="choice-row">{(['woman','man']as const).map(value=><button type="button" key={value} aria-pressed={p.gender===value} onClick={()=>{setError(null);setInteracted(true);gender(value);}}>{value==='woman'?'امرأة':'رجل'}{p.gender===value&&<Check size={16}/>}</button>)}</div></fieldset></>}
+      {nameScreen && <>
+        <MemberNameFields group={officialName ? 'official' : 'public'} answers={p} update={answer} required invalidField={invalidNameField} feedback={feedback}/>
+        {!officialName && <fieldset className="nf-gender-segment" aria-describedby={invalidNameField === 'gender' ? 'wd-slide-error' : undefined}>
+          <legend>كيف نعرّفك؟</legend>
+          <div className="choice-row">{(['woman', 'man'] as const).map(value => <button type="button" key={value}
+            aria-pressed={p.gender === value} onClick={() => { setError(null); setInteracted(true); gender(value); }}>
+            {value === 'woman' ? 'امرأة' : 'رجل'}{p.gender === value && <Check size={16} aria-hidden="true"/>}
+          </button>)}</div>
+        </fieldset>}
+        {invalidNameField === 'gender' && feedback}
+      </>}
       {chapter==='identity'&&shows(1)&&<>
         {feedbackFor(1)}
         <div className="wd-birthday-field">
@@ -253,6 +284,6 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       {chapter==='details'&&!showingPrivacy&&visibleIndex>0&&<MarriageBasicsFields fields={remaining?.filter(item=>item.slide===visibleIndex).map(item=>item.field)} activeSection={details[visibleIndex-1]} required={required} skinRequired={consents.sensitiveProfile} value={basics} gender={p.gender} sensitiveAllowed={consents.sensitiveProfile} onChange={marriageBasics=>answer({marriageBasics})}/>}
       </div>
     </MotionReveal>
-    {!grouped && feedback}
+    {!grouped && !nameScreen && feedback}
   </section>;
 });

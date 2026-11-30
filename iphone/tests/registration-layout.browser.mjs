@@ -86,7 +86,7 @@ try {
   for (const {width,height} of [{width:320,height:568}, {width:375,height:667}, {width:390,height:844}]) {
     await page.setViewportSize({width,height});
     await open('identity');
-    await page.locator('[data-field=displayName]').waitFor();
+    await page.locator('[data-field=firstName]').waitFor();
     const identityGeometry = await measure('identity',{fit:width>=375,capture:true});
     assert.ok(identityGeometry.submitBottom <= height + 1);
     await routeSummary.focus();
@@ -104,12 +104,14 @@ try {
     assert.ok(identityError.submitBottom <= height + 1);
     await page.getByLabel('الاسم الأول',{exact:true}).fill('سارة');
     await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر');
+    await next.click();
+    assert.equal(await page.locator('[data-field=firstName]').count(),0);
     await page.locator('[data-field=displayName]').fill('نورة');
     await button('امرأة').click();
     await next.click();
     await page.locator('[data-field=birthDate]').waitFor();
     assert.match(await routeSummary.innerText(),/المرحلة ١ من ٦/);
-    assert.match(await slide.locator('.wd-step-count').innerText(),/خطوة ٢ من ٣/);
+    assert.match(await slide.locator('.wd-step-count').innerText(),/خطوة ٣ من ٤/);
     await measure('age-and-residence',{capture:true});
     await page.locator('[data-field=birthDate]').fill('1998-05-12');
     const city = button(/^مدينة الإقامة/,false);

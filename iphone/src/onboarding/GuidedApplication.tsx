@@ -1121,7 +1121,11 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
       {interviewAuth && (consents.assessment || lunaChapter) && <InterviewPanel
         registration={lunaChapter}
         header={<header className="nf-intake-header">
-          <button className="f-icon" type="button" data-nf-back onClick={() => { setInterviewOpen(false); goBack(); }} disabled={busy || leaving} aria-label="رجوع"><ArrowRight size={19} aria-hidden="true" /></button>
+          <button className="f-icon" type="button" data-nf-back onClick={() => {
+            // Inside Luna's questions, back retraces the questions first; it leaves the chapter only from the first one.
+            if (!window.dispatchEvent(new Event('wudayn:luna-back', { cancelable: true }))) return;
+            setInterviewOpen(false); goBack();
+          }} disabled={busy || leaving} aria-label="رجوع"><ArrowRight size={19} aria-hidden="true" /></button>
           <RegistrationProgress stages={milestones} index={milestoneIdx} step={{ index: 0, total: 1 }}/>
           <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة"/></div>
         </header>}

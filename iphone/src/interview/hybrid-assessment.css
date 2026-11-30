@@ -510,3 +510,33 @@ html[data-nf-keyboard] .cm-sheet.wi-context-sheet {
 .wi-hybrid-captured-review > .wi-opening-result { padding:0 14px 10px; }
 .wi-receipt-link { display:inline-flex; gap:.3em; align-items:center; color:var(--hybrid-accent); white-space:nowrap; }
 .wi-opening-insights > summary > .wi-opening-result small { font-size:.875rem; }
+
+/* Registration session: one calm question per screen. Luna's notes are one quiet row
+   that opens a sheet; the topic and «كل الأسئلة» share a single line. */
+.wi-luna-notes-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 2px;
+  border: 0; border-block-end: 1px solid #ece3e7; background: none; color: #432f3a;
+  font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.wi-luna-notes-row > img { flex: none; }
+.wi-luna-notes-row > span { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.wi-luna-notes-row strong { font-size: .9375rem; font-weight: 700; }
+.wi-luna-notes-row small { color: #7a6670; font-size: .8125rem; font-weight: 400; }
+.wi-luna-notes-row > svg { flex: none; color: #8b6a7a; transform: rotate(90deg); }
+.wi-luna-notes-row:active { background: #faf6f8; }
+.wi-luna-notes-row:focus-visible { outline: 2px solid #68213c; outline-offset: 2px; border-radius: 10px; }
+.wi-luna-notes-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #68213c; }
+.wi-card-session > .wi-closing { margin-block-end: 4px; }
+.wi-luna-notes { display: grid; gap: 14px; }
+.wi-luna-notes .wi-closing { margin: 0; }
+.wi-luna-notes .wi-private-footer { padding-block-start: 10px; border-block-start: 1px solid #ece3e7; }
+.wi-luna-notes-region:empty { display: none; }
+
+.wi-hybrid[data-registration] .wi-question-route { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.wi-hybrid[data-registration] .wi-route-title { margin: 0; color: #7a5d6b; font-size: .9375rem; font-weight: 700; line-height: 1.4; }
+.wi-hybrid[data-registration] .wi-route-title:focus { outline: none; }
+.wi-hybrid[data-registration] .wi-question-route-trigger { width: auto; padding: 0; }
+.wi-hybrid[data-registration] .wi-question-route-trigger .wi-topic-position {
+  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.wi-hybrid[data-registration] .wi-assessment-progress { grid-column: 1 / -1; }

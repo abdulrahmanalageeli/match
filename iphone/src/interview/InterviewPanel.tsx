@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowUp, Check, ChevronDown, HeartHandshake, LockKeyhole, Pencil, RotateCcw, Trash2, X } from '../BrandIcons';
 import { MotionPressButton } from '../motion/Reanimated';
+import { Sheet } from '../community/Sheet';
 import { LogoHero } from '../onboarding/LogoHero';
 import { feedback } from '../feedback/haptics';
 import { InterviewError, requestInterview, type InterviewAuth } from './api';
@@ -193,6 +194,9 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   unavailableCallback.current = onUnavailable;
   const [shareReview, setShareReview] = useState(false);
   const [deleteWarning, setDeleteWarning] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [notesRegion, setNotesRegion] = useState<HTMLDivElement | null>(null);
+  const [lunaStarted, setLunaStarted] = useState(false);
   const [applied, setApplied] = useState(false);
   const [receiptDraft, setReceiptDraft] = useState<Record<string, string[]> | null>(null);
   const [showReceiptSummary, setShowReceiptSummary] = useState(false);
@@ -351,7 +355,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
     if (!open || !loaded) return;
     const viewport = dialog.current?.querySelector<HTMLElement>('.wi-content');
     if (viewport) viewport.scrollTop = 0;
-    const title = heading.current ?? viewport?.querySelector<HTMLElement>('.wi-hybrid-stage h1');
+    const title = heading.current ?? viewport?.querySelector<HTMLElement>('.wi-hybrid-stage h1, .wi-question-route h1');
     title?.focus({ preventScroll: true });
   }, [open, loaded, doc?.status, applied, fallbackReview, profileReview, !!receiptDraft, showReceiptSummary]);
 
@@ -654,6 +658,29 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const hybridReady = Boolean(direct || (structuredReceipt && !doc.pendingAnalysis) || (hasOpening && doc?.lastMode === 'luna' && !doc.pendingAnalysis));
   const isChat = Boolean(loaded && doc && !applied && !profileReview && !hybrid && !reviewMode);
   const composedAssessment = onboarding && hybrid;
+  // Registration: Luna's step always arrives with her prompt typing in right to left, including
+  // when the conversation is entered or resumed. Earlier turns render immediately as history,
+  // and outside registration a resumed prompt still renders immediately.
+  const typedPrompts = useRef(new Set<string>());
+  const currentPrompt = isChat && registration ? doc?.currentQuestion?.text : undefined;
+  useEffect(() => {
+    if (!currentPrompt || typedPrompts.current.has(currentPrompt)) return;
+    typedPrompts.current.add(currentPrompt);
+    setTypewriterPrompt(currentPrompt);
+  }, [currentPrompt]);
+  // Registration: the question screen stays calm. Luna's reflection greets the member once,
+  // then her notes (profile suggestions, what she heard, next step, delete) live in one sheet.
+  const lunaNotes = Boolean(registration && hybrid && !direct && hybridReady && doc);
+  const notesPending = Boolean(hasFollowUp || suggestedRefinement || profileProposals.length);
+  const reflection = !direct && doc?.status === 'review' && hybridReady && doc.currentQuestion && (hasFollowUp || !/[؟?]/u.test(doc.currentQuestion.text))
+    ? <div className="wi-bubble wi-bubble-guide wi-closing"><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>
+      {renderLunaMessage(doc.currentQuestion.text, true, 'wi-reflection')}
+      {hasFollowUp && !clarifying && <div className="wi-refine-actions">
+        <button type="button" className="wi-link" disabled={actionBlocked} onClick={() => { setNotesOpen(false); setClarifying('followUp'); }}>أردّ على لونا</button>
+        <button type="button" className="wi-link" disabled={actionBlocked || Boolean(answer.trim())} onClick={() => void send(true)}>تخطّي السؤال</button>
+      </div>}
+    </div> : null;
+  const deleteConfirmation = <div className="wi-delete-warning" role="alert"><p>حذف الحوار والملخص الخاص؟ إجاباتك التي سبق حفظها في الملف لا تتغير.</p><div><button className="wi-button" type="button" onClick={() => setDeleteWarning(false)}>تراجع</button><button className="wi-button wi-button-danger" type="button" disabled={!!busy} onClick={() => void call('delete', {}, true).then(result => { if (result) { setDeleteWarning(false); setApplied(false); setSharingSaved(false); autoStarted.current = true; } })}>حذف الجلسة</button></div></div>;
   useEffect(() => {
     if (unavailable && !failureNotified.current) { failureNotified.current = true; unavailableCallback.current?.(); }
   }, [unavailable]);
@@ -747,29 +774,36 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           {receiptDraft && <div className="wi-receipt-revision" role="status">راجع اختياراتك ثم اعتمدها لتحديث الملخص المحفوظ.
             <button type="button" className="wi-link" disabled={actionBlocked} onClick={() => { editedReceiptChoices.current.clear(); setReceiptDraft(null); setApplied(true); }}>العودة دون تعديل</button>
           </div>}
-          {!direct && !responding && doc.status === 'review' && hybridReady && doc.currentQuestion && (hasFollowUp || !/[؟?]/u.test(doc.currentQuestion.text)) &&
-            <div className="wi-bubble wi-bubble-guide wi-closing"><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>
-              {renderLunaMessage(doc.currentQuestion.text, true, 'wi-reflection')}
-              {hasFollowUp && !clarifying && <div className="wi-refine-actions">
-                <button type="button" className="wi-link" disabled={actionBlocked} onClick={() => setClarifying('followUp')}>أردّ على لونا</button>
-                <button type="button" className="wi-link" disabled={actionBlocked || Boolean(answer.trim())} onClick={() => void send(true)}>تخطّي السؤال</button>
-              </div>}
-            </div>}
+          {!direct && !responding && !clarifying && (!lunaNotes || !lunaStarted) && reflection}
           {responding && <p className="wi-coverage-note" role="status"><TypingDots/> لونا تقرأ رسالتك. تقدر تكمل الاختيارات الآن.</p>}
-          {!direct && profileProposals.length > 0 && <button className="wi-profile-summary-link" type="button" onClick={() => setProfileReview(true)} disabled={actionBlocked}>
-            <span><Pencil size={13}/>تفاصيل مقترحة لملفك ({number(profileProposals.length)})</span><span>مراجعة <ArrowLeft size={13}/></span>
+          {lunaNotes && !clarifying && <button type="button" className="wi-luna-notes-row" aria-haspopup="dialog" onClick={() => setNotesOpen(true)}>
+            <img src="/brand/wudayn-emblem-v2.png" width="16" height="19" alt=""/>
+            <span><strong>ملاحظات لونا</strong><small>{statements.length ? `${number(statements.length)} من كلامك` : 'من حوارك'}{notesPending ? ' · تحتاج مراجعتك' : ''}</small></span>
+            {notesPending && <i className="wi-luna-notes-dot" aria-hidden="true"/>}
+            <ChevronDown size={15} aria-hidden="true"/>
           </button>}
-          {!direct && !responding && !clarifying && hybridReady && <PrivateMemory statements={statements}
-            suggestion={structuredReceipt ? undefined : suggestedRefinement} manualSuggestion={structuredReceipt ? undefined : manualRefinement}
-            save={structuredReceipt ? undefined : saveRefinement} correct={structuredReceipt ? undefined : () => setClarifying('correction')}
-            disabled={actionBlocked || Boolean(answer.trim())}/>}
           {refinementNotice && <p className="wi-coverage-note" role="status">{refinementNotice}</p>}
-          {nextStepText && !clarifying && <details className="wi-private-notes wi-next-step-review">
-            <summary>خطوتك الجاية من كلامك <ChevronDown size={14}/></summary>
-            <p dir="auto">{nextStepText}</p>
-            {!structuredReceipt && <button className="wi-link" type="button" disabled={actionBlocked || !hybridReady || Boolean(answer.trim())}
-              onClick={() => { setClarifying('nextStep'); changeAnswer(nextStepText); }}>تعديل خطوتي</button>}
-          </details>}
+          {lunaNotes && notesOpen && <Sheet title="ملاحظات لونا" className="wi-context-sheet wi-luna-notes-sheet" localBack swipeToDismiss onClose={() => setNotesOpen(false)}>
+            <div className="wi-context-sheet-body wi-luna-notes">
+              {lunaStarted && reflection}
+              {profileProposals.length > 0 && <button className="wi-profile-summary-link" type="button" onClick={() => { setNotesOpen(false); setProfileReview(true); }} disabled={actionBlocked}>
+                <span><Pencil size={13}/>تفاصيل مقترحة لملفك ({number(profileProposals.length)})</span><span>مراجعة <ArrowLeft size={13}/></span>
+              </button>}
+              {!responding && <PrivateMemory statements={statements}
+                suggestion={structuredReceipt ? undefined : suggestedRefinement} manualSuggestion={structuredReceipt ? undefined : manualRefinement}
+                save={structuredReceipt ? undefined : saveRefinement} correct={structuredReceipt ? undefined : () => { setNotesOpen(false); setClarifying('correction'); }}
+                disabled={actionBlocked || Boolean(answer.trim())}/>}
+              {nextStepText && <details className="wi-private-notes wi-next-step-review">
+                <summary>خطوتك الجاية من كلامك <ChevronDown size={14}/></summary>
+                <p dir="auto">{nextStepText}</p>
+                {!structuredReceipt && <button className="wi-link" type="button" disabled={actionBlocked || !hybridReady || Boolean(answer.trim())}
+                  onClick={() => { setNotesOpen(false); setClarifying('nextStep'); changeAnswer(nextStepText); }}>تعديل خطوتي</button>}
+              </details>}
+              <div ref={setNotesRegion} className="wi-luna-notes-region"/>
+              <footer className="wi-private-footer"><button type="button" className="wi-link" onClick={() => setDeleteWarning(value => !value)} disabled={!!busy}><Trash2 size={13}/> حذف الجلسة</button></footer>
+              {deleteWarning && deleteConfirmation}
+            </div>
+          </Sheet>}
           {clarifying && <form className="wi-clarification" onSubmit={event => { event.preventDefault(); void send(); }}>
             <label htmlFor="wi-clarification">{clarifying === 'nextStep' ? 'عدّل وصف خطوتك الجاية' : clarifying === 'followUp' ? 'ردّك على لونا' : 'وش تحب توضّح عن إجاباتك؟'}</label>
             {clarifying === 'correction' && <p>اذكر الموضوع والإجابة التي تعبّر عنك. اختياراتك اليدوية تبقى كما هي وتقدر تعدّلها في المراجعة.</p>}
@@ -779,7 +813,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             <small id="wi-clarification-count">{number(answer.length)} من {number(answerLimit)} حرف</small>
             <button className="wi-link" type="button" disabled={actionBlocked} onClick={() => { changeAnswer(''); setClarifying(false); }}>إلغاء التوضيح</button>
           </form>}
-          <HybridAssessment statements={direct ? undefined : statements} initialField={initialField} measurementOwner={measurementOwner} memberId={auth.token} direct={direct} historical={doc.promptVersion==='wudayn-interview-4'} {...family} choices={structuredChoices} savedChoices={savedStructuredChoices} aiProposals={aiProposals} openingTurnId={openingTurnId} openingText={openingTurnId ? doc.turns[0].answer : undefined} onChange={changeStructuredChoices}
+          <HybridAssessment statements={direct ? undefined : statements} initialField={initialField} measurementOwner={measurementOwner} memberId={auth.token} direct={direct} historical={doc.promptVersion==='wudayn-interview-4'} {...family} choices={structuredChoices} savedChoices={savedStructuredChoices} aiProposals={aiProposals} openingTurnId={openingTurnId} openingText={openingTurnId ? doc.turns[0].answer : undefined} onChange={(next, changedIds) => { setLunaStarted(true); changeStructuredChoices(next, changedIds); }} notesRegion={lunaNotes ? notesRegion : undefined} headerBack={Boolean(registration && header)}
             actionRegion={composedAssessment ? assessmentActions : undefined}
             onChoiceHelp={hybridReady && !structuredReceipt ? async (fieldId, description, priorAnswer) => {
               const result = await requestInterview(auth, {
@@ -921,8 +955,8 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         {error && <div className="wi-error" role="alert"><p>{error}</p>{/conflict|revision|stale/.test(errorCode) && <button type="button" className="wi-link" disabled={!!busy} onClick={() => void call('load', {}, true)}>استعادة آخر نسخة محفوظة</button>}</div>}
         {isChat && doc?.pendingAnalysis && !unavailable && <div className="wi-recovery" role="status"><p>تعذّر فتح السؤال التالي. إجابتك محفوظة.</p><button type="button" className="wi-link" onClick={() => void call('retry', hybridEnabled ? { hybrid: true, cardsAfterReply: true } : {}, true)} disabled={actionBlocked}>إعادة المحاولة</button></div>}
         {unavailable && !applied && !fallbackReview && <div className="wi-recovery" role="status"><p>تعذّر إكمال الحوار الآن. إجاباتك محفوظة؛ يمكنك المحاولة مجددًا أو إكمال النقاط المتبقية مباشرة.</p>{doc && <button type="button" className="wi-link" onClick={() => void call('retry', hybridEnabled ? { hybrid: true, cardsAfterReply: true } : {}, true)} disabled={actionBlocked}>إعادة المحاولة</button>}<button type="button" className="wi-link" onClick={useFallback} disabled={actionBlocked}>إكمال الأسئلة مباشرة</button></div>}
-        {doc && !applied && !isChat && <footer className="wi-private-footer"><button type="button" className="wi-link" onClick={() => setDeleteWarning(value => !value)} disabled={!!busy}><Trash2 size={13}/> حذف الجلسة</button></footer>}
-        {deleteWarning && <div className="wi-delete-warning" role="alert"><p>حذف الحوار والملخص الخاص؟ إجاباتك التي سبق حفظها في الملف لا تتغير.</p><div><button className="wi-button" type="button" onClick={() => setDeleteWarning(false)}>تراجع</button><button className="wi-button wi-button-danger" type="button" disabled={!!busy} onClick={() => void call('delete', {}, true).then(result => { if (result) { setDeleteWarning(false); setApplied(false); setSharingSaved(false); autoStarted.current = true; } })}>حذف الجلسة</button></div></div>}
+        {doc && !applied && !isChat && !(lunaNotes && !profileReview) && <footer className="wi-private-footer"><button type="button" className="wi-link" onClick={() => setDeleteWarning(value => !value)} disabled={!!busy}><Trash2 size={13}/> حذف الجلسة</button></footer>}
+        {deleteWarning && !(lunaNotes && !profileReview) && deleteConfirmation}
       </div>
       {onboarding && <div ref={setAssessmentActions} className="wi-assessment-action-region"/>}
     </div>

@@ -485,7 +485,7 @@ export function OpeningInsights({openingTurnId, openingText, proposals, choices,
 export function HybridAssessment({
   memberId, measurementOwner, initialField,
   portraitPartnerSourceKnown = true, statements = [],
-  choices: explicit, childrenCount, partnerChildren, direct=false, historical=false, manualCatalog, onChange, onComplete, disabled = false, completingUnavailable = false, gender, aiProposals = [], savedChoices = {}, openingTurnId, openingText = '', onClarify, onChoiceHelp, reviewOptions, reviewExtras, unresolvedPartnerIds = [], receiptInferredPartnerIds = [], actionRegion,
+  choices: explicit, childrenCount, partnerChildren, direct=false, historical=false, manualCatalog, onChange, onComplete, disabled = false, completingUnavailable = false, gender, aiProposals = [], savedChoices = {}, openingTurnId, openingText = '', onClarify, onChoiceHelp, reviewOptions, reviewExtras, unresolvedPartnerIds = [], receiptInferredPartnerIds = [], actionRegion, notesRegion, headerBack = false,
 }: {
   memberId?: string; measurementOwner?: string; initialField?:string;
   choices: Choices;
@@ -512,6 +512,10 @@ export function HybridAssessment({
   reviewOptions?: ReactNode;
   reviewExtras?: ReactNode;
   actionRegion?: HTMLDivElement | null;
+  /** Registration: secondary review lives in Luna's notes sheet; null while it is closed. */
+  notesRegion?: HTMLDivElement | null;
+  /** Registration: the page header's back arrow steps back through questions. */
+  headerBack?: boolean;
 }) {
   const composed = actionRegion !== undefined;
   const { choices, inferred, cards, fields, relevant, blocked, currentPractical } = assessmentLayout(explicit, savedChoices, { gender, historical, manualCatalog, direct, childrenCount, partnerChildren, unresolvedPartnerIds });
@@ -630,7 +634,7 @@ export function HybridAssessment({
     focusQuestion.current = false;
     const title = heading.current;
     if (!title) return;
-    const prompt = Array.from(title.parentElement?.querySelectorAll<HTMLElement>('.wi-hybrid-field') ?? [])
+    const prompt = Array.from(title.closest('.wi-hybrid')?.querySelectorAll<HTMLElement>('.wi-hybrid-field') ?? [])
       .find(field => field.dataset.fieldId === activeField?.id)?.querySelector<HTMLElement>('legend') ?? title;
     prompt.focus({preventScroll:true});
     const scroller = title.closest<HTMLElement>('.wi-content');
@@ -729,6 +733,16 @@ export function HybridAssessment({
     setHistory(history.slice(0, history.lastIndexOf(previousVisit)));
   }
 
+  const stepBack = useRef(goBack);
+  stepBack.current = goBack;
+  const canStepBack = Boolean(previousVisit) && !disabled;
+  useEffect(() => {
+    if (!headerBack) return;
+    const back = (event: Event) => { if (!canStepBack) return; event.preventDefault(); stepBack.current(); };
+    window.addEventListener('wudayn:luna-back', back);
+    return () => window.removeEventListener('wudayn:luna-back', back);
+  }, [headerBack, canStepBack]);
+
   const previous = previousVisit && cards.find(item => assessmentFields(item).some(field => field.id === previousVisit.fieldId));
   function suggestionRow(item: Card) {
     const answer = selected(item.partner, choices);
@@ -791,9 +805,10 @@ export function HybridAssessment({
     </MotionPressButton>
     {!composed && reviewHelp}
   </div>;
-  return <section className="wi-hybrid" data-composed={composed || undefined} aria-labelledby={headingId}>
+  return <section className="wi-hybrid" data-composed={composed || undefined} data-registration={headerBack || undefined} aria-labelledby={headingId}>
     {!direct && (!composed || !card) && <LunaSessionSteps current={card ? 'اختياراتك' : 'المراجعة'}/>}
     {activeField && <div className="wi-question-route" data-active-field={activeField.id}>
+      {headerBack && card && <h1 id={headingId} ref={heading} tabIndex={-1} className="wi-route-title">{topic?.title ?? activeField.label}</h1>}
       <button type="button" className="wi-question-route-trigger" aria-haspopup="dialog" aria-expanded={navigatorOpen}
         onClick={event => {
           event.currentTarget.focus({preventScroll: true});
@@ -839,11 +854,11 @@ export function HybridAssessment({
       </Sheet>}
     </div>}
     <div className="wi-hybrid-stage" data-back={backwards.current || undefined} data-assessment-topic={topicId}>
-      {previousVisit && <div className="wi-step-nav">
+      {previousVisit && !headerBack && <div className="wi-step-nav">
         <button type="button" className="wi-link" data-nf-back="local" onClick={goBack} disabled={disabled}><ArrowRight size={15} aria-hidden="true"/> السابق</button>
         {editField && <span>تعديل إجابتك</span>}
       </div>}
-      <h1 id={headingId} ref={heading} tabIndex={-1}>{card ? topic?.title ?? activeField?.label ?? card.self.label : 'راجع إجاباتك'}</h1>
+      {!(headerBack && card) && <h1 id={headingId} ref={heading} tabIndex={-1}>{card ? topic?.title ?? activeField?.label ?? card.self.label : 'راجع إجاباتك'}</h1>}
       {card && <small role="status" className="wi-hybrid-recorded" data-echo>{recorded}</small>}
       {summarized.length > 0 && <div className="wi-topic-answers" aria-label="اختياراتك في هذا الموضوع">
         {summarized.map(field => <button type="button" className="wi-topic-answer" key={field.id} disabled={disabled}
@@ -909,6 +924,6 @@ export function HybridAssessment({
     {previous && (!card || previous.themeIndex === card.themeIndex) && !previous.selfOnly && inferred.has(previous.partner.id) && suggestionRow(previous)}
     {composed && reviewHelp}
     {actionRegion ? createPortal(actions, actionRegion) : !composed && actions}
-    {card && suggestionsReview}
+    {card && (notesRegion === undefined ? suggestionsReview : notesRegion ? createPortal(suggestionsReview, notesRegion) : null)}
   </section>;
 }

@@ -159,3 +159,14 @@
 /* The closing screen: Luna's last words, and the way on at the bottom. */
 .wi-dialog.wi-dialog[data-registration] .wi-complete { min-block-size: 100%; }
 .wi-dialog.wi-dialog[data-registration] .wi-complete > .wi-button-primary { margin-block-start: auto; }
+
+/* Registration: Luna's step arrives rather than appearing, and each new prompt rises in
+   just before it types. The header stays put; reduced motion keeps everything instant. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-dialog[data-registration][open] .wi-content > * {
+    animation: wi-arrive 420ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  html:not([data-nf-motion=reduced]) .wi-dialog[data-registration][open] .wi-thread > .wi-current-question {
+    animation: wi-arrive 380ms 90ms cubic-bezier(.2,.8,.2,1) both;
+  }
+}

@@ -185,8 +185,9 @@ export function Auth({
         <BrandWordmark />
       </header>
       <div className="wd-membership-entry-content">
+        <img className="wd-membership-entry-mark" src="/brand/wudayn-emblem-v2.png" alt="" width="40" height="46" aria-hidden="true"/>
         <h1 id="membership-entry-heading" ref={heading} tabIndex={-1}>طلب العضوية</h1>
-        <p>التقديم مجاني</p>
+        <p>التقديم مجاني، ونراجع كل طلب بعناية قبل القبول.</p>
         <div className="wd-membership-entry-actions" aria-label="خيارات إنشاء الحساب">
           {nativeSocial && <>
             <button type="button" onClick={() => setSignupProvider('apple')} disabled={locked}><AppleProviderMark /><span>المتابعة باستخدام <bdi>Apple</bdi></span></button>

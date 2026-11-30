@@ -190,3 +190,9 @@
 :root[data-nf-motion="reduced"][data-nf-welcome-handoff^="door-"]::view-transition,
 :root[data-nf-motion="reduced"][data-nf-welcome-handoff]::view-transition-old(*),
 :root[data-nf-motion="reduced"][data-nf-welcome-handoff]::view-transition-new(*) { animation: none; }
+/* Glass cannot be captured mid-transition: during the door, the glass layers use their solid tone. */
+:root[data-nf-welcome-handoff^="door-"] :is(.wd-membership-entry-content, .wd-membership-entry-nav button, .wd-pair-deck .wd-pair-preview, .wd-welcome-login) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+:root[data-nf-welcome-handoff^="door-"] .wd-membership-entry-content { background: rgb(44 29 24 / 88%); }
+:root[data-nf-welcome-handoff^="door-"] :is(.wd-pair-deck::before, .wd-pair-deck::after, .wd-welcome-login::before) { -webkit-backdrop-filter: none; backdrop-filter: none; }

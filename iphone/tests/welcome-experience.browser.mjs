@@ -57,7 +57,7 @@ try{
  const launchElapsed=await page.evaluate(()=>performance.now()-window.__introSamples[0].at);
  assert.equal(await heroBeforeHandoff.evaluate(node=>node===document.querySelector('.wd-hero-copy')),true,'hero stays mounted through the intro handoff');
  assert(await page.locator('.wd-hero-copy').evaluate(node=>Number(getComputedStyle(node).opacity)>.5),'hero entrance is already in progress when intro ends');
- const pair=page.locator('.wd-welcome-nav .wd-pair-preview');
+ const pair=page.locator('.wd-pair-deck .wd-pair-preview');
  const next=pair.getByRole('button',{name:'القصة التالية'});
  const activeRow=pair.locator('.wd-pair-row:not([inert])');
  const score=activeRow.locator('.nf-score-tile strong');

@@ -94,12 +94,13 @@ export function WelcomePairPreview({ visible, reduced }: { visible: boolean; red
     </div>;
   }
 
-  return <section ref={card} style={{ '--wd-handoff': handoffMs + 'ms' } as CSSProperties} className="wd-pair-preview" aria-label="قصص التوافق" hidden={!visible}
+  return <section ref={card} style={{ '--wd-handoff': handoffMs + 'ms', '--wd-reading': readingMs + 'ms' } as CSSProperties} className="wd-pair-preview" aria-label="قصص التوافق" hidden={!visible}
     aria-live={rotating ? 'off' : 'polite'} data-rotating={rotating || undefined}
     onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
     <div className="wd-pair-window" data-moving={(previous !== null && !reduced) || undefined}>
       {row(selection, false)}
       {previous && !reduced && row(previous, true)}
     </div>
+    {rotating && <i key={`${selection.index}-${selection.alternate}`} className="wd-pair-timer" aria-hidden="true"/>}
   </section>;
 }

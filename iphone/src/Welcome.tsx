@@ -84,11 +84,12 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening=f
       </div>
       <button type="button" className="nf-mast-login wd-welcome-login" onClick={onLogin}>تسجيل الدخول <ArrowLeft size={15} aria-hidden="true"/></button>
       <p className="wd-name-meaning"><span>من الوُدّ؛ محبّة وألفة بين اثنين.</span></p>
-      <WelcomePairPreview visible={!introducing && !hidden} reduced={reduced}/>
     </header>
 
     <section className="wd-welcome-hero">
       <MotionReveal className="wd-hero-copy" delay={revealDelay} duration={700} distance={14}>
+        {/* The concept, shown: two real-looking profiles, one topic, and what Wudayn found. */}
+        <div className="wd-pair-deck"><WelcomePairPreview visible={!introducing && !hidden} reduced={reduced}/></div>
         <span className="wd-welcome-kicker"><span/> تعارف بنية زواج واضحة</span>
         <h1 id="arrival-heading">شخص ترتاح له.<br/><em>وحياة تتفقون عليها.</em></h1>
         <div className="wd-hero-actions"><MotionPressButton type="button" className="nf-join wd-welcome-primary" onClick={begin}>ابدأ طلب العضوية <ArrowLeft size={18} aria-hidden="true"/></MotionPressButton><p className="wd-seriousness-proof">توافق قبل التواصل <i/> مدة متفق عليها <i/> خطوة رسمية واضحة</p><a className="wd-welcome-explore" href="#welcome-experience">اكتشف وُدَين <ArrowDown size={15} aria-hidden="true"/></a></div>

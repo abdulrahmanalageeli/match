@@ -1695,20 +1695,6 @@ html[data-wd-nav="back"]::view-transition-new(wd-step) { z-index: -1; }
 .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-content::-webkit-scrollbar { display: none; }
 
 /* ── Name step: fuller, still white ───────────────────────────── */
-.wd-name-screen[data-official] .wd-slide-heading { position: relative; isolation: isolate; }
-.wd-name-screen[data-official] .wd-slide-heading::before {
-  content: ''; position: absolute; z-index: -1; left: 50%; transform: translateX(-50%);
-  inset-block-start: calc(clamp(112px, 17vh, 156px) / 2 - 150px);
-  inline-size: 340px; block-size: 300px; pointer-events: none;
-  background:
-    radial-gradient(closest-side, #f4e6eb 0%, #f9f1f4 46%, #fff 100%);
-}
-.wd-name-screen[data-official] .wd-slide-heading::after {
-  content: ''; position: absolute; z-index: -1; left: 50%; transform: translateX(-50%);
-  inset-block-start: calc(clamp(112px, 17vh, 156px) / 2 - 84px);
-  inline-size: 168px; block-size: 168px; border-radius: 50%; pointer-events: none;
-  border: 1px solid #ae778626; box-shadow: 0 0 0 14px #ae77860a;
-}
 .wd-name-sub { margin: -2px 0 0; color: var(--muted); font-size: .9375rem; line-height: 1.5; }
 .phone-app .nf-intake.nf-intake--new .wd-name-screen[data-official] .wd-slide-body { margin-top: clamp(22px, 4.4vh, 40px); }
 .phone-app .nf-intake.nf-intake--new .wd-name-screen[data-official] .nf-name-rows > label {
@@ -1739,24 +1725,45 @@ html[data-wd-nav="back"]::view-transition-new(wd-step) { z-index: -1; }
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-/* faint heart watermark anchoring the lower corner */
-.phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content { position: relative; overflow-x: clip; }
-.phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content::after {
-  content: ''; position: absolute; inset-inline-start: -34px; inset-block-end: -20px; inline-size: 210px; aspect-ratio: 1;
-  background: var(--rose); opacity: .05; pointer-events: none; transform: rotate(-12deg);
-  -webkit-mask: url('/brand/registration/logo-full.webp') center / contain no-repeat; mask: url('/brand/registration/logo-full.webp') center / contain no-repeat;
-}
 @media (max-height: 700px) {
   .wd-name-sub { display: none; }
-  .wd-name-screen[data-official] .wd-slide-heading::before { inline-size: 280px; block-size: 240px; }
 }
 
 @media (max-height: 700px) {
-  .wd-name-screen[data-official] .wd-slide-heading::before { inset-block-start: calc(clamp(112px, 17vh, 156px) / 2 - 100px); inline-size: 260px; block-size: 200px; }
-  .wd-name-screen[data-official] .wd-slide-heading::after { inset-block-start: calc(clamp(112px, 17vh, 156px) / 2 - 62px); inline-size: 124px; block-size: 124px; box-shadow: 0 0 0 10px #ae77860a; }
   .phone-app .nf-intake.nf-intake--new .wd-name-screen[data-official] .wd-slide-body { margin-top: 14px; gap: 8px; }
   .phone-app .nf-intake.nf-intake--new .nf-intake-fields .wd-name-screen[data-official] .nf-name-rows > label > input[data-field] { min-height: 56px; padding-top: 22px; }
   .phone-app .nf-intake.nf-intake--new .wd-name-screen[data-official] .nf-name-rows { gap: 8px; }
   .phone-app .nf-intake.nf-intake--new .wd-name-screen[data-official] .nf-member-names > p { margin-top: 8px; padding: 6px 12px; font-size: .75rem; white-space: nowrap; max-inline-size: 100%; }
+}
+
+/* Nickname shares the name step: a quiet divider, then the public card. */
+.wd-public-name { display: grid; gap: 10px; }
+.wd-name-screen[data-both] .wd-public-name { margin-top: 26px; }
+.wd-public-name-label {
+  display: flex; align-items: center; gap: 12px; margin: 0; color: var(--ink);
+  font-size: 1.0625rem; font-weight: 700;
+}
+.wd-public-name-label::before, .wd-public-name-label::after { content: ''; flex: 1; block-size: 1px; background: var(--line); }
+.wd-name-screen[data-both] .nf-member-names:not(.wd-public-name *) > p { display: none !important; }
+.wd-name-screen[data-official] .wd-public-name .nf-name-rows label::before {
+  --wd-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12s3.5-6.500 9.500-6.500S21.500 12 21.500 12s-3.500 6.500-9.500 6.500S2.500 12 2.500 12z'/%3E%3Ccircle cx='12' cy='12' r='2.800'/%3E%3C/svg%3E");
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen[data-official] .wd-public-name .nf-name-rows > label {
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #ae778655, #54152a33) border-box;
+  border-color: transparent;
+}
+/* Brand watermark: the emblem rises from the footer, fading out as it climbs. */
+.phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content { position: relative; overflow-x: clip; }
+.phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content::after {
+  content: ''; position: absolute; z-index: 0; left: 50%; bottom: 0; transform: translate(-50%, 50%);
+  inline-size: min(112%, 500px); aspect-ratio: 1; pointer-events: none;
+  background: linear-gradient(to bottom, #ae778600 10%, #ae778638 26%, #ae77862e 38%, #ae778600 50%);
+  -webkit-mask: url('/brand/registration/logo-line.webp') center / contain no-repeat;
+  mask: url('/brand/registration/logo-line.webp') center / contain no-repeat;
+}
+.phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content > * { position: relative; z-index: 1; }
+@media (max-height: 760px) {
   .phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content::after { display: none; }
+  .wd-name-screen[data-both] .wd-name-sub { display: none; }
+  .wd-name-screen[data-both] .wd-public-name { margin-top: 14px; }
 }

@@ -495,6 +495,7 @@ function DiscoveryPortrait({ person, source, priority = false, heading = false, 
       alt="" onError={() => setFailedPhotoSrc(photo)} /> :
       <div className="df-portrait-placeholder" aria-hidden="true"><WeeklyContours /><Avatar name={person.alias} large /></div>}
     </div>
+    {fit && <div className="df-portrait-fit">{fit}</div>}
     <div className="df-portrait-identity">
       <div className="df-member-heading">
         <div className="df-identity-line">{heading ? <h1>{person.alias}</h1> : <h2>{person.alias}</h2>}
@@ -502,7 +503,6 @@ function DiscoveryPortrait({ person, source, priority = false, heading = false, 
           <FamilyManagedIdentity manager={person.familyManager} variant="hero"/>
           {person.exclusive && <ExclusiveBadge/>}</div>
         <MemberBadge tier={person.membershipTier} active={person.premium} labeled/>
-        {fit}
       </div>
       <div className="df-identity-meta">{person.city && <span><MapPin size={13} />{person.city}</span>}
         {person.occupation && <span><BriefcaseBusiness size={13} />{person.occupation}</span>}

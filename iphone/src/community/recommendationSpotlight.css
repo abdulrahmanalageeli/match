@@ -33,27 +33,31 @@
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-source { color: #ffffffb3; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .wd-family-identity { color: #fff; }
 
-/* Compatibility: the mark and number beside the name, like OkCupid's match beside the person. */
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading { align-items: center; }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading > .df-card-fit-summary { position: relative; z-index: 3; margin: 0; margin-inline-start: 2px; }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .df-read-fit {
-  position: relative; display: inline-flex; align-items: center; gap: 0; min-height: 0; height: 30px; padding: 0 10px 0 6px; border: 0; border-radius: 999px;
-  background: #ffffffeb; box-shadow: 0 2px 10px #00000026; color: var(--accent-fill); text-shadow: none;
+/* Compatibility on the photograph's top corner, in smoked glass: the mark on its own
+   light coin, the number in white, and a quiet label under it. */
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit { position: absolute; z-index: 3; top: 14px; left: 14px; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-card-fit-summary { margin: 0; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-read-fit {
+  position: relative; display: inline-flex; align-items: center; min-height: 0; height: 46px; padding: 0 14px 0 6px; border: 0; border-radius: 999px;
+  background: linear-gradient(135deg, #2a141d8c, #1a0c1266); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: inset 0 0 0 1px #ffffff33, inset 0 1px 0 #ffffff26, 0 8px 22px #00000033; color: #fff; text-shadow: none;
 }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .df-read-fit::after { content: ""; position: absolute; inset: -7px -4px; }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .df-read-fit > span:not(.nf-score-tile), .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .df-read-fit > svg:not(.nf-score-ring) { display: none; }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .nf-score-tile { gap: 3px; }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .nf-score-tile-copy > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .nf-score-tile-copy strong { font-size: 14px; font-weight: 800; color: var(--accent-fill); }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .nf-score-ring { width: 22px; height: 22px; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-read-fit > span:not(.nf-score-tile), .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-read-fit > svg:not(.nf-score-ring) { display: none; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-tile { display: inline-flex; align-items: center; gap: 8px; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-ring { box-sizing: content-box; width: 22px; height: 22px; padding: 6px; border-radius: 50%; background: #fffffff2; box-shadow: 0 1px 4px #0000002e; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-tile-copy { display: grid; line-height: 1.05; text-align: start; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-tile-copy strong { order: 1; color: #fff; font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-tile-copy > span { order: 2; color: #ffffffb8; font-size: 10.5px; font-weight: 600; }
+
 /* Without a number, the words stay below the photograph as a quiet link. */
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-card-copy > .df-card-fit-summary { order: 0; margin: 0 0 6px; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-card-copy > .df-card-fit-summary .df-read-fit { min-height: 32px; padding: 0; background: none; color: var(--accent-fill); font-size: 13px; }
 
-/* Membership: the seal alone beside the name, like a verified mark. */
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading > .wd-member-badge-labeled { padding: 0; background: none; align-self: center; }
+/* Membership: the seal on the same light coin as the compatibility mark, set into the name line. */
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading > .wd-member-badge-labeled { padding: 0; background: none; align-self: center; margin-inline-start: -1px; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading > .wd-member-badge-labeled > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .wd-membership-mark { width: 24px; height: 24px; filter: drop-shadow(0 1px 4px #0006); }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading > .wd-member-badge-labeled { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #fffffff2; box-shadow: 0 1px 6px #00000038; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading .wd-membership-mark { width: 18px; height: 18px; }
 
 /* Below the photograph: the same words as before */
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-card-copy {
@@ -83,4 +87,4 @@
 /* Taps on the photograph open the profile; only the mark answers on its own. */
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-card-portrait { z-index: auto; isolation: auto; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-identity { pointer-events: none; }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-member-heading > .df-card-fit-summary { pointer-events: auto; }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit { pointer-events: auto; }

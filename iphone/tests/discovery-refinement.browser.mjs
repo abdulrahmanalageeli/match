@@ -130,7 +130,7 @@ try{
  browser=await chromium.launch({headless:true,channel:'chrome'});page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true});
  page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await page.goto(fixtureUrl+'?slowProfile');
- await page.getByRole('button',{name:'عرض ملف سارة'}).click({position:{x:20,y:20}});
+ await page.getByRole('button',{name:'عرض ملف سارة'}).click({position:{x:20,y:120}});
  await page.getByText('جارٍ فتح الملف…').waitFor();
  await page.waitForFunction(()=>window.__accessReads.length===1);
  await page.evaluate(()=>{window.__filters=[];for(let i=0;i<8;i++)window.__wakeProfile();});
@@ -156,7 +156,7 @@ try{
   assert.equal(await page.evaluate(()=>document.activeElement?.dataset.weeklyPerson),'p0','return from a revoked profile restores focus to its card');
  console.log('Passed: eight update signals coalesced behind one validation, profile-only refresh, all tabs and revocation.');
  await page.goto(fixtureUrl,{waitUntil:'domcontentloaded',timeout:60000});const weekly=page.locator('.df-recommendation').first();
- await weekly.getByRole('button',{name:'عرض ملف سارة'}).click({position:{x:20,y:20}});
+ await weekly.getByRole('button',{name:'عرض ملف سارة'}).click({position:{x:20,y:120}});
  const memberProfile=page.locator('.mp-profile');
  const details=memberProfile.getByRole('button',{name:'التفاصيل',exact:true});
  await details.click();
@@ -190,7 +190,7 @@ try{
  }
  assert.equal(await weekly.locator('.df-portrait-placeholder, .df-portrait-media .cm-avatar').count(),0,'a loaded portrait has no monogram layer to surface during navigation');
  await page.screenshot({path:resolve(output,'recommended-390.png'),fullPage:true});
- await weekly.getByRole('button',{name:'عرض ملف سارة'}).click({position:{x:20,y:20}});
+ await weekly.getByRole('button',{name:'عرض ملف سارة'}).click({position:{x:20,y:120}});
  await page.locator('.mp-profile h1').waitFor();
  const profile=page.locator('.mp-profile');
  assert.equal(await profile.locator('.mp-portrait img').first().evaluate(async image=>{await image.decode();return image.currentSrc;}),sourcePhoto);

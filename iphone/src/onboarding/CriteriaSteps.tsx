@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, us
 import { flushSync } from 'react-dom';
 import { criterionLabels, requiredPartnerCriteria, validPartnerCriteria, type MarriageBasics, type PartnerCriteria } from '../compatibility/marriage';
 import { feedback as haptic } from '../feedback/haptics';
-import { LogoHero } from './LogoHero';
+import { LogoHero, logoStepPassed } from './LogoHero';
 import { LockKeyhole } from '../BrandIcons';
 import { PartnerCriteriaFields } from './MarriageFields';
 import { prefersReducedMotion, viewTransitionStarter, type SignupSlidesHandle } from './SignupBasicsSlides';
@@ -83,6 +83,7 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
 
   function push(dir: 'next' | 'back', change: () => void) {
     const apply = () => { setIssue(null); change(); };
+    if (dir === 'next') logoStepPassed();
     const start = prefersReducedMotion() ? null : viewTransitionStarter();
     if (!start) { apply(); return; }
     const root = document.documentElement;

@@ -9,7 +9,7 @@ import { applicableFamilyAnswers } from './familyContext';
 import { SignupBasicsSlides, signupSlideCount, prefersReducedMotion, viewTransitionStarter, type SignupSlidesHandle } from './SignupBasicsSlides';
 import { RegistrationProgress, type RegistrationStep } from './RegistrationProgress';
 import { CriteriaSteps } from './CriteriaSteps';
-import { LogoHero } from './LogoHero';
+import { LogoHero, logoStepPassed } from './LogoHero';
 import { flushSync } from 'react-dom';
 import { MensPhotoChoice } from './MensPhotoChoice';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
@@ -734,6 +734,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
       setError(null);
       commit({ step, returnToReview });
     };
+    if (!editing && dir === 'next' && step !== chapter.key) logoStepPassed();
     // Registration chapters push like the steps inside them; editing keeps its quiet reveal.
     const start = !editing && step !== chapter.key && !prefersReducedMotion() ? viewTransitionStarter() : null;
     if (start) {

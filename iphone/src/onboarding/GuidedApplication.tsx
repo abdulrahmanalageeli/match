@@ -6,8 +6,8 @@ import { interviewWritingDrafts } from '../interview/writingDraft';
 import { assessmentReviewStore } from '../interview/assessmentReview';
 import {marriagePlanKeys,marriagePlanQuestions,marriagePlanLabel,matchingPublicPlans} from '../compatibility/marriagePlans';
 import { applicableFamilyAnswers } from './familyContext';
-import { SignupBasicsSlides, type SignupSlidesHandle } from './SignupBasicsSlides';
-import { RegistrationProgress } from './RegistrationProgress';
+import { SignupBasicsSlides, signupSlideCount, type SignupSlidesHandle } from './SignupBasicsSlides';
+import { RegistrationProgress, type RegistrationStep } from './RegistrationProgress';
 import { MensPhotoChoice } from './MensPhotoChoice';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCheck, ChevronLeft, Feather, HeartHandshake, LockKeyhole, MapPin, Pencil, ShieldCheck, Sparkles, UserRound, X } from "../BrandIcons";
@@ -423,6 +423,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const milestoneIdx = Math.max(0, milestones.findIndex(milestone => (milestone.chapters as readonly Chapter[]).includes(chapter.key)));
   const Icon = chapterIcons[chapter.key];
   const usesBasicSlides = !editing && ['identity','story','details'].includes(chapter.key);
+  // Identity steps drive the header line; other chapters keep the stage meter.
+  const [identityStep, setIdentityStep] = useState<RegistrationStep>();
   const p = initial ? {...draft.answers,gender:initial.gender,
     ...(initial.firstName ? {firstName:initial.firstName} : {}),
     ...(initial.lastName ? {lastName:initial.lastName} : {}),
@@ -864,11 +866,11 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const photoWarning = confirmPhotoDraftLoss && <section ref={photoDraftWarning} tabIndex={-1} role="alertdialog" aria-modal="false" aria-labelledby="photo-draft-warning" className="nf-intake-photo-warning"><h2 id="photo-draft-warning">حفظ الإجابات دون تعديل الصورة؟</h2><p>تعديل الصورة ما انحفظ. تقدر ترجع وتكمّله، أو تحفظ إجاباتك وتعدّل الصورة بعدين. صورتك المحفوظة تبقى مثل ما هي.</p><button type="button" className="f-secondary" onClick={()=>setConfirmPhotoDraftLoss(false)}>العودة إلى الملف</button><button type="button" className="f-primary" disabled={leaving} onClick={()=>{setConfirmPhotoDraftLoss(false);void leaveForLater(true);}}>حفظ الإجابات والمتابعة لاحقًا</button></section>;
   const identityNavigation = !editing && usesBasicSlides && chapter.key === 'identity';
   return (
-    <main className={`nf-intake${editing ? '' : ' nf-intake--new'}`} dir="rtl" data-editing={editing||undefined} data-basic-slides={usesBasicSlides||undefined} data-preview={preview||undefined} data-assessment={assessmentStep||undefined} data-chapter={editorHome ? 'studio' : chapter.key}>
+    <main className={`nf-intake${editing ? '' : ' nf-intake--new'}`} dir="rtl" data-editing={editing||undefined} data-basic-slides={usesBasicSlides||undefined} data-preview={preview||undefined} data-assessment={assessmentStep||undefined} data-chapter={editorHome ? 'studio' : chapter.key} data-step-ready={identityNavigation ? Boolean(identityStep?.ready) : undefined}>
       <header className="nf-intake-header">
         <button className="f-icon" type="button" data-nf-back onClick={goBack} disabled={busy || leaving || photoBusy} aria-label={editing&&editorHome?'العودة إلى الإعدادات':'رجوع'}><ArrowRight size={19} aria-hidden="true" />{editing&&<span>{editorHome?'الإعدادات':'رجوع'}</span>}</button>
-        {identityNavigation ? <RegistrationProgress stages={milestones} index={milestoneIdx}/> : editing ? (editorHome ? <h1 className="pe-nav-title">تعديل الملف</h1> : <strong className="pe-nav-title">تعديل الملف</strong>) : <div className="nf-intake-brand"><Brand /></div>}
-        <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة"/>{draftRef && !editing && <button type="button" className="nf-intake-later" onClick={() => void leaveForLater()} disabled={busy || photoBusy || leaving || chooseRecovery || (checkingDevice && !touched.current)}>{leaving ? "جارٍ الحفظ…" : "لاحقًا"}</button>}{exitPreview && <button type="button" className="f-icon" onClick={exitPreview} aria-label="العودة للبداية"><X size={19} aria-hidden="true"/></button>}</div>
+        {identityNavigation ? <RegistrationProgress stages={milestones} index={milestoneIdx} step={identityStep ?? { index: 0, total: signupSlideCount('identity') }}/> : editing ? (editorHome ? <h1 className="pe-nav-title">تعديل الملف</h1> : <strong className="pe-nav-title">تعديل الملف</strong>) : <div className="nf-intake-brand"><Brand /></div>}
+        <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة"/>{exitPreview && <button type="button" className="f-icon" onClick={exitPreview} aria-label="العودة للبداية"><X size={19} aria-hidden="true"/></button>}</div>
       </header>
       <div className="nf-intake-main">
        {editing && draftNotices}
@@ -894,7 +896,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               </>}
             </div>
             <div className="flow-form nf-intake-fields">
-              {usesBasicSlides && !checkingDevice && !chooseRecovery && <SignupBasicsSlides privateNotes={memberNotes?.writing} nextStep={memberNotes?.plan?.text} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={`${chapter.key}:${interviewRevision}`} ref={basicSlides} chapter={chapter.key} answers={p} update={update} gender={selectGender} consents={consents} consent={chooseConsent} required={includeCompatibility}/>}
+              {usesBasicSlides && !checkingDevice && !chooseRecovery && <SignupBasicsSlides privateNotes={memberNotes?.writing} nextStep={memberNotes?.plan?.text} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={`${chapter.key}:${interviewRevision}`} ref={basicSlides} onProgress={chapter.key === 'identity' ? (index, total, ready) => setIdentityStep(current => current?.index === index && current.total === total && current.ready === ready ? current : { index, total, ready }) : undefined} chapter={chapter.key} answers={p} update={update} gender={selectGender} consents={consents} consent={chooseConsent} required={includeCompatibility}/>}
               {initial && chapter.key === 'identity' && <>
                 <MemberNameFields answers={p} update={update} required={Boolean(initial.firstName || p.firstName || p.lastName)} savedNames={initial}/>
                 <ChoiceSelect {...field('city')} label="مدينة الإقامة" value={p.city} onChange={city=>update({city})} options={cityOptions} placeholder="اختر مدينتك" required/>

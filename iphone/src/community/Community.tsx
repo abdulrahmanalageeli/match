@@ -88,8 +88,7 @@ import {
 } from "../BrandIcons";
 import { Brand } from "../Brand";
 import { MemberTabs } from "../Home";
-import { dimensionsForVersion, interests } from "../compatibility/model";
-import "./directoryRows.css";
+import { interests } from "../compatibility/model";
 import { marriageTimelineLabels } from "../compatibility/marriage";
 import { cityOptions, nationalityChoices, canonicalCity, canonicalNationality, educationOptions, professionOptions, numericOptions } from '../profile/profileOptions';
 import { SheetChoiceSelect } from '../ui/SheetChoiceSelect';
@@ -598,14 +597,6 @@ function MembershipRowSpark() {
   </span>;
 }
 
-/** Up to two topics you agree on, and how many are left to talk about. */
-function sharedTopics(fit?: PublicPerson['fit']) {
-  if (!fit?.strengths?.length) return null;
-  const titles = dimensionsForVersion(fit.version);
-  const agree = fit.strengths.map(id => titles.find(topic => topic.id === id)?.title).filter((title): title is string => Boolean(title)).slice(0, 2);
-  return agree.length ? { agree, talk: fit.discussion?.length ?? 0 } : null;
-}
-
 function DirectoryRow({person,source,open,explain,request,interest,busy}:{person:PublicPerson;source:CommunitySource;open:(button:HTMLButtonElement)=>void;explain:()=>void;request:()=>void;interest:()=>void;busy:boolean}) {
   const {premium,upgrade}=useMembershipAccess();
   const score = premium && !person.compatibilityLocked ? preferencePercentage(person.fit) : null;
@@ -616,8 +607,6 @@ function DirectoryRow({person,source,open,explain,request,interest,busy}:{person
   const status=person.online===true?'نشط الآن':person.online===false?'غير نشط الآن':'حالة الاتصال غير متاحة';
   const requestPeer = person.familyManager ? `أسرة ${person.alias}` : person.alias;
   const addLabel = person.familyManager ? `إرسال طلب تعارف إلى ${requestPeer}` : `إضافة ${person.alias}، إرسال طلب تعارف`;
-  // What you agree on, in the welcome's words: shown where the score itself is visible.
-  const agreed = score !== null ? sharedTopics(person.fit) : null;
   return <article className="dr-person-row" data-membership={person.membershipTier} aria-label={`ملف ${person.alias}`}>
     {person.membershipTier==='seriousness'&&<MembershipRowSpark/>}
     <div className="dr-row-overview">
@@ -657,11 +646,7 @@ function DirectoryRow({person,source,open,explain,request,interest,busy}:{person
     </div>
 
     <div className="dr-row-detail">
-      {agreed ? <button type="button" className="dr-bio-peek dr-row-agreement" onClick={event=>open(event.currentTarget)}
-        aria-label={`تتفقان مع ${person.alias} على ${agreed.agree.join('، ')}${agreed.talk ? `، و${ar.format(agreed.talk)} للنقاش` : ''}. عرض الملف`}>
-        {agreed.agree.map(label => <span key={label}><Check size={12} strokeWidth={3} aria-hidden="true"/>{label}</span>)}
-        {agreed.talk > 0 && <em>للنقاش {ar.format(agreed.talk)}</em>}
-      </button> : person.bio && <button type="button" className="dr-bio-peek" onClick={event=>open(event.currentTarget)}
+      {person.bio && <button type="button" className="dr-bio-peek" onClick={event=>open(event.currentTarget)}
         aria-label={`عرض النبذة الكاملة لـ ${person.alias}`}>{person.bio}</button>}
     {sampleOnly?<button className="dr-sample-preview" onClick={event=>open(event.currentTarget)} aria-label={`استعراض الملف الخيالي لـ ${person.alias}`}>استعراض فقط <ChevronLeft size={14}/></button>:ineligible&&!person.connectionId?<button className="dr-sample-preview" onClick={event=>open(event.currentTarget)}>غير مؤهل للتعارف <ChevronLeft size={14}/></button>:<div className="dr-row-actions">
       <button type="button" className="dr-row-request" data-add={!person.connectionId||undefined} data-connected={person.connectionStatus==='accepted'||undefined} data-pending={person.connectionStatus==='pending'||undefined} onClick={request} disabled={busy||(!person.connectionId&&(person.atCapacity||person.viewerAtCapacity))} aria-label={person.connectionId?person.connectionStatus==='accepted'?`فتح المحادثة مع ${requestPeer}`:`عرض طلب التعارف مع ${requestPeer}` : premium ? addLabel : `ترقية العضوية لطلب التعارف مع ${requestPeer}`} title={!person.connectionId&&(person.atCapacity||person.viewerAtCapacity)?'اكتمل عدد الارتباطات المتاح لأحد الطرفين':person.connectionId?person.connectionStatus==='accepted'?memberAr.openChat:'عرض الطلب':memberAr.request}>

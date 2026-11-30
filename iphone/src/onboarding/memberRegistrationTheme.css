@@ -571,27 +571,33 @@ html[data-wd-nav="back"]::view-transition-new(wd-step) { z-index: -1; }
   --wd-ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12s3.5-6.500 9.500-6.500S21.500 12 21.500 12s-3.500 6.500-9.500 6.500S2.500 12 2.500 12z'/%3E%3Ccircle cx='12' cy='12' r='2.800'/%3E%3C/svg%3E");
 }
 
-/* Footer: two hairline paths rise from either side and meet just above the button. */
-
-.phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content::after {
-  content: ""; position: absolute; z-index: 0; inset-inline: 0; bottom: 0; block-size: 150px; pointer-events: none;
-  background: url("/brand/registration/paths.svg") center bottom / 100% 100% no-repeat; opacity: .6;
-  -webkit-mask: linear-gradient(to bottom, transparent 0%, #000 40%, #000 85%, transparent 100%);
-  mask: linear-gradient(to bottom, transparent 0%, #000 40%, #000 85%, transparent 100%);
-}
-
-/* Only where there is a real gap above the button; never behind the fields. */
-@media (max-height: 899px) {
-  .phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content::after { display: none; }
-}
 @media (max-height: 760px) {
   .wd-name-screen[data-both] .wd-name-sub { display: none; }
   .wd-name-screen[data-both] .wd-public-name { margin-top: 14px; }
 }
 
 /* Tight states give the fields the room: keyboard and large text drop the logo, short screens shrink it. */
-html:is([data-nf-form-viewport],[data-nf-text=large]) .wd-name-screen .wd-logo-hero,
-html:is([data-nf-form-viewport],[data-nf-text=large]) .wd-name-screen .wd-name-sub { display: none; }
+html[data-nf-text=large] .wd-name-screen .wd-logo-hero,
+html[data-nf-text=large] .wd-name-screen .wd-name-sub { display: none; }
+/* With the keyboard, the logo and subtitle fold away alongside it instead of snapping out.
+   The heading's 14px grid gap becomes equal margins here, so a folding item can take its
+   spacing with it and the folded layout matches display:none exactly. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .wd-slide-heading { row-gap: 0; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .wd-slide-heading > * + * { margin-block-start: 14px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .wd-slide-heading > .wd-name-sub { margin-block-start: 12px; }
+.wd-name-screen .wd-logo-hero { max-height: 160px; }
+.wd-name-screen .wd-name-sub { max-height: 48px; }
+html[data-nf-text=large] .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .wd-slide-heading > .wd-logo-hero + * { margin-block-start: 0; }
+html[data-nf-form-viewport] .wd-name-screen :is(.wd-logo-hero, .wd-name-sub) { max-height: 0; opacity: 0; overflow: hidden; }
+html[data-nf-form-viewport] .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .wd-slide-heading > :is(.wd-logo-hero + *, .wd-name-sub) { margin-block-start: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wd-name-screen .wd-slide-heading > * {
+    transition: max-height 320ms cubic-bezier(.2,.8,.2,1), margin 320ms cubic-bezier(.2,.8,.2,1), opacity 200ms ease;
+  }
+  html:not([data-nf-motion=reduced]) .phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-slide-heading {
+    transition: margin-top 320ms cubic-bezier(.2,.8,.2,1);
+  }
+}
 
 /* The persistent controls share a baseline. Only the question content moves. */
 

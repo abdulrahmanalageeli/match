@@ -5,6 +5,14 @@ export function initializeKeyboardViewport() {
   const root = document.documentElement, viewport = window.visualViewport;
   let restingHeight = Math.max(window.innerHeight, viewport?.height ?? 0), frame = 0, shouldReveal = false;
   let formShell: HTMLElement | null = null, documentOffset = 0;
+  // Root custom properties restyle the whole document when written; skip unchanged values
+  // (focus, input and pan events re-run this many times while the keyboard is steady).
+  const written = new Map<string, string>();
+  const write = (property: string, value: string) => {
+    if (written.get(property) === value) return;
+    written.set(property, value);
+    root.style.setProperty(property, value);
+  };
   const releaseForm = () => {
     if (!formShell) return;
     const connected = formShell.isConnected;
@@ -25,9 +33,9 @@ export function initializeKeyboardViewport() {
     if (formShell && (!resized || !formShell.isConnected)) releaseForm();
     const keyboard = Boolean(resized && (field || formShell));
     root.toggleAttribute('data-nf-keyboard', keyboard);
-    root.style.setProperty('--nf-visual-height', `${height}px`);
-    root.style.setProperty('--nf-visual-top', `${top}px`);
-    root.style.setProperty('--nf-keyboard-inset', `${keyboard ? Math.max(0, window.innerHeight - height - top) : 0}px`);
+    write('--nf-visual-height', `${height}px`);
+    write('--nf-visual-top', `${top}px`);
+    write('--nf-keyboard-inset', `${keyboard ? Math.max(0, window.innerHeight - height - top) : 0}px`);
     if (keyboard && !formShell && field && !field.closest('dialog')) {
       const shell = field.closest<HTMLElement>('.nf-intake, .nf-auth-frame');
       if (shell) {
@@ -109,5 +117,6 @@ export function initializeKeyboardViewport() {
     releaseForm();
     root.removeAttribute('data-nf-keyboard');
     for (const property of ['--nf-visual-height', '--nf-visual-top', '--nf-keyboard-inset']) root.style.removeProperty(property);
+    written.clear();
   };
 }

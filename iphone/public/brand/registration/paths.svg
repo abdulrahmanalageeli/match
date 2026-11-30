@@ -1,9 +1,0 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 260' preserveAspectRatio='none'><defs>
-<linearGradient id='a' x1='0' x2='1'><stop offset='0' stop-color='#54152a'/><stop offset='1' stop-color='#ae7786'/></linearGradient>
-<linearGradient id='b' x1='1' x2='0'><stop offset='0' stop-color='#ae7786'/><stop offset='1' stop-color='#54152a'/></linearGradient></defs>
-<g fill='none' stroke-width='1.2' stroke-linecap='round'>
-<path d='M-10 250 C 90 250, 140 120, 220 120 S 360 40, 460 30' stroke='url(#a)'/>
-<path d='M450 250 C 350 250, 300 120, 220 120 S 80 40, -20 30' stroke='url(#b)'/>
-<path d='M-10 236 C 100 236, 150 132, 220 132 S 350 64, 460 56' stroke='url(#a)' opacity='.45'/>
-<path d='M450 236 C 340 236, 290 132, 220 132 S 90 64, -20 56' stroke='url(#b)' opacity='.45'/>
-<circle cx='220' cy='120' r='3.2' fill='#54152a' stroke='none'/></g></svg>

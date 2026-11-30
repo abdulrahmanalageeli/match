@@ -372,8 +372,8 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       {genderScreen && <>
         <fieldset className="wd-gender-pair" data-chosen={p.gender || undefined} aria-describedby={invalidNameField === 'gender' ? 'wd-slide-error' : undefined}>
           <legend className="wd-visually-hidden">{identityTitles[genderPart]}</legend>
-          {/* Woman first: in RTL she sits on the right, as she does in the emblem above. */}
-          {(['woman', 'man'] as const).map(value => <button type="button" key={value} data-gender={value}
+          {/* Same order as the question «أنت رجل أو امرأة؟»: in RTL the man sits on the right. */}
+          {(['man', 'woman'] as const).map(value => <button type="button" key={value} data-gender={value}
             aria-pressed={p.gender === value} onClick={() => pickGender(value)}>
             <img src={value === 'woman' ? '/brand/registration/portrait-woman.webp' : '/brand/registration/portrait-man.webp'} alt=""
               width="240" height="280" draggable={false}/>

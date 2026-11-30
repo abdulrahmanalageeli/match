@@ -169,6 +169,7 @@
   html:not([data-nf-motion=reduced]) .wi-dialog[data-registration][open] .wi-thread > .wi-current-question {
     animation: wi-arrive 380ms 90ms cubic-bezier(.2,.8,.2,1) both;
   }
+}
 
 /* ─── Luna, question by question: one question, answers you can press, nothing else competing ─── */
 /* The question itself leads; its topic stays a quiet label above it. */
@@ -217,8 +218,7 @@
 :is(.wi-dialog, .nf-intake) .wi-hybrid > .wi-hybrid-captured-review { border-block-start: 0; margin-block-start: 6px; }
 :is(.wi-dialog, .nf-intake) .wi-hybrid > .wi-hybrid-captured-review > summary { justify-content: flex-start; gap: 6px; min-block-size: 44px; color: var(--muted, #8a8085); font-size: .8125rem; font-weight: 600; }
 :is(.wi-dialog, .nf-intake) .wi-hybrid > .wi-hybrid-captured-review > summary svg { inline-size: 14px; block-size: 14px; color: currentColor; }
-.wi-dialog.wi-dialog .wi-private-footer { margin-block-start: auto; padding-block-start: 18px; text-align: center; opacity: .8; }
-.wi-dialog.wi-dialog .wi-content:has(> .wi-card-session) { display: flex; flex-direction: column; }
+.wi-dialog.wi-dialog .wi-private-footer { text-align: center; opacity: .8; }
 
 /* Completion: what Luna kept, as a calm card. */
 .wi-dialog.wi-dialog .wi-complete > h1 { font-size: clamp(1.75rem, 7.6vw, 2rem); font-weight: 800; letter-spacing: -.3px; }
@@ -248,7 +248,7 @@
   html:not([data-nf-motion=reduced]) .wi-dialog .wi-complete .wi-receipt-highlights > div:nth-child(2) { animation-delay: .12s; }
   html:not([data-nf-motion=reduced]) .wi-dialog .wi-complete .wi-receipt-highlights > div:nth-child(3) { animation-delay: .24s; }
 }
-@keyframes wl-answer-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@keyframes wl-answer-in { from { opacity: 0; transform: scale(.97); } }
 @keyframes wl-mark-pop { 0% { transform: scale(.6); } }
 @media (max-height: 720px) {
   .wi-dialog.wi-dialog .wi-complete > h1 { font-size: 1.5rem; }

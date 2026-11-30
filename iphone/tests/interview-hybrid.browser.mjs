@@ -874,6 +874,9 @@ try {
   const draftBeforeSheet = structuredClone(draft);
   await routeToggle.scrollIntoViewIfNeeded();
   const scrollBeforeSheet = await scroller.evaluate(el => {
+    // Start from the top so the 12px nudge keeps the trigger fully in view; a trigger cut by the
+    // edge is scrolled back into view when focus returns, which is not what this step measures.
+    el.scrollTop = 0;
     el.scrollTop += 12;
     return el.scrollTop;
   });

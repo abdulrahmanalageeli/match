@@ -44,6 +44,42 @@ async function thumbnail(url: string, max: number, signal: AbortSignal, crop?: {
   }
 }
 
+// Encode at the size UIKit actually draws (CSS size x screen scale), so a
+// Pro Max card is not upscaled from a 640px bitmap. Capped to bound bridge
+// payloads and memory.
+function portraitPixels(width: number, height: number, compact: boolean) {
+  const scale = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+  const needed = Math.ceil(Math.max(width, height) * scale);
+  return compact ? Math.min(240, Math.max(192, needed)) : Math.min(1080, Math.max(640, needed));
+}
+
+// Scrolling a card out and back used to decode, redraw and JPEG-encode the
+// same portrait again. Keep the most recent encodings in memory only; they are
+// never attached to the DOM, and are dropped whenever capture protection hides
+// portraits.
+const encoded = new Map<string, Promise<string>>();
+const encodedLimit = 20;
+function cachedThumbnail(url: string, max: number, signal: AbortSignal, crop?: { aspect: number; focus: number }) {
+  const key = [url, max, crop ? crop.aspect.toFixed(3) : '-', crop ? crop.focus.toFixed(3) : '-'].join('|');
+  const hit = encoded.get(key);
+  if (hit) {
+    encoded.delete(key);
+    encoded.set(key, hit);
+    return hit;
+  }
+  // Encode independently of this card's request so a quick flick past a
+  // portrait does not discard work another mount can reuse.
+  const work = thumbnail(url, max, new AbortController().signal, crop);
+  encoded.set(key, work);
+  work.catch(() => { if (encoded.get(key) === work) encoded.delete(key); });
+  while (encoded.size > encodedLimit) encoded.delete(encoded.keys().next().value as string);
+  return work.then(result => {
+    if (signal.aborted) throw Error('Portrait request cancelled');
+    return result;
+  });
+}
+if (typeof window !== 'undefined') window.addEventListener('wudayn:privacy-covered', () => encoded.clear());
+
 // Keep at most a short strip on either side of the viewport warm during a flick.
 const preloadDistance = 240;
 const covers = '.mi-tabbar, .wd-tier-change, [role="alertdialog"], .mp-navigation, .mp-sections';
@@ -221,7 +257,7 @@ function useProtectedItem(anchor: RefObject<HTMLSpanElement | null>, src: string
           const focus = position?.endsWith('%') ? parseFloat(position) / 100 : .5;
           const crop = illustrated ? undefined : { aspect: width / height, focus };
           const image = text ? await nameImage(node, text, width, height)
-            : src && await thumbnail(src, compact ? 192 : 640, current.signal, crop);
+            : src && await cachedThumbnail(src, portraitPixels(width, height, compact), current.signal, crop);
           if (disposed || current.signal.aborted) return;
           bitmap = image;
           // Measure again on the next shared frame after asynchronous encoding.

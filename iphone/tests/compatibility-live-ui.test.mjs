@@ -260,7 +260,7 @@ test('free discovery routes initiation to membership and hides directory scores'
  assert.deepEqual(interests,[[candidate.id,true],[candidate.id,false]]);
  const row=mount(communityCode,'DirectoryRow',{person:candidate,source,open:noop,explain:noop,request:noop,interest:noop,busy:false},access);
  tree=row.render();assert.equal(named(tree,'ScoreTile'),undefined);
- nodes(tree).find(node=>node.props?.className==='dr-fit-visual wd-fit-locked').props.onClick();assert.equal(upgrades,2);
+ nodes(tree).find(node=>String(node.props?.className).split(' ').includes('wd-fit-locked')).props.onClick();assert.equal(upgrades,2);
  const card=mount(communityCode,'PersonCard',{person:{...candidate,recommendationPercentage:72},source,open:noop},access);
  assert.equal(named(card.render(),'ScoreTile').props.percentage,72);
  m.close();row.close();card.close();

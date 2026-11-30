@@ -18,9 +18,175 @@
   animation: nf-handoff-enter 440ms cubic-bezier(.2,.8,.25,1) both;
   mix-blend-mode: normal;
 }
-@media (prefers-reduced-motion: reduce) {
-  :root[data-nf-welcome-handoff]::view-transition-old(root),
-  :root[data-nf-welcome-handoff]::view-transition-new(root) { animation: none; }
+
+/* Pull back, pass the wall to the next arch, then move through it. */
+@keyframes wd-door-leave {
+  from {
+    clip-path: inset(0 0 0 0 round 0);
+    transform: translateX(0) scale(1);
+    animation-timing-function: cubic-bezier(.45, 0, .7, 1);
+  }
+  22% {
+    clip-path: var(--wd-handoff-arch);
+    transform: translateX(0) scale(.82);
+    animation-timing-function: cubic-bezier(.45, 0, .25, 1);
+  }
+  49%, to {
+    clip-path: var(--wd-handoff-arch);
+    transform: translateX(var(--wd-door-out)) scale(.82);
+  }
 }
-:root[data-nf-motion="reduced"][data-nf-welcome-handoff]::view-transition-old(root),
-:root[data-nf-motion="reduced"][data-nf-welcome-handoff]::view-transition-new(root) { animation: none; }
+@keyframes wd-door-arrive {
+  from, 22% {
+    clip-path: var(--wd-handoff-arch);
+    transform: translateX(var(--wd-door-in)) scale(.82);
+    animation-timing-function: cubic-bezier(.45, 0, .25, 1);
+  }
+  49% { clip-path: var(--wd-handoff-arch); transform: translateX(0) scale(.82); }
+  55% {
+    clip-path: var(--wd-handoff-arch);
+    transform: translateX(0) scale(.82);
+    animation-timing-function: cubic-bezier(.55, 0, .16, 1);
+  }
+  to { clip-path: inset(0 0 0 0 round 0); transform: translateX(0) scale(1); }
+}
+@keyframes wd-door-wall-pan {
+  from, 22% {
+    background-position: center, var(--wd-wall-from) center;
+    animation-timing-function: cubic-bezier(.45, 0, .25, 1);
+  }
+  49%, to { background-position: center, var(--wd-wall-to) center; }
+}
+:root[data-nf-welcome-handoff^="door-"] {
+  --wd-handoff-arch: inset(23% 24% 24% round 50% 50% 2px 2px);
+  --wd-door-duration: 1250ms;
+  overflow-anchor: none;
+}
+:root[data-nf-welcome-handoff="door-forward"] {
+  --wd-door-in: 76vw;
+  --wd-door-out: -76vw;
+  --wd-wall-from: 0%;
+  --wd-wall-to: 100%;
+}
+:root[data-nf-welcome-handoff="door-back"] {
+  --wd-door-in: -76vw;
+  --wd-door-out: 76vw;
+  --wd-wall-from: 100%;
+  --wd-wall-to: 0%;
+}
+:root[data-nf-welcome-handoff^="door-"]::view-transition {
+  overflow: clip;
+  background:
+    linear-gradient(165deg, #21151b38, transparent 45%, #180e124d),
+    #38231c url("/brand/welcome/membership-gate-plaster.webp") center / 109% 100% no-repeat;
+  animation: wd-door-wall-pan var(--wd-door-duration) linear both;
+}
+@media (min-aspect-ratio: 3/4) {
+  :root[data-nf-welcome-handoff^="door-"]::view-transition { background-size: auto, 109% auto; }
+}
+/* Capture the artwork itself so a viewport scroll cannot put page content inside either arch. */
+:root[data-nf-welcome-handoff^="door-"] :is(.wd-hero-art, .wd-membership-entry-art) {
+  view-transition-name: wd-door-scene;
+}
+:root[data-nf-welcome-handoff^="door-"]::view-transition-old(root),
+:root[data-nf-welcome-handoff^="door-"]::view-transition-new(root) {
+  animation: none;
+  opacity: 0;
+}
+:root[data-nf-welcome-handoff^="door-"]::view-transition-group(wd-door-scene) {
+  animation: none;
+  transform: none;
+  width: 100%;
+  height: 100%;
+}
+:root[data-nf-welcome-handoff^="door-"]::view-transition-image-pair(wd-door-scene) {
+  filter: drop-shadow(0 2px 4px #50182f42);
+}
+:root[data-nf-welcome-handoff^="door-"]::view-transition-old(wd-door-scene),
+:root[data-nf-welcome-handoff^="door-"]::view-transition-new(wd-door-scene) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+:root[data-nf-welcome-handoff^="door-"]::view-transition-old(wd-door-scene) {
+  animation: wd-door-leave var(--wd-door-duration) linear both;
+}
+:root[data-nf-welcome-handoff^="door-"]::view-transition-new(wd-door-scene) {
+  animation: wd-door-arrive var(--wd-door-duration) linear both;
+}
+
+/* Park the inscription offscreen; its snapshot travels just above the arch. */
+.wd-door-inscription {
+  position: fixed;
+  inset: -80px auto auto 0;
+  width: 64px;
+  height: 28px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0 #fae0cd);
+}
+.wd-door-inscription::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #54152a;
+  mask: url("/brand/wudayn-signature-wordmark.webp") center / contain no-repeat;
+}
+:root[data-nf-welcome-handoff^="door-"] .wd-door-inscription:last-child { view-transition-name: wd-door-inscription; }
+:root[data-nf-welcome-handoff^="door-"]::view-transition-group(wd-door-inscription) {
+  animation: none;
+  width: 64px;
+  height: 28px;
+  transform: translate(calc(50vw - 32px), calc(27.86vh - 36px));
+}
+:root[data-nf-welcome-handoff^="door-"]::view-transition-old(wd-door-inscription) {
+  mix-blend-mode: normal;
+  animation: wd-inscription-out var(--wd-door-duration) linear both;
+}
+:root[data-nf-welcome-handoff^="door-"]::view-transition-new(wd-door-inscription) {
+  mix-blend-mode: normal;
+  animation: wd-inscription-in var(--wd-door-duration) linear both;
+}
+@keyframes wd-inscription-out {
+  0%, 12% { opacity: 0; transform: translateX(0); }
+  22% { opacity: .78; transform: translateX(0); animation-timing-function: cubic-bezier(.45, 0, .25, 1); }
+  49%, 100% { opacity: .78; transform: translateX(var(--wd-door-out)); }
+}
+@keyframes wd-inscription-in {
+  0%, 22% { opacity: .78; transform: translateX(var(--wd-door-in)); animation-timing-function: cubic-bezier(.45, 0, .25, 1); }
+  49%, 55% { opacity: .78; transform: translateX(0); }
+  64%, 100% { opacity: 0; transform: translateX(0); }
+}
+
+/* Keep labels and controls outside the photo snapshot so the arch never cuts through them. */
+:root[data-nf-welcome-handoff^="door-"] .wd-welcome-nav { view-transition-name: wd-door-welcome-nav; }
+:root[data-nf-welcome-handoff^="door-"] .wd-hero-copy { view-transition-name: wd-door-welcome-copy; }
+:root[data-nf-welcome-handoff^="door-"] .wd-membership-entry-nav { view-transition-name: wd-door-membership-nav; }
+:root[data-nf-welcome-handoff^="door-"] .wd-membership-entry-content { view-transition-name: wd-door-membership-copy; }
+@keyframes wd-door-hide-controls { to { opacity: 0; } }
+@keyframes wd-door-show-controls {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+::view-transition-old(wd-door-welcome-nav),
+::view-transition-old(wd-door-welcome-copy),
+::view-transition-old(wd-door-membership-nav),
+::view-transition-old(wd-door-membership-copy) {
+  mix-blend-mode: normal;
+  animation: wd-door-hide-controls 100ms ease-out both;
+}
+::view-transition-new(wd-door-welcome-nav),
+::view-transition-new(wd-door-welcome-copy),
+::view-transition-new(wd-door-membership-nav),
+::view-transition-new(wd-door-membership-copy) {
+  mix-blend-mode: normal;
+  animation: wd-door-show-controls 230ms ease-out calc(var(--wd-door-duration) - 230ms) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-nf-welcome-handoff^="door-"]::view-transition,
+  :root[data-nf-welcome-handoff]::view-transition-old(*),
+  :root[data-nf-welcome-handoff]::view-transition-new(*) { animation: none; }
+}
+:root[data-nf-motion="reduced"][data-nf-welcome-handoff^="door-"]::view-transition,
+:root[data-nf-motion="reduced"][data-nf-welcome-handoff]::view-transition-old(*),
+:root[data-nf-motion="reduced"][data-nf-welcome-handoff]::view-transition-new(*) { animation: none; }

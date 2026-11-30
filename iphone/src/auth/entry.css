@@ -1,3 +1,118 @@
+:root:has(.phone-app > .wd-membership-entry-screen) { --nf-edge-top: #241a15; --nf-edge-bottom: #211411; }
+.phone-app .wd-membership-entry-screen {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 112px;
+  min-height: 100svh;
+  padding: max(12px, var(--nf-safe-top)) var(--nf-page-right, 22px)
+    max(16px, var(--nf-safe-bottom)) var(--nf-page-left, 22px);
+  background: #241a15;
+  color: #fff8f6;
+}
+.wd-membership-entry-art,
+.wd-membership-entry-art::after,
+.wd-membership-entry-art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wd-membership-entry-art { z-index: -1; pointer-events: none; }
+.wd-membership-entry-art img { object-fit: cover; object-position: center 48%; filter: saturate(.84) contrast(.95) brightness(1.035); }
+.wd-membership-entry-art::after {
+  content: '';
+  background:
+    linear-gradient(180deg, #231e197a, #231e1924 14%, transparent 32%, transparent 46%, #211411bd 63%, #211411 88%),
+    radial-gradient(ellipse at 50% 44%, transparent 24%, #29231c25 76%, #29231c36);
+}
+.wd-membership-entry-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wd-membership-entry-nav .wudayn-wordmark { filter: brightness(0) invert(1); }
+.wd-membership-entry-content { width: min(100%, 400px); margin-inline: auto; }
+.wd-membership-entry-content h1 { margin: 0; font-size: clamp(1.875rem, 7vw, 2.625rem); line-height: 1.35; font-weight: 700; }
+.wd-membership-entry-content h1:focus { outline: none; }
+.wd-membership-entry-content > p { margin: 3px 0 15px; color: #f2e2e8; font-size: .9375rem; }
+.wd-membership-entry-actions { display: grid; gap: 8px; }
+.wd-membership-entry-screen button { font: inherit; cursor: pointer; }
+.wd-membership-entry-nav button,
+.wd-membership-entry-footer button {
+  color: inherit;
+  border: 0;
+  background: transparent;
+  min-height: 44px;
+}
+.wd-membership-entry-nav button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  padding: 0;
+  border: 1px solid #fff8f68c;
+  border-radius: 50%;
+  background: #21141180;
+}
+.wd-membership-entry-actions button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 9px 14px;
+  border: 1px solid #fff8f6;
+  border-radius: 999px;
+  background: #fff8f6;
+  color: #301c24;
+  font-weight: 650;
+  text-align: start;
+}
+.wd-membership-entry-actions button:last-child {
+  display: block;
+  border-color: #fff8f6a0;
+  background: #21141180;
+  color: #fff8f6;
+  text-align: center;
+}
+.wd-membership-entry-actions button > svg { width: 22px; height: 22px; }
+.wd-membership-entry-screen button:disabled { opacity: .6; cursor: default; }
+.wd-membership-entry-actions button:not(:disabled):active { filter: brightness(.89); }
+.wd-membership-entry-screen button:focus-visible { outline: 2px solid #fff8f6; outline-offset: 3px; }
+.wd-membership-entry-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-start: 8px;
+}
+.wd-membership-entry-footer button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 12px;
+  padding: 6px 4px;
+  color: #f1e5dc;
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+.wd-membership-entry-footer button > svg { flex: none; opacity: .82; }
+.wd-membership-entry-footer button:not(:disabled):active { background: #fff8f619; }
+@media (hover: hover) {
+  .wd-membership-entry-footer button:not(:disabled):hover { background: #fff8f612; }
+}
+@media (max-height: 640px) {
+  .wd-membership-entry-art::after {
+    background: linear-gradient(180deg, #1a120d9e, transparent 18%, #21141155 35%, #211411d6 56%, #211411 84%);
+  }
+}
+@media (min-width: 760px) {
+  .phone-app .wd-membership-entry-screen { padding-inline: clamp(32px, 6vw, 96px); }
+  .wd-membership-entry-art img { object-position: center 44%; }
+  .wd-membership-entry-art::after {
+    background: linear-gradient(270deg, #211411 3%, #211411d6 24%, transparent 63%), linear-gradient(180deg, #21141170, transparent 30%);
+  }
+  .wd-membership-entry-content { margin-inline-start: 0; }
+}
+
 /* Focused account screens with iPhone-style grouped controls. */
 .phone-app main.nf-auth-frame {
   --auth-ink: #30232c;

@@ -599,7 +599,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
     };
     const open = () => {
       if (intent === welcomeIntent.current && welcome?.isConnected)
-        welcomeNavigation(move, "forward", ".phone-app main h1");
+        welcomeNavigation(move, "forward", ".phone-app main h1", target === "register");
     };
     const warmDestination = target === "intake" ? warmIntake : target === "demo" ? warmCommunity : true;
     if (warmDestination) { open(); return; }
@@ -1243,7 +1243,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       <Auth
         key={view}
         login={view === "login"}
-        back={() => welcomeNavigation(() => go("main"), "back", welcomeFocus.current)}
+        back={() => welcomeNavigation(() => go("main"), "back", welcomeFocus.current, view === "register")}
         switchMode={() => go(view === "login" ? "register" : "login")}
         submit={signIn}
         onSocial={signInSocial}

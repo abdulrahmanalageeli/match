@@ -1,7 +1,7 @@
 import { BrandWordmark } from './Brand';
 import { WelcomePairPreview } from './WelcomePairPreview';
 import { WhyWudayn } from './WhyWudayn';
-import { createPortal } from 'react-dom';
+import { createPortal, preload } from 'react-dom';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowDown, Check, Compass, HeartHandshake, MessageCircle, UsersRound } from './BrandIcons';
 import { feedback } from './feedback/haptics';
@@ -31,6 +31,9 @@ function WelcomeLogo({ maskId, className }: { maskId: string; className: string 
 let arrivalSeen = false;
 
 export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening=false, replayIntro = false }: WelcomeProps) {
+  preload('/brand/welcome/membership-gate-plaster.webp', { as: 'image', fetchPriority: 'low' });
+  preload('/brand/wudayn-signature-wordmark.webp', { as: 'image', fetchPriority: 'low' });
+  preload('/brand/welcome/courtyard-dallah.webp', { as: 'image', fetchPriority: 'low' });
   const { value } = useDevicePreferences();
   const systemReduced = useSystemReducedMotion();
   const reduced = value.reducedMotion || systemReduced;

@@ -11,8 +11,9 @@ import {
   Eye,
   EyeOff,
   ShieldCheck,
+  UserRound,
 } from "./BrandIcons";
-import { Brand } from "./Brand";
+import { Brand, BrandWordmark } from "./Brand";
 import { phoneOtpEnabled } from "./cloud";
 import { PhoneAuth } from "./PhoneAuth";
 import { LegalNotice, LEGAL_NOTICE_VERSION } from "./legal/LegalNotice";
@@ -114,6 +115,7 @@ export function Auth({
   const [visible, setVisible] = useState(false);
   const [phoneMode, setPhoneMode] = useState(false);
   const [emailMode, setEmailMode] = useState(false);
+  const [signupProvider, setSignupProvider] = useState<'apple' | 'google'>();
   const [phonePending, setPhonePending] = useState(false);
   const [agreements, setAgreements] = useState(emptyRegistrationChoices);
   const [agreementError, setAgreementError] = useState("");
@@ -122,18 +124,28 @@ export function Auth({
   const locked = busy || phonePending;
   const accepted = login || registrationComplete(agreements);
   const nativeSocial = ready && Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
-  const socialMode = nativeSocial && !emailMode && !phoneMode;
-  const entryMode = socialMode ? 'social' : phoneMode ? 'phone' : 'email';
+  const membershipEntry = !login && ready && !emailMode && !signupProvider;
+  const socialMode = login && nativeSocial && !emailMode && !phoneMode;
+  const entryMode = membershipEntry ? 'membership' : socialMode ? 'social' : signupProvider ? 'consent' : phoneMode ? 'phone' : 'email';
   useLayoutEffect(() => {
     setAgreements(emptyRegistrationChoices());
     setAgreementError("");
     setPhoneMode(false);
+    setSignupProvider(undefined);
   }, [login]);
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });
     heading.current?.closest<HTMLElement>('[data-nf-keyboard-form]')?.scrollTo({ top: 0, behavior: 'instant' });
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [login, emailMode, phoneMode]);
+  }, [login, entryMode]);
+  useLayoutEffect(() => {
+    if (!membershipEntry) return;
+    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!theme) return;
+    const previous = theme.content;
+    theme.content = '#241a15';
+    return () => { theme.content = previous; };
+  }, [membershipEntry]);
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!ready || locked) return;
@@ -158,23 +170,57 @@ export function Auth({
   </button>;
   const receipt = login ? undefined : { ...agreements, version: LEGAL_NOTICE_VERSION, registrationVersion };
   const consentReview = ready && !login && <RegistrationAgreements value={agreements} change={setAgreements} onPrivacy={onPrivacy} disabled={locked}/>;
+  function returnToMembership() {
+    setSignupProvider(undefined);
+    setEmailMode(false);
+    setAgreementError("");
+  }
+  if (membershipEntry) return (
+    <main className="wd-membership-entry-screen" dir="rtl" aria-labelledby="membership-entry-heading">
+      <div className="wd-membership-entry-art" aria-hidden="true">
+        <img src="/brand/welcome/courtyard-dallah.webp" alt="" width="941" height="1672" fetchPriority="high" />
+      </div>
+      <header className="wd-membership-entry-nav">
+        <button type="button" aria-label="رجوع" data-nf-back onClick={back} disabled={locked}><ArrowRight size={22} aria-hidden="true" /></button>
+        <BrandWordmark />
+      </header>
+      <div className="wd-membership-entry-content">
+        <h1 id="membership-entry-heading" ref={heading} tabIndex={-1}>طلب العضوية</h1>
+        <p>التقديم مجاني</p>
+        <div className="wd-membership-entry-actions" aria-label="خيارات إنشاء الحساب">
+          {nativeSocial && <>
+            <button type="button" onClick={() => setSignupProvider('apple')} disabled={locked}><AppleProviderMark /><span>المتابعة باستخدام <bdi>Apple</bdi></span></button>
+            <button type="button" onClick={() => setSignupProvider('google')} disabled={locked}><GoogleProviderMark /><span>المتابعة باستخدام <bdi>Google</bdi></span></button>
+          </>}
+          <button type="button" onClick={() => setEmailMode(true)} disabled={locked}>المتابعة بالبريد الإلكتروني</button>
+        </div>
+        <div className="wd-membership-entry-footer">
+          <button type="button" onClick={switchMode} disabled={locked}>
+            <UserRound size={16} aria-hidden="true"/><span>لدي حساب بالفعل</span>
+          </button>
+          <button type="button" onClick={onPrivacy} disabled={locked}>
+            <ShieldCheck size={16} aria-hidden="true"/><span>الشروط والخصوصية</span>
+          </button>
+        </div>
+      </div>
+    </main>
+  );
   return (
-    <Frame back={back} swipeBack={!phoneMode && !credentials.email && !credentials.password && !Object.values(agreements).some(Boolean)} backDisabled={locked} title={login ? "تسجيل الدخول" : "حساب جديد"} className="nf-auth-frame" headerAction={<KeyboardDismiss/>}>
+    <Frame back={!login && ready ? returnToMembership : back} swipeBack={!phoneMode && !credentials.email && !credentials.password && !Object.values(agreements).some(Boolean)} backDisabled={locked} title={login ? "تسجيل الدخول" : "حساب جديد"} className="nf-auth-frame" headerAction={<KeyboardDismiss/>}>
       <section key={`${login ? 'login' : 'signup'}-${entryMode}`} className="nf-auth-hero" data-auth-stage={login ? 'login' : 'signup'} data-auth-mode={entryMode}>
         <div className="nf-auth-signature" aria-hidden="true">
           <span />
           <img src="/brand/wudayn-emblem-v2.png" alt="" width="34" height="40" />
           <span />
         </div>
-        <h1 ref={heading} tabIndex={-1}>{login ? "أهلًا بعودتك" : "حسابك في وُدَين"}</h1>
+        <h1 ref={heading} tabIndex={-1}>{login ? "أهلًا بعودتك" : signupProvider ? "قبل إنشاء حسابك" : "حسابك في وُدَين"}</h1>
         {!login && <details className="nf-auth-brief">
           <summary><ShieldCheck size={17} aria-hidden="true"/><span>طلب العضوية مجاني</span><ChevronDown size={15} aria-hidden="true"/></summary>
           <p>إذا اكتمل التحقق من ملفك، تقدر تستكشف مجانًا. الباقات المدفوعة باختيارك.</p>
         </details>}
       </section>
       <section key={`${login ? 'login' : 'signup'}-${entryMode}-panel`} className="nf-auth-panel" data-auth-mode={entryMode}>
-      {nativeSocial && !emailMode && !phoneMode && consentReview}
-      {nativeSocial && !emailMode && !phoneMode && <div className="nf-social-login" aria-label="خيارات تسجيل الدخول">
+      {socialMode && <div className="nf-social-login" aria-label="خيارات تسجيل الدخول">
         <button type="button" className="nf-provider-button nf-provider-button--apple" disabled={locked || !accepted} onClick={() => onSocial('apple', receipt)}>
           <span className="nf-provider-mark"><AppleProviderMark/></span><span>المتابعة باستخدام Apple</span><ArrowLeft size={17}/>
         </button>
@@ -182,8 +228,15 @@ export function Auth({
           <span className="nf-provider-mark"><GoogleProviderMark/></span><span>المتابعة باستخدام Google</span><ArrowLeft size={17}/>
         </button>
       </div>}
+      {signupProvider && <>
+        {consentReview}
+        <button className="f-primary" type="button" disabled={locked || !accepted} onClick={() => onSocial(signupProvider, receipt)}>
+          {signupProvider === 'apple' ? 'المتابعة باستخدام Apple' : 'المتابعة باستخدام Google'}
+          <ArrowLeft size={18} aria-hidden="true" />
+        </button>
+      </>}
       {phoneMode && consentReview}
-      {ready && phoneMode ? <PhoneAuth login={login} onVerified={onPhoneVerified} busy={locked || !accepted} setBusy={setPhonePending} /> : ready && (!nativeSocial || emailMode) ? (
+      {ready && phoneMode ? <PhoneAuth login={login} onVerified={onPhoneVerified} busy={locked || !accepted} setBusy={setPhonePending} /> : ready && !signupProvider && (!nativeSocial || emailMode) ? (
         <form className="flow-form" onSubmit={send} aria-busy={locked} data-entry-step="credentials">
           {<div className="nf-auth-input-group"><label>
             البريد الإلكتروني
@@ -249,7 +302,7 @@ export function Auth({
         </div>
       ) : null}
       <div className="nf-auth-alternatives">
-        {nativeSocial && !phoneMode && <button type="button" className="f-link" disabled={locked} onClick={() => setEmailMode(value => !value)}>
+        {login && nativeSocial && !phoneMode && <button type="button" className="f-link" disabled={locked} onClick={() => setEmailMode(value => !value)}>
           {emailMode ? 'خيارات الدخول الأخرى' : 'المتابعة بالبريد الإلكتروني'}
         </button>}
         {login && !phoneMode && <button type="button" className="f-link" disabled={locked} onClick={() => setRecovering(true)}>نسيت كلمة المرور؟</button>}

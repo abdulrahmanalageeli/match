@@ -1752,14 +1752,13 @@ html[data-wd-nav="back"]::view-transition-new(wd-step) { z-index: -1; }
   background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #ae778655, #54152a33) border-box;
   border-color: transparent;
 }
-/* Brand watermark: the emblem rises from the footer, fading out as it climbs. */
+/* Footer: two hairline paths rise from either side and meet just above the button. */
 .phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content { position: relative; overflow-x: clip; }
 .phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content::after {
-  content: ''; position: absolute; z-index: 0; left: 50%; bottom: 0; transform: translate(-50%, 50%);
-  inline-size: min(112%, 500px); aspect-ratio: 1; pointer-events: none;
-  background: linear-gradient(to bottom, #ae778600 10%, #ae778638 26%, #ae77862e 38%, #ae778600 50%);
-  -webkit-mask: url('/brand/registration/logo-line.webp') center / contain no-repeat;
-  mask: url('/brand/registration/logo-line.webp') center / contain no-repeat;
+  content: ''; position: absolute; z-index: 0; inset-inline: 0; bottom: 0; block-size: 150px; pointer-events: none;
+  background: url('/brand/registration/paths.svg') center bottom / 100% 100% no-repeat; opacity: .6;
+  -webkit-mask: linear-gradient(to bottom, transparent 0%, #000 40%, #000 85%, transparent 100%);
+  mask: linear-gradient(to bottom, transparent 0%, #000 40%, #000 85%, transparent 100%);
 }
 .phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content > * { position: relative; z-index: 1; }
 @media (max-height: 760px) {

@@ -35,6 +35,11 @@ import {
   Welcome,
 } from "./Screens";
 import { request, ServiceError, serviceReady } from "./api";
+import { Capacitor } from "@capacitor/core";
+import type { RegisterEntry } from "./Welcome";
+
+// Apple and Google sign-in run through the native bridges on iPhone.
+const nativeSocialSignIn = serviceReady && Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
 import { memberPendingSends } from "./community/nativePendingSends";
 import { clearMemberChatDrafts, memberChatDrafts } from "./community/memberChatDrafts";
 import { clearSession, readSession, saveSession } from "./session";
@@ -533,6 +538,8 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
     window.scrollTo({ top, behavior: 'instant' });
   }, [view, ios]);
   const atWelcome = !loading && !demo && !token && !live && view === "main";
+  const [welcomeSheet, setWelcomeSheet] = useState(false);
+  const [registerEntry, setRegisterEntry] = useState<RegisterEntry>('email');
   const [guideSeen, setGuideSeen] = useState(overviewSeen);
   const [guideReplayed, setGuideReplayed] = useState(false);
   const [guideClosedHere, setGuideClosedHere] = useState(false);
@@ -540,7 +547,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   const canShowArrivalPrompt = guideEntry && !loading && !socialPending && !conversationIntent &&
     !publicationOpen && !policy && !confirm && !onboardingPreview && !error;
   const showArrivalGuide = canShowArrivalPrompt && (!guideSeen || guideReplayed) &&
-    (guideReplayed || (!startAtLogin && !openLogin));
+    (guideReplayed || (!atWelcome && !startAtLogin && !openLogin));
   const showMemberNotices = (demo || Boolean(token && live?.user.id === token)) && !loading && !busy &&
     !socialPending && !showArrivalGuide && !onboardingPreview && !policy && !confirm && !error &&
     !publicationOpen && !reportReceipt && !(membershipReceipt && !receiptDismissed) &&
@@ -585,7 +592,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   useEffect(()=>{
     if (view==='register' && !demo) void import('./launchEvents').then(({noteSignupStart})=>noteSignupStart());
   },[view,demo]);
-  function leaveWelcome(target: "register" | "login" | "demo" | "intake") {
+  function leaveWelcome(target: "register" | "login" | "demo" | "intake", entry?: RegisterEntry) {
 
     const intent = ++welcomeIntent.current;
     const welcome = document.querySelector(".nf-welcome");
@@ -593,13 +600,15 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       if (intent !== welcomeIntent.current || !welcome?.isConnected) return;
       if (target === "intake" || target === "demo") enterDemo(target === "intake");
       else {
-        welcomeFocus.current = target === "login" ? ".nf-mast-login" : ".nf-join";
+        welcomeFocus.current = target === "login" ? ".nf-mast-login" : `.wd-live-auth [data-provider="${entry ?? 'email'}"]`;
+        if (target === "login") setWelcomeSheet(false);
+        else setRegisterEntry(entry ?? 'email');
         go(target);
       }
     };
     const open = () => {
       if (intent === welcomeIntent.current && welcome?.isConnected)
-        welcomeNavigation(move, "forward", ".phone-app main h1", target === "register");
+        welcomeNavigation(move, "forward", ".phone-app main h1");
     };
     const warmDestination = target === "intake" ? warmIntake : target === "demo" ? warmCommunity : true;
     if (warmDestination) { open(); return; }
@@ -1248,8 +1257,13 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       <Auth
         key={view}
         login={view === "login"}
-        back={() => welcomeNavigation(() => go("main"), "back", welcomeFocus.current, view === "register")}
-        switchMode={() => go(view === "login" ? "register" : "login")}
+        entry={view === "register" ? registerEntry : undefined}
+        back={() => welcomeNavigation(() => go("main"), "back", welcomeFocus.current)}
+        switchMode={() => {
+          // New members choose how to register on the welcome sheet.
+          if (view === "login") { welcomeFocus.current = ".wd-live-auth button"; setWelcomeSheet(true); welcomeNavigation(() => go("main"), "back", welcomeFocus.current); }
+          else go("login");
+        }}
         submit={signIn}
         onSocial={signInSocial}
         onPhoneVerified={phoneSignedIn}
@@ -1264,7 +1278,9 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
     screen = (
       <Welcome
         skipOpening={guideClosedHere} onGuide={()=>{window.scrollTo({top:0,behavior:'instant'});setGuideReplayed(true);}}
-        onRegister={() => leaveWelcome("register")}
+        social={nativeSocialSignIn}
+        sheet={welcomeSheet} onSheet={setWelcomeSheet}
+        onRegister={entry => leaveWelcome("register", entry)}
         onLogin={() => leaveWelcome("login")}
         onDemo={() => leaveWelcome("demo")}
         onDemoIntake={() => leaveWelcome("intake")}

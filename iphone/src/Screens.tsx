@@ -99,8 +99,11 @@ export function Auth({
   onDemo,
   onPrivacy,
   onPhoneVerified,
+  entry,
 }: {
   login: boolean;
+  /** How the member chose to register on the welcome sheet. */
+  entry?: 'apple' | 'google' | 'email';
   back: Click;
   switchMode: Click;
   submit: (email: string, password: string, consent?: SignupAgreements, verification?: SignupVerification) => void;
@@ -114,8 +117,8 @@ export function Auth({
   const [recovering, setRecovering] = useState(false);
   const [visible, setVisible] = useState(false);
   const [phoneMode, setPhoneMode] = useState(false);
-  const [emailMode, setEmailMode] = useState(false);
-  const [signupProvider, setSignupProvider] = useState<'apple' | 'google'>();
+  const [emailMode, setEmailMode] = useState(entry === 'email');
+  const [signupProvider, setSignupProvider] = useState<'apple' | 'google' | undefined>(entry === 'apple' || entry === 'google' ? entry : undefined);
   const [phonePending, setPhonePending] = useState(false);
   const [agreements, setAgreements] = useState(emptyRegistrationChoices);
   const [agreementError, setAgreementError] = useState("");
@@ -131,7 +134,7 @@ export function Auth({
     setAgreements(emptyRegistrationChoices());
     setAgreementError("");
     setPhoneMode(false);
-    setSignupProvider(undefined);
+    setSignupProvider(!login && (entry === 'apple' || entry === 'google') ? entry : undefined);
   }, [login]);
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -171,6 +174,7 @@ export function Auth({
   const receipt = login ? undefined : { ...agreements, version: LEGAL_NOTICE_VERSION, registrationVersion };
   const consentReview = ready && !login && <RegistrationAgreements value={agreements} change={setAgreements} onPrivacy={onPrivacy} disabled={locked}/>;
   function returnToMembership() {
+    if (entry) { back(); return; }
     setSignupProvider(undefined);
     setEmailMode(false);
     setAgreementError("");

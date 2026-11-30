@@ -1,127 +1,174 @@
-import { BrandWordmark } from './Brand';
-import { WelcomePairPreview } from './WelcomePairPreview';
-import { WhyWudayn } from './WhyWudayn';
-import { createPortal, preload } from 'react-dom';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowDown, Check, Compass, HeartHandshake, MessageCircle, UsersRound } from './BrandIcons';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { preload } from 'react-dom';
+import { ArrowLeft } from './BrandIcons';
 import { feedback } from './feedback/haptics';
+import { LogoHero } from './onboarding/LogoHero';
 import { useDevicePreferences, useSystemReducedMotion } from './settings/preferences';
-import { MotionPressButton, MotionReveal } from './motion/Reanimated';
-import './welcome.css';
+import { playLiveExample } from './welcome/liveExample';
+import './welcome/welcomeLive.css';
 
+export type RegisterEntry = 'apple' | 'google' | 'email';
 type WelcomeProps = {
-  onRegister: () => void; onLogin: () => void; onPrivacy: () => void;
-  onDemo?: () => void; onDemoIntake?: () => void; replayIntro?: boolean; skipOpening?:boolean; onGuide?:()=>void;
+  onRegister: (entry: RegisterEntry) => void; onLogin: () => void; onPrivacy: () => void;
+  onGuide?: () => void; skipOpening?: boolean;
+  /** Apple and Google are offered where the native sign-in exists (iOS). */
+  social?: boolean;
+  /** The sign-up sheet, kept by the app so Back from registration returns to it. */
+  sheet?: boolean; onSheet?: (open: boolean) => void;
+  onDemo?: () => void; onDemoIntake?: () => void; replayIntro?: boolean;
 };
-const previews = [
-  { id: 'luna', label: 'لونا', icon: MessageCircle, title: 'وش يهمّك في شريك حياتك؟', description: 'احكِ للونا عن يومك وعن الزواج اللي تتمناه. تقترح إجابات من كلامك، وأنت تراجعها وتكمّل اللي باقي.', alt: 'جلسة التوافق مع لونا وسؤالها الافتتاحي عن حياتك والشريك اللي تتمناه' },
-  { id: 'discovery', label: 'الاكتشاف', icon: Compass, title: 'مين يشاركك أولوياتك؟', description: 'تصفّح الترشيحات أو افتح جميع الملفات وحدّد اللي يهمّك. ومع وسام الجدية، تقدر توصف للونا الشخص اللي تبحث عنه بكلامك.', alt: 'دليل الملفات مع البحث والتصفية وصور الأعضاء ونسب التوافق' },
-  { id: 'compatibility', label: 'التوافق', icon: HeartHandshake, title: 'وش وراء النسبة؟', description: 'افتح النسبة وشوف كيف تناسب رغبات كل طرف حياة الثاني. واقرأ عن طباعكم، من طريقة الحوار إلى حاجتكم للهدوء.', alt: 'تفاصيل التوافق لملفين توضيحيين وفيها قراءات التفضيلات والطباع' },
-  { id: 'journey', label: 'التعارف', icon: UsersRound, title: 'قبل أول رسالة، تتفقون.', description: 'بعد قبول الطلب، تقترح المرأة مدة التعارف ويوافق الرجل. يبدأ الوقت بعد توقيع الاثنين، وتكون الخطوة الجاية باتفاقكم.', alt: 'ميثاق التعارف وخيارات مدته قبل توقيع الطرفين وبدء المحادثة' },
-] as const;
-function WelcomeLogo({ maskId, className }: { maskId: string; className: string }) {
-  return <svg className={className} viewBox="0 0 768 768" aria-hidden="true"><defs><mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="768" height="768">
-          <path className="wd-logo-stroke wd-logo-first" d="M270 165C285 220 175 280 194 408S280 545 346 630" pathLength="1" fill="none" stroke="white" strokeWidth="280" strokeLinecap="round"/>
-          <path className="wd-logo-stroke wd-logo-second" d="M500 265C599 300 594 424 515 482S405 535 347 630" pathLength="1" fill="none" stroke="white" strokeWidth="280" strokeLinecap="round"/>
-          <rect className="wd-logo-finish" width="768" height="768" fill="white"/>
-        </mask></defs>{className === 'wd-welcome-emblem' && <image href="/brand/wudayn-heart-v2.png" width="768" height="768" style={{ filter: 'brightness(0) invert(1)' }} mask={`url(#${maskId})`}/>}<image className="wd-logo-color" href="/brand/wudayn-heart-v2.png" width="768" height="768" mask={`url(#${maskId})`}/></svg>;
-}
 
-// Returning from login/privacy never restarts the opening in this app session.
+// The two halves of the emblem meet once per app session; later visits arrive composed.
 let arrivalSeen = false;
 
-export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening=false, replayIntro = false }: WelcomeProps) {
-  preload('/brand/welcome/membership-gate-plaster.webp', { as: 'image', fetchPriority: 'low' });
-  preload('/brand/wudayn-signature-wordmark.webp', { as: 'image', fetchPriority: 'low' });
-  preload('/brand/welcome/courtyard-dallah.webp', { as: 'image', fetchPriority: 'low' });
+function AppleMark() {
+  return <svg width="17" height="20" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.3.8 1.4 0 2.3-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4ZM11.6 3c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5Z"/></svg>;
+}
+function GoogleMark() {
+  return <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>;
+}
+
+export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening = false, replayIntro = false, social = false, sheet: sheetProp, onSheet }: WelcomeProps) {
+  preload('/demo/portraits/abdullah.webp', { as: 'image' });
+  preload('/brand/registration/logo-him.webp', { as: 'image', fetchPriority: 'high' });
+  preload('/brand/registration/logo-her.webp', { as: 'image', fetchPriority: 'high' });
   const { value } = useDevicePreferences();
   const systemReduced = useSystemReducedMotion();
   const reduced = value.reducedMotion || systemReduced;
-  const [introducing, setIntroducing] = useState(() => !skipOpening && (replayIntro || !arrivalSeen) && !reduced && !document.hidden);
-  const [revealDelay, setRevealDelay] = useState(() => introducing ? 1750 : 0);
-  const [hidden, setHidden] = useState(() => document.hidden);
-  const [selected, setSelected] = useState(0);
-  const launchRef = useRef<HTMLDivElement>(null);
-  const [docking, setDocking] = useState(false);
-  const maskId = useId().replaceAll(':', '');
-  const previewId = useId();
-  const preview = previews[selected];
-  useLayoutEffect(() => { arrivalSeen = true; if (reduced) setIntroducing(false); }, [reduced]);
-  useEffect(() => {
-    const visibility = () => { setHidden(document.hidden); if (document.hidden) setIntroducing(false); };
-    document.addEventListener('visibilitychange', visibility);
-    return () => document.removeEventListener('visibilitychange', visibility);
-  }, []);
+  const [arriving, setArriving] = useState(() => !skipOpening && (replayIntro || !arrivalSeen) && !reduced && !document.hidden);
+  const [ownSheet, setOwnSheet] = useState(false);
+  const sheet = sheetProp ?? ownSheet;
+  const setSheet = (open: boolean) => { if (onSheet) onSheet(open); else setOwnSheet(open); };
+  const root = useRef<HTMLElement>(null);
+  const mark = useRef<HTMLSpanElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  const agree = useRef<HTMLElement>(null);
+  const dots = useRef<HTMLSpanElement>(null);
+  const cta = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; id: number } | null>(null);
+
+  useLayoutEffect(() => { arrivalSeen = true; }, []);
+
+  // Arrival: the two halves meet at the centre of the screen, then the emblem docks
+  // into the header and the page composes itself around it.
   useLayoutEffect(() => {
-    if (!introducing) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    launchRef.current?.focus({ preventScroll: true });
-    const dock = window.setTimeout(() => setDocking(true), 800);
-    const timer = window.setTimeout(() => { setIntroducing(false); setDocking(false); }, 2150);
-    return () => { window.clearTimeout(dock); window.clearTimeout(timer); document.body.style.overflow = previousOverflow; };
-  }, [introducing]);
-  function skipIntro() {
-    setRevealDelay(0);
-    setIntroducing(false); setDocking(false);
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.nf-join')?.focus({ preventScroll: true }));
+    if (!arriving) return;
+    const node = mark.current;
+    if (!node) { setArriving(false); return; }
+    const box = node.getBoundingClientRect();
+    const scale = Math.min(140, innerWidth * .36) / box.width;
+    const dx = innerWidth / 2 - (box.left + box.width / 2), dy = innerHeight * .44 - (box.top + box.height / 2);
+    const docked = node.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, offset: .6 },
+      { transform: 'none' },
+    ], { duration: 2300, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' });
+    // The page starts composing while the emblem is still settling into place.
+    const compose = window.setTimeout(() => setArriving(false), 1750);
+    const skip = () => { docked.finish(); setArriving(false); };
+    window.addEventListener('pointerdown', skip, { once: true });
+    window.addEventListener('keydown', skip, { once: true });
+    return () => {
+      window.clearTimeout(compose);
+      window.removeEventListener('pointerdown', skip); window.removeEventListener('keydown', skip);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The live example starts once the page has composed (immediately for returning visits).
+  useEffect(() => {
+    if (arriving || !root.current || !frame.current || !thread.current || !agree.current || !dots.current) return;
+    return playLiveExample({
+      stage: root.current, window: frame.current, thread: thread.current, agree: agree.current,
+      dots: [...dots.current.children] as HTMLElement[],
+    }, reduced);
+  }, [arriving, reduced]);
+
+  // The sheet keeps focus inside it, closes on Escape, and returns focus to the button.
+  useEffect(() => {
+    if (!sheet) return;
+    const panel = sheetRef.current;
+    requestAnimationFrame(() => panel?.querySelector<HTMLButtonElement>('.wd-live-auth button')?.focus({ preventScroll: true }));
+    const keys = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setSheet(false); }
+      if (event.key !== 'Tab' || !panel) return;
+      const items = [...panel.querySelectorAll<HTMLElement>('button')];
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', keys);
+    return () => { document.removeEventListener('keydown', keys); cta.current?.focus({ preventScroll: true }); };
+  }, [sheet]);
+
+  function begin() { feedback('selection'); setSheet(true); }
+  function choose(entry: RegisterEntry) { feedback('selection'); onRegister(entry); }
+  function grab(event: ReactPointerEvent<HTMLDivElement>) {
+    if ((event.target as HTMLElement).closest('button')) return;
+    drag.current = { y: event.clientY, id: event.pointerId };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.style.transition = 'none';
   }
-  function begin() { feedback('selection'); onRegister(); }
+  function pull(event: ReactPointerEvent<HTMLDivElement>) {
+    if (drag.current?.id !== event.pointerId) return;
+    const dy = event.clientY - drag.current.y;
+    event.currentTarget.style.transform = `translateY(${dy > 0 ? dy : dy / 6}px)`;
+  }
+  function release(event: ReactPointerEvent<HTMLDivElement>) {
+    if (drag.current?.id !== event.pointerId) return;
+    const dy = event.clientY - drag.current.y;
+    drag.current = null;
+    event.currentTarget.style.transition = '';
+    event.currentTarget.style.transform = '';
+    if (dy > 90) setSheet(false);
+  }
 
-  return <>
-    {introducing && !reduced && !hidden && createPortal(<div ref={launchRef} tabIndex={-1} className="wd-launch-screen" data-docking={docking || undefined} dir="rtl" role="dialog" aria-modal="true" aria-label="مرحبًا بك في وُدَين" onPointerDown={skipIntro} onKeyDown={event => {
-      if (event.key === 'Escape') { event.preventDefault(); skipIntro(); }
-      if (event.key === 'Tab') { event.preventDefault(); skipIntro(); }
-    }}>
-      <div className="wd-launch-door" aria-hidden="true"><picture><source media="(max-width: 759px)" srcSet="/brand/welcome/shared-future-retina.webp"/><img src="/brand/welcome/shared-future.webp" alt=""/></picture></div>
-      <div className="wd-launch-brand"><WelcomeLogo maskId={maskId+'-launch'} className="wd-launch-emblem"/><BrandWordmark className="wd-launch-wordmark"/></div>
-    </div>, document.body)}
-    <main inert={introducing || undefined} aria-hidden={introducing || undefined} className="nf-welcome nf-arrival wd-welcome" dir="rtl" data-opening={introducing && !reduced || undefined} data-still={reduced || hidden || undefined} aria-labelledby="arrival-heading">
-    <header className="wd-welcome-nav">
-      <div className="wd-welcome-brand" role="img" aria-label="وُدَين">
-        <WelcomeLogo maskId={maskId} className="wd-welcome-emblem"/>
-        <BrandWordmark className="wd-welcome-wordmark"/>
+  return <main ref={root} className="nf-welcome wd-live" dir="rtl" aria-labelledby="arrival-heading"
+    data-arriving={arriving || undefined} data-sheet={sheet || undefined}>
+    <div className="wd-live-page" inert={sheet || arriving || undefined}>
+      <header className="wd-live-top">
+        <span className="wd-live-brand" role="img" aria-label="وُدَين"><span ref={mark} className="wd-live-mark"><LogoHero size="small"/></span><b aria-hidden="true">وُدَين</b></span>
+        <button type="button" className="nf-mast-login wd-live-login" onClick={onLogin}>لدي حساب</button>
+      </header>
+
+      <section className="wd-live-demo" aria-label="مثال توضيحي لطريقة عمل وُدَين">
+        <div className="wd-live-meta">
+          <span className="wd-live-tag"><i/>مثال توضيحي · كيف يعمل وُدَين</span>
+          <span ref={dots} className="wd-live-dots" aria-hidden="true"><i/><i/></span>
+        </div>
+        <p className="wd-live-sr">تسألك لونا عمّا يهمّك، وتفهم من كلامك إجاباتك، ثم يعرض لك وُدَين من يشاركك هذه الأولويات وما يحتاج نقاشًا بينكما. الصورة تظهر بعد القبول.</p>
+        <div ref={frame} className="wd-live-window" aria-hidden="true"><div ref={thread} className="wd-live-thread"/></div>
+      </section>
+
+      <div className="wd-live-copy">
+        <h1 id="arrival-heading"><span>شخص ترتاح له.</span> <span className="wd-live-soft">وحياة <em ref={agree}>تتفقون</em> عليها.</span></h1>
       </div>
-      <button type="button" className="nf-mast-login wd-welcome-login" onClick={onLogin}>تسجيل الدخول <ArrowLeft size={15} aria-hidden="true"/></button>
-      <p className="wd-name-meaning"><span>من الوُدّ؛ محبّة وألفة بين اثنين.</span></p>
-    </header>
-
-    <section className="wd-welcome-hero">
-      <MotionReveal className="wd-hero-copy" delay={revealDelay} duration={700} distance={14}>
-        {/* The concept, shown: two real-looking profiles, one topic, and what Wudayn found. */}
-        <div className="wd-pair-deck"><WelcomePairPreview visible={!introducing && !hidden} reduced={reduced}/></div>
-        <span className="wd-welcome-kicker"><span/> تعارف بنية زواج واضحة</span>
-        <h1 id="arrival-heading">شخص ترتاح له.<br/><em>وحياة تتفقون عليها.</em></h1>
-        <div className="wd-hero-actions"><MotionPressButton type="button" className="nf-join wd-welcome-primary" onClick={begin}>ابدأ طلب العضوية <ArrowLeft size={18} aria-hidden="true"/></MotionPressButton><p className="wd-seriousness-proof">توافق قبل التواصل <i/> مدة متفق عليها <i/> خطوة رسمية واضحة</p><a className="wd-welcome-explore" href="#welcome-experience">اكتشف وُدَين <ArrowDown size={15} aria-hidden="true"/></a></div>
-      </MotionReveal>
-      <figure className="wd-hero-art">
-        <picture><source media="(max-width: 759px)" srcSet="/brand/welcome/shared-future-retina.webp"/><img src="/brand/welcome/shared-future.webp" alt="مشهد تعبيري لشريكين يبدآن حياة مشتركة" width="1200" height="800" fetchPriority="high"/></picture>
-
-      </figure>
-    </section>
-
-    <div className="wd-welcome-principles" aria-label="ما يميّز التجربة"><span><Check size={15} aria-hidden="true"/> ملف بكلامك</span><span><Check size={15} aria-hidden="true"/> توافق بأسبابه</span><span><Check size={15} aria-hidden="true"/> تعارف باتفاق</span></div>
-
-    <section className="wd-product-story" id="welcome-experience" aria-labelledby="welcome-experience-heading">
-      <div className="wd-product-copy"><span className="wd-welcome-kicker">وُدَين من الداخل</span><h2 id="welcome-experience-heading">من كلامك عن نفسك<br/>إلى أول حديث بينكم.</h2>
-        <div className="wd-preview-controls" role="group" aria-label="استكشف شاشات التطبيق">{previews.map((item,index)=><button type="button" key={item.id} aria-pressed={selected===index} aria-controls={previewId} onClick={()=>setSelected(index)}><item.icon size={17} strokeWidth={1.6} aria-hidden="true"/><span>{item.label}</span></button>)}</div>
-        <div className="wd-preview-description" aria-live="polite" aria-atomic="true"><h3>{preview.title}</h3><p>{preview.description}</p></div>
-        <WhyWudayn label="تعرّف على منهج وُدَين"/>
+      <div className="wd-live-actions">
+        <button ref={cta} type="button" className="nf-join wd-live-cta" onClick={begin} aria-haspopup="dialog" aria-expanded={sheet}>
+          <span>ابدأ طلب العضوية</span><ArrowLeft size={18} aria-hidden="true"/>
+        </button>
+        <p className="wd-live-fine">التقديم مجاني <i/> نراجع كل طلب بعناية{onGuide && <> <i/> <button type="button" onClick={onGuide}>جولة في وُدَين</button></>}</p>
       </div>
-      <figure className="wd-product-figure" id={previewId} aria-label={preview.alt}>
-        <div className="wd-product-halo" aria-hidden="true"/>
-        <div className="wd-device"><div className="wd-device-top" aria-hidden="true"><span>وُدَين</span><i/></div><div className="wd-device-screen"><img key={preview.id} src={`/brand/welcome/${preview.id}.webp`} alt={preview.alt} width="804" height="1160" loading="lazy" decoding="async"/></div></div>
-        <figcaption>من داخل وُدَين · ملفات توضيحية</figcaption>
-      </figure>
-    </section>
+    </div>
 
-    <section className="wd-intention" aria-labelledby="welcome-intention-heading"><div className="wd-intention-heading"><span className="wd-welcome-kicker">بعد قبول الطلب</span><h2 id="welcome-intention-heading">كيف تمشي<br/>خطوة التعارف؟</h2></div><ol className="wd-intention-list">
-      <li><span>٠١</span><div><h3>مدة تختارونها سوا</h3><p>أسبوع، أسبوعين أو شهر. تعرفون من البداية متى توقفون وتراجعون خطوتكم.</p></div></li>
-      <li><span>٠٢</span><div><h3>قرار تكملون فيه سوا</h3><p>إذا اخترتوا التعارف الحصري، تتوقف الترشيحات الجديدة. وعند نهاية المدة، تقدرون تتفقون على التمديد أو على الخطوة العائلية.</p></div></li>
-      <li><span>٠٣</span><div><h3>محادثة خاصة للأهل</h3><p>إذا وافقتوا، يفتح «جسر الأهل» مساحة منفصلة لترتيب الخطوة الرسمية. حديثكم الأول يبقى بينكم.</p></div></li>
-    </ol></section>
-
-    <section className="wd-welcome-purpose" aria-labelledby="welcome-purpose-heading"><img src="/brand/wudayn-heart-v2.png" alt="" width="768" height="768" loading="lazy" aria-hidden="true"/><span className="wd-welcome-kicker">لبداية حياة مشتركة</span><h2 id="welcome-purpose-heading">خلّ البداية<br/>تشبهك.</h2><MotionPressButton type="button" className="wd-welcome-primary wd-purpose-cta" onClick={begin}>ابدأ طلب العضوية <ArrowLeft size={18} aria-hidden="true"/></MotionPressButton></section>
-    <footer className="wd-welcome-footer"><BrandWordmark/>{onGuide&&<button type="button" onClick={onGuide}>جولة في وُدَين</button>}<button type="button" onClick={onPrivacy}>الخصوصية وشروط الاستخدام</button></footer>
-  </main></>;
+    <div className="wd-live-scrim" aria-hidden="true" onClick={() => setSheet(false)}/>
+    <div ref={sheetRef} className="wd-live-sheet" role="dialog" aria-modal="true" aria-labelledby="welcome-sheet-heading"
+      inert={!sheet || undefined} aria-hidden={!sheet || undefined}
+      onPointerDown={grab} onPointerMove={pull} onPointerUp={release} onPointerCancel={release}>
+      <span className="wd-live-grab" aria-hidden="true"/>
+      <h2 id="welcome-sheet-heading">طلب العضوية</h2>
+      <p className="wd-live-lead">اختر طريقة التسجيل، وبعدها نكمّل ملفك ونتحاور قليلًا مع لونا.</p>
+      <div className="wd-live-auth">
+        {social && <>
+          <button type="button" data-provider="apple" onClick={() => choose('apple')}><AppleMark/><span>المتابعة مع <bdi>Apple</bdi></span></button>
+          <button type="button" data-provider="google" onClick={() => choose('google')}><GoogleMark/><span>المتابعة مع <bdi>Google</bdi></span></button>
+        </>}
+        <button type="button" data-provider="email" onClick={() => choose('email')}>المتابعة بالبريد الإلكتروني</button>
+      </div>
+      <p className="wd-live-terms">نعرض عليك <button type="button" onClick={onPrivacy}>الشروط والخصوصية</button> لتراجعها قبل إنشاء الحساب.</p>
+      <button type="button" className="wd-live-member" onClick={() => { setSheet(false); onLogin(); }}>لدي حساب بالفعل</button>
+    </div>
+  </main>;
 }

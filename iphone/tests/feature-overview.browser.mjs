@@ -24,8 +24,11 @@ try {
     await page.goto(base, { waitUntil: 'domcontentloaded' });
     const guide = page.locator('.wd-overview');
     const welcome = page.locator('.nf-welcome');
+    // The welcome explains itself first; the tour opens from its link.
+    await welcome.waitFor();
+    assert.equal(await guide.count(), 0);
+    await welcome.getByRole('button', { name: 'جولة في وُدَين' }).click();
     await guide.waitFor();
-    assert.equal(await welcome.count(), 0);
     await page.evaluate(() => document.fonts.ready);
     for (let chapter = 0; chapter < 4; chapter++) {
       const tab = guide.locator('nav button').nth(chapter);
@@ -41,11 +44,7 @@ try {
       await guide.locator('footer .f-primary').click();
     }
     await welcome.waitFor();
-    assert.equal(await page.locator('.wd-launch-screen').count(), 0);
-    if (width <= 759) {
-      const hero = welcome.locator('.wd-welcome-hero picture img');
-      assert.ok(await hero.evaluate(image => image.currentSrc.endsWith('/shared-future-retina.webp')));
-    }
+    assert.equal(await page.locator('.wd-live[data-arriving]').count(), 0);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await welcome.waitFor();
     assert.equal(await guide.count(), 0);
@@ -73,7 +72,7 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
   }
-  console.log('Passed first visit, all guide chapters, persistence, guest replay and skip on mobile and desktop.');
+  console.log('Passed welcome-first visit, all guide chapters, persistence, guest replay and skip on mobile and desktop.');
 } finally {
   await browser?.close();
   await new Promise(resolveClose => server.httpServer.close(resolveClose));

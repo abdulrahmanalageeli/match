@@ -21,9 +21,10 @@ function Submitted(){const[busy,setBusy]=useState(false);return <SupportProvider
 window.__refreshes=0;
 function Fixture(){const[login,setLogin]=useState(params.has('login'));const[policy,setPolicy]=useState(false);const[welcome,setWelcome]=useState(params.has('welcome'));
 const privacy=()=>{window.__privacy++;setPolicy(true);};
-const enter=()=>welcomeNavigation(()=>setWelcome(false),'forward','#membership-entry-heading',true);
-const back=()=>{window.__back++;if(params.has('welcome'))welcomeNavigation(()=>setWelcome(true),'back','.nf-join',true);};
-return <div className="phone-app">{params.has('pending')?<Submitted/>:welcome?<Welcome skipOpening onRegister={enter} onLogin={()=>{setLogin(true);setWelcome(false);}} onPrivacy={privacy}/>:<Auth login={login} ready busy={false} back={back} switchMode={()=>setLogin(v=>!v)} submit={(...args)=>window.__submitted.push(args)} onSocial={provider=>window.__social.push(provider)} onPrivacy={privacy} onDemo={()=>{}} onPhoneVerified={()=>{}}/>}{policy&&<aside aria-label="الشروط"><Policy/><button onClick={()=>setPolicy(false)}>إغلاق الشروط</button></aside>}</div>};createRoot(document.getElementById('root')).render(<Fixture/>);`;
+const[entry,setEntry]=useState();const[sheet,setSheet]=useState(false);
+const enter=e=>{setEntry(e);welcomeNavigation(()=>setWelcome(false),'forward','.phone-app main h1');};
+const back=()=>{window.__back++;if(params.has('welcome'))welcomeNavigation(()=>setWelcome(true),'back','.wd-live-auth button');};
+return <div className="phone-app">{params.has('pending')?<Submitted/>:welcome?<Welcome skipOpening social={params.has('native')} sheet={sheet} onSheet={setSheet} onRegister={enter} onLogin={()=>{setLogin(true);setWelcome(false);}} onPrivacy={privacy}/>:<Auth login={login} entry={entry} ready busy={false} back={back} switchMode={()=>setLogin(v=>!v)} submit={(...args)=>window.__submitted.push(args)} onSocial={provider=>window.__social.push(provider)} onPrivacy={privacy} onDemo={()=>{}} onPhoneVerified={()=>{}}/>}{policy&&<aside aria-label="الشروط"><Policy/><button onClick={()=>setPolicy(false)}>إغلاق الشروط</button></aside>}</div>};createRoot(document.getElementById('root')).render(<Fixture/>);`;
 const server = await createServer({root,mode:'demo',configFile:resolve(root,'vite.config.ts'),cacheDir:resolve(root,'node_modules/.vite-auth-app-entry'),server:{host:'127.0.0.1',port:5292,strictPort:true},
   optimizeDeps:{entries:[],include:['react','react-dom/client','react/jsx-runtime','lucide-react','@capacitor/core','react-native-reanimated','react-native-worklets','@supabase/supabase-js']},
   plugins:[{name:'local-auth-entry',enforce:'pre',resolveId(id,importer){if(id==='virtual:auth-app-entry')return '\0auth-app-entry';if(id.endsWith('/auth/SignupSms'))return '\0signup-confirm-stub';if(id==='./cloud'&&importer?.endsWith('/src/Screens.tsx'))return '\0auth-options-stub';},
@@ -147,65 +148,27 @@ try{browser=await chromium.launch({channel:'chrome',headless:true});const page=a
  await page.setViewportSize({width:390,height:844});
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.goto(base+'?native&welcome');
- const frames = [];
- const recording = process.env.WUDAYN_RECORD_GATE === '1' ? await page.context().newCDPSession(page) : null;
- if (recording) {
-   await page.evaluate(async () => {
-     await document.fonts.ready;
-     await document.querySelector('.wd-hero-art img').decode();
-   });
-   recording.on('Page.screencastFrame', ({sessionId, data, metadata}) => {
-     void recording.send('Page.screencastFrameAck', {sessionId}).catch(() => {});
-     if (metadata.timestamp !== undefined) frames.push({data, time:metadata.timestamp});
-   });
-   await recording.send('Page.startScreencast', {format:'png', everyNthFrame:1});
-   await page.waitForTimeout(450);
- }
- const join=await page.locator('.nf-join').boundingBox();
+ // Welcome → sign-up sheet → the chosen method, and Back returns to the open sheet.
+ const join=await page.locator('.wd-live-cta').boundingBox();
  assert.ok(join && join.y>=0 && join.y+join.height<=844);
  await page.touchscreen.tap(join.x+join.width/2,join.y+join.height/2);
- await page.waitForFunction(()=>document.documentElement.dataset.nfWelcomeHandoff==='door-forward' && document.querySelector('#membership-entry-heading'));
- assert.match(await page.evaluate(()=>getComputedStyle(document.documentElement,'::view-transition').backgroundImage), /membership-gate-plaster\.webp/);
- assert.deepEqual(await page.evaluate(()=>{
-   const root=document.documentElement;
-   return ['old','new'].map(side=>[
-     getComputedStyle(root,`::view-transition-${side}(root)`).opacity,
-     getComputedStyle(root,`::view-transition-${side}(wd-door-scene)`).animationName,
-   ]);
- }),[['0','wd-door-leave'],['0','wd-door-arrive']]);
- await page.waitForTimeout(400);
- await page.screenshot({path:resolve(output,'door-forward.png')});
- await page.waitForFunction(()=>!document.documentElement.dataset.nfWelcomeHandoff);
- assert.equal(await page.locator('#membership-entry-heading').evaluate(el=>el===document.activeElement),true);
- if (recording) {
-   await page.screenshot({path:resolve(output,'sculptural-membership-390.png')});
-   await page.waitForTimeout(650);
- }
- await page.getByRole('button',{name:'رجوع',exact:true}).click();
- await page.waitForFunction(()=>document.documentElement.dataset.nfWelcomeHandoff==='door-back' && document.querySelector('.nf-join'));
- await page.waitForTimeout(400);
- await page.screenshot({path:resolve(output,'door-back.png')});
- await page.waitForFunction(()=>!document.documentElement.dataset.nfWelcomeHandoff);
- assert.equal(await page.locator('.nf-join').evaluate(el=>el===document.activeElement),true);
- if (recording) {
-   await page.waitForTimeout(450);
-   await recording.send('Page.stopScreencast');
-   await recording.detach();
-   const destination = resolve(output,'gate-frames');
-   await mkdir(destination, {recursive:true});
-   assert.ok(frames.length > 10);
-   const manifest = await Promise.all(frames.map(async ({data, time}, index) => {
-     const file = `gate-${index}.png`;
-     await writeFile(resolve(destination,file), Buffer.from(data,'base64'));
-     const interval = Math.max(.017, (frames[index+1]?.time ?? time+.5) - time);
-     return `file '${file}'\nduration ${interval.toFixed(3)}`;
-   }));
-   await writeFile(resolve(destination,'frames.txt'), manifest.join('\n') + `\nfile 'gate-${frames.length-1}.png'\n`);
- }
+ const sheet=page.getByRole('dialog',{name:'طلب العضوية'});
+ await sheet.waitFor();
+ await page.waitForFunction(()=>document.activeElement?.matches('.wd-live-auth [data-provider="apple"]'));
+ assert.deepEqual(await sheet.locator('.wd-live-auth button').allInnerTexts(),['المتابعة مع Apple','المتابعة مع Google','المتابعة بالبريد الإلكتروني']);
+ await page.waitForTimeout(700);
+ await page.screenshot({path:resolve(output,'welcome-sheet.png')});
+ await sheet.getByRole('button',{name:'المتابعة مع Apple'}).click();
+ await page.getByRole('heading',{name:'قبل إنشاء حسابك'}).waitFor();
+ assert.equal(await page.locator('.wd-membership-entry-screen').count(),0,'the chosen method skips the old entry page');
+ await page.locator('.wd-entry-agreements').waitFor();
+ await page.getByRole('button',{name:'رجوع',exact:true}).first().click();
+ await sheet.waitFor();
+ await page.waitForFunction(()=>!document.documentElement.dataset.nfWelcomeHandoff && document.activeElement?.matches('.wd-live-auth button'));
+ await sheet.getByRole('button',{name:'المتابعة بالبريد الإلكتروني'}).click();
+ await page.locator('input[name=email]').waitFor();
+ await page.locator('.wd-entry-agreements').waitFor();
  await page.emulateMedia({reducedMotion:'reduce'});
- await page.locator('.nf-join').click();
- await page.locator('#membership-entry-heading').waitFor();
- assert.equal(await page.evaluate(()=>document.documentElement.dataset.nfWelcomeHandoff),undefined);
  const pendingSizes=[];
  for (const [width,height,top,bottom] of [[375,667,20,16],[390,844,47,34]]) {
    await page.setViewportSize({width,height});

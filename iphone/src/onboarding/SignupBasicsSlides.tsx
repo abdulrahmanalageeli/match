@@ -193,7 +193,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   }
   const latestAdvance = useRef(advance);
   latestAdvance.current = advance;
-  const genderTimer = useRef<number>();
+  const genderTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(genderTimer.current), []);
   function pickGender(value: 'man' | 'woman') {
     setError(null); setInteracted(true);

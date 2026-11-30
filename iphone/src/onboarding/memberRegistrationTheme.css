@@ -1761,8 +1761,11 @@ html[data-wd-nav="back"]::view-transition-new(wd-step) { z-index: -1; }
   mask: linear-gradient(to bottom, transparent 0%, #000 40%, #000 85%, transparent 100%);
 }
 .phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content > * { position: relative; z-index: 1; }
-@media (max-height: 760px) {
+/* Only where there is a real gap above the button; never behind the fields. */
+@media (max-height: 899px) {
   .phone-app .nf-intake.nf-intake--new:has(.wd-name-screen[data-official]) .nf-intake-content::after { display: none; }
+}
+@media (max-height: 760px) {
   .wd-name-screen[data-both] .wd-name-sub { display: none; }
   .wd-name-screen[data-both] .wd-public-name { margin-top: 14px; }
 }

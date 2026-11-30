@@ -4,7 +4,7 @@ import { ArrowLeft } from './BrandIcons';
 import { feedback } from './feedback/haptics';
 import { LogoHero } from './onboarding/LogoHero';
 import { useDevicePreferences, useSystemReducedMotion } from './settings/preferences';
-import { playLiveExample } from './welcome/liveExample';
+import { liveExamples, playLiveExample, type LivePlayer } from './welcome/liveExample';
 import './welcome/welcomeLive.css';
 
 export type RegisterEntry = 'apple' | 'google' | 'email';
@@ -44,7 +44,10 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
   const frame = useRef<HTMLDivElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const agree = useRef<HTMLElement>(null);
-  const dots = useRef<HTMLSpanElement>(null);
+  const dots = useRef<HTMLDivElement>(null);
+  const player = useRef<LivePlayer | null>(null);
+  const example = useRef(0);
+  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const cta = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; id: number } | null>(null);
@@ -80,11 +83,34 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
   // The live example starts once the page has composed (immediately for returning visits).
   useEffect(() => {
     if (arriving || !root.current || !frame.current || !thread.current || !agree.current || !dots.current) return;
-    return playLiveExample({
+    const live = playLiveExample({
       stage: root.current, window: frame.current, thread: thread.current, agree: agree.current,
       dots: [...dots.current.children] as HTMLElement[],
-    }, reduced);
+    }, reduced, index => { example.current = index; });
+    player.current = live;
+    return () => { live.stop(); player.current = null; };
   }, [arriving, reduced]);
+  // The story waits behind the sign-up sheet instead of moving under it.
+  useEffect(() => { player.current?.pause(sheet); }, [sheet, arriving]);
+
+  function showExample(index: number) {
+    if (reduced) return;
+    const next = (index + liveExamples.length) % liveExamples.length;
+    feedback('selection');
+    player.current?.show(next);
+  }
+  function startSwipe(event: ReactPointerEvent<HTMLElement>) {
+    if (event.pointerType === 'mouse' || (event.target as HTMLElement).closest('button')) return;
+    swipe.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  }
+  function endSwipe(event: ReactPointerEvent<HTMLElement>) {
+    const start = swipe.current;
+    swipe.current = null;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x, dy = event.clientY - start.y;
+    // In Arabic the next page lies to the left, so a swipe to the right brings it in.
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) showExample(example.current + (dx > 0 ? 1 : -1));
+  }
 
   // The sheet keeps focus inside it, closes on Escape, and returns focus to the button.
   useEffect(() => {
@@ -133,10 +159,13 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
         <button type="button" className="nf-mast-login wd-live-login" onClick={onLogin}>لدي حساب</button>
       </header>
 
-      <section className="wd-live-demo" aria-label="مثال توضيحي لطريقة عمل وُدَين">
+      <section className="wd-live-demo" aria-label="مثال توضيحي لطريقة عمل وُدَين"
+        onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipe.current = null; }}>
         <div className="wd-live-meta">
           <span className="wd-live-tag"><i/>مثال توضيحي · كيف يعمل وُدَين</span>
-          <span ref={dots} className="wd-live-dots" aria-hidden="true"><i/><i/></span>
+          <div ref={dots} className="wd-live-dots" role="group" aria-label="الأمثلة" hidden={reduced || undefined}>
+            {liveExamples.map((item, index) => <button key={item.person} type="button" aria-label={`المثال ${index + 1}: ${item.person}`} aria-pressed={index === 0} onClick={() => showExample(index)}><i/></button>)}
+          </div>
         </div>
         <p className="wd-live-sr">تسألك لونا عمّا يهمّك، وتفهم من كلامك إجاباتك، ثم يعرض لك وُدَين من يشاركك هذه الأولويات وما يحتاج نقاشًا بينكما. الصورة تظهر بعد القبول.</p>
         <div ref={frame} className="wd-live-window" aria-hidden="true"><div ref={thread} className="wd-live-thread"/></div>

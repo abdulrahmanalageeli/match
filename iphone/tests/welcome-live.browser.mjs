@@ -61,8 +61,31 @@ try {
   assert.equal(await page.locator('.wd-live-window').getAttribute('aria-hidden'), 'true');
   assert.match(await page.locator('.wd-live-sr').innerText(), /الصورة تظهر بعد القبول/);
   await page.screenshot({ path: resolve(output, 'welcome-390.png') });
+  assert.deepEqual(await page.locator('.wd-live-who--member').allInnerTexts(), ['نورة · ٢٧']);
   // The second example follows.
   await page.waitForFunction(() => document.querySelector('.wd-live-luna')?.textContent === 'كيف تتخيّل يومكم بعد الزواج؟', null, { timeout: 15000 });
+  // Members can move between examples with the dots or a swipe.
+  const dots = page.getByRole('group', { name: 'الأمثلة' }).getByRole('button');
+  await dots.first().click();
+  await page.waitForFunction(() => document.querySelector('.wd-live-luna')?.textContent === 'وش يهمّك في شريك حياتك؟');
+  assert.equal(await dots.first().getAttribute('aria-pressed'), 'true');
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('.wd-live-me').count(), 1, 'a replaced example never keeps playing alongside the new one');
+  const demo = await page.locator('.wd-live-window').boundingBox();
+  await page.evaluate(({ x, y }) => {
+    const target = document.querySelector('.wd-live-demo');
+    const send = (type, clientX) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX, clientY: y }));
+    send('pointerdown', x); send('pointerup', x + 120);
+  }, { x: demo.x + 60, y: demo.y + 60 });
+  await page.waitForFunction(() => document.querySelector('.wd-live-luna')?.textContent === 'كيف تتخيّل يومكم بعد الزواج؟');
+  await page.locator('.wd-live-who--member', { hasText: 'فيصل · ٣٢' }).waitFor();
+  // The story holds behind the sign-up sheet.
+  await page.getByRole('button', { name: 'ابدأ طلب العضوية' }).click();
+  const held = await page.locator('.wd-live-thread').innerHTML();
+  await page.waitForTimeout(2500);
+  assert.equal(await page.locator('.wd-live-thread').innerHTML(), held, 'nothing moves under the open sheet');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(html => document.querySelector('.wd-live-thread').innerHTML !== html, held, { timeout: 8000 });
   await page.close();
 
   // Short screens keep the whole match card inside the conversation window.

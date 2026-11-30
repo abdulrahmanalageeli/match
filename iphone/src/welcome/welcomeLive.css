@@ -33,23 +33,29 @@
 
 /* The live example. */
 .wd-live-demo { position: relative; flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; padding-top: 14px; }
-.wd-live-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wd-live-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-block-size: 44px; }
 .wd-live-tag {
   display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
   border: 1px solid var(--nf-row-divider); border-radius: 999px; background: #fff;
   color: var(--muted); font-size: 11.5px; font-weight: 600;
 }
 .wd-live-tag i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--rose); }
-.wd-live-dots { display: flex; gap: 5px; }
-.wd-live-dots i { inline-size: 6px; block-size: 6px; border-radius: 9px; background: #e6dde1; transition: inline-size .45s var(--wl-ease), background-color .45s; }
-.wd-live-dots i[data-on] { inline-size: 18px; background: var(--accent); }
+.wd-live-dots { display: flex; margin-inline-end: -6px; }
+.wd-live-dots[hidden] { display: none; }
+.wd-live-dots button { display: grid; place-items: center; min-inline-size: 26px; min-block-size: 44px; padding: 0 3px; border: 0; background: none; }
+.wd-live-dots i { display: block; inline-size: 6px; block-size: 6px; border-radius: 9px; background: #e6dde1; transition: inline-size .45s var(--wl-ease), background-color .45s; }
+.wd-live-dots [data-on] i { inline-size: 18px; background: var(--accent); }
+.wd-live-dots button:focus-visible { outline: 2px solid #54152a66; outline-offset: -8px; border-radius: 12px; }
+.wd-live-demo { touch-action: pan-y; }
 .wd-live-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.wd-live-window { position: relative; flex: 1 1 auto; min-block-size: 0; margin-top: 12px; overflow: hidden; }
+.wd-live-window { position: relative; flex: 1 1 auto; min-block-size: 0; margin-top: 4px; overflow: hidden; }
 .wd-live-window[data-scrolled] { -webkit-mask-image: linear-gradient(#0000, #000 34px); mask-image: linear-gradient(#0000, #000 34px); }
 .wd-live-thread { display: flex; flex-direction: column; gap: 7px; padding: 2px 2px 18px; transition: transform .5s var(--wl-ease); }
 
 .wd-live-who { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 650; }
 .wd-live-who img { inline-size: 16px; block-size: 16px; object-fit: contain; }
+.wd-live-who small { font-size: 11.5px; font-weight: 500; opacity: .85; }
+.wd-live-who--member { align-self: flex-end; margin-top: 4px; }
 .wd-live-bubble { max-inline-size: 82%; padding: 11px 15px; border-radius: 22px; font-size: 15.5px; line-height: 1.55; overflow-wrap: anywhere; }
 .wd-live-luna { align-self: flex-start; background: var(--wl-luna); border-end-start-radius: 7px; }
 .wd-live-me { align-self: flex-end; min-block-size: 46px; background: var(--accent); color: #fff; border-end-end-radius: 7px; box-shadow: 0 8px 22px #54152a24; }

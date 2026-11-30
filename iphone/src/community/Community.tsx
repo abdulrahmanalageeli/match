@@ -481,7 +481,7 @@ function WeeklyContours() {
   </svg>;
 }
 
-function DiscoveryPortrait({ person, source, priority = false, heading = false }: { person: PublicPerson; source: CommunitySource; priority?: boolean; heading?: boolean }) {
+function DiscoveryPortrait({ person, source, priority = false, heading = false, fit }: { person: PublicPerson; source: CommunitySource; priority?: boolean; heading?: boolean; fit?: ReactNode }) {
   const [failedPhotoSrc, setFailedPhotoSrc] = useState<string | null>(null);
   const avatar = person.publicAvatar;
   const candidatePhoto = !avatar && person.demoPhoto?.startsWith("/demo/portraits/") ? person.demoPhoto : undefined;
@@ -502,6 +502,7 @@ function DiscoveryPortrait({ person, source, priority = false, heading = false }
           <FamilyManagedIdentity manager={person.familyManager} variant="hero"/>
           {person.exclusive && <ExclusiveBadge/>}</div>
         <MemberBadge tier={person.membershipTier} active={person.premium} labeled/>
+        {fit}
       </div>
       <div className="df-identity-meta">{person.city && <span><MapPin size={13} />{person.city}</span>}
         {person.occupation && <span><BriefcaseBusiness size={13} />{person.occupation}</span>}
@@ -533,19 +534,7 @@ function PersonCard({
   const descriptionId = useId();
   const canReadFit = premium && !person.compatibilityLocked && Boolean(person.fit);
   const score = canReadFit ? preferencePercentage(person.fit) : null;
-  return <div className={"df-recommendation cm-person df-person"+(compact?" dr-compact":"")}
-    data-membership={person.membershipTier} style={{animationDelay: `${Math.min(index,7)*45}ms`}}>
-    <MotionPressButton className="df-profile-hitbox" type="button" onClick={event => open(event.currentTarget)}
-      data-weekly-person={person.id} aria-label={`عرض ملف ${person.alias}${person.familyManager ? '، حساب عائلي بإدارة ' + person.familyManager : ''}`} aria-describedby={descriptionId}/>
-    <div className="cm-person-top cm-weekly-identity df-card-portrait">
-      <DiscoveryPortrait person={person} source={source} priority={priority} />
-    </div>
-    <div className="df-card-copy" id={descriptionId}>
-      {person.recommendationKind==='close' && <span className="df-close-recommendation" title="أحد تفضيلاتكما غير متحقق">ترشيح قريب <small>· أحد التفضيلات غير متحقق</small></span>}
-      {compact && <span className="dr-card-state" data-full={person.atCapacity||undefined}><i/>{person.connectionStatus === "accepted" ? "تعارف متبادل" : person.connectionStatus === "pending" ? "طلب قيد الانتظار" : person.atCapacity ? "مكتمل التعارف حاليًا" : "متاح للتعارف"}</span>}
-      {personalLine && <p className="cm-person-bio" dir="auto">{personalLine}</p>}
-      {context && <p className="df-card-reason">{context}</p>}
-      {canReadFit ? <div className="df-card-fit-summary">
+  const fitSummary = canReadFit ? <div className="df-card-fit-summary">
         <button type="button" className="df-read-fit" onClick={explain}
           aria-label={`توافق التفضيلات مع ${person.alias}، ${score === null ? 'غير مكتمل' : ar.format(score) + '٪'}. عرض الشرح`}>
           {score === null ? <><span>التفضيلات قيد الاكتمال</span><ChevronLeft size={14} aria-hidden="true"/></> : <ScoreTile percentage={score} variant="logo" pauseOffscreen/>}
@@ -556,7 +545,22 @@ function PersonCard({
           {person.recommendationPercentage != null ? <ScoreTile percentage={person.recommendationPercentage} variant="logo" pauseOffscreen/> : <LockKeyhole size={16} aria-hidden="true"/>}
           <span>{person.recommendationPercentage != null ? 'فتح تفاصيل التوافق' : 'فتح نسبة التوافق'}</span><ChevronLeft size={14} aria-hidden="true"/>
         </button>
-      </div>}
+      </div>;
+  // A number reads best beside the name on the photograph; words stay below it.
+  const markOnPortrait = !compact && (score !== null || (!premium && person.recommendationPercentage != null));
+  return <div className={"df-recommendation cm-person df-person"+(compact?" dr-compact":"")}
+    data-membership={person.membershipTier} style={{animationDelay: `${Math.min(index,7)*45}ms`}}>
+    <MotionPressButton className="df-profile-hitbox" type="button" onClick={event => open(event.currentTarget)}
+      data-weekly-person={person.id} aria-label={`عرض ملف ${person.alias}${person.familyManager ? '، حساب عائلي بإدارة ' + person.familyManager : ''}`} aria-describedby={descriptionId}/>
+    <div className="cm-person-top cm-weekly-identity df-card-portrait">
+      <DiscoveryPortrait person={person} source={source} priority={priority} fit={markOnPortrait ? fitSummary : undefined}/>
+    </div>
+    <div className="df-card-copy" id={descriptionId}>
+      {person.recommendationKind==='close' && <span className="df-close-recommendation" title="أحد تفضيلاتكما غير متحقق">ترشيح قريب <small>· أحد التفضيلات غير متحقق</small></span>}
+      {compact && <span className="dr-card-state" data-full={person.atCapacity||undefined}><i/>{person.connectionStatus === "accepted" ? "تعارف متبادل" : person.connectionStatus === "pending" ? "طلب قيد الانتظار" : person.atCapacity ? "مكتمل التعارف حاليًا" : "متاح للتعارف"}</span>}
+      {personalLine && <p className="cm-person-bio" dir="auto">{personalLine}</p>}
+      {context && <p className="df-card-reason">{context}</p>}
+      {!markOnPortrait && fitSummary}
       <span className="df-open-profile">الملف الكامل <ArrowLeft size={15} /></span>
     </div>
   </div>;

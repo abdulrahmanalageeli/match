@@ -3,6 +3,13 @@ html[data-wd-native-touch] {
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* Interface text is not a document: no selection handles, copy menu or callout on labels,
+   headings or cards. Fields and explicitly selectable content opt back in below. */
+html[data-wd-native-touch] :where(body) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 html[data-wd-native-touch] :where(
   button, a[href], summary, label, header, nav, footer, img,
   [role="button"], [role="tablist"], [role="tab"], [role="menu"], [role="option"],
@@ -67,4 +74,38 @@ html[data-wd-native-touch] [data-wd-press-surface]:has(> [data-wd-pressed]:empty
     scale: .98;
     transition-duration: 75ms;
   }
+}
+
+/* Controls draw like the app, never like a browser. Component styles still win;
+   these only replace what a browser would otherwise paint. */
+html[data-wd-native-touch] :where(textarea) { resize: none; }
+html[data-wd-native-touch] :where(summary) { list-style: none; }
+html[data-wd-native-touch] :where(summary)::-webkit-details-marker { display: none; }
+html[data-wd-native-touch] :where(summary:not(:has(svg)))::after {
+  content: ''; display: inline-block; inline-size: 7px; block-size: 7px; margin-inline-start: 8px; vertical-align: .15em;
+  border-inline-start: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor; opacity: .55;
+  transform: rotate(45deg); transition: transform 200ms var(--wd-ease-ios, ease);
+}
+html[data-wd-native-touch] :where(details[open] > summary:not(:has(svg)))::after { transform: rotate(-45deg); }
+html[data-wd-native-touch] :where(select) {
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23887c81' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-size: 15px !important; background-position: left 14px center !important;
+  padding-inline-end: 38px !important;
+}
+html[data-wd-native-touch] :where(input[type="checkbox"]:not([role="switch"]), input[type="radio"]) {
+  -webkit-appearance: none; appearance: none; flex: none; inline-size: 22px; block-size: 22px; margin: 0;
+  border: 1.5px solid #cfc5c9; border-radius: 7px; background: #fff center / 13px no-repeat; vertical-align: middle;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out;
+}
+html[data-wd-native-touch] :where(input[type="radio"]) { border-radius: 50%; }
+html[data-wd-native-touch] :where(input[type="checkbox"]:not([role="switch"]):checked) {
+  border-color: var(--accent, #54152a); background-color: var(--accent, #54152a);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+html[data-wd-native-touch] :where(input[type="radio"]:checked) { border-color: var(--accent, #54152a); box-shadow: inset 0 0 0 5px #fff; background-color: var(--accent, #54152a); }
+/* Autofill keeps the field's own colours instead of the system tint. */
+html[data-wd-native-touch] :where(input, textarea, select):-webkit-autofill {
+  -webkit-text-fill-color: currentColor;
+  transition: background-color 100000s ease-out 0s, color 100000s ease-out 0s;
 }

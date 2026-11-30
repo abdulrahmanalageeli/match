@@ -14,6 +14,12 @@ export function initializeNativeTouch(nativeIOS = Capacitor.isNativePlatform() &
   let active: { control: Element; pointer: number; x: number; y: number } | undefined;
   let canceled: Element | undefined;
   root.setAttribute('data-wd-native-touch', '');
+  // The interface never zooms like a page: no pinch or double-tap zoom in the app shell.
+  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  const viewportContent = viewport?.content;
+  if (viewport && viewportContent && !/maximum-scale/.test(viewportContent)) viewport.content = `${viewportContent}, maximum-scale=1, user-scalable=no`;
+  const blockPinch = (event: Event) => event.preventDefault();
+  for (const type of ['gesturestart', 'gesturechange'] as const) document.addEventListener(type, blockPinch, { signal: listeners.signal, passive: false });
 
   function finish(cancel = false) {
     if (!active) return;
@@ -87,6 +93,7 @@ export function initializeNativeTouch(nativeIOS = Capacitor.isNativePlatform() &
     listeners.abort();
     finish();
     root.removeAttribute('data-wd-native-touch');
+    if (viewport && viewportContent !== undefined) viewport.content = viewportContent;
     delete root.dataset.wdInput;
   };
 }

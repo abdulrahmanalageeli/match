@@ -6,7 +6,7 @@ import { interviewWritingDrafts } from '../interview/writingDraft';
 import { assessmentReviewStore } from '../interview/assessmentReview';
 import {marriagePlanKeys,marriagePlanQuestions,marriagePlanLabel,matchingPublicPlans} from '../compatibility/marriagePlans';
 import { applicableFamilyAnswers } from './familyContext';
-import { SignupBasicsSlides, signupSlideCount, prefersReducedMotion, viewTransitionStarter, type SignupSlidesHandle } from './SignupBasicsSlides';
+import { SignupBasicsSlides, signupSlideCount, prefersReducedMotion, viewTransitionStarter, focusAfterFrame, type SignupSlidesHandle } from './SignupBasicsSlides';
 import { RegistrationProgress, type RegistrationStep } from './RegistrationProgress';
 import { CriteriaSteps } from './CriteriaSteps';
 import { LogoHero } from './LogoHero';
@@ -648,7 +648,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     if (editorHome) return;
     previousStep.current = draft.step;
     const visibleHeading = form.current?.querySelector<HTMLElement>('.wd-slide-heading h1') ?? heading.current;
-    visibleHeading?.focus({ preventScroll: true });
+    focusAfterFrame(visibleHeading);
     const content = form.current?.querySelector<HTMLElement>('[data-nf-intake-scroll]');
     const scroller = content ?? visibleHeading?.closest<HTMLElement>('[data-nf-keyboard-form]');
     if (scroller) scroller.scrollTo({ top: 0, behavior: 'instant' });

@@ -2343,21 +2343,21 @@ html[data-wd-nav]::view-transition-new(root) { animation: none; }
 html[data-wd-nav]::view-transition-group(wd-step) { animation: none; }
 html[data-wd-nav]::view-transition-image-pair(wd-step) { isolation: auto; }
 html[data-wd-nav]::view-transition-old(wd-step) {
-  animation: wd-step-out 160ms cubic-bezier(.2, 0, .4, 1) both; filter: none; mix-blend-mode: normal;
+  animation: wd-step-out 140ms cubic-bezier(.2, 0, .4, 1) both; filter: none; mix-blend-mode: normal;
 }
 html[data-wd-nav]::view-transition-new(wd-step) {
-  animation: wd-step-in 380ms 90ms cubic-bezier(.2, .8, .2, 1) both; filter: none; mix-blend-mode: normal; z-index: auto;
+  animation: wd-step-in 320ms 30ms cubic-bezier(.2, .8, .2, 1) both; filter: none; mix-blend-mode: normal; z-index: auto;
 }
 html[data-wd-nav]::view-transition-old(wd-step),
 html[data-wd-nav]::view-transition-new(wd-step) { block-size: 100%; inline-size: 100%; object-fit: none; object-position: top center; }
 @keyframes wd-step-out { to { opacity: 0; transform: translateX(var(--wd-out)); } }
 @keyframes wd-step-in { from { opacity: 0; transform: translateX(var(--wd-in)); } }
 /* The logo morphs once, on the same curve; the progress fill slides. */
-html[data-wd-nav]::view-transition-group(wd-logo) { animation-duration: 380ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+html[data-wd-nav]::view-transition-group(wd-logo) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
 html[data-wd-nav]::view-transition-old(wd-logo) { animation: wd-logo-out 140ms ease-out both; }
 html[data-wd-nav]::view-transition-new(wd-logo) { animation: none; }
 @keyframes wd-logo-out { to { opacity: 0; } }
-html[data-wd-nav]::view-transition-group(wd-step-line) { animation-duration: 380ms; }
+html[data-wd-nav]::view-transition-group(wd-step-line) { animation-duration: 320ms; }
 /* The action bar does not flash between states while the question changes. */
 html[data-wd-nav] .nf-intake-actions :is(button, .f-primary) { transition: none !important; }
 
@@ -2466,3 +2466,6 @@ html[data-wd-nav] .nf-intake-actions :is(button, .f-primary) { transition: none 
   margin-top: -8px; border-radius: 22px; border-color: #e9d9de; background: #fffafb;
 }
 .phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-registration-audience { padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* The registration header sits on solid paper: a backdrop blur there costs GPU every frame and shows nothing. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-header { -webkit-backdrop-filter: none; backdrop-filter: none; }

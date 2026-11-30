@@ -105,6 +105,13 @@ export function viewTransitionStarter(): StartViewTransition | null {
   return typeof start === 'function' ? start.bind(document) : null;
 }
 
+/** Moves focus to a step's heading after the frame that shows it, so focusing
+ *  never forces a style and layout pass inside the transition's update. */
+export function focusAfterFrame(target: HTMLElement | null | undefined) {
+  if (!target) return;
+  requestAnimationFrame(() => { if (target.isConnected) target.focus({ preventScroll: true }); });
+}
+
 /** True when the member (or the device) asked for reduced motion. */
 export function prefersReducedMotion() {
   return typeof document !== 'undefined' && (document.documentElement.dataset.nfMotion === 'reduced'
@@ -306,7 +313,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   useLayoutEffect(()=>{
     if(previous.current===index)return;
     previous.current=index;
-    heading.current?.focus({preventScroll:true});
+    focusAfterFrame(heading.current);
     const content = container.current?.closest<HTMLElement>('[data-nf-intake-scroll]');
     if (content) content.scrollTo({top:0,behavior:'instant'});
     else window.scrollTo({top:0,behavior:'instant'});

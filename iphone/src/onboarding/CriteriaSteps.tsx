@@ -5,7 +5,7 @@ import { feedback as haptic } from '../feedback/haptics';
 import { LogoHero } from './LogoHero';
 import { LockKeyhole } from '../BrandIcons';
 import { PartnerCriteriaFields } from './MarriageFields';
-import { prefersReducedMotion, viewTransitionStarter, type SignupSlidesHandle } from './SignupBasicsSlides';
+import { prefersReducedMotion, viewTransitionStarter, focusAfterFrame, type SignupSlidesHandle } from './SignupBasicsSlides';
 import { arabicNumber } from './draft';
 
 type Criterion = keyof PartnerCriteria;
@@ -107,7 +107,7 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
       previous.current = index;
       const scroller = container.current?.closest<HTMLElement>('[data-nf-intake-scroll]');
       if (scroller) scroller.scrollTo({top: 0, behavior: 'instant'}); else window.scrollTo({top: 0, behavior: 'instant'});
-      if (!shownFeedback) heading.current?.focus({preventScroll: true});
+      if (!shownFeedback) focusAfterFrame(heading.current);
     }
     if (shownFeedback) container.current?.querySelector<HTMLElement>(`[data-criterion="${shownFeedback.criterion}"]`)?.focus({preventScroll: true});
   }, [index, shownFeedback]);

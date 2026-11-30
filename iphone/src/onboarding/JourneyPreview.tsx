@@ -14,23 +14,26 @@ export type JourneyStage = { key: string; label: string; note: string; minutes: 
  */
 export function JourneyPreview({ stages, onStart, onBack }: { stages: JourneyStage[]; onStart: () => void; onBack: () => void }) {
   const total = stages.reduce((sum, stage) => sum + stage.minutes, 0);
-  const [shown, setShown] = useState(() => prefersReducedMotion() ? total : 0);
+  const count = useRef<HTMLElement>(null);
   const [leaving, setLeaving] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     button.current?.focus({ preventScroll: true });
-    if (prefersReducedMotion()) return;
+    if (prefersReducedMotion() || !count.current) return;
+    // Counts up by writing the number directly, so the screen never re-renders per frame.
+    const node = count.current;
+    node.textContent = arabicNumber(0);
     // The total counts up while the ring draws, then settles.
     const start = performance.now() + 380, duration = 1500;
     let frame = 0;
     const tick = (now: number) => {
       const t = Math.min(1, Math.max(0, (now - start) / duration));
-      setShown(Math.round(total * (1 - (1 - t) ** 3)));
+      node.textContent = arabicNumber(Math.round(total * (1 - (1 - t) ** 3)));
       if (t < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); node.textContent = arabicNumber(total); };
   }, [total]);
 
   function start() {
@@ -69,7 +72,7 @@ export function JourneyPreview({ stages, onStart, onBack }: { stages: JourneySta
             style={{ '--wd-len': length, '--wd-gap': circumference - length, '--wd-start': -start, '--wd-i': index } as CSSProperties}/>)}
         </svg>
         <div className="wd-journey-total" aria-hidden="true">
-          <strong>{arabicNumber(shown)}</strong>
+          <strong ref={count}>{arabicNumber(total)}</strong>
           <span>دقيقة تقريبًا</span>
         </div>
       </div>

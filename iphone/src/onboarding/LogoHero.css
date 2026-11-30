@@ -5,7 +5,6 @@
   position: relative; display: block; flex: none;
   inline-size: var(--wd-logo); aspect-ratio: 1; margin-inline: auto;
   view-transition-name: wd-logo;
-  transition: inline-size 420ms var(--wd-ease-ios, ease);
 }
 .wd-logo-hero[data-size="hero"] { --wd-logo: clamp(112px, 17vh, 156px); }
 .wd-logo-hero[data-size="large"] { --wd-logo: clamp(84px, 12vh, 116px); }

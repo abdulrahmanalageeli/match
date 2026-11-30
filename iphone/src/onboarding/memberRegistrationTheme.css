@@ -2330,3 +2330,139 @@ html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapte
 .phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .nf-intake-save-status { justify-content: center; text-align: center; }
 /* The Luna sheet has its own logo; the registration logo keeps the shared transition name. */
 .wi-dialog .wd-logo-hero { view-transition-name: none; }
+
+
+/* ── Step transitions: only the question moves ────────────────────────────────
+   Header, progress, logo and action bar stay put and change in place; the
+   question leaves quickly and the next one settles in from a short distance,
+   like iOS onboarding. Nothing lingers half off-screen and nothing double-exposes. */
+html[data-wd-nav] { --wd-in: -36px; --wd-out: 28px; }
+html[data-wd-nav="back"] { --wd-in: 36px; --wd-out: -28px; }
+html[data-wd-nav]::view-transition-old(root),
+html[data-wd-nav]::view-transition-new(root) { animation: none; }
+html[data-wd-nav]::view-transition-group(wd-step) { animation: none; }
+html[data-wd-nav]::view-transition-image-pair(wd-step) { isolation: auto; }
+html[data-wd-nav]::view-transition-old(wd-step) {
+  animation: wd-step-out 160ms cubic-bezier(.2, 0, .4, 1) both; filter: none; mix-blend-mode: normal;
+}
+html[data-wd-nav]::view-transition-new(wd-step) {
+  animation: wd-step-in 380ms 90ms cubic-bezier(.2, .8, .2, 1) both; filter: none; mix-blend-mode: normal; z-index: auto;
+}
+html[data-wd-nav]::view-transition-old(wd-step),
+html[data-wd-nav]::view-transition-new(wd-step) { block-size: 100%; inline-size: 100%; object-fit: none; object-position: top center; }
+@keyframes wd-step-out { to { opacity: 0; transform: translateX(var(--wd-out)); } }
+@keyframes wd-step-in { from { opacity: 0; transform: translateX(var(--wd-in)); } }
+/* The logo morphs once, on the same curve; the progress fill slides. */
+html[data-wd-nav]::view-transition-group(wd-logo) { animation-duration: 380ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+html[data-wd-nav]::view-transition-old(wd-logo) { animation: wd-logo-out 140ms ease-out both; }
+html[data-wd-nav]::view-transition-new(wd-logo) { animation: none; }
+@keyframes wd-logo-out { to { opacity: 0; } }
+html[data-wd-nav]::view-transition-group(wd-step-line) { animation-duration: 380ms; }
+/* The action bar does not flash between states while the question changes. */
+html[data-wd-nav] .nf-intake-actions :is(button, .f-primary) { transition: none !important; }
+
+/* ── Review before sending: a calm, grouped iOS page ─────────────────────────── */
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-fields { display: grid; gap: 26px; }
+/* How members will see you: a real card, not a form block. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-preview {
+  display: grid; gap: 14px; margin: 4px 0 0; padding: 18px 18px 20px;
+  border: 1px solid var(--wd-card-line, #ece6e3); border-radius: 24px; background: #fff;
+  box-shadow: 0 1px 2px #2423260a, 0 18px 40px -22px #54152a40;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-preview-top {
+  display: flex; justify-content: space-between; align-items: center; margin: 0; color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: .2px;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-preview-top > span:last-child { display: inline-flex; gap: 5px; align-items: center; color: var(--accent); }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-person { display: flex; align-items: center; gap: 14px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-avatar {
+  display: grid; place-items: center; flex: none; inline-size: 64px; block-size: 64px; overflow: hidden; border-radius: 50%;
+  background: linear-gradient(150deg, #7a2944, #3f0f20); color: #fff; font-size: 1.625rem; font-weight: 700;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4px #54152a22;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-avatar :is(img, svg) { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-person h2 { margin: 0; color: var(--ink); font-size: 1.375rem; font-weight: 750; line-height: 1.3; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-person h2 small { color: var(--muted); font-size: 1rem; font-weight: 500; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-person p { display: flex; align-items: center; gap: 5px; margin: 3px 0 0; color: var(--muted); font-size: .875rem; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-bio {
+  margin: 0; padding: 12px 14px; border-radius: 16px; background: #faf6f7; color: #3b2f34; font-size: .9375rem; line-height: 1.7;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-interests { display: flex; flex-wrap: wrap; gap: 6px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-interests span { padding: 4px 10px; border-radius: 999px; background: #f3ecee; color: var(--accent); font-size: .75rem; font-weight: 600; }
+
+/* Section headings: small, quiet, iOS grouped-list style. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-finish { margin: 0 0 -16px; padding: 0 6px; border: 0; background: none; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-finish strong { display: block; color: var(--ink); font-size: 1.0625rem; font-weight: 750; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-studio-finish p { margin: 2px 0 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+
+/* Sections: one inset list; each finished section carries a check. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews {
+  display: block; overflow: hidden; padding: 0; border: 1px solid var(--wd-card-line, #ece6e3); border-radius: 22px; background: #fff; box-shadow: var(--wd-card-lift, none);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-intake-review-group { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-intake-review-group + .nf-intake-review-group { border-top: .5px solid var(--wd-card-line, #ece6e3); margin-inline-start: 56px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-intake-review-group + .nf-intake-review-group > summary { margin-inline-start: -56px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-intake-review-group > summary {
+  display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 0 16px; list-style: none;
+  color: var(--ink); font-size: 1rem; font-weight: 600;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-intake-review-group > summary::-webkit-details-marker { display: none; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-intake-review-group > summary::before {
+  content: ''; flex: none; inline-size: 26px; block-size: 26px; border-radius: 50%;
+  background: #f4ecef url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2354152a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-intake-review-group > summary > span { flex: 1; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-intake-review-group > summary > svg { color: #b8adb1; transition: transform 220ms var(--wd-ease-ios, ease); }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-intake-review-group[open] > summary > svg { transform: rotate(-90deg); }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-review-group-content { padding: 0 16px 16px 16px; padding-inline-start: 54px; color: #4a3e43; font-size: .875rem; line-height: 1.7; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-reviews .nf-review-group-content p { margin: 0 0 4px; }
+
+/* What others see: a quiet row under the list. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-registration-audience { margin-top: -14px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-registration-audience-trigger {
+  display: flex; align-items: center; gap: 8px; inline-size: 100%; min-height: 44px; padding: 0 6px; border: 0; background: none;
+  color: var(--accent); font-size: .875rem; font-weight: 600;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-registration-audience-trigger > span { flex: 1; text-align: start; }
+
+/* Agreements: one grouped card, each a row with the brand checkbox. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review {
+  display: grid; gap: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > header {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 0 6px; color: var(--ink);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > header h2 { margin: 0; font-size: 1.0625rem; font-weight: 750; color: var(--ink); }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > header svg { color: var(--accent); inline-size: 18px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) :is(.nf-consent-review > .nf-consent-choice, .nf-intake-fields > .nf-consent-choice) {
+  display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 14px 16px;
+  border: 1px solid var(--wd-card-line, #ece6e3); border-radius: 0; background: #fff; box-shadow: none;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > .nf-consent-choice + .nf-consent-choice { border-top: 0; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > .nf-consent-choice:nth-of-type(1) { border-radius: 22px 22px 0 0; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > .nf-consent-choice:nth-of-type(3) { border-radius: 0 0 22px 22px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) :is(.nf-consent-review > .nf-consent-choice, .nf-intake-fields > .nf-consent-choice) > input { margin-top: 2px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) :is(.nf-consent-review > .nf-consent-choice, .nf-intake-fields > .nf-consent-choice) strong { display: block; color: var(--ink); font-size: .9375rem; font-weight: 650; line-height: 1.5; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) :is(.nf-consent-review > .nf-consent-choice, .nf-intake-fields > .nf-consent-choice) small { display: block; margin-top: 2px; color: var(--muted); font-size: .8125rem; line-height: 1.6; }
+/* Compatibility receipt: a quiet confirmed row, not a coloured callout. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-required-receipt--review {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 14px 16px;
+  border: 1px solid var(--wd-card-line, #ece6e3); border-radius: 22px; background: #fff; color: var(--ink);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-required-receipt--review > div { display: flex; align-items: flex-start; gap: 12px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-required-receipt--review svg { flex: none; color: var(--accent); }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-required-receipt--review strong { display: block; font-size: .9375rem; font-weight: 650; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-required-receipt--review small { display: block; color: var(--muted); font-size: .8125rem; }
+/* Links: one quiet footnote line. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > .nf-intake-policy,
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > details > summary {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 40px; margin: 6px auto 0; padding: 0 8px; border: 0; background: none;
+  color: var(--muted); font-size: .8125rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #d7ccd0; list-style: none;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > details { margin: 0; padding: 0; border: 0; background: none; text-align: center; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > details > summary::-webkit-details-marker { display: none; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-consent-review > details[open] { text-align: start; }
+/* The honesty declaration: its own card, set apart with a warm edge. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-intake-fields > .nf-consent-choice {
+  margin-top: -8px; border-radius: 22px; border-color: #e9d9de; background: #fffafb;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="review"]:not([data-editing]) .nf-registration-audience { padding: 0; border: 0; background: none; box-shadow: none; }

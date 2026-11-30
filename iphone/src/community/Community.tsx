@@ -93,8 +93,6 @@ import { marriageTimelineLabels } from "../compatibility/marriage";
 import { cityOptions, nationalityChoices, canonicalCity, canonicalNationality, educationOptions, professionOptions, numericOptions } from '../profile/profileOptions';
 import { SheetChoiceSelect } from '../ui/SheetChoiceSelect';
 import { FitDetails, partialPreferenceCoverage, preferencePercentage } from "../compatibility/FitDetails";
-import { FitHalves } from "../compatibility/FitHalves";
-import "./directoryRows.css";
 import { AvatarPortrait } from "../avatars/AvatarPortrait";
 import { PersonAvatar } from "../avatars/PersonAvatar";
 import { MatchesOverview } from './MatchesOverview';
@@ -624,6 +622,14 @@ function DirectoryRow({person,source,open,explain,request,interest,busy}:{person
             <strong>{person.alias}</strong>
             {Number.isInteger(person.age)&&person.age>=18&&person.age<=110&&<span className="dr-row-age">{ar.format(person.age)}</span>}
             <FamilyManagedIdentity manager={person.familyManager} variant="row"/>
+            {!person.familyManager && !sampleOnly && !ineligible && source.setInterest && (
+              <button type="button" className="dr-row-interest" aria-pressed={Boolean(person.interested)}
+                aria-label={person.interested ? `إلغاء الاهتمام بـ ${person.alias}` : `إبداء الاهتمام بـ ${person.alias}`}
+                title="يصل إشعار باهتمامك إلى الطرف الآخر" disabled={busy} onClick={interest}>
+                <Heart size={14} aria-hidden="true" fill={person.interested ? 'currentColor' : 'none'}/>
+                <span>{person.interested ? 'مهتم' : 'اهتمام'}</span>
+              </button>
+            )}
           </span>
           <span className="dr-row-context">
             {person.city && <span className="dr-row-meta">{person.city}</span>}
@@ -633,26 +639,16 @@ function DirectoryRow({person,source,open,explain,request,interest,busy}:{person
           </span>
         </span>
       </div>
-      {premium ? !person.compatibilityLocked && <button type="button" className="dr-fit-visual dr-fit-halves" onClick={explain} disabled={!person.fit}
+      {premium ? !person.compatibilityLocked && <button type="button" className="dr-fit-visual" onClick={explain} disabled={!person.fit}
         aria-label={`التوافق مع ${person.alias}، ${score === null ? (coverage ? coverage + ' مواضيع قابلة للمقارنة' : 'بيانات المقارنة غير مكتملة') : ar.format(score) + '٪'}. عرض الشرح`}>
-        <FitHalves percentage={score} state={score === null ? 'pending' : 'score'} size={36}/>
-        {score === null ? coverage && <small>{coverage}</small> : <strong>{ar.format(score)}٪</strong>}
-      </button> : <button type="button" className="dr-fit-visual dr-fit-halves wd-fit-locked" onClick={()=>upgrade("premium")} aria-label="اشترك لعرض نسبة التوافق">
-        <FitHalves state="locked" size={36}/><small><LockKeyhole size={10} aria-hidden="true"/>النسبة</small>
-      </button>}
+        {score === null ? <span className="dr-fit-pending">{coverage ?? '—'}<small>{coverage ? 'مواضيع للمقارنة' : 'بيانات غير مكتملة'}</small></span> : <ScoreTile percentage={score} variant="logo" label="التوافق" pauseOffscreen/>}
+      </button> : <button type="button" className="dr-fit-visual wd-fit-locked" onClick={()=>upgrade("premium")} aria-label="اشترك لعرض نسبة التوافق"><LockKeyhole size={16}/><span>فتح النسبة</span></button>}
     </div>
 
     <div className="dr-row-detail">
       {person.bio && <button type="button" className="dr-bio-peek" onClick={event=>open(event.currentTarget)}
         aria-label={`عرض النبذة الكاملة لـ ${person.alias}`}>{person.bio}</button>}
     {sampleOnly?<button className="dr-sample-preview" onClick={event=>open(event.currentTarget)} aria-label={`استعراض الملف الخيالي لـ ${person.alias}`}>استعراض فقط <ChevronLeft size={14}/></button>:ineligible&&!person.connectionId?<button className="dr-sample-preview" onClick={event=>open(event.currentTarget)}>غير مؤهل للتعارف <ChevronLeft size={14}/></button>:<div className="dr-row-actions">
-      {!person.familyManager && !sampleOnly && !ineligible && source.setInterest && (
-        <button type="button" className="dr-row-interest" aria-pressed={Boolean(person.interested)}
-          aria-label={person.interested ? `إلغاء الاهتمام بـ ${person.alias}` : `إبداء الاهتمام بـ ${person.alias}`}
-          title="يصل إشعار باهتمامك إلى الطرف الآخر" disabled={busy} onClick={interest}>
-          <Heart size={17} aria-hidden="true" fill={person.interested ? 'currentColor' : 'none'}/>
-        </button>
-      )}
       <button type="button" className="dr-row-request" data-add={!person.connectionId||undefined} data-connected={person.connectionStatus==='accepted'||undefined} data-pending={person.connectionStatus==='pending'||undefined} onClick={request} disabled={busy||(!person.connectionId&&(person.atCapacity||person.viewerAtCapacity))} aria-label={person.connectionId?person.connectionStatus==='accepted'?`فتح المحادثة مع ${requestPeer}`:`عرض طلب التعارف مع ${requestPeer}` : premium ? addLabel : `ترقية العضوية لطلب التعارف مع ${requestPeer}`} title={!person.connectionId&&(person.atCapacity||person.viewerAtCapacity)?'اكتمل عدد الارتباطات المتاح لأحد الطرفين':person.connectionId?person.connectionStatus==='accepted'?memberAr.openChat:'عرض الطلب':memberAr.request}>
         {person.connectionId ? person.connectionStatus === 'accepted' ? <MessageCircle size={20} aria-hidden="true"/> : <Clock3 size={20} aria-hidden="true"/> : <>
           <AddPersonMark compact/>

@@ -176,7 +176,7 @@ try{
  assert.equal(await weekly.isVisible(),true,'web print keeps the recommendation visible');
  await page.emulateMedia({media:"screen"});
  const percent = value => new Intl.NumberFormat('ar-SA',{style:'percent',numberingSystem:'arab'}).format(value/100).replace(/[\u061c\u200e\u200f]/g,'');
- const scoreText = async tile => (await tile.locator('.nf-score-tile strong, .dr-fit-halves strong').first().innerText()).replace(/[\u061c\u200e\u200f]/g,'');
+ const scoreText = async tile => (await tile.locator('.nf-score-tile strong').innerText()).replace(/[\u061c\u200e\u200f]/g,'');
  assert.equal(await scoreText(weekly),percent(72));
  await weekly.getByText('تختلف رغبتكما في الإنجاب.',{exact:true}).waitFor();
  const sourcePhoto=await weekly.locator('.df-portrait-image').evaluate(async image=>{await image.decode();return image.currentSrc;});
@@ -317,7 +317,7 @@ try{
    assert(await page.evaluate(width=>document.documentElement.scrollWidth<=width+1,width),'rows should not overflow at '+width);
    assert(await first.locator('.dr-row-name strong').evaluate(n=>n.clientWidth>0&&n.clientWidth>=n.scrollWidth),'member name should fit alongside the percentage at '+width);
    if (width >= 375 && width <= 430) {
-     assert.ok((await first.boundingBox()).height <= 108, 'standard profile keeps a compact directory height at '+width);
+     assert.ok((await first.boundingBox()).height <= 90, 'standard profile retains the compact directory height at '+width);
    }
    const overlapsVertically = (a,b) => a.y < b.y + b.height && b.y < a.y + a.height;
    const [name, age, interest, score, bio, request] = await Promise.all([
@@ -326,14 +326,11 @@ try{
      first.locator('.dr-row-request'),
    ].map(locator => locator.boundingBox()));
    assert.ok(name && age && interest && score && bio && request,'all row elements visible at '+width);
-   // Title: name, then age, with the compatibility mark at the far end of the row.
-   assert.ok(overlapsVertically(name,age) && overlapsVertically(name,score)
-     && age.x+age.width <= name.x+1 && score.x+score.width <= age.x+1,
-     'RTL title geometry at '+width+': '+JSON.stringify({name,age,score}));
-   // Footer: their words, then interest, then the request, in reading order.
-   assert.ok(overlapsVertically(bio,request) && overlapsVertically(bio,interest)
-     && interest.x+interest.width <= bio.x+1 && request.x+request.width <= interest.x+1 && request.y >= name.y+name.height-1,
-     'bio, interest and request share the RTL footer at '+width+': '+JSON.stringify({bio,interest,request}));
+   assert.ok(overlapsVertically(name,age) && overlapsVertically(name,interest) && overlapsVertically(name,score)
+     && age.x+age.width <= name.x+1 && interest.x+interest.width <= age.x+1 && score.x+score.width <= interest.x+1,
+     'RTL title geometry at '+width+': '+JSON.stringify({name,age,interest,score}));
+   assert.ok(overlapsVertically(bio,request) && request.x+request.width <= bio.x+1 && request.y >= name.y+name.height-1,
+     'bio and request share the RTL footer at '+width);
    assert.ok(await first.locator('.dr-bio-peek').evaluate(button => {
      const text = document.createRange();
      text.selectNodeContents(button);
@@ -376,8 +373,34 @@ try{
  }
  assert.equal(await page.locator('.dr-online-label').count(),0);
  assert.equal(await page.locator('.dr-avatar-online[aria-label="نشط الآن"]').count(),2);
- // «النصفان» draws its halves once the row is on screen.
- await first.locator('.wd-fit-halves[data-drawn]').waitFor();
+ const wave = first.locator('.nf-logo-wave').first();
+ const badge = first.locator('.nf-score-tile');
+ await badge.scrollIntoViewIfNeeded();
+ await badge.locator('xpath=self::*[not(@data-wave-offscreen)]').waitFor();
+ await badge.evaluate(element => {
+   const spacer = document.createElement('div');
+   spacer.id = 'wave-scroll-spacer';
+   spacer.style.height = '100vh';
+   document.body.append(spacer);
+   window.scrollBy(0, element.getBoundingClientRect().bottom + 24);
+ });
+ await badge.locator('xpath=self::*[@data-wave-offscreen]').waitFor();
+ const pausedAt = await wave.evaluate(async element => {
+   const [animation] = element.getAnimations();
+   await animation.ready;
+   const time = animation.currentTime;
+   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+   if (animation.currentTime !== time) throw Error('Offscreen score animation advanced');
+   return time;
+ });
+ await badge.scrollIntoViewIfNeeded();
+ await badge.locator('xpath=self::*[not(@data-wave-offscreen)]').waitFor();
+ assert.ok(await wave.evaluate(async element => {
+   const [animation] = element.getAnimations();
+   await animation.ready;
+   return animation.currentTime;
+ }) >= pausedAt, 'visible score wave resumes from its paused phase');
+ await page.locator('#wave-scroll-spacer').evaluate(element => element.remove());
  const partialRow=page.getByRole('article',{name:'ملف ريم',exact:true});
  await partialRow.getByRole('button',{name:/٧ من ١٦ مواضيع قابلة للمقارنة/}).click();
  await page.getByRole('dialog').getByText(/يمكن مقارنة ٧ من ١٦/).waitFor();
@@ -390,8 +413,8 @@ try{
  assert(await page.locator('.dr-filter-shortcut').evaluate(n=>n.getBoundingClientRect().height>=44));assert(await first.locator('.dr-row-request').evaluate(n=>n.getBoundingClientRect().height>=44));
  assert.equal(await scoreText(first),percent(72));
  assert.equal(await scoreText(page.getByRole('article',{name:'ملف نورة',exact:true})),percent(0));
- assert.equal(await page.getByRole('article',{name:'ملف ريم',exact:true}).locator('.dr-fit-halves strong').count(),0);
- assert.equal(await page.getByRole('article',{name:'ملف لولو',exact:true}).locator('.dr-fit-halves strong').count(),0);
+ assert.equal(await page.getByRole('article',{name:'ملف ريم',exact:true}).locator('.nf-score-tile').count(),0);
+ assert.equal(await page.getByRole('article',{name:'ملف لولو',exact:true}).locator('.nf-score-tile').count(),0);
  await page.setViewportSize({width:390,height:844});
  await page.goto(fixtureUrl+'?free');
  assert.equal(await scoreText(weekly),percent(65));assert.equal(await page.locator('.df-recommendation .nf-score-tile').count(),1);

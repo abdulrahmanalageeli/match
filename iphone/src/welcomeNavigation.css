@@ -194,5 +194,4 @@
 :root[data-nf-welcome-handoff^="door-"] :is(.wd-membership-entry-content, .wd-membership-entry-nav button, .wd-pair-deck .wd-pair-preview, .wd-welcome-login) {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
-:root[data-nf-welcome-handoff^="door-"] .wd-membership-entry-content { background: rgb(44 29 24 / 88%); }
 :root[data-nf-welcome-handoff^="door-"] :is(.wd-pair-deck::before, .wd-pair-deck::after, .wd-welcome-login::before) { -webkit-backdrop-filter: none; backdrop-filter: none; }

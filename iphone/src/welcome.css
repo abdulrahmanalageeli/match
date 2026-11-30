@@ -200,31 +200,56 @@ html[data-nf-motion='reduced'] .wd-launch-screen { display: none; }
   .wd-welcome-nav .wd-pair-preview { width: 100%; }
 }
 
-/* Login as a glass pill over the photograph. */
-.wd-welcome .wd-welcome-nav .wd-welcome-login {
-  position: relative; isolation: isolate; min-height: 44px; padding: 0 14px;
-  font-size: 13px; font-weight: 600; text-shadow: none;
+/* ── Cinematic welcome: graded photograph, centred mark, one confident line ── */
+@media (max-width: 759px) {
+  /* Film grade: warm, slightly muted, with grain and a soft vignette. */
+  .wd-hero-art picture img { object-position: 84% 22%; filter: saturate(.72) contrast(1.06) brightness(.98) sepia(.1); }
+  .wd-hero-art::before {
+    background:
+      radial-gradient(130% 90% at 50% 38%, transparent 42%, rgb(20 12 8 / 55%) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: auto, 160px; mix-blend-mode: soft-light; opacity: .35;
+  }
+  .wd-hero-art::after { background: linear-gradient(180deg, rgb(18 11 9 / 62%) 0%, rgb(18 11 9 / 10%) 22%, transparent 36%, transparent 44%, rgb(18 11 9 / 55%) 62%, rgb(16 10 8 / 92%) 82%, #120b09 100%); }
+  /* Centred brand, like a title card. */
+  .wd-welcome-nav { flex-direction: column; justify-content: flex-start; align-items: center; gap: 0; }
+  .wd-welcome-nav .wd-welcome-brand { flex-direction: column; gap: 2px; }
+  .wd-welcome-nav .wd-welcome-emblem { width: 58px; height: 58px; filter: drop-shadow(0 6px 18px rgb(0 0 0 / 35%)); }
+  .wd-welcome-nav .wd-welcome-wordmark { width: 70px; }
+  .wd-name-meaning { justify-content: center; padding-top: 10px; color: rgb(255 255 255 / 72%); font-size: 11px; letter-spacing: .2px; text-shadow: 0 1px 8px rgb(0 0 0 / 40%); }
+  .wd-welcome .wd-welcome-nav .wd-welcome-login {
+    position: absolute; inset-inline-end: 0; top: max(22px, var(--nf-safe-top)); min-height: 44px; padding: 0;
+    color: rgb(255 255 255 / 88%); font-size: 13px; font-weight: 500; text-shadow: 0 1px 8px rgb(0 0 0 / 40%);
+  }
+  .wd-welcome .wd-welcome-login svg { display: none; }
+  /* Headline: the promise, then the life, a shade quieter. */
+  .wd-hero-copy .wd-welcome-kicker { display: none; }
+  .wd-welcome .wd-hero-copy h1 { margin: 0 0 18px; font-size: clamp(30px, 8.4vw, 40px); line-height: 1.28; letter-spacing: -.6px; }
+  .wd-welcome .wd-hero-copy h1 em { color: rgb(255 255 255 / 58%); }
+  .wd-welcome .wd-hero-actions { margin-top: 0; gap: 2px; }
+  .wd-welcome .wd-hero-actions .wd-welcome-primary { min-height: 56px; background: #fff; color: #1d1215; font-weight: 650; font-size: 16px; box-shadow: none; }
+  .wd-welcome .wd-hero-actions .wd-welcome-primary svg { display: none; }
+  .wd-welcome .wd-hero-actions .wd-welcome-primary:active { transform: scale(.98); background: #ece6e3; }
+  .wd-seriousness-proof { margin-top: 10px; color: rgb(255 255 255 / 55%); font-size: 10.5px; letter-spacing: .1px; }
+  .wd-seriousness-proof i { background: rgb(255 255 255 / 40%); }
+  .wd-welcome-explore { color: rgb(255 255 255 / 70%); }
 }
-/* The glass pill is 36pt tall; the button keeps a full 44pt target. */
-.wd-welcome .wd-welcome-nav .wd-welcome-login::before {
-  content: ''; position: absolute; z-index: -1; inset: 4px 0; border-radius: 999px;
-  background: rgb(255 255 255 / 16%); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 45%), inset 0 1px rgb(255 255 255 / 30%);
+@media (prefers-reduced-motion: no-preference) and (max-width: 759px) {
+  /* The photograph drifts, barely, so the screen is alive while you read. */
+  html:not([data-nf-motion="reduced"]) .wd-hero-art picture img { animation: wd-hero-drift 24s ease-in-out infinite alternate; }
+  @keyframes wd-hero-drift { from { transform: scale(1.02) translate3d(0,0,0); } to { transform: scale(1.07) translate3d(-1.2%, -.8%, 0); } }
+  .wd-hero-art { overflow: clip; }
 }
-.wd-welcome .wd-welcome-nav .wd-welcome-login:active::before { background: rgb(255 255 255 / 26%); }
-.wd-welcome .wd-hero-actions .wd-welcome-primary { font-weight: 650; box-shadow: 0 14px 30px -14px rgb(0 0 0 / 55%); }
-.wd-welcome .wd-hero-actions .wd-welcome-primary:active { transform: scale(.98); }
 @media (max-height: 700px) and (max-width: 759px) {
   .wd-pair-deck { margin-bottom: 14px; }
   .wd-welcome-explore { display: none; }
 }
-/* Keep the couple above the card on phones. */
-@media (max-width: 759px) { .wd-hero-art picture img { object-position: 84% 22%; } }
 /* Short phones: the card, the promise and the button all fit on the first screen. */
 @media (max-width: 759px) and (max-height: 700px) {
-  .wd-welcome .wd-welcome-hero { min-height: 100svh; padding-block-start: max(84px, calc(var(--nf-safe-top) + 72px)); }
-  .wd-name-meaning, .wd-hero-copy .wd-welcome-kicker { display: none; }
-  .wd-welcome .wd-hero-copy h1 { font-size: 27px; margin-block: 0 10px; }
-  .wd-hero-actions { margin-top: 8px; }
+  .wd-welcome .wd-welcome-hero { min-height: 100svh; padding-block-start: max(112px, calc(var(--nf-safe-top) + 100px)); }
+  .wd-name-meaning { display: none; }
+  .wd-welcome-nav .wd-welcome-emblem { width: 46px; height: 46px; }
+  .wd-welcome .wd-hero-copy h1 { font-size: 27px; margin-bottom: 12px; }
 }
 @media (max-width: 360px) and (max-height: 700px) { .wd-welcome-hero { min-height: 100svh; } .wd-seriousness-proof { display: none; } }
+@media (max-width: 759px) { .wd-welcome-nav .wd-name-meaning { display: none; } }

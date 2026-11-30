@@ -244,55 +244,41 @@
   .phone-app .nf-auth-frame *, .phone-app .nf-auth-frame *::before, .phone-app .nf-auth-frame *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
 }
 
-/* ── Membership entry: the dallah stays visible; choices rest on a glass sheet ── */
-.phone-app .wd-membership-entry-screen { gap: 40px; }
+/* ── Membership entry: the same film grade, a centred title card, no boxes ── */
+.phone-app .wd-membership-entry-screen { gap: 24px; background: #120b09; }
+.wd-membership-entry-art { overflow: clip; }
+.wd-membership-entry-art img { object-position: center 70%; filter: saturate(.72) contrast(1.06) brightness(.98) sepia(.1); }
 .wd-membership-entry-art::after {
   background:
-    linear-gradient(180deg, #231e1980, #231e1918 16%, transparent 34%, transparent 52%, #2114116e 72%, #211411c4 100%),
-    radial-gradient(ellipse at 50% 44%, transparent 30%, #29231c2a 80%);
+    linear-gradient(180deg, rgb(18 11 9 / 55%) 0%, rgb(18 11 9 / 6%) 18%, transparent 34%, rgb(18 11 9 / 40%) 50%, rgb(16 10 8 / 92%) 64%, #120b09 80%),
+    radial-gradient(130% 90% at 50% 36%, transparent 45%, rgb(20 12 8 / 55%) 100%);
 }
-.wd-membership-entry-content {
-  position: relative; padding: 22px 18px 8px; border-radius: 32px;
-  background: linear-gradient(180deg, rgb(40 26 22 / 46%), rgb(30 18 16 / 62%));
-  -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5);
-  box-shadow: inset 0 1px rgb(255 255 255 / 22%), inset 0 0 0 .5px rgb(255 255 255 / 16%), 0 30px 60px -24px rgb(0 0 0 / 60%);
-  text-align: center;
-}
-.wd-membership-entry-mark { display: block; width: 40px; height: 46px; margin: 0 auto 6px; object-fit: contain; filter: brightness(0) invert(1) drop-shadow(0 4px 10px rgb(0 0 0 / 30%)); opacity: .95; }
-.wd-membership-entry-content h1 { font-size: clamp(1.75rem, 7vw, 2.25rem); letter-spacing: -.3px; }
-.wd-membership-entry-content > p { margin: 4px auto 18px; max-width: 30ch; color: #eadbd2; font-size: .875rem; line-height: 1.6; }
+.wd-membership-entry-nav button { border: 0; background: rgb(255 255 255 / 12%); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 35%); }
+.wd-membership-entry-content { text-align: center; }
+.wd-membership-entry-mark { display: none; width: 44px; height: 50px; margin: 0 auto 10px; object-fit: contain; filter: drop-shadow(0 6px 18px rgb(0 0 0 / 40%)); }
+.wd-membership-entry-content h1 { font-size: clamp(1.875rem, 8vw, 2.375rem); letter-spacing: -.5px; line-height: 1.25; }
+.wd-membership-entry-content > p { margin: 8px auto 26px; max-width: 30ch; color: rgb(255 255 255 / 62%); font-size: .875rem; line-height: 1.6; }
 .wd-membership-entry-actions { gap: 10px; }
-.wd-membership-entry-actions button { min-height: 54px; font-size: 1rem; box-shadow: 0 10px 22px -14px rgb(0 0 0 / 60%); transition: transform 160ms cubic-bezier(.32,.72,0,1); }
-.wd-membership-entry-actions button:not(:disabled):active { transform: scale(.98); filter: none; }
-.wd-membership-entry-actions button:last-child {
-  border: 0; background: rgb(255 255 255 / 13%);
-  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 40%), inset 0 1px rgb(255 255 255 / 18%);
+.wd-membership-entry-actions button { min-height: 56px; border: 0; font-size: 1rem; font-weight: 600; justify-content: center; transition: transform 160ms cubic-bezier(.32,.72,0,1); }
+.wd-membership-entry-actions button:first-child { background: #fff; color: #111; }
+.wd-membership-entry-actions button:not(:first-child) {
+  background: rgb(255 255 255 / 10%); color: #fff;
+  -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 30%), inset 0 1px rgb(255 255 255 / 12%);
 }
-.wd-membership-entry-footer { margin-block-start: 6px; }
-.wd-membership-entry-nav button { border: 0; background: rgb(255 255 255 / 14%); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / 40%); }
+.wd-membership-entry-actions button:not(:disabled):active { transform: scale(.98); filter: none; }
+.wd-membership-entry-footer { margin-block-start: 10px; }
+.wd-membership-entry-footer button { color: rgb(255 255 255 / 62%); font-size: .8125rem; }
 @media (prefers-reduced-motion: no-preference) {
-  /* The photograph settles in slowly, like a camera finding focus. */
-  .wd-membership-entry-art { overflow: clip; }
   html:not([data-nf-motion="reduced"]) .wd-membership-entry-art img { animation: wd-entry-settle 2400ms cubic-bezier(.22,.7,.2,1) both; }
   @keyframes wd-entry-settle { from { transform: scale(1.07); } to { transform: scale(1); } }
   html:not([data-nf-motion="reduced"]) .wd-membership-entry-mark { animation: wd-entry-mark 900ms 200ms cubic-bezier(.32,.72,0,1) both; }
   @keyframes wd-entry-mark { from { opacity: 0; transform: translateY(6px) scale(.85); } }
 }
-@media (max-height: 700px) { .wd-membership-entry-mark { display: none; } .wd-membership-entry-content { padding-top: 18px; } }
-/* Raise the scene so the dallah and its cups sit above the sheet. */
-@media (max-width: 759px) {
-  .wd-membership-entry-art img { object-position: center 78%; }
-  .wd-membership-entry-content { background: linear-gradient(180deg, rgb(40 26 22 / 34%), rgb(28 17 15 / 52%)); }
-}
 @media (max-width: 759px) and (max-height: 760px) {
-  .wd-membership-entry-art img { object-position: center 96%; }
-  .wd-membership-entry-content { padding: 14px 14px 4px; border-radius: 28px; }
-  .wd-membership-entry-content h1 { font-size: 1.625rem; }
-  .wd-membership-entry-content > p { margin-bottom: 12px; font-size: .8125rem; }
+  .wd-membership-entry-mark { width: 36px; height: 40px; margin-bottom: 6px; }
+  .wd-membership-entry-content > p { margin-bottom: 16px; font-size: .8125rem; }
   .wd-membership-entry-actions { gap: 8px; }
-  .wd-membership-entry-actions button { min-height: 48px; font-size: .9375rem; }
+  .wd-membership-entry-actions button { min-height: 50px; font-size: .9375rem; }
 }
-@media (max-width: 360px) {
-  .wd-membership-entry-footer button { font-size: .75rem; gap: 5px; white-space: nowrap; }
-  .wd-membership-entry-content { padding-inline: 12px; }
-}
+@media (max-width: 360px) { .wd-membership-entry-footer button { font-size: .75rem; gap: 5px; white-space: nowrap; } }

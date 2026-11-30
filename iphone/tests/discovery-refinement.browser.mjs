@@ -332,6 +332,8 @@ try{
    assert.ok(overlapsVertically(bio,request) && request.x+request.width <= bio.x+1 && request.y >= name.y+name.height-1,
      'bio and request share the RTL footer at '+width);
    assert.ok(await first.locator('.dr-bio-peek').evaluate(button => {
+     // The agreement line keeps its topics on one line beside their ticks.
+     if (button.classList.contains('dr-row-agreement')) return button.clientWidth>0 && [...button.children].every(child => Math.abs(child.getBoundingClientRect().top - button.children[0].getBoundingClientRect().top) < 3);
      const text = document.createRange();
      text.selectNodeContents(button);
      const lines = Array.from(text.getClientRects(), rect => rect.y);

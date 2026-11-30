@@ -135,7 +135,7 @@ async function register(browser, gender) {
     await page.locator('[data-field=displayName]').fill(person);
     await next();
     await page.locator('[data-field=birthDate]').fill(gender==='man'?'1995-03-02':'1997-04-15');
-    await button('الرياض').click(); await select(/^ما جنسيتك/,'سعودي'); await next();
+    await button('الرياض').click(); await select(/^ما جنسيتك/,gender==='man'?'سعودي':'سعودية'); await next();
     await button(/^لم يسبق.*الزواج$/).click(); await next();
     await chapter('compatibility');
     assert.equal(await page.getByRole('checkbox',{name:/أوافق على جلسة التوافق/}).count(),0);

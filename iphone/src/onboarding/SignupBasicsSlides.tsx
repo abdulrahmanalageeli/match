@@ -55,14 +55,14 @@ function identityIssue(p: Answers, part: number) {
 }
 
 type StartViewTransition = (update: () => void) => { finished: Promise<void> };
-function viewTransitionStarter(): StartViewTransition | null {
+export function viewTransitionStarter(): StartViewTransition | null {
   if (typeof document === 'undefined') return null;
   const start = (document as Document & { startViewTransition?: StartViewTransition }).startViewTransition;
   return typeof start === 'function' ? start.bind(document) : null;
 }
 
 /** True when the member (or the device) asked for reduced motion. */
-function prefersReducedMotion() {
+export function prefersReducedMotion() {
   return typeof document !== 'undefined' && (document.documentElement.dataset.nfMotion === 'reduced'
     || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
 }
@@ -151,7 +151,8 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const visibleIndex = visibleParts[0];
   const nameScreen = chapter === 'identity' && visibleParts.every(id => id === 0 || id === publicNamePart);
   const genderScreen = chapter === 'identity' && visibleIndex === genderPart;
-  const nativePush = chapter === 'identity';
+  // Every registration slide pushes like a native navigation stack.
+  const nativePush = true;
   // With View Transitions the whole step pushes; the per-step reveal would animate it twice.
   const pushes = nativePush && viewTransitionStarter() !== null;
   const scene = nameScreen || genderScreen;
@@ -180,7 +181,10 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   reportProgress.current = onProgress;
   // Layout effect: the header updates in the same frame as the step, with no flash of the old meter.
   const stepReady = !slideIssue;
-  useLayoutEffect(() => { reportProgress.current?.(index, pages.length, stepReady); }, [index, pages.length, stepReady]);
+  // The details consent screen sits before the numbered steps, so it reports no count of its own.
+  const beforeNumberedDetails = chapter === 'details' && index === 0 && consentMissing;
+  const countedIndex = beforeNumberedDetails ? 0 : index, countedTotal = beforeNumberedDetails ? 1 : pages.length;
+  useLayoutEffect(() => { reportProgress.current?.(countedIndex, countedTotal, stepReady); }, [countedIndex, countedTotal, stepReady]);
   function advance(): boolean {
       if (chapter === 'details' && consentMissing) {
         setError(!consents.sensitiveProfile ? 'وافق على معالجة التفاصيل الحساسة للمتابعة.' : 'وافق على عرض التفاصيل الحساسة لإكمال التسجيل.');

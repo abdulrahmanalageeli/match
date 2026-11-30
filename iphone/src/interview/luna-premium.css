@@ -169,4 +169,92 @@
   html:not([data-nf-motion=reduced]) .wi-dialog[data-registration][open] .wi-thread > .wi-current-question {
     animation: wi-arrive 380ms 90ms cubic-bezier(.2,.8,.2,1) both;
   }
+
+/* ─── Luna, question by question: one question, answers you can press, nothing else competing ─── */
+/* The question itself leads; its topic stays a quiet label above it. */
+:is(.wi-dialog, .nf-intake) .wi-hybrid[data-composed] .wi-hybrid-field:not([data-compact]) > legend {
+  margin-bottom: 14px; font-size: clamp(1.375rem, 6vw, 1.625rem); font-weight: 800; line-height: 1.4; letter-spacing: -.2px; text-wrap: balance;
+  color: var(--ink, #242326);
+}
+/* Each answer is its own surface, like a reply you pick. */
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-hybrid-options {
+  gap: 9px; padding: 0; border: 0; border-radius: 0; overflow: visible; background: transparent;
+}
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option {
+  min-block-size: 56px; padding: 12px 18px; gap: 14px;
+  border: 1px solid #eadfe4; border-radius: 18px; background: #fff;
+  color: var(--ink, #242326); font-size: 1.0625rem; font-weight: 500; line-height: 1.5;
+  box-shadow: 0 1px 2px #54152a08, 0 6px 18px #54152a0a;
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option + .wi-hybrid-option { border-block-start: 1px solid #eadfe4; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option .wi-hybrid-option-mark {
+  inline-size: 24px; block-size: 24px; border-width: 1.5px; border-color: #d9cfd4;
+}
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option .wi-hybrid-option-mark svg { inline-size: 14px; block-size: 14px; stroke-width: 3; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option[aria-pressed="true"] {
+  border-color: var(--side-accent, #54152a); background: #fbf5f7; font-weight: 700;
+  box-shadow: 0 0 0 1px var(--side-accent, #54152a), 0 8px 22px #54152a14;
+}
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option:active { background: #f8f1f4; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-hybrid-option-group {
+  padding: 10px 4px 0; border: 0; color: var(--muted, #8a8085); font-size: .8125rem; font-weight: 650;
+}
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-hybrid-option + .wi-hybrid-option-group { border: 0; margin-block-start: 4px; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-field-side { color: var(--muted, #8a8085); font-weight: 600; }
+
+/* Where you are: the chapter and a hairline of progress. */
+:is(.wi-dialog, .nf-intake) .wi-hybrid[data-composed] .wi-question-route-trigger strong { color: var(--muted, #8a8085); font-size: .875rem; font-weight: 650; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-question-count { color: var(--muted, #8a8085); font-size: .8125rem; font-weight: 600; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-assessment-progress { block-size: 3px; border-radius: 3px; overflow: hidden; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-assessment-progress::-webkit-progress-bar { background: #efe7ea; border-radius: 3px; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-assessment-progress::-webkit-progress-value { background: var(--accent, #54152a); border-radius: 3px; transition: inline-size .5s cubic-bezier(.32,.72,0,1); }
+
+/* Secondary paths stay available and quiet. */
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-question-tools { margin-block-start: 4px; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-question-tools > button,
+:is(.wi-dialog, .nf-intake) .wi-hybrid .wi-step-nav > button { color: var(--muted, #8a8085); font-size: .8125rem; font-weight: 600; text-decoration: none; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid > .wi-hybrid-captured-review { border-block-start: 0; margin-block-start: 6px; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid > .wi-hybrid-captured-review > summary { justify-content: flex-start; gap: 6px; min-block-size: 44px; color: var(--muted, #8a8085); font-size: .8125rem; font-weight: 600; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid > .wi-hybrid-captured-review > summary svg { inline-size: 14px; block-size: 14px; color: currentColor; }
+.wi-dialog.wi-dialog .wi-private-footer { margin-block-start: auto; padding-block-start: 18px; text-align: center; opacity: .8; }
+.wi-dialog.wi-dialog .wi-content:has(> .wi-card-session) { display: flex; flex-direction: column; }
+
+/* Completion: what Luna kept, as a calm card. */
+.wi-dialog.wi-dialog .wi-complete > h1 { font-size: clamp(1.75rem, 7.6vw, 2rem); font-weight: 800; letter-spacing: -.3px; }
+.wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights {
+  margin: 0; padding: 4px 18px; border: 1px solid #eadfe4; border-radius: 24px; background: #fff;
+  box-shadow: 0 1px 2px #54152a0a, 0 18px 44px #54152a12; text-align: start;
+}
+.wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights > div { padding-block: 14px; border: 0; }
+.wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights > div + div { border-block-start: 1px solid #f0e8ec; }
+.wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights dt { margin: 0 0 3px; color: var(--muted, #8a8085); font-size: .8125rem; font-weight: 600; text-align: start; }
+.wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights dd { margin: 0; color: var(--ink, #242326); font-size: 1.0625rem; font-weight: 700; line-height: 1.6; text-align: start; }
+.wi-dialog.wi-dialog .wi-complete .wi-confirmed-answers { display: grid; gap: 12px; inline-size: 100%; border: 0; background: none; box-shadow: none; padding: 0; }
+.wi-dialog.wi-dialog .wi-complete .wi-all-answers { border-color: #eadfe4; border-radius: 18px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) :is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option {
+    transition: transform .18s cubic-bezier(.32,.72,0,1), background-color .2s, border-color .2s, box-shadow .25s;
+    animation: wl-answer-in .42s cubic-bezier(.22,1.1,.36,1) backwards;
+  }
+  html:not([data-nf-motion=reduced]) :is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option:nth-of-type(2) { animation-delay: 45ms; }
+  html:not([data-nf-motion=reduced]) :is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option:nth-of-type(3) { animation-delay: 90ms; }
+  html:not([data-nf-motion=reduced]) :is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option:nth-of-type(4) { animation-delay: 135ms; }
+  html:not([data-nf-motion=reduced]) :is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option:nth-of-type(n+5) { animation-delay: 180ms; }
+  html:not([data-nf-motion=reduced]) :is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option:active { transform: scale(.975); }
+  html:not([data-nf-motion=reduced]) :is(.wi-dialog, .nf-intake) .wi-hybrid-option[aria-pressed="true"] .wi-hybrid-option-mark { animation: wl-mark-pop .34s cubic-bezier(.34,1.56,.64,1); }
+  html:not([data-nf-motion=reduced]) .wi-dialog .wi-complete .wi-receipt-highlights > div { animation: wl-answer-in .5s cubic-bezier(.22,1.1,.36,1) backwards; }
+  html:not([data-nf-motion=reduced]) .wi-dialog .wi-complete .wi-receipt-highlights > div:nth-child(2) { animation-delay: .12s; }
+  html:not([data-nf-motion=reduced]) .wi-dialog .wi-complete .wi-receipt-highlights > div:nth-child(3) { animation-delay: .24s; }
+}
+@keyframes wl-answer-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@keyframes wl-mark-pop { 0% { transform: scale(.6); } }
+@media (max-height: 720px) {
+  .wi-dialog.wi-dialog .wi-complete > h1 { font-size: 1.5rem; }
+  .wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights { padding-inline: 16px; border-radius: 20px; }
+  .wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights > div { padding-block: 8px; }
+  .wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights dt { margin-bottom: 0; font-size: .75rem; }
+  .wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights dd { font-size: .9375rem; line-height: 1.5; }
+  .wi-dialog.wi-dialog .wi-complete .wi-confirmed-answers { gap: 8px; }
 }

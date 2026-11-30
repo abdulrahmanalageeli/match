@@ -185,7 +185,8 @@ try{
    const seal=recommendation.locator('.df-member-heading .wd-member-badge[data-tier="'+tier+'"]');
    const photo=await recommendation.locator('.df-portrait-media').boundingBox();
    const mark=await seal.boundingBox();
-   assert.ok(photo && mark && mark.x+mark.width<=photo.x+1,'the membership seal sits fully outside the photograph');
+   // The spotlight sets identity on the photograph; the seal sits whole inside it, on its own light badge.
+   assert.ok(photo && mark && mark.x>=photo.x-1 && mark.x+mark.width<=photo.x+photo.width+1 && mark.y+mark.height<=photo.y+photo.height+1,'the membership seal sits whole on the photograph');
  }
  assert.equal(await weekly.locator('.df-portrait-placeholder, .df-portrait-media .cm-avatar').count(),0,'a loaded portrait has no monogram layer to surface during navigation');
  await page.screenshot({path:resolve(output,'recommended-390.png'),fullPage:true});
@@ -551,9 +552,11 @@ try{
    const mediaBox=await card.locator('.df-portrait-media').boundingBox();
    for(const edge of ['x','y','width','height']) assert.ok(Math.abs(photoBox[edge]-mediaBox[edge])<1,'the protected portrait must match its reserved photo slot');
    assert.ok(photoBox.x>=headerBox.x && photoBox.x+photoBox.width<=headerBox.x+headerBox.width,'privacy artwork remains inside the card');
-   assert.ok(identityBox.x+identityBox.width<=photoBox.x+1,'portrait must leave the name and metadata readable');
+   // The name and metadata are set on the photograph, over its dark lower edge.
+   assert.ok(identityBox.x>=photoBox.x-1 && identityBox.x+identityBox.width<=photoBox.x+photoBox.width+1 && identityBox.y+identityBox.height<=photoBox.y+photoBox.height+1 && identityBox.y>=photoBox.y+photoBox.height*.35,'the name and metadata sit on the photograph\'s lower part');
+   assert.equal(await card.locator('.df-portrait-identity').evaluate(node=>getComputedStyle(node).color),'rgb(255, 255, 255)','identity on the photograph is set in white');
    const sealBox=await card.locator('.df-member-heading .wd-member-badge').boundingBox();
-   assert.ok(sealBox && sealBox.x+sealBox.width<=photoBox.x+1,'the membership seal needs no cutout in the native portrait');
+   assert.ok(sealBox && sealBox.y>=photoBox.y+photoBox.height*.35 && sealBox.y+sealBox.height<=photoBox.y+photoBox.height+1,'the membership seal sits on its light badge beside the name, inside the portrait');
    // The woven lock spans 4% to 65% of the bundled square, from shackle to base.
    const scaledHeight=photoBox.height*art.heightScale;
    const offsetY=(photoBox.height-scaledHeight)*art.positionY;
@@ -577,9 +580,10 @@ try{
      await page.waitForFunction(key=>window.__placedImages.has(key),kind+' '+label);
      if(kind==='card') assert.ok(await portrait.evaluate(node=>{
        const card=node.closest('.df-recommendation'), photo=node.getBoundingClientRect();
-       return card.querySelector('.df-identity-line h2').getBoundingClientRect().right<=photo.left+1 &&
+       const name=card.querySelector('.df-identity-line h2').getBoundingClientRect();
+       return name.left>=photo.left-1 && name.right<=photo.right+1 && name.bottom<=photo.bottom+1 &&
          card.querySelector('.df-card-copy').getBoundingClientRect().top>=photo.bottom-1;
-     }),'the name sits beside the native image, with the bio and actions below');
+     }),'the name sits on the native image, with the bio and actions below it');
    }
    assert.equal(await page.locator(container+' :is(img[src*="/portraits/"],.nf-avatar-portrait)').count(),0);
  }

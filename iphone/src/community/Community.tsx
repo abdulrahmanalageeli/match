@@ -89,6 +89,7 @@ import {
 import { Brand } from "../Brand";
 import { MemberTabs } from "../Home";
 import { interests } from "../compatibility/model";
+import "./recommendationSpotlight.css";
 import { marriageTimelineLabels } from "../compatibility/marriage";
 import { cityOptions, nationalityChoices, canonicalCity, canonicalNationality, educationOptions, professionOptions, numericOptions } from '../profile/profileOptions';
 import { SheetChoiceSelect } from '../ui/SheetChoiceSelect';

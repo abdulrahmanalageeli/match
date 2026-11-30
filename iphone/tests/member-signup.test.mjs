@@ -19,12 +19,17 @@ test('signup links never inherit private account, family, or credential routing'
 async function fixture() {
   const calls = [], result = { data: { session: null }, error: null };
   const createResult = { data: { ok: true }, error: null };
+  const onboarding = { data: { required: false, email: 'person@example.com' }, error: null };
   const client = { functions: { invoke: async (name, args) => { calls.push(['function', name, args]); return createResult; } }, auth: {
     signUp: async input => { calls.push(['signup', input]); return result; },
     signInWithPassword: async input => { calls.push(['login', input]); return result; },
     resend: async input => { calls.push(['resend', input]); return { error: null }; },
     getSession: async () => ({ data: { session: result.data.session }, error: null }),
-  }, rpc: async (name, args) => { calls.push(['rpc', name, args]); return { data: { user: { applicationStatus: 'draft' }, membership: { active: false } }, error: null }; } };
+  }, rpc: async (name, args) => {
+    calls.push(['rpc', name, args]);
+    if (name === 'marriage_social_onboarding_status') return onboarding;
+    return { data: { user: { applicationStatus: 'draft' }, membership: { active: false } }, error: null };
+  } };
   const modules = {
     '@supabase/supabase-js': { createClient: () => client },
     './session': { authStorage: {} },
@@ -40,7 +45,7 @@ async function fixture() {
     return new vm.SyntheticModule(Object.keys(exports), function () { for (const [key, value] of Object.entries(exports)) this.setExport(key, value); }, { context });
   });
   await mod.evaluate();
-  return { api: mod.namespace, calls, result, createResult };
+  return { api: mod.namespace, calls, result, createResult, onboarding };
 }
 
 test('ordinary member signup creates through the protected endpoint then uses normal password login without email confirmation', async () => {
@@ -51,7 +56,7 @@ test('ordinary member signup creates through the protected endpoint then uses no
   assert.equal(result.token, 'member-123');
   assert.equal(result.state.user.applicationStatus, 'draft');
   assert.equal(result.state.membership.active, false);
-  assert.deepEqual(f.calls.map(call=>call[0]), ['function', 'login', 'rpc']);
+  assert.deepEqual(f.calls.map(call=>call[0]), ['function', 'login', 'rpc', 'rpc']);
   assert.equal(f.calls[0][1], 'member-signup');
   assert.equal(f.calls[0][2].body.consent, consent);
   assert.equal(f.calls[0][2].body.email, 'person@example.com');
@@ -73,8 +78,17 @@ test('real login loads the server account and leaves approval and membership unc
   assert.equal(result.state.user.applicationStatus, 'draft');
   assert.equal(result.state.membership.active, false);
   assert.equal(f.calls[0][0], 'login');
-  assert.equal(f.calls[1][1], 'marriage_state');
-  assert.equal(f.calls.length, 2);
+  assert.deepEqual(f.calls.slice(1).map(call=>call[1]), ['marriage_social_onboarding_status', 'marriage_state']);
+});
+
+test('password login resumes required phone verification before loading member state', async () => {
+  const f = await fixture();
+  f.result.data.session = { user: { id: 'member-pending' } };
+  f.onboarding.data.required = true;
+  const result = await f.api.cloudRequest('/login', 'POST', undefined, { email: 'person@example.com', password: 'example-long-password' });
+  assert.equal(result.socialOnboarding.userId, 'member-pending');
+  assert.equal(result.socialOnboarding.email, 'person@example.com');
+  assert.deepEqual(f.calls.map(call=>call[1]).slice(1), ['marriage_social_onboarding_status']);
 });
 
 test('resending confirms existing signup only and returns to the same member flow', async () => {

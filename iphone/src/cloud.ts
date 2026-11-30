@@ -160,6 +160,8 @@ export async function cloudRequest(
     if (result.error) authFailure(result.error);
     if (!result.data.session) return { needsConfirmation: true };
     const token = result.data.session.user.id;
+    const onboarding = await callRpc<{ required: boolean; email: string }>("marriage_social_onboarding_status", {}, token);
+    if (onboarding.required) return { socialOnboarding: { userId: token, email: onboarding.email } };
     void import('./auth/registrationDevice').then(m=>m.recordRegistrationDevice()).catch(()=>{});
     return {
       token,

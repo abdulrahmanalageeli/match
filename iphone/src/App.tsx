@@ -843,11 +843,16 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       const endpoint = view === "login" ? "/login" : "/register";
       const result = await request<
         | { token: string; state: AccountState; needsConfirmation?: false }
+        | { socialOnboarding: { userId: string; email: string }; needsConfirmation?: false }
         | { needsConfirmation: true }
       >(endpoint, "POST", undefined, { email, password, consent, ...verification });
       if (result.needsConfirmation) {
         go("login");
         setNotice("أرسلنا لك رابط تأكيد البريد. افتح الرابط ثم سجّل الدخول.");
+        return;
+      }
+      if ("socialOnboarding" in result) {
+        setSocialPending(result.socialOnboarding);
         return;
       }
       if (!cloudSelected) await saveSession(result.token);

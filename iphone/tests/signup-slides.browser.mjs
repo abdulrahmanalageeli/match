@@ -133,7 +133,7 @@ try{
  assert.deepEqual(await page.locator('.wd-birthday-parts strong').allTextContents(),['١٢','مايو','١٩٩٨']);
  await capture('birthday-localized');
  await next();await page.getByRole('alert').filter({hasText:'اختر مدينة إقامتك'}).waitFor();assert.equal(await birthday.getAttribute('aria-invalid'),null);assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.city),'');await capture('02-city');
- await page.getByRole('button',{name:'الرياض',exact:true}).click();await next();await page.getByRole('alert').filter({hasText:'اختر جنسيتك'}).waitFor();await page.getByRole('button',{name:/^ما جنسيتك/}).click();await page.getByRole('option',{name:'سعودي',exact:true}).click();await next();await page.getByText('هل يناسبك مسار وُدَين؟',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'الرياض',exact:true}).click();await next();await page.getByRole('alert').filter({hasText:'اختر جنسيتك'}).waitFor();await page.getByRole('button',{name:/^ما جنسيتك/}).click();await page.getByRole('option',{name:'سعودية',exact:true}).click();assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.nationality),'سعودي');await next();await page.getByRole('heading',{name:'حالتك الاجتماعية',exact:true}).waitFor();
  await page.locator('.nf-intake-header').getByRole('button',{name:'رجوع',exact:true}).click();assert.equal(await birthday.inputValue(),'1998-05-12');assert.equal(await page.getByRole('button',{name:'الرياض',exact:true}).getAttribute('aria-pressed'),'true');
  await next();await page.getByRole('button',{name:/^لم يسبق.*الزواج$/}).click();assert.equal(await page.getByRole('button',{name:'لا أقبل التعدد',exact:true}).count(),0);await next();await page.locator('.nf-intake[data-chapter=compatibility]').waitFor();checks.push('age and residence share a screen, missing facts block progression, Back preserves each answer, and eligibility still precedes Luna');await capture('03-assessment');
  await open('details');
@@ -184,7 +184,7 @@ try{
  await page.getByRole('option',{name:'أفضّل أن نتحدث لغة مشتركة',exact:true}).click();
  await capture('languages-compact');
  await next();checks.push('common and searchable additional languages, automatic single-language preference, and a picker limited to spoken languages');
- await page.getByRole('button',{name:/^جنسيتك/}).click();await page.getByRole('option',{name:'سعودي',exact:true}).click();await next();
+ await page.getByRole('button',{name:/^جنسيتك/}).click();await page.getByRole('option',{name:/^سعودية?$/}).click();await next();
  await page.getByRole('button',{name:'خلال ٣–٦ أشهر',exact:true}).click();await page.getByRole('button',{name:'أفضل لقاءً بحضور الأهل قبل الخطوة الرسمية',exact:true}).click();await next();assert.equal(await page.getByRole('heading',{name:'الزواج والتعدد',exact:true}).count(),0);
  await page.getByRole('button',{name:'لا أستخدم أيًا منها',exact:true}).click();
  const childCount = page.getByRole('button',{name:/^عدد الأبناء/});

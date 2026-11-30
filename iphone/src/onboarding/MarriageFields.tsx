@@ -12,7 +12,7 @@ import "./marriage-choice-groups.css";
 import "./scenario-experience.css";
 import { SelfAppearanceFields, AppearanceCriteriaFields } from "./AppearanceFields";
 import { SheetChoiceSelect as ChoiceSelect } from "../ui/SheetChoiceSelect";
-import { educationOptions, educationShortcuts, professionOptions, professionShortcuts, nationalityChoices, numericOptions } from "../profile/profileOptions";
+import { educationOptions, educationShortcuts, professionOptions, professionShortcuts, nationalityChoices, nationalityChoicesFor, numericOptions } from "../profile/profileOptions";
 import { marriagePlanKeys, marriagePlanLabel, marriagePlanQuestions } from '../compatibility/marriagePlans';
 import { AnswerScale } from "../interview/AnswerScale";
 
@@ -148,7 +148,7 @@ export function MarriageBasicsFields({ value = {}, gender, onChange, sensitiveAl
       <LanguageFields fields={fields} value={value} required={required} onChange={change}/>
     </Group>
     <Group activeSection={activeSection} title="الخلفية والعائلة" note="جزء من حكايتك" icon={Users} open={reveal === "الخلفية والعائلة"} summary={[value.nationality, value.tribalBackground && tribalLabels[value.tribalBackground]].filter(Boolean).join(' · ')}>
-      {show('nationality') && <ChoiceSelect label="جنسيتك" value={value.nationality ?? ''} options={nationalityChoices} onChange={nationality => change({ nationality: nationality || undefined })} placeholder="اختر الجنسية" required={required} allowClear={!required} />}
+      {show('nationality') && <ChoiceSelect label="جنسيتك" value={value.nationality ?? ''} options={nationalityChoicesFor(gender)} onChange={nationality => change({ nationality: nationality || undefined })} placeholder="اختر الجنسية" required={required} allowClear={!required} />}
       {show('originCity') && <label>مدينة الأصل — اختياري<input value={value.originCity ?? ''} maxLength={80} onChange={event => change({originCity:event.target.value.trim() ? event.target.value : undefined})} placeholder="المدينة التي ترجع إليها بالأصل" /></label>}
       {!fields && sensitiveAllowed && <Choices title={required ? "الخلفية القبلية · اختياري" : "الخلفية القبلية"} value={value.tribalBackground} labels={tribalLabels} onChange={tribalBackground => change({ tribalBackground, tribeName: undefined })} />}
       {!fields && sensitiveAllowed && value.tribalBackground === "tribal" && <label>اسم القبيلة — اختياري<input value={value.tribeName ?? ""} maxLength={80} onChange={e => change({ tribeName: e.target.value })} placeholder="أضفه فقط إن رغبت بإظهاره" /></label>}

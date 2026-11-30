@@ -49,6 +49,15 @@ export const nationalityChoices: readonly ProfileOption[] = [
   ...options(['أسترالي','نيوزيلندي','فيجي','بابوا غيني','ساموي','تونغي','فانواتي','سليماني','كيريباتي','توفالي','ناوروي','بالاوي','مارشالي','ميكرونيزي'], 'أوقيانوسيا'),
   ...options(['غير محدد الجنسية'], 'حالة أخرى'),
 ].map(option => ({ ...option, keywords: [option.value + 'ة', 'ال' + option.value, 'ال' + option.value + 'ة'] }));
+// Members see their own nationality in their own grammatical gender; the stored value stays the
+// shared masculine form so matching, filters and existing profiles are unchanged.
+const feminineNationalityWord = (word: string) => word.endsWith('ي') ? word + 'ة' : word;
+const feminineNationalityChoices: readonly ProfileOption[] = nationalityChoices.map(option => ({
+  ...option,
+  label: option.value === 'غير محدد الجنسية' ? 'غير محددة الجنسية' : option.value.split(' ').map(feminineNationalityWord).join(' '),
+}));
+export const nationalityChoicesFor = (gender?: string): readonly ProfileOption[] =>
+  gender === 'woman' ? feminineNationalityChoices : nationalityChoices;
 const nationalityByKey = new Map(nationalityChoices.map(option => [normalizeNationality(option.value), option.value]));
 export const canonicalNationality = (value: string): string => nationalityByKey.get(normalizeNationality(value)) ?? value.trim();
 

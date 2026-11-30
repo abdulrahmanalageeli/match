@@ -11,7 +11,7 @@ import { feedback as haptic } from '../feedback/haptics';
 import { CalendarDays, Check, Eye, MapPin, Pencil } from '../BrandIcons';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import { SheetChoiceSelect } from '../ui/SheetChoiceSelect';
-import { cityOptions, professionOptions, professionShortcuts, educationOptions, educationShortcuts, nationalityChoices } from '../profile/profileOptions';
+import { cityOptions, professionOptions, professionShortcuts, educationOptions, educationShortcuts, nationalityChoicesFor } from '../profile/profileOptions';
 import { ageFromBirthday, latestAdultBirthday } from '../profile/birthday';
 import { profilePrompts } from '../profile/profilePrompts';
 import { ProfilePromptFields } from './ProfilePromptFields';
@@ -26,7 +26,7 @@ export type SignupSlidesHandle = { advance: () => boolean; back: () => boolean }
 const details = ['المظهر واللباس','اللغات والتواصل','الخلفية والعائلة','بداية تناسبك','الزواج والتعدد','الأبناء والعادات','الدين في حياتي','خطط الحياة الزوجية'];
 const detailArt = [undefined, undefined, 'communication', 'family', 'intentions', undefined, undefined, undefined, 'shared-life'] as const;
 const storyTitles = ['عملك ودراستك','خلّنا نسمع منك','ثلاث لمحات عنك','وش يعبّر عن استعدادك للزواج؟'];
-const identityTitles = ['وش اسمك؟','متى يوم ميلادك؟','مدينة إقامتك وجنسيتك','هل يناسبك مسار وُدَين؟','وش تحب نناديك؟','أنت رجل أو امرأة؟'];
+const identityTitles = ['وش اسمك؟','متى يوم ميلادك؟','مدينة إقامتك وجنسيتك','حالتك الاجتماعية','وش تحب نناديك؟','أنت رجل أو امرأة؟'];
 // The existing validation IDs stay stable when related parts share a screen.
 const publicNamePart = 4;
 // Gender comes first and answers with a single tap, so later art and wording can follow it.
@@ -242,6 +242,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const consentHint = showingPrivacy
     ? (optionalPublication ? 'المعالجة مطلوبة للتسجيل، وعرض التفاصيل للأعضاء باختيارك.' : 'التسجيل يتطلب موافقتين منفصلتين للمعالجة والعرض.') : undefined;
   const subtitle = genderScreen ? 'حتى نخاطبك بصيغتك، ونعرض ملفك للطرف المناسب.'
+    : chapter === 'identity' && visibleIndex === 3 ? 'نسأل لنعرّفك على من يناسب وضعك.'
     : formalTiming ? `أول خطوة رسمية: ${formalTiming}. بقي توقيت الزواج نفسه.`
     : detailsComplete ? 'تقدر تكمّل، أو تراجع اختياراتك وتضيف تفاصيل اختيارية.'
     : chapter === 'story' && shows(1) && !draftReady ? 'وش تحب يعرف عنك الطرف الآخر؟' : consentHint;
@@ -296,7 +297,8 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
           <div className="wd-birthday-control">
             <input id="wd-birthday" data-field="birthDate" type="date" dir="ltr" lang="ar-SA-u-ca-gregory-nu-arab" autoComplete="bday" value={p.birthDate??''} min="1900-01-01" max={latestAdultBirthday()} required aria-invalid={birthdayInvalid || undefined} aria-describedby={birthdayInvalid ? 'wd-birthday-private wd-slide-error' : 'wd-birthday-private'} onChange={e=>{const birthDate=e.target.value,age=ageFromBirthday(birthDate);answer({birthDate,age:age===null?'':String(age)});}}/>
             <span className="wd-birthday-parts" aria-hidden="true" data-filled={birthdayParts.length > 0 || undefined}>
-              {Object.entries(birthdayPartLabels).map(([part, label]) => <span key={part}><small>{label}</small><strong>{birthdayParts.find(item => item.type === part)?.value || '—'}</strong></span>)}
+              {birthdayParts.length ? Object.entries(birthdayPartLabels).map(([part, label]) => <span key={part}><small>{label}</small><strong>{birthdayParts.find(item => item.type === part)?.value || '—'}</strong></span>)
+                : <span className="wd-birthday-empty">اختر تاريخ ميلادك</span>}
               <CalendarDays size={18}/>
             </span>
           </div>
@@ -310,8 +312,8 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       {chapter==='identity'&&shows(2)&&<>{grouped && <h2 className="wd-topic-heading">مدينة إقامتك وجنسيتك</h2>}
         <div className="wd-slide-shortcuts" role="group" aria-label="اختيارات سريعة للمدينة">{cityShortcuts.map(city=><MotionPressButton type="button" key={city} aria-pressed={p.city===city} onClick={()=>answer({city})}><MapPin size={16}/>{city}{p.city===city&&<Check size={14}/>}</MotionPressButton>)}</div>
         <div className="wd-slide-picker-group">
-          <SheetChoiceSelect label={shortcutCity ? 'مدينة أخرى' : 'مدينة الإقامة'} sheetTitle="مدينة الإقامة" value={shortcutCity ? '' : p.city} options={cityOptions} onChange={city=>answer({city})} placeholder={shortcutCity ? 'اختر' : 'اختر مدينة أخرى'} required={!shortcutCity}/>
-          <SheetChoiceSelect label="ما جنسيتك؟" value={basics.nationality ?? ''} options={nationalityChoices} onChange={nationality=>answer({marriageBasics:{...basics,nationality}})} placeholder="اختر الجنسية" required/>
+          <SheetChoiceSelect label="مدينة أخرى" sheetTitle="مدينة الإقامة" value={shortcutCity ? '' : p.city} options={cityOptions} onChange={city=>answer({city})} placeholder="اختر" required={!shortcutCity}/>
+          <SheetChoiceSelect label="ما جنسيتك؟" value={basics.nationality ?? ''} options={nationalityChoicesFor(p.gender)} onChange={nationality=>answer({marriageBasics:{...basics,nationality}})} placeholder="اختر الجنسية" required/>
         </div>
         {feedbackFor(2)}
       </>}

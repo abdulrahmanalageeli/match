@@ -1284,17 +1284,39 @@ html[data-nf-form-viewport] .phone-app .nf-intake.nf-intake--new .wd-name-screen
 
 /* Frame: plain back control, one continuous step line, the stage list on tap. */
 .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] [data-nf-back] { background: transparent; }
-.wd-step-line {
-  position: relative; display: block; flex: 1; min-width: 0; height: 4px;
-  border-radius: 4px; background: var(--line); overflow: hidden;
-}
+.wd-step-track { display: grid; flex: 1; min-width: 0; gap: 6px; }
+.wd-step-line { display: flex; gap: 4px; min-width: 0; }
+/* One segment per stage. Done stages are solid; the current one fills by step. */
 .wd-step-line > i {
-  position: absolute; inset-block: 0; inset-inline-start: 0; min-inline-size: 8px;
-  border-radius: inherit; background: var(--accent);
+  --wd-fill: 0%; position: relative; flex: 1; block-size: 3px; border-radius: 3px;
+  background: #ece6e3; overflow: hidden;
 }
+.wd-step-line > i[data-state=done] { background: var(--accent); }
+.wd-step-line > i[data-state=current] { --wd-fill: 8%; }
+.wd-step-line > i[data-state=current]::after {
+  content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: var(--wd-fill);
+  min-inline-size: 6px; border-radius: inherit; background: linear-gradient(to left, #8a3b55, var(--accent));
+}
+.wd-step-caption {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  font-size: .75rem; line-height: 1.2; color: var(--muted);
+}
+.wd-step-caption b { color: var(--ink); font-weight: 650; }
+.wd-step-caption span { font-variant-numeric: tabular-nums; color: var(--rose); font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-nf-motion=reduced]) .wd-step-line > i { transition: inline-size 380ms cubic-bezier(.22,.78,.28,1); }
+  html:not([data-nf-motion=reduced]) .wd-step-line > i::after { transition: inline-size 420ms cubic-bezier(.22,.78,.28,1); }
 }
+
+/* Help: a quiet labelled pill instead of a circled glyph; an invisible ring keeps the 44pt target. */
+.phone-app .nf-intake.nf-intake--new .nf-intake-header-actions .nf-help-link {
+  position: relative; inline-size: auto; block-size: 30px; min-height: 30px; margin-block: 7px; padding: 0 12px;
+  border: 1px solid #e6e0dd; border-radius: 999px; background: #fff;
+  font-size: .8125rem; font-weight: 600; line-height: 1; color: #5d5559;
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-header-actions .nf-help-link::before { content: ''; position: absolute; inset: -7px -4px; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-header-actions .nf-help-link svg { display: none; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-header-actions .nf-help-link:active { background: #f6f2f3; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-header-actions .nf-help-link:focus-visible { outline: none; box-shadow: 0 0 0 3px #54152a33; border-color: var(--accent); }
 
 /* Shared control language for this chapter: 15px radius, one line colour, accent when chosen. */
 .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] {
@@ -1597,7 +1619,7 @@ html:is([data-nf-form-viewport],[data-nf-text=large]) .wd-name-seal { display: n
 
 /* Native push between identity steps (View Transitions). RTL: forward enters from the left. */
 .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-content { view-transition-name: wd-step; }
-.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-step-line i { view-transition-name: wd-step-line; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-step-line i[data-state=current] { view-transition-name: wd-step-line; }
 ::view-transition-group(wd-step),
 ::view-transition-group(wd-step-line) { animation-duration: 480ms; animation-timing-function: var(--wd-ease-ios, cubic-bezier(.32, .72, 0, 1)); }
 ::view-transition-old(wd-step),
@@ -1935,3 +1957,57 @@ html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapte
     font-size: var(--text-secondary);
   }
 }
+
+/* ==========================================================================
+   Steps 3–4 share the language of steps 1–2: centred heading, white cards with
+   the same soft lift, burgundy for the chosen answer.
+   ========================================================================== */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-signup-slides:not(.wd-name-screen):not([data-scene]) .wd-slide-heading {
+  justify-items: center; text-align: center;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-signup-slides:not(.wd-name-screen):not([data-scene]) .wd-logo-hero { margin-inline: auto; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-signup-slides:not(.wd-name-screen):not([data-scene]) .wd-slide-kicker {
+  margin: 0; color: var(--muted); font-size: .9375rem; line-height: 1.5;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-birthday-control,
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-shortcuts button:not([aria-pressed="true"]),
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-picker-group,
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] > button:not([aria-pressed="true"]) {
+  border-color: #e9e4e1; border-radius: 18px; background: #fff;
+  box-shadow: 0 1px 2px #24232608, 0 10px 26px #54152a0d;
+  transition: border-color 170ms ease-out, box-shadow 170ms ease-out, background-color 170ms ease-out;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-birthday-control:focus-within {
+  border-color: var(--accent); box-shadow: 0 0 0 4px #54152a14, 0 10px 26px #54152a14;
+}
+/* Empty birthday reads as one calm prompt instead of three dashed slots. */
+.wd-birthday-empty { flex: 1; color: var(--muted); font-size: 1.0625rem; line-height: 1.4; padding-block: 8px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-public-age { font-size: .875rem; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-public-age[data-ready] { color: var(--accent); }
+
+/* City pills: chosen city keeps the burgundy fill; others stay quiet white cards. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-shortcuts button[aria-pressed="true"] {
+  border-color: var(--accent); background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 22px #54152a29;
+}
+
+/* Status answers: centred text, a quiet ring that becomes a burgundy check. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] > button {
+  min-height: 60px; align-items: center; padding-block: 0;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] > button > span { line-height: 1.4; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] > button > i {
+  inline-size: 22px; block-size: 22px; border-color: #d9d1d4;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] > button[aria-pressed="true"] {
+  border-color: var(--accent); background: #fff; color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset, 0 10px 26px #54152a14;
+}
+/* The step title already asks for marital status; keep its first legend for VoiceOver only. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-marriage-content > fieldset:first-child > legend {
+  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-shortcuts button[aria-pressed="true"] { border-radius: 18px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] > button[aria-pressed="true"] { border-radius: 18px; }
+.wd-birthday-parts:has(.wd-birthday-empty) { display: flex; align-items: center; }
+.wd-birthday-parts > span.wd-birthday-empty { display: block; border: 0; padding-inline: 0; white-space: nowrap; }

@@ -147,10 +147,10 @@ try {
     await picker.waitFor({state:'detached'});
     assert.equal(await button('جدة').getAttribute('aria-pressed'),'true');
     await button(/^ما جنسيتك/,false).click();
-    await picker.getByRole('option',{name:'سعودي',exact:true}).click();
+    await picker.getByRole('option',{name:'سعودية',exact:true}).click();
     await picker.waitFor({state:'detached'});
     await next.click();
-    await page.getByRole('heading',{name:'هل يناسبك مسار وُدَين؟',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'حالتك الاجتماعية',exact:true}).waitFor();
     await back.click();
     assert.equal(await page.locator('[data-field=birthDate]').inputValue(),'1998-05-12');
     await back.click();

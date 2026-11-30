@@ -38,13 +38,13 @@
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit { position: absolute; z-index: 3; top: 14px; left: 14px; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-card-fit-summary { margin: 0; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-read-fit {
-  position: relative; display: inline-flex; align-items: center; min-height: 0; height: 30px; padding: 0 11px 0 9px; border: 0; border-radius: 999px;
+  position: relative; display: inline-flex; align-items: center; min-height: 0; height: 34px; padding: 0 12px 0 8px; border: 0; border-radius: 999px;
   background: var(--wd-photo-pill); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #fff; text-shadow: none; box-shadow: none;
 }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-read-fit::after { content: ""; position: absolute; inset: -7px -4px; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-read-fit > span:not(.nf-score-tile), .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-read-fit > svg:not(.nf-score-ring) { display: none; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-tile { display: inline-flex; align-items: center; gap: 5px; }
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-ring { width: 16px; height: 16px; filter: brightness(0) invert(1); }
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-ring { width: 24px; height: 24px; margin-block: -3px; filter: drop-shadow(0 0 1px #ffffffb3) drop-shadow(0 0 6px #ffffff40); }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-tile-copy { display: inline-flex; flex-direction: row; align-items: baseline; gap: 4px; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-tile-copy strong { color: #fff; font-size: 14px; font-weight: 700; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .nf-score-tile-copy > span { color: #ffffffd9; font-size: 12.5px; font-weight: 500; }

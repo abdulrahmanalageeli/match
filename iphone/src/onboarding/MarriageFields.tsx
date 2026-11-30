@@ -119,7 +119,7 @@ export function MarriageBasicsFields({ value = {}, gender, onChange, sensitiveAl
   const change = (patch: Partial<MarriageBasics>) => onChange({ ...value, ...patch });
   const family = familyContext(gender, value);
   const show = (field: keyof MarriageBasics) => !fields || fields.includes(field);
-  const selfMaritalLabels = gender === "man" ? maritalLabels : { never_married: "لم يسبق لي الزواج", divorced: "مطلّقة", widowed: "أرملة" };
+  const selfMaritalLabels = gender === "man" ? { never_married: "لم يسبق لي الزواج", divorced: "مطلّق", widowed: "أرمل", married: "متزوج حاليًا" } : { never_married: "لم يسبق لي الزواج", divorced: "مطلّقة", widowed: "أرملة" };
   const pluralMarriageLabels = gender === "woman" ? { not_open: "لا أقبل التعدد", open_to_discussion: "منفتحة على النقاش", open: "منفتحة على التعدد", prefer_not_to_say: "أفضل مناقشته لاحقًا" } : polygynyLabels;
   return <div className="nf-marriage-fields" data-slideshow={Boolean(activeSection) || undefined} data-field="marriageBasics" tabIndex={-1} onFocus={revealMissing}>
     {!activeSection && !required && <p className="nf-detail-intro">اختر التفاصيل التي تود مشاركتها في ملفك.</p>}

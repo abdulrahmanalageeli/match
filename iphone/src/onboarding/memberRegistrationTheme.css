@@ -1275,3 +1275,421 @@ html[data-nf-form-viewport] .phone-app .nf-intake.nf-intake--new .wd-name-screen
   from { opacity: 0; transform: rotate(-19deg) scale(.94); }
   to { opacity: .12; transform: rotate(-14deg); }
 }
+
+
+/* ==========================================================================
+   Identity chapter (registration steps 1–4): one frame, one subject per step.
+   Scoped to [data-chapter="identity"] so later chapters keep their own look.
+   ========================================================================== */
+
+/* Frame: plain back control, one continuous step line, the stage list on tap. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] [data-nf-back] { background: transparent; }
+.wd-step-line {
+  position: relative; display: block; flex: 1; min-width: 0; height: 4px;
+  border-radius: 4px; background: var(--line); overflow: hidden;
+}
+.wd-step-line > i {
+  position: absolute; inset-block: 0; inset-inline-start: 0; min-inline-size: 8px;
+  border-radius: inherit; background: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wd-step-line > i { transition: inline-size 380ms cubic-bezier(.22,.78,.28,1); }
+}
+
+/* Shared control language for this chapter: 15px radius, one line colour, accent when chosen. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] {
+  --identity-radius: 15px;
+  --identity-line: var(--registration-control-line, var(--control-line));
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-error {
+  margin: 8px 0 0; padding: 0; border: 0;
+  color: var(--accent); font-size: .875rem; line-height: 1.6;
+}
+/* Inside the name grid the row gap already separates the message from its field. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-name-rows > .wd-slide-error { margin-block: -4px 0; }
+
+/* Step 1 — official name: a blank wax seal that takes the first letter as you type. */
+.wd-name-seal {
+  position: relative; display: grid; place-items: center;
+  width: clamp(108px, 30vw, 136px); aspect-ratio: 212 / 216; margin-inline: auto;
+}
+.wd-name-seal > * { grid-area: 1 / 1; }
+.wd-name-seal img {
+  width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 12px 18px rgb(84 21 42 / 16%));
+}
+.wd-name-seal b {
+  position: relative; z-index: 1; /* above the filtered image, with or without motion */
+  padding-block-end: 6%;
+  color: #3a0c1b; font-size: clamp(2.6rem, 11vw, 3.4rem); font-weight: 700; line-height: 1;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 14%), 0 -1px 1px rgb(0 0 0 / 38%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wd-name-seal b { animation: wd-seal-press 280ms cubic-bezier(.22,.78,.28,1) both; }
+}
+@keyframes wd-seal-press { from { opacity: 0; transform: scale(1.35); } }
+
+/* Step 2 — alias: the member card other people will see, updating live. */
+.wd-alias-card {
+  display: flex; align-items: center; gap: 14px;
+  width: min(100%, 320px); margin: 0 auto 6px; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: 20px;
+  background: var(--surface); box-shadow: 0 10px 28px rgb(41 16 29 / 7%);
+  text-align: start;
+}
+.wd-alias-monogram {
+  display: grid; place-items: center; flex: none; width: 54px; height: 54px; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  background: var(--blush); color: var(--accent); font-size: 1.5rem; font-weight: 700;
+}
+.wd-alias-card[data-empty] .wd-alias-monogram { border-style: dashed; background: transparent; }
+.wd-alias-text { display: grid; gap: 2px; min-width: 0; }
+.wd-alias-text strong {
+  overflow: hidden; color: var(--ink); font-size: 1.1875rem; font-weight: 700;
+  line-height: 1.4; text-overflow: ellipsis; white-space: nowrap;
+}
+.wd-alias-card[data-empty] .wd-alias-text strong { color: var(--muted); font-weight: 500; }
+.wd-alias-text small { color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+
+/* Gender: a labelled pair of full-width choices, not a side label beside a toggle. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .nf-gender-segment {
+  display: block; margin: 10px 0 0; padding: 0; border: 0;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .nf-gender-segment legend {
+  float: none; display: block; width: 100%; margin: 0; padding: 0 0 10px;
+  color: var(--ink); font-size: .9375rem; font-weight: 600; text-align: start;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .nf-gender-segment .choice-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0; border: 0; background: transparent;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .nf-gender-segment .choice-row button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px;
+  border: 1px solid var(--identity-line); border-radius: var(--identity-radius);
+  background: var(--paper); color: var(--ink); font-size: 1.0625rem; font-weight: 500;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .nf-gender-segment .choice-row button[aria-pressed="true"] {
+  border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600;
+}
+
+/* Step 3 — age and residence: two quiet groups, each a single surface. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-birthday-field { gap: 10px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-birthday-field > label,
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-topic-heading {
+  margin: 0; padding: 0; border: 0;
+  color: var(--ink); font-size: .9375rem; font-weight: 600; line-height: 1.5;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-topic-heading { margin-block: 14px -6px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-birthday-control {
+  padding-inline: 16px; border: 1px solid var(--identity-line); border-radius: var(--identity-radius);
+  background: var(--paper);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-birthday-control:focus-within,
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-birthday-control:has(input[aria-invalid="true"]) {
+  border-color: var(--accent); box-shadow: inset 0 0 0 .5px var(--accent);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-birthday-parts { padding-block: 12px; }
+.wd-public-age {
+  display: flex; align-items: flex-start; gap: 6px; margin: 0;
+  color: var(--muted); font-size: .8125rem; line-height: 1.65;
+}
+.wd-public-age svg { flex: none; margin-top: 3px; color: var(--accent); }
+.wd-public-age[data-ready] { color: var(--ink); }
+.wd-public-age strong { font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wd-public-age[data-ready] span { animation: wd-age-print 170ms var(--nf-ease-settle, ease-out); }
+}
+
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-shortcuts { gap: 8px; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-shortcuts button {
+  min-height: 48px; border: 1px solid var(--identity-line); border-radius: var(--identity-radius);
+  background: var(--paper); color: var(--ink); font-size: .9375rem;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-shortcuts button[aria-pressed="true"] {
+  border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-picker-group {
+  overflow: hidden; border: 1px solid var(--identity-line); border-radius: var(--identity-radius);
+  background: var(--paper);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-picker-group > * + * {
+  border-block-start: 1px solid var(--nf-row-divider);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .wd-slide-picker-group .nf-sheet-choice-row {
+  min-height: 56px; padding: 8px 16px; border: 0; border-radius: 0; background: transparent;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .wd-slide-picker-group .nf-sheet-choice-row + .nf-sheet-choice-row {
+  border-block-start: 1px solid var(--line);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-picker-group .nf-sheet-choice-value:not([data-empty]) {
+  color: var(--ink); font-weight: 500;
+}
+
+/* Step 4 — eligibility: separate, tappable answers rather than a bordered radio list. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices legend {
+  padding-block-end: 12px; color: var(--ink); font-size: .9375rem; font-weight: 600;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] {
+  display: grid; gap: 10px; overflow: visible; border: 0; border-radius: 0; background: transparent;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] > button {
+  min-height: 58px; padding: 0 18px; gap: 14px;
+  border: 1px solid var(--identity-line); border-radius: var(--identity-radius);
+  background: var(--paper); color: var(--ink); font-size: 1.0625rem;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] > button[aria-pressed="true"] {
+  border-color: var(--accent); box-shadow: inset 0 0 0 .5px var(--accent);
+  background: var(--blush); color: var(--accent); font-weight: 600;
+}
+
+/* Men who are currently married: the wives count follows the same field language. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-family-disclosure {
+  display: grid; gap: 8px; margin: 18px 0 0; padding: 0; border: 0; background: transparent;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-family-disclosure label {
+  display: grid; gap: 10px; margin: 0; padding: 0; border: 0;
+  color: var(--ink); font-size: .9375rem; font-weight: 600;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-family-disclosure select {
+  min-height: 56px; padding-inline: 16px; border: 1px solid var(--identity-line); border-radius: var(--identity-radius);
+  background-color: var(--paper); color: var(--ink); font-size: 1.0625rem; font-weight: 400;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-family-disclosure select:focus-visible {
+  border-color: var(--accent); box-shadow: inset 0 0 0 .5px var(--accent); outline: none;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-family-disclosure small {
+  color: var(--muted); font-size: .8125rem; line-height: 1.6;
+}
+
+/* Keyboard open or large text: the art steps aside for the fields. */
+html:is([data-nf-form-viewport],[data-nf-text=large]) .wd-name-seal { display: none; }
+@media (max-height: 700px) {
+  .wd-name-seal { width: 96px; }
+  .wd-alias-card { padding-block: 10px; }
+}
+
+/* ─── Identity, premium pass: warm canvas, emblem pair, native push ─────────── */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] {
+  --wd-ease-ios: cubic-bezier(.32, .72, 0, 1);
+  --wd-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --wd-canvas: #fff;
+  --wd-spring-soft: cubic-bezier(.22, 1.2, .36, 1);
+  background: var(--wd-canvas);
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] :is(.nf-intake-header, .nf-intake-main, .nf-intake-form, .nf-intake-actions) {
+  background: transparent;
+}
+/* The step itself is opaque white, so a pushed page covers the one beneath it like a native card. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-content { background: var(--wd-canvas); }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-actions { border-top-color: transparent; }
+
+/* The primary action stays pale until the step is complete; a tap still explains what is missing. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-actions .f-primary {
+  min-height: 56px;
+  background-color: var(--accent);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 16%) inset, 0 14px 26px -14px rgb(84 21 42 / 60%);
+  transition: background-color 280ms ease, box-shadow 280ms ease, color 280ms ease, transform 160ms ease;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"][data-step-ready="false"] .nf-intake-actions .f-primary {
+  background-color: #d3bcc3;
+  border-color: transparent;
+  color: rgb(255 255 255 / 94%);
+  box-shadow: none;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"]:has(.wd-signup-slides[data-scene="gender"]) .nf-intake-actions .f-primary {
+  visibility: hidden;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] :is(.wd-slide-shortcuts button, .nf-detail-choices button) {
+  transition: transform 380ms var(--wd-spring), background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] :is(.wd-slide-shortcuts button, .nf-detail-choices button):active {
+  transform: scale(.965); transition-duration: 110ms;
+}
+
+/* Step 1 — gender: the two halves of the Wudayn emblem; together they are the logo. */
+.wd-visually-hidden {
+  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-scene="gender"] .wd-slide-heading {
+  display: grid; justify-items: center; gap: 10px; text-align: center;
+  margin: clamp(8px, 5vh, 46px) 0 0;
+}
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-scene="gender"] .wd-slide-heading h1 {
+  font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.3; font-weight: 750;
+}
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-scene="gender"] .wd-slide-kicker {
+  max-inline-size: 30ch; margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.7;
+}
+.wd-gender-pair {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  min-inline-size: 0; margin: clamp(18px, 4vh, 36px) 0 0; padding: 0; border: 0;
+}
+.wd-gender-pair button {
+  position: relative; display: grid; grid-template-rows: 1fr auto; align-items: center; gap: 14px;
+  min-block-size: 0; padding: 8px 8px 16px;
+  border: 1px solid var(--line); border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(36 35 38 / 4%), 0 18px 36px -26px rgb(84 21 42 / 34%);
+  color: var(--ink); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform 420ms var(--wd-spring), border-color 240ms ease, background 240ms ease,
+    box-shadow 240ms ease, opacity 260ms ease, filter 260ms ease;
+}
+.wd-gender-pair button:active { transform: scale(.965); transition-duration: 110ms; }
+.wd-gender-pair button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wd-gender-pair img {
+  inline-size: 100%; block-size: clamp(150px, 24vh, 228px);
+  padding: 12px 6px 0; border-radius: 19px;
+  object-fit: contain; object-position: 50% 100%;
+  background: radial-gradient(90% 75% at 50% 30%, #fbf6f8 0%, #f1e7eb 100%);
+  pointer-events: none; user-select: none;
+  transition: transform 560ms var(--wd-spring), background 260ms ease;
+  transform-origin: 50% 100%;
+}
+.wd-gender-label { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+.wd-gender-check {
+  position: absolute; inset-block-start: 16px; inset-inline-start: 16px; z-index: 1;
+  display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  transform: scale(0); opacity: 0;
+  transition: transform 420ms var(--wd-spring), opacity 160ms ease;
+}
+.wd-gender-pair button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 22px 40px -24px rgb(84 21 42 / 55%);
+}
+.wd-gender-pair button[aria-pressed="true"] img {
+  background: radial-gradient(90% 75% at 50% 30%, #f7e9ee 0%, #e9d3db 100%);
+}
+.wd-gender-pair button[aria-pressed="true"] .wd-gender-check { transform: scale(1); opacity: 1; }
+.wd-gender-pair[data-chosen] button[aria-pressed="false"] { opacity: .55; filter: saturate(.35); }
+@media (prefers-reduced-motion: reduce) {
+  .wd-gender-pair button, .wd-gender-pair img, .wd-gender-check { transition: none; }
+}
+
+/* Step 2 — the blank seal carries the emblem, pressed into the wax, until a letter replaces it. */
+.wd-name-seal img.wd-seal-emblem {
+  position: relative; z-index: 1;
+  inline-size: 40%; block-size: auto; margin-block-end: 7%;
+  filter: grayscale(1) brightness(.5) contrast(1.25) drop-shadow(0 -1px 0 rgb(0 0 0 / 35%)) drop-shadow(0 1px 0 rgb(255 255 255 / 16%));
+  mix-blend-mode: multiply; opacity: .72;
+}
+
+/* Step 3 — the alias becomes a Wudayn member card. */
+.wd-alias-card {
+  position: relative; overflow: hidden; isolation: isolate;
+  width: min(100%, 340px); padding: 18px 18px 18px 72px;
+  border: 0; border-radius: 22px; color: #fbf3ec;
+  background:
+    radial-gradient(110% 140% at 100% 0%, #83314d 0%, rgb(131 49 77 / 0%) 55%),
+    linear-gradient(150deg, #5d1b32 0%, #3a0d1d 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 14%) inset, 0 24px 44px -24px rgb(58 13 29 / 72%);
+}
+.wd-alias-monogram {
+  border-color: rgb(255 255 255 / 30%); background: rgb(255 255 255 / 10%); color: #fff;
+}
+.wd-alias-card[data-empty] .wd-alias-monogram { border-color: rgb(255 255 255 / 42%); background: transparent; }
+.wd-alias-text strong { color: #fff; }
+.wd-alias-card[data-empty] .wd-alias-text strong { color: rgb(255 255 255 / 58%); }
+.wd-alias-text small { color: rgb(251 243 236 / 72%); }
+.wd-alias-mark {
+  position: absolute; inset-block-start: 14px; inset-inline-end: 16px;
+  inline-size: 50px; block-size: auto; filter: brightness(0) invert(1); opacity: .6;
+}
+
+/* Native push between identity steps (View Transitions). RTL: forward enters from the left. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-content { view-transition-name: wd-step; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-step-line i { view-transition-name: wd-step-line; }
+::view-transition-group(wd-step),
+::view-transition-group(wd-step-line) { animation-duration: 480ms; animation-timing-function: var(--wd-ease-ios, cubic-bezier(.32, .72, 0, 1)); }
+::view-transition-old(wd-step),
+::view-transition-new(wd-step) {
+  animation-duration: 480ms; animation-timing-function: cubic-bezier(.32, .72, 0, 1); mix-blend-mode: normal;
+}
+html[data-wd-nav="next"]::view-transition-new(wd-step) { animation-name: wd-enter-from-left; filter: drop-shadow(0 0 22px rgb(58 13 29 / 14%)); }
+html[data-wd-nav="next"]::view-transition-old(wd-step) { animation-name: wd-leave-right; }
+html[data-wd-nav="back"]::view-transition-new(wd-step) { animation-name: wd-enter-from-right; }
+html[data-wd-nav="back"]::view-transition-old(wd-step) { animation-name: wd-leave-left; filter: drop-shadow(0 0 22px rgb(58 13 29 / 14%)); }
+html[data-wd-nav="back"]::view-transition-new(wd-step) { z-index: -1; }
+::view-transition-old(wd-step-line), ::view-transition-new(wd-step-line) { block-size: 100%; animation: none; }
+::view-transition-old(wd-step-line) { opacity: 0; }
+@keyframes wd-enter-from-left { from { transform: translateX(-100%); } }
+@keyframes wd-enter-from-right { from { transform: translateX(28%); opacity: .5; } }
+@keyframes wd-leave-right { to { transform: translateX(28%); opacity: .5; } }
+@keyframes wd-leave-left { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+@media (max-height: 700px) {
+  .wd-gender-pair button { padding-block-end: 12px; gap: 10px; }
+  .wd-gender-pair img { block-size: 128px; }
+}
+
+/* A refused step shakes once, like an iOS passcode field, and the message settles in. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] :is(input[aria-invalid="true"], .wd-birthday-control:has(input[aria-invalid="true"])) {
+    animation: wd-refuse 360ms cubic-bezier(.36, .07, .19, .97) both;
+  }
+  html:not([data-nf-motion=reduced]) .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-error {
+    animation: wd-error-in 240ms ease-out both;
+  }
+}
+@keyframes wd-refuse { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes wd-error-in { from { opacity: 0; transform: translateY(-4px); } }
+
+/* ─── The Wudayn logo leads every identity step, sized to the question ─────── */
+.wd-logo-hero {
+  --wd-logo: 52px;
+  position: relative; display: block; flex: none;
+  inline-size: var(--wd-logo); aspect-ratio: 1; margin-inline: auto;
+  view-transition-name: wd-logo;
+  transition: inline-size 420ms var(--wd-ease-ios, ease);
+}
+.wd-logo-hero[data-size="hero"] { --wd-logo: clamp(112px, 17vh, 156px); }
+.wd-logo-hero[data-size="large"] { --wd-logo: clamp(84px, 12vh, 116px); }
+.wd-logo-hero[data-size="medium"] { --wd-logo: clamp(64px, 9vh, 84px); }
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-topic] .wd-logo-hero,
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides:not(.wd-name-screen):not([data-scene]) .wd-logo-hero { margin-inline: 0; }
+.wd-logo-hero > img {
+  position: absolute; block-size: auto; max-inline-size: none; pointer-events: none; user-select: none;
+  transition: transform 460ms var(--wd-spring, ease), opacity 260ms ease, filter 260ms ease;
+}
+/* Exact placement of each half inside the 768px master. */
+.wd-logo-him { left: 8.333%; top: 12.5%; inline-size: 45.18%; transform-origin: 100% 80%; }
+.wd-logo-her { left: 39.06%; top: 21.35%; inline-size: 51.95%; transform-origin: 0% 80%; }
+.wd-logo-shine {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  -webkit-mask: var(--wd-logo-mask) center / contain no-repeat; mask: var(--wd-logo-mask) center / contain no-repeat;
+  background: linear-gradient(115deg, rgb(255 255 255 / 0%) 38%, rgb(255 255 255 / 62%) 50%, rgb(255 255 255 / 0%) 62%) 130% 0 / 260% 100% no-repeat;
+}
+/* Choosing on the gender step: your half steps forward, the other rests. */
+.wd-logo-hero[data-lean="man"] .wd-logo-him,
+.wd-logo-hero[data-lean="woman"] .wd-logo-her { transform: scale(1.05); }
+.wd-logo-hero[data-lean="man"] .wd-logo-her,
+.wd-logo-hero[data-lean="woman"] .wd-logo-him { opacity: .42; filter: saturate(.4); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wd-logo-hero[data-intro] .wd-logo-him { animation: wd-him-join 1000ms var(--wd-spring-soft) 120ms both; }
+  html:not([data-nf-motion=reduced]) .wd-logo-hero[data-intro] .wd-logo-her { animation: wd-her-join 1000ms var(--wd-spring-soft) 200ms both; }
+  html:not([data-nf-motion=reduced]) .wd-logo-hero[data-intro] { animation: wd-logo-meet 620ms ease-out 900ms both; }
+  html:not([data-nf-motion=reduced]) .wd-logo-shine { animation: wd-logo-shine 7s ease-in-out 1.3s infinite; }
+}
+@keyframes wd-him-join { from { opacity: 0; transform: translate(-34%, 10%) rotate(-12deg) scale(.9); } 40% { opacity: 1; } }
+@keyframes wd-her-join { from { opacity: 0; transform: translate(34%, 10%) rotate(12deg) scale(.9); } 40% { opacity: 1; } }
+@keyframes wd-logo-meet { 35% { transform: scale(1.07); } 70% { transform: scale(.985); } }
+@keyframes wd-logo-shine {
+  0% { opacity: 0; background-position: 130% 0; }
+  4% { opacity: 1; }
+  18% { opacity: 1; background-position: -30% 0; }
+  22%, 100% { opacity: 0; background-position: -30% 0; }
+}
+::view-transition-group(wd-logo) { animation-duration: 480ms; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+::view-transition-old(wd-logo), ::view-transition-new(wd-logo) { block-size: 100%; animation-duration: 480ms; }
+
+/* Logo above the title: the heading reads as one centred unit on single-question steps. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-name-screen .wd-slide-heading { gap: 14px; margin-block-start: clamp(4px, 3vh, 30px); }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-signup-slides[data-scene="gender"] .wd-slide-heading { gap: 10px; margin-block-start: clamp(4px, 2.5vh, 26px); }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-signup-slides:not(.wd-name-screen):not([data-scene]) .wd-slide-heading { gap: 10px; margin-block-start: 8px; }
+/* Focus stays inside the grouped picker rather than spilling over the divider. */
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-picker-group .nf-sheet-choice-row:focus { box-shadow: none; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-slide-picker-group .nf-sheet-choice-row:focus-visible { box-shadow: inset 0 0 0 2px rgb(84 21 42 / 28%); }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-content { scrollbar-width: none; }
+.phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-content::-webkit-scrollbar { display: none; }

@@ -47,6 +47,8 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
   const dots = useRef<HTMLDivElement>(null);
   const player = useRef<LivePlayer | null>(null);
   const example = useRef(0);
+  const [turn, setTurn] = useState(0);
+  const yours = turn === liveExamples.length;
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const cta = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -86,7 +88,7 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
     const live = playLiveExample({
       stage: root.current, window: frame.current, thread: thread.current, agree: agree.current,
       dots: [...dots.current.children] as HTMLElement[],
-    }, reduced, index => { example.current = index; });
+    }, reduced, index => { example.current = index; setTurn(index); });
     player.current = live;
     return () => { live.stop(); player.current = null; };
   }, [arriving, reduced]);
@@ -94,8 +96,9 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
   useEffect(() => { player.current?.pause(sheet); }, [sheet, arriving]);
 
   function showExample(index: number) {
-    if (reduced) return;
-    const next = (index + liveExamples.length) % liveExamples.length;
+    // The examples, then «جرّب بنفسك» as the last stop.
+    const stops = liveExamples.length + 1;
+    const next = (index + stops) % stops;
     feedback('selection');
     player.current?.show(next);
   }
@@ -162,13 +165,14 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
       <section className="wd-live-demo" aria-label="مثال توضيحي لطريقة عمل وُدَين"
         onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipe.current = null; }}>
         <div className="wd-live-meta">
-          <span className="wd-live-tag"><i/>مثال توضيحي · كيف يعمل وُدَين</span>
-          <div ref={dots} className="wd-live-dots" role="group" aria-label="الأمثلة" hidden={reduced || undefined}>
-            {liveExamples.map((item, index) => <button key={item.person} type="button" aria-label={`المثال ${index + 1}: ${item.person}`} aria-pressed={index === 0} onClick={() => showExample(index)}><i/></button>)}
+          <span className="wd-live-tag" data-yours={yours || undefined}><i/>{yours ? 'دورك · بدون تسجيل' : 'مثال توضيحي · كيف يعمل وُدَين'}</span>
+          <div ref={dots} className="wd-live-dots" role="group" aria-label="الأمثلة">
+            {liveExamples.map((item, index) => <button key={item.person} type="button" aria-label={`المثال ${index + 1}: ${item.person}`} aria-pressed={index === turn} onClick={() => showExample(index)}><i/></button>)}
+            <button type="button" className="wd-live-try" aria-pressed={yours} onClick={() => showExample(liveExamples.length)}>جرّب بنفسك</button>
           </div>
         </div>
-        <p className="wd-live-sr">تسألك لونا عمّا يهمّك، وتفهم من كلامك إجاباتك، ثم يعرض لك وُدَين من يشاركك هذه الأولويات وما يحتاج نقاشًا بينكما. الصورة تظهر بعد القبول.</p>
-        <div ref={frame} className="wd-live-window" aria-hidden="true"><div ref={thread} className="wd-live-thread"/></div>
+        <p className="wd-live-sr">تسألك لونا عمّا يهمّك، وتفهم من كلامك إجاباتك، ثم يعرض لك وُدَين من يشاركك هذه الأولويات وما يحتاج نقاشًا بينكما. الصورة تظهر بعد القبول. وبعد المثالين تقدر تجرّب بنفسك وتختار إجابتك.</p>
+        <div ref={frame} className="wd-live-window" aria-hidden="true" aria-live="polite"><div ref={thread} className="wd-live-thread"/></div>
       </section>
 
       <div className="wd-live-copy">

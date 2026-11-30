@@ -1,3 +1,4 @@
+import { feedback } from '../feedback/haptics';
 // The welcome's live example: Luna asks, a member answers, the words Luna understood
 // light up and lift out as answers, and those answers settle on someone who shares them.
 // Everything here is illustrative copy; no member data, no score.
@@ -24,6 +25,18 @@ export const liveExamples: readonly LiveExample[] = [
   },
 ];
 
+/** «جرّب بنفسك»: Luna asks the visitor, who answers with one of three ready replies. Nothing is sent anywhere. */
+export type TryReply = { label: string; parts: readonly Part[]; agree: readonly string[]; talk: string };
+export const tryQuestion = 'وش أكثر شي يهمّك في حياتكم بعد الزواج؟';
+export const tryReplies: readonly TryReply[] = [
+  { label: 'بيت هادئ قريب من أهلي', parts: ['أبغى ', ['بيت هادئ', 'السكن', 'هادئ ومستقل'], ' ', ['قريب من أهلي', 'الأهل', 'القرب منهم'], '.'],
+    agree: ['السكن الهادئ', 'القرب من الأهل'], talk: 'مدينة السكن' },
+  { label: 'سفر وطموح نكبر فيه سوا', parts: ['أبغى ', ['نسافر سوا', 'السفر', 'تجارب مشتركة'], '، و', ['كل واحد يدعم طموح الثاني', 'الطموح', 'دعم متبادل'], '.'],
+    agree: ['السفر', 'دعم الطموح'], talk: 'العمل بعد الزواج' },
+  { label: 'نتفاهم بالحوار ونقرر سوا', parts: ['أهم شي ', ['نتفاهم بالحوار', 'الحوار', 'حتى وقت الخلاف'], ' و', ['نقرر سوا', 'القرار', 'مشترك بينكم'], '.'],
+    agree: ['الحوار', 'القرار المشترك'], talk: 'دور الأهل في القرار' },
+];
+
 const check = '<svg class="wd-live-tick" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const lock = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3M6 10h12q2 0 2 3v6q0 2-2 2H6q-2 0-2-2v-6q0-3 2-3Z"/></svg>';
 
@@ -39,14 +52,11 @@ export type LiveStage = {
 
 export type LivePlayer = {
   stop: () => void;
-  /** Jump to an example; it plays from the start, then the rotation continues. */
+  /** Jump to an example (or, past the last one, the visitor's turn); the story continues from there. */
   show: (index: number) => void;
   /** Hold the story where it is (the sign-up sheet is open). */
   pause: (paused: boolean) => void;
 };
-
-/** After this many rounds the welcome stays on a finished example instead of looping forever. */
-const rounds = 3;
 
 /** Plays the examples in a loop. `still` composes the first one without motion. */
 export function playLiveExample({ stage, window: frame, thread, dots, agree }: LiveStage, still: boolean, onExample?: (index: number) => void): LivePlayer {
@@ -129,9 +139,13 @@ export function playLiveExample({ stage, window: frame, thread, dots, agree }: L
   const chip = (label: string, detail?: string) =>
     `<span class="wd-live-chip">${check}<b>${label}</b>${detail ? ` <small>${detail}</small>` : ''}</span>`;
 
-  async function play(example: LiveExample, index: number, last: boolean, mine: number) {
+  function mark(index: number) {
     dots.forEach((dot, i) => { dot.toggleAttribute('data-on', i === index); dot.setAttribute('aria-pressed', String(i === index)); });
     onExample?.(index);
+    // The try-it conversation has real buttons; the examples are described for VoiceOver instead.
+    if (index === liveExamples.length) frame.removeAttribute('aria-hidden'); else frame.setAttribute('aria-hidden', 'true');
+  }
+  async function begin(question: string, mine: number) {
     thread.classList.remove('wd-live-leave');
     thread.replaceChildren();
     fit(false);
@@ -139,8 +153,10 @@ export function playLiveExample({ stage, window: frame, thread, dots, agree }: L
     await wait(450, mine);
     show(make('<div class="wd-live-who"><img src="/brand/wudayn-emblem-v2.png" alt="" width="16" height="16">لونا <small>· تتعرّف عليك في وُدَين</small></div>'));
     const ask = show(make('<div class="wd-live-bubble wd-live-luna"></div>'));
-    ask.textContent = example.ask;
-    await wait(950, mine);
+    ask.textContent = question;
+  }
+  type Match = { member: string; parts: readonly Part[]; agree: readonly string[]; talk: string; person?: string; place?: string; photo?: string };
+  async function answer(example: Match, mine: number) {
     const name = show(make('<div class="wd-live-who wd-live-who--member"></div>'));
     name.textContent = example.member;
     const bubble = show(make('<div class="wd-live-bubble wd-live-me"></div>'));
@@ -164,15 +180,18 @@ export function playLiveExample({ stage, window: frame, thread, dots, agree }: L
     }
     await Promise.all(landed);
     await wait(700, mine);
+    // A visitor's match has no name, gender or photo: only what you share and what's left to talk about.
+    const portrait = example.photo
+      ? `<span class="wd-live-avatar"><img src="${example.photo}" alt="" width="52" height="52"><i>${lock}</i></span>`
+      : `<span class="wd-live-avatar wd-live-avatar--anon"><i>${lock}</i></span>`;
     const card = show(make(`<div class="wd-live-match">
-      <div class="wd-live-match-head"><span class="wd-live-avatar"><img src="${example.photo}" alt="" width="52" height="52"><i>${lock}</i></span>
-        <div><h3></h3><p></p></div></div>
+      <div class="wd-live-match-head">${portrait}<div><h3></h3><p></p></div></div>
       <div class="wd-live-rows">
         <div class="wd-live-row" data-kind="agree"><b>اتفقتما على</b><span class="wd-live-agree"></span></div>
         <div class="wd-live-row" data-kind="talk"><b>للنقاش</b><span class="wd-live-talk"></span></div>
       </div></div>`));
-    card.querySelector('h3')!.textContent = example.person;
-    card.querySelector('p')!.textContent = `${example.place} · الصورة تظهر بعد القبول`;
+    card.querySelector('h3')!.textContent = example.person ?? 'شخص يشاركك هذا';
+    card.querySelector('p')!.textContent = example.place ? `${example.place} · الصورة تظهر بعد القبول` : 'الاسم والصورة يظهران بعد القبول';
     card.querySelector('.wd-live-talk')!.textContent = example.talk;
     await wait(300, mine);
     const target = card.querySelector<HTMLElement>('.wd-live-agree')!;
@@ -186,10 +205,63 @@ export function playLiveExample({ stage, window: frame, thread, dots, agree }: L
     await Promise.all(settle);
     card.classList.add('wd-live-agreed');
     agree.setAttribute('data-on', '');
-    if (still || last) return;
+  }
+  async function play(example: LiveExample, index: number, mine: number, rest: boolean) {
+    mark(index);
+    await begin(example.ask, mine);
+    await wait(950, mine);
+    await answer(example, mine);
+    if (rest) return;
     await wait(4400, mine);
     thread.classList.add('wd-live-leave');
     await wait(560, mine);
+  }
+
+  // Waiting for the visitor's tap belongs to its run, like every other wait.
+  const choices = new Set<() => void>();
+  function choose(replies: HTMLElement, mine: number) {
+    return new Promise<number>((done, fail) => {
+      const cancel = () => { replies.removeEventListener('click', pick); fail(new Stopped()); };
+      const pick = (event: Event) => {
+        const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-reply]');
+        if (!button || mine !== run || stopped) return;
+        replies.removeEventListener('click', pick);
+        choices.delete(cancel);
+        feedback('selection');
+        done(Number(button.dataset.reply));
+      };
+      replies.addEventListener('click', pick);
+      choices.add(cancel);
+    });
+  }
+  async function tryIt(mine: number) {
+    mark(liveExamples.length);
+    await begin(tryQuestion, mine);
+    for (;;) {
+      await wait(650, mine);
+      const replies = show(make('<div class="wd-live-replies" role="group" aria-label="اختر إجابتك"></div>'));
+      tryReplies.forEach((reply, i) => {
+        const button = make('<button type="button" class="wd-live-reply"></button>') as HTMLButtonElement;
+        button.dataset.reply = String(i);
+        button.textContent = reply.label;
+        replies.append(button);
+      });
+      const picked = await choose(replies, mine);
+      const reply = tryReplies[picked];
+      replies.classList.add('wd-live-replies--gone');
+      await wait(still ? 0 : 260, mine);
+      replies.remove();
+      fit();
+      await answer({ member: 'أنت', ...reply }, mine);
+      await wait(900, mine);
+      const close = show(make('<div class="wd-live-bubble wd-live-luna"></div>'));
+      close.textContent = 'هذا مثال بسيط. بعد التسجيل نتحاور أكثر، وأقترح عليك إجاباتك وأنت تراجعها.';
+      await wait(500, mine);
+      const again = show(make('<div class="wd-live-replies"><button type="button" class="wd-live-reply wd-live-again" data-reply="0">جرّب إجابة ثانية</button></div>'));
+      await choose(again, mine);
+      // Ask again from the top, keeping the question.
+      await begin(tryQuestion, mine);
+    }
   }
 
   function clear() {
@@ -197,6 +269,9 @@ export function playLiveExample({ stage, window: frame, thread, dots, agree }: L
     timers.forEach((_, id) => window.clearTimeout(id));
     timers.clear();
     pending.forEach(tick => tick());
+    const waiting = [...choices];
+    choices.clear();
+    waiting.forEach(cancel => cancel());
     flights.forEach(flight => flight.cancel());
     stage.querySelectorAll('.wd-live-flying').forEach(node => node.remove());
   }
@@ -205,10 +280,11 @@ export function playLiveExample({ stage, window: frame, thread, dots, agree }: L
     clear();
     void (async () => {
       try {
-        const total = rounds * liveExamples.length;
-        for (let step = 0, i = from; !stopped && mine === run; step++, i = (i + 1) % liveExamples.length) {
-          await play(liveExamples[i], i, still || step === total - 1, mine);
-          if (still || step === total - 1) break;
+        // One round of the examples, then the visitor's turn, where the screen rests until they tap.
+        for (let i = from; !stopped && mine === run; i++) {
+          if (i >= liveExamples.length) { await tryIt(mine); break; }
+          await play(liveExamples[i], i, mine, still);
+          if (still) break;
         }
       } catch (error) {
         if (!(error instanceof Stopped)) throw error;

@@ -79,6 +79,23 @@ try {
   }, { x: demo.x + 60, y: demo.y + 60 });
   await page.waitForFunction(() => document.querySelector('.wd-live-luna')?.textContent === 'كيف تتخيّل يومكم بعد الزواج؟');
   await page.locator('.wd-live-who--member', { hasText: 'فيصل · ٣٢' }).waitFor();
+  // After the examples it's the visitor's turn: three ready replies, nothing sent anywhere.
+  await page.locator('.wd-live-reply').first().waitFor({ timeout: 25000 });
+  assert.equal(await page.locator('.wd-live-try').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.wd-live-window').getAttribute('aria-hidden'), null, 'the replies are reachable with VoiceOver');
+  const asked = page.getByRole('group', { name: 'اختر إجابتك' }).getByRole('button');
+  assert.deepEqual(await asked.allInnerTexts(), ['بيت هادئ قريب من أهلي', 'سفر وطموح نكبر فيه سوا', 'نتفاهم بالحوار ونقرر سوا']);
+  await asked.nth(2).click();
+  await page.locator('.wd-live-who--member', { hasText: 'أنت' }).waitFor();
+  await page.locator('.wd-live-agree .wd-live-landed').nth(1).waitFor({ timeout: 15000 });
+  assert.equal(await page.locator('.wd-live-match h3').innerText(), 'شخص يشاركك هذا', 'no name, gender or photo is assumed for the visitor');
+  assert.equal(await page.locator('.wd-live-match img').count(), 0);
+  assert.deepEqual(await page.locator('.wd-live-agree b').allInnerTexts(), ['الحوار', 'القرار المشترك']);
+  await page.getByRole('button', { name: 'جرّب إجابة ثانية' }).click();
+  await page.getByRole('group', { name: 'اختر إجابتك' }).waitFor();
+  await page.screenshot({ path: resolve(output, 'welcome-try.png') });
+  await dots.nth(1).click();
+  await page.waitForFunction(() => document.querySelector('.wd-live-luna')?.textContent === 'كيف تتخيّل يومكم بعد الزواج؟');
   // The story holds behind the sign-up sheet.
   await page.getByRole('button', { name: 'ابدأ طلب العضوية' }).click();
   const held = await page.locator('.wd-live-thread').innerHTML();

@@ -1,6 +1,6 @@
 import { PrivateWritingNotes, type WritingNotes } from './PrivateWritingNotes';
 import { MemberNameFields } from './MemberNameFields';
-import { LogoHero, logoStepPassed } from './LogoHero';
+import { LogoHero } from './LogoHero';
 import { dimensionsForVersion } from '../compatibility/practical-catalog';
 import { familyContext } from './familyContext';
 import { launchEvent } from '../launchEvents';
@@ -252,7 +252,6 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   }
   function push(dir:'next'|'back', change:()=>void){
     const apply = () => { setDirection(dir); setError(null); setInteracted(false); change(); };
-    if (dir === 'next') logoStepPassed();
     const root = document.documentElement;
     const start = nativePush && !prefersReducedMotion() ? viewTransitionStarter() : null;
     // Identity steps push like a native navigation stack; other chapters keep their reveal.

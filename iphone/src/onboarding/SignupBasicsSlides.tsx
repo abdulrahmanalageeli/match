@@ -249,7 +249,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const aliasAge = knownAge !== null && knownAge >= 18 && knownAge <= 110 ? knownAge : null;
   const feedback = error && <p ref={errorNotice} id="wd-slide-error" className="wd-slide-error" role="alert">{error}</p>;
   const feedbackFor = (id: number) => grouped && invalidPart === id && feedback;
-  return <section ref={container} className={nameScreen ? 'wd-signup-slides wd-name-screen' : 'wd-signup-slides'} aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={visibleIndex} data-topic={grouped || undefined} data-scene={genderScreen ? 'gender' : undefined}>
+  return <section ref={container} className={nameScreen ? 'wd-signup-slides wd-name-screen' : 'wd-signup-slides'} aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={visibleIndex} data-topic={grouped || undefined} data-scene={genderScreen ? 'gender' : undefined} data-official={officialName || undefined}>
     <MotionReveal key={`${chapter}:${index}`} className="wd-slide-content" data-complete={complete || undefined}
       axis="x" distance={pushes ? 0 : (direction === 'next' ? -1 : 1) * (nameScreen ? 56 : 16)}
       fromOpacity={pushes ? 1 : nameScreen ? 0.7 : 0.84} duration={pushes ? 1 : nameScreen ? 310 : 270}>
@@ -265,6 +265,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
         <span className="wd-step-count" role="progressbar" aria-label="خطوات هذا القسم" aria-valuemin={1} aria-valuemax={count}
           aria-valuenow={index+1} aria-valuetext={`الخطوة ${arabicNumber(index+1)} من ${arabicNumber(count)}${complete?'، اكتملت الإجابة':''}`}>خطوة {arabicNumber(index+1)} من {arabicNumber(count)}</span>
         {subtitle && <p className="wd-slide-kicker">{subtitle}</p>}
+        {officialName && <p className="wd-name-sub">هنا تبدأ رحلتك نحو شريك العمر.</p>}
       </div>
       <div className="wd-slide-body">
       {chapter==='story'&&draftReady&&<div className="wd-slide-draft-note" role="status"><div><strong>نبذة مقترحة من إجاباتك</strong></div></div>}

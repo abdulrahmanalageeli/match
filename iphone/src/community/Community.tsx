@@ -1137,7 +1137,7 @@ function Discovery({
       onTouchCancel={() => { pageSwipe.current = null; pullStart.current = null; pullAmount.current = 0; if (!pullRefreshing) updatePullDistance.current?.(0); }}
       onClickCapture={event => { if (event.detail && suppressPullClick.current) { event.preventDefault(); event.stopPropagation(); suppressPullClick.current = false; } }}
     >
-      <ScenePaths className="df-arrival-paths" parallax />
+      <ScenePaths className="df-arrival-paths" parallax renderer="svg" />
       <header className="cm-header df-header">
         <Brand />
         <div className="wd-discovery-membership">

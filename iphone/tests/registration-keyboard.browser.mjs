@@ -67,7 +67,8 @@ try {
     await page.locator('[data-field="birthDate"]').fill('1998-05-12');
     assert.equal((await next.boundingBox()).y, restingAction.y, 'The action stays at the same height across short registration screens');
     await next.click();
-    const city = page.getByRole('button', { name: /^مدينة الإقامة/ });
+    // With a quick-pick city chosen, the picker offers the remaining cities as «مدينة أخرى».
+    const city = page.getByRole('button', { name: /^مدينة (الإقامة|أخرى)/ });
     await city.click();
     const sheet = page.locator('dialog:modal');
     await sheet.waitFor(); await page.waitForTimeout(220);
@@ -87,7 +88,7 @@ try {
     await sheet.getByRole('option', { name: 'جدة', exact: true }).waitFor();
     await search.press('Enter');
     await sheet.waitFor({ state: 'detached' });
-    assert.match(await city.innerText(), /جدة/);
+    assert.equal(await page.locator('.wd-slide-shortcuts button', { hasText: 'جدة' }).getAttribute('aria-pressed'), 'true');
     await page.evaluate(() => { window.__keyboard.height = 844; window.visualViewport.dispatchEvent(new Event('resize')); });
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-nf-form-viewport'));
     assert.notEqual(await page.evaluate(() => getComputedStyle(document.body).position), 'fixed', 'The document unlocks after closing the picker');

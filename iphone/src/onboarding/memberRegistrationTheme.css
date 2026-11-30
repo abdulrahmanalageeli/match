@@ -1769,3 +1769,12 @@ html[data-wd-nav="back"]::view-transition-new(wd-step) { z-index: -1; }
   .wd-name-screen[data-both] .wd-name-sub { display: none; }
   .wd-name-screen[data-both] .wd-public-name { margin-top: 14px; }
 }
+
+/* Tight states give the fields the room: keyboard and large text drop the logo, short screens shrink it. */
+html:is([data-nf-form-viewport],[data-nf-text=large]) .wd-name-screen .wd-logo-hero,
+html:is([data-nf-form-viewport],[data-nf-text=large]) .wd-name-screen .wd-name-sub { display: none; }
+@media (max-height: 700px) {
+  .phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-logo-hero[data-size] { --wd-logo: 60px; }
+  .phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-slide-heading h1 { font-size: 1.875rem; }
+}
+html[data-nf-form-viewport] .phone-app .nf-intake.nf-intake--new .nf-intake-content::after { display: none; }

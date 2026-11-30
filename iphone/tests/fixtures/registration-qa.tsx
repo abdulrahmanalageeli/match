@@ -34,6 +34,8 @@ function RegistrationQa() {
     draft.current = initialDraft('registration-qa', null);
     Object.assign(draft.current.answers, { displayName: 'نورة', gender: 'woman', age: '28', city: 'الرياض', profession: 'مهندسة', bio: 'أحب الهدوء والقراءة والوقت مع العائلة.', contact: 'qa@example.com' });
     draft.current.step = chapter;
+    // Later chapters start from a completed identity; official names are required there.
+    if (chapter !== 'identity') Object.assign(draft.current.answers, { firstName: 'سارة', lastName: 'الناصر' });
     const mode = new URLSearchParams(location.search).get('assessment');
     if (mode === 'legacy' || mode === 'current') {
       const p = draft.current.answers;

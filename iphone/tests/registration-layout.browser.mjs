@@ -86,6 +86,11 @@ try {
   for (const {width,height} of [{width:320,height:568}, {width:375,height:667}, {width:390,height:844}]) {
     await page.setViewportSize({width,height});
     await open('identity');
+    // Registration opens on the one-tap gender step, which advances by itself.
+    await measure('gender',{fit:true,capture:true});
+    const cards = await page.locator('.wd-gender-pair button').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().bottom));
+    assert.ok(cards.every(bottom => bottom <= height + 1), 'both gender cards stay fully visible: ' + cards);
+    await button('امرأة').click();
     await page.locator('[data-field=firstName]').waitFor();
     const identityGeometry = await measure('identity',{fit:width>=375,capture:true});
     assert.ok(identityGeometry.submitBottom <= height + 1);
@@ -105,16 +110,15 @@ try {
     await page.getByLabel('الاسم الأول',{exact:true}).fill('سارة');
     await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر');
     await next.click();
-    assert.equal(await page.locator('[data-field=firstName]').count(),0);
+    assert.equal(await page.locator('#wd-slide-error').innerText(),'وش الاسم اللي تحب يظهر في ملفك؟');
     await page.locator('[data-field=displayName]').fill('نورة');
-    await button('امرأة').click();
     await next.click();
     await page.locator('[data-field=birthDate]').waitFor();
     assert.match(await routeSummary.innerText(),/المرحلة ١ من ٦/);
     assert.match(await slide.locator('.wd-step-count').innerText(),/خطوة ٣ من ٤/);
     await measure('age-and-residence',{capture:true});
     await page.locator('[data-field=birthDate]').fill('1998-05-12');
-    const city = button(/^مدينة الإقامة/,false);
+    const city = button(/^مدينة (الإقامة|أخرى)/,false);
     const picker = page.locator('dialog:modal');
     await city.waitFor();
     assert.ok((await next.boundingBox()).y + (await next.boundingBox()).height <= height + 1,'the action stays visible while the combined topic scrolls');
@@ -127,13 +131,13 @@ try {
     await search.fill('جدة');
     await picker.getByRole('option',{name:'جدة',exact:true}).click();
     await picker.waitFor({state:'detached'});
-    assert.match(await city.innerText(),/جدة/);
+    assert.equal(await button('جدة').getAttribute('aria-pressed'),'true');
     assert.equal(await city.evaluate(el=>el===document.activeElement),true);
     await city.click();
     await search.fill('الرياض');
     await page.keyboard.press('Escape');
     await picker.waitFor({state:'detached'});
-    assert.match(await city.innerText(),/جدة/);
+    assert.equal(await button('جدة').getAttribute('aria-pressed'),'true');
     await city.click();
     await picker.getByRole('button',{name:'إلغاء',exact:true}).click();
     await picker.waitFor({state:'detached'});
@@ -141,7 +145,7 @@ try {
     const sheet = await picker.boundingBox();
     await page.mouse.click(4, Math.max(1,sheet.y-8));
     await picker.waitFor({state:'detached'});
-    assert.match(await city.innerText(),/جدة/);
+    assert.equal(await button('جدة').getAttribute('aria-pressed'),'true');
     await button(/^ما جنسيتك/,false).click();
     await picker.getByRole('option',{name:'سعودي',exact:true}).click();
     await picker.waitFor({state:'detached'});

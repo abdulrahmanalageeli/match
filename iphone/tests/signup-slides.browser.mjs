@@ -115,12 +115,18 @@ try{
  }
  console.log('PASS: private Luna plan on resume, no repeated plan question, timing only if unresolved, editable declaration and explicit agreement');
  if(!process.argv.includes('--readiness-only')){
- await open('identity');assert.equal(await page.locator('.nf-intake-title').isVisible(),false);assert.equal(await page.getByRole('progressbar').count(),1);await capture('01-name');await next();await page.locator('.wd-slide-error').waitFor();assert.equal(await page.locator('[data-field=city]').count(),0);
+ await open('identity');assert.equal(await page.locator('.nf-intake-title').isVisible(),false);assert.equal(await page.getByRole('progressbar').count(),1);
+ // Gender comes first: one tap answers it and advances without a Continue tap.
+ assert.equal(await page.locator('.wd-logo-hero img').first().evaluate(node=>node.complete && node.naturalWidth>0),true);
+ assert.equal(await page.locator('.wd-gender-pair img').count(),2);await capture('00-gender');
+ await page.getByRole('button',{name:'امرأة',exact:true}).click();assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.gender),'woman');
+ await page.locator('[data-field=firstName]').waitFor();
+ // Official and public names share one step; each missing field is reported in order.
+ await capture('01-name');await next();await page.locator('.wd-slide-error').waitFor();assert.equal(await page.locator('[data-field=city]').count(),0);
  assert.equal(await page.locator('[data-field=firstName]').evaluate(node=>getComputedStyle(node).direction),'rtl');
- assert.equal(await page.locator('.wd-identity-portrait img').evaluate(node=>node.complete && node.naturalWidth>0),true);
  await page.getByLabel('الاسم الأول',{exact:true}).fill('سارة');await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر');
- await next();
- await page.locator('[data-field=displayName]').fill('نورة');await page.getByRole('button',{name:'امرأة',exact:true}).click();assert.equal(await page.locator('.wd-slide-content').getAttribute('data-complete'),'true');await capture('01-name-complete');await page.locator('[data-field=displayName]').press('Enter');await page.getByRole('heading',{name:'عمرك وإقامتك',exact:true}).waitFor();assert.equal(await page.locator('.nf-intake').getAttribute('data-chapter'),'identity');
+ await next();await page.getByRole('alert').filter({hasText:'وش الاسم اللي تحب يظهر في ملفك؟'}).waitFor();assert.equal(await page.locator('[data-field=displayName]').getAttribute('aria-invalid'),'true');
+ await page.locator('[data-field=displayName]').fill('نورة');assert.equal(await page.locator('.wd-slide-content').getAttribute('data-complete'),'true');await capture('01-name-complete');await page.locator('[data-field=displayName]').press('Enter');await page.getByRole('heading',{name:'عمرك وإقامتك',exact:true}).waitFor();assert.equal(await page.locator('.nf-intake').getAttribute('data-chapter'),'identity');
  const birthday=page.getByLabel('تاريخ الميلاد · ميلادي',{exact:true});
  await capture('birthday-empty');
  await birthday.fill('1998-05-12');

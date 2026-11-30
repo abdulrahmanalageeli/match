@@ -29,11 +29,7 @@
   backdrop-filter: blur(16px);
   box-shadow: none;
 }
-.phone-app .nf-intake.nf-intake--new .nf-intake-header .f-icon {
-  width: 44px; height: 44px; flex: none; min-height: 44px;
-  border: 0; border-radius: 50%;
-  background: transparent; box-shadow: none; color: var(--journey-ink);
-}
+
 .phone-app .nf-intake.nf-intake--new .nf-intake-header {
   min-height: 0;
   padding: max(3px, var(--nf-safe-top)) var(--intake-pad) 3px;
@@ -43,8 +39,7 @@
   --intake-pad: clamp(15px, 4.5vw, 23px);
   --text-title: 1.3125rem;
 }
-.phone-app .nf-intake.nf-intake--new .nf-intake-brand { gap: 7px; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-later { color: #54152a; font-size: 14px; font-weight: 500; }
+
 .phone-app .nf-intake.nf-intake--new .nf-intake-main { padding-top: 8px; }
 .wd-registration-progress { margin-block: -4px 4px; }
 .wd-registration-progress > summary {
@@ -82,76 +77,14 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-nf-motion=reduced]) .wd-stage-label svg { transition: transform 160ms ease-out; }
 }
-.phone-app .nf-intake.nf-intake--new .nf-intake-progress {
-  padding: 0 0 12px; margin: 0;
-  border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none;
-}
-.phone-app .nf-intake.nf-intake--new .nf-intake-kicker { padding: 0 0 5px; font-size: .8125rem; line-height: 1.5; color: var(--journey-muted); }
-.phone-app .nf-intake.nf-intake--new .nf-intake-kicker > :first-child { color: var(--journey-ink); font-weight: 500; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-kicker > :first-child::before { content: none; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-meter { gap: 5px; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-meter i { height: 2px; background: #e1dade; border-radius: 99px; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-meter i[data-state=done]::after { background: #ad8b96; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-meter i[data-state=current]::after { background: #54152a; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-title,
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-title {
-  display: flex; flex-direction: column; align-items: stretch;
-  padding: 0; margin: 0 0 14px; min-height: 0;
-  border: 0; background: none; overflow: visible;
-}
-.phone-app .nf-intake.nf-intake--new .nf-intake-title::before,
-.phone-app .nf-intake.nf-intake--new .nf-intake-title::after,
-.phone-app .nf-intake.nf-intake--new .nf-intake-ridge,
-.phone-app .nf-intake.nf-intake--new .nf-intake-seal { display: none; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-title h1 { color: var(--journey-ink); font-size: var(--text-title); font-weight: 700; line-height: 1.45; letter-spacing: 0; text-wrap: balance; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-title > p { max-width: 40ch; color: var(--journey-muted); font-size: .875rem; font-weight: 400; line-height: 1.65; margin: 4px 0 0; text-wrap: pretty; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-heading-tools,
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-heading-tools {
-  position: static; inset: auto; order: 2;
-  display: flex; flex-direction: row; justify-content: flex-start; align-items: center;
-  margin: 3px 0 -7px; gap: 12px;
-}
-.phone-app .nf-intake.nf-intake--new .nf-help-link { max-width: none; min-height: 44px; padding: 6px 0; color: #54152a; font-size: 14px; font-weight: 500; line-height: 1.6; text-align: start; }
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-section-guide,
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-section-guide[open] { padding: 0; position: static; }
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-section-guide > summary,
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-section-guide[open] > summary { position: static; padding: 0; gap: 10px; }
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-section-guide h1 { font-size: 20px; line-height: 1.5; }
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-title { margin-bottom: 16px; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-section-guide p { font-size: 14px; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields {
-  --nf-input-fill: #fff;
-  --nf-field-line: rgb(65 53 61 / 9%);
-  --nf-field-value: #494449;
-  --nf-field-muted: #746e72;
-  gap: 12px;
-}
-.phone-app .nf-intake.nf-intake--new[data-chapter=identity] .nf-intake-fields { padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(label, legend) { color: var(--journey-ink); font-size: 16px; font-weight: 500; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields :where(input:not([type=checkbox], [type=radio], [type=range], [type=file]), textarea, select) {
-  min-height: 46px; padding: 8px 12px; border: 1px solid transparent; border-radius: 10px;
-  background: var(--nf-input-fill); color: var(--nf-field-value); box-shadow: none; font-size: 1rem; font-weight: 400;
-  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
-}
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(input, textarea)::placeholder { color: var(--nf-field-muted); }
-.phone-app .nf-intake .nf-intake-fields textarea { resize: none; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(input, textarea, select):focus-visible { border-color: #54152a; background: #fff; outline: 3px solid #54152a16; box-shadow: none; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields :is(input, textarea, select, button)[aria-invalid=true] { border-color: #a12b45; }
-.phone-app .nf-intake.nf-intake--new .choice-row button { border-color: #d8cccd; background: #fffefd; color: var(--journey-ink); min-height: 52px; border-radius: 12px; font-size: 16px; font-weight: 500; line-height: 1.6; transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease; }
-.phone-app .nf-intake.nf-intake--new .choice-row button[aria-pressed=true] { background: #f4e9ed; border-color: #956176; box-shadow: none; color: #54152a; }
-.phone-app .nf-intake.nf-intake--new .choice-row button[aria-pressed=true] .nf-intake-choice-check { background: #54152a; border-color: #54152a; color: #fff; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-actions {
-  position: static;
-  z-index: auto; margin: 14px 0 0; padding: 0 0 max(8px, var(--nf-safe-bottom));
-  border: 0; background: transparent; backdrop-filter: none;
-}
+
 .phone-app .nf-intake.nf-intake--new .nf-intake-actions .f-primary,
 .phone-app .nf-onboarding-sandbox .nf-sandbox-primary {
   min-height: 54px; border: 1px solid #54152a; border-radius: 16px;
   background: #54152a; color: #fff; font-size: 16px; font-weight: 500; line-height: 1.5; letter-spacing: 0;
   box-shadow: none; transition: transform 120ms ease-out, background-color 160ms ease;
 }
-.phone-app .nf-intake.nf-intake--new .nf-intake-actions .f-primary::after { content: none; }
+
 .phone-app .nf-intake.nf-intake--new .nf-intake-actions .f-primary {
   min-height: 46px;
   padding: 9px 15px;
@@ -160,45 +93,8 @@
 }
 .phone-app .nf-intake.nf-intake--new .nf-intake-actions .f-primary:active,
 .phone-app .nf-onboarding-sandbox .nf-sandbox-primary:active { transform: scale(.98); }
-.phone-app .nf-intake.nf-intake--new .nf-intake-action-meta { margin: 2px 0 0; gap: 0 8px; }
-.phone-app .nf-intake.nf-intake--new :is(.nf-intake-action-meta > small, .nf-intake-draft-help, .nf-intake-note, .nf-intake-wordcount) { color: var(--journey-muted); font-size: 14px; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-actions--chapter { position: static; background: transparent; border-top-color: var(--journey-line); backdrop-filter: none; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-actions--chapter .f-primary { background: transparent; color: #54152a; border-color: #bfaeb4; box-shadow: none; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-error { background: #fff; border: 1px solid #b85268; border-radius: 12px; color: #922b43; }
-.phone-app .nf-intake.nf-intake--new :is(summary, button):focus-visible { outline-color: #54152a; }
 
 /* Inset rows keep setup close to the rest of the iPhone interface. */
-.phone-app .nf-intake.nf-intake--new .nf-intake-header-actions { gap: 5px; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-header-actions .nf-help-link { width: 44px; height: 44px; min-height: 44px; justify-content: center; padding: 0; font-size: 0; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-header-actions .nf-help-link svg { width: 19px; height: 19px; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-heading-tools { display: none; }
-.phone-app .nf-intake.nf-intake--new .nf-name-entry { display: flex; align-items: center; gap: 15px; padding: 18px 16px; border-radius: 18px; background: #fff; }
-.phone-app .nf-intake.nf-intake--new .nf-name-avatar { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: #f3ecef; color: #683148; }
-.phone-app .nf-intake.nf-intake--new .nf-name-entry label { flex: 1; min-width: 0; gap: 0; font-size: 12px; color: var(--journey-muted); }
-.phone-app .nf-intake.nf-intake--new .nf-name-entry input { padding: 7px 0 0; min-height: 36px; border-radius: 0; background: none; border: 0; font-size: 18px; }
-.phone-app .nf-intake.nf-intake--new .nf-name-entry:focus-within { outline: 2px solid #956176; outline-offset: 2px; }
-.phone-app .nf-intake.nf-intake--new .nf-name-entry input:focus-visible { outline: none; }
-.phone-app .nf-intake.nf-intake--new .nf-gender-segment { display: flex; align-items: center; gap: 16px; }
-.phone-app .nf-intake.nf-intake--new .nf-gender-segment legend { float: inline-start; padding: 12px 0; font-size: 15px; }
-.phone-app .nf-intake.nf-intake--new .nf-gender-segment .choice-row { flex: 1; display: grid; padding: 4px; gap: 3px; background: #eae5e8; border-radius: 13px; }
-.phone-app .nf-intake.nf-intake--new .nf-gender-segment .choice-row button { min-height: 44px; justify-content: center; gap: 8px; padding: 8px; background: transparent; border: 0; border-radius: 10px; }
-.phone-app .nf-intake.nf-intake--new .nf-gender-segment .choice-row button[aria-pressed=true] { background: #fff; box-shadow: 0 1px 4px #30232c12; color: #54152a; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-identity-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden; border-radius: 18px; background: #fff; }
-.phone-app .nf-intake.nf-intake--new .nf-identity-group > * + * { border-top: 1px solid #eee8eb; }
-.phone-app .nf-intake.nf-intake--new .nf-identity-group > .nf-sheet-choice-row { border-radius: 0; }
-.phone-app .nf-intake.nf-intake--new .nf-birthday-row { padding: 15px 16px 10px; gap: 4px; }
-.phone-app .nf-intake.nf-intake--new .nf-birthday-row input { min-height: 44px; padding: 6px 0; border-radius: 0; border: 0; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-fields > .nf-intake-field-help { margin-top: -12px; padding-inline: 8px; font-size: 12px; }
-.phone-app .nf-intake.nf-intake--new .nf-story-more { padding: 0 16px; border: 0; border-radius: 16px; background: #fff; }
-.phone-app .nf-intake.nf-intake--new .nf-story-more > summary { font-size: 16px; font-weight: 500; padding-block: 16px; }
-.phone-app .nf-intake.nf-intake--new .nf-story-more > summary small { font-size: 12px; }
-.phone-app .nf-intake.nf-intake--new .nf-story-prompts .nf-prompt-editor { border: 0; padding: 0; }
-.phone-app .nf-intake.nf-intake--new .nf-story-prompts .nf-prompt-editor > header { display: none; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-action-meta { justify-content: space-between; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-action-meta:empty { display: none; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-save-status { margin: 0; font-size: .8125rem; line-height: 1.55; text-align: start; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-draft-help { font-size: .8125rem; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-actions > .wd-why-link { min-height: 44px; padding-block: 4px; font-size: .8125rem; }
 
 /* Status and local preview completion share the same quiet layout. */
 .nf-signup-status .flow-body { padding-top: 16px; }
@@ -226,9 +122,7 @@
 
 @keyframes nf-join-complete { from { stroke-dashoffset: 1; opacity: .3; } to { stroke-dashoffset: 0; opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-nf-motion="reduced"]) .phone-app .nf-intake--new .nf-intake-meter i::after { transition: transform 360ms ease-out, background-color 240ms ease; }
-  html:not([data-nf-motion="reduced"]) .nf-intake--new .nf-intake-title,
-  html:not([data-nf-motion="reduced"]) .nf-intake--new .nf-intake-fields { animation: none; }
+
   html:not([data-nf-motion="reduced"]) .phone-app .nf-onboarding-sandbox .nf-sandbox-check polyline { stroke-dasharray: 1; animation: nf-join-complete 700ms 150ms ease both; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -239,7 +133,7 @@ html[data-nf-motion="reduced"] :is(.nf-intake--new, .nf-onboarding-sandbox) * { 
 html[data-nf-motion="reduced"] :is(.nf-intake--new, .nf-onboarding-sandbox) button:active { transform: none !important; }
 @media (max-width: 360px) {
   .phone-app .nf-intake.nf-intake--new .nf-intake-header { gap: 8px; }
-  .phone-app .nf-intake.nf-intake--new .nf-intake-header-actions { gap: 4px; }
+
 }
 
 @media (max-width: 520px) {
@@ -252,101 +146,7 @@ html[data-nf-motion="reduced"] :is(.nf-intake--new, .nf-onboarding-sandbox) butt
 }
 
 /* Keep assessment navigation compact so the question leads the viewport. */
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-title {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: 12px;
-  margin-bottom: 8px;
-}
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-heading-tools {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: start;
-  margin: 0;
-}
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-section-guide,
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-section-guide[open] {
-  grid-column: 1;
-  grid-row: 1;
-  min-width: 0;
-}
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-section-guide h1 { margin: 0; }
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-intake-fields { gap: 12px; }
-.phone-app .nf-intake.nf-intake--new[data-assessment] .nf-consent-manage > summary {
-  min-height: 44px;
-  padding-block: 4px;
-}
 
 /* Shared type scale for section controls and the review step. */
-.phone-app .nf-intake--new[data-chapter="preferences"] .nf-intake-private {
-  gap: 4px;
-  padding-block-start: 0;
-  border: 0;
-}
-.phone-app .nf-intake--new[data-chapter="preferences"] .nf-intake-private label {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  padding-inline-start: 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--nf-input-fill);
-}
-.phone-app .nf-intake--new[data-chapter="preferences"] .nf-intake-private label:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.phone-app .nf-intake.nf-intake--new[data-chapter="preferences"] .nf-intake-fields .nf-intake-private input[type="text"] {
-  min-width: 0;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
-}
-@media (max-width: 22em) {
-  .phone-app .nf-intake--new[data-chapter="preferences"] .nf-intake-private label {
-    grid-template-columns: 1fr;
-    gap: 0;
-    padding: 5px 10px 0;
-  }
-}
-.nf-intake--new .nf-intake-reviews {
-  gap: 0;
-  padding-inline: clamp(12px, 4vw, 20px);
-  background: #fff;
-  border: 1px solid var(--journey-line);
-  border-radius: 17px;
-}
-.phone-app .nf-intake--new .nf-intake-reviews .nf-intake-review-group {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-}
-.phone-app .nf-intake--new .nf-intake-review-group + .nf-intake-review-group {
-  border-block-start: 1px solid var(--journey-line);
-}
-.nf-intake--new .nf-intake-reviews .nf-intake-review-group > summary { padding-inline: 0; }
-.nf-intake--new .nf-intake-reviews .nf-review-group-content { padding-inline: 0; }
-.phone-app .nf-intake--new .nf-studio-finish {
-  margin-block: 8px 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.nf-intake--new .nf-studio-finish strong { font-size: 1.2rem; }
-.nf-intake--new .nf-readiness-card:not(.nf-readiness-agreement) {
-  padding: 6px 0 12px;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-.nf-intake--new .nf-readiness-card fieldset button { padding: 11px 14px; }
-.nf-intake--new .nf-readiness-card fieldset button[aria-pressed=true] { border-inline-start: 3px solid var(--accent); }
-.phone-app .nf-intake.nf-intake--new :is(.nf-intake-review-group > summary, .nf-story-more > summary) { font-size: 18px; font-weight: 600; line-height: 1.6; }
-.phone-app .nf-intake.nf-intake--new :is(.nf-intake-note, .nf-intake-wordcount, .nf-intake-action-meta > small, .nf-intake-draft-help) { font-weight: 400; letter-spacing: 0; }
-.phone-app .nf-intake.nf-intake--new :is(.nf-review-edit, .nf-intake-policy) { font-size: 14px; font-weight: 500; }
-.phone-app .nf-intake.nf-intake--new .nf-intake-consent { border-radius: 12px; font-weight: 400; }
+
 .phone-app .nf-onboarding-sandbox .nf-sandbox-finish h1 { font-size: 24px; font-weight: 700; line-height: 1.45; letter-spacing: 0; }

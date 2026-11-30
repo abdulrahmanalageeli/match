@@ -1,3 +1,5 @@
+// Registration-only styles first, so they keep their place ahead of this screen's other CSS.
+import './registrationIntake.css';
 import { matchingEditChanged, matchingEditDate, restoreMatchingAnswers } from './profileEditPolicy';
 import { MemberNameFields } from './MemberNameFields';
 import { writingNotes, type WritingNotes } from './PrivateWritingNotes';

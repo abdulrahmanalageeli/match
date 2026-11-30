@@ -2,6 +2,8 @@
 
 ## Wudayn interface styling
 
+For every current or future Wudayn UI, UX, visual design or interaction task, invoke [`wudayn-design-excellence`](.agents/skills/wudayn-design-excellence/SKILL.md) before editing. Its evidence and acceptance gate applies alongside `iphone/AGENTS.md`, including Wudayn work outside `iphone/`. Backend-only work with no intended interface or interaction change does not trigger it.
+
 Keep content sections on the existing page background. Use transparent surfaces for profile details, interviews, summaries, and explanatory copy. Establish hierarchy through Arabic typography, alignment, and compact spacing. Avoid decorative background fills, shaded text panels, and document-style boxes. Reserve color for elements that communicate an action, identity, or state. Keep headings, answers, and supporting details closer to their own section than to adjacent sections. Use spacing first: keep the first item close beneath its heading and preserve existing dividers.
 
 ## Start here

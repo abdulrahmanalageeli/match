@@ -2,6 +2,8 @@
 
 These are permanent, mandatory standards for all Wudayn interface work. Apply them alongside the root `AGENTS.md`, which defines architecture, security, development efficiency, and product boundaries. This policy grants creative responsibility within the requested task; it does not authorize unrelated feature, architecture, or design changes.
 
+Before Wudayn interface work, invoke [`wudayn-design-excellence`](../.agents/skills/wudayn-design-excellence/SKILL.md). Use the creative levels below to size the effort and the skill's evidence gate to determine completion.
+
 ## Product identity and existing standards
 
 Wudayn is a serious Saudi marriage application. Aim for polished iPhone experiences, excellent Arabic RTL, natural and culturally appropriate Arabic, intuitive accessible interactions, strong privacy, and minimal onboarding friction. Preserve the established design system, branding, navigation, safe-area handling, scroll behavior, and purposeful animations.

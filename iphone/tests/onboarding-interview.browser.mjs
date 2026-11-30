@@ -229,12 +229,12 @@ try{
    checks.push(version+'/'+traitVersion+' uses the saved catalogs and completes without an interview receipt');
  }
  await open('interview');
- await page.getByRole('checkbox',{name:/أوافق على جلسة التوافق/}).click();
- await page.getByRole('button',{name:'ابدأ الحوار مع لونا',exact:true}).click();
+ // Luna's step is the conversation itself: consent is her first card, and agreeing starts the chat.
+ await page.locator('dialog[open][data-registration]').getByRole('button',{name:'أوافق، يلا نبدأ',exact:true}).click();
  await page.locator('#wi-answer').fill(quote);
  await page.getByRole('button',{name:'إرسال الرسالة',exact:true}).click();
  await page.getByRole('button',{name:'إكمال الأسئلة مباشرة',exact:true}).click();
- await page.getByRole('heading',{name:'نكمل من حيث وصلنا',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'نكمل من حيث وصلنا.',exact:true}).waitFor();
  const proposals=page.locator('.wi-proposal-topics > .wi-review-group');
  assert.equal(await proposals.count(),1);
  const first=proposals.locator('.wi-proposal').first();

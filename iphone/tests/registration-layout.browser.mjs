@@ -72,7 +72,8 @@ try {
     return geometry;
   }
   const back = button('رجوع');
-  const route = page.locator('.wd-registration-progress');
+  // The page's own header; Luna's conversation carries a copy of it while open.
+  const route = page.locator('.nf-intake > .nf-intake-header .wd-registration-progress');
   const routeSummary = route.locator('summary');
   const photoTabs = page.getByRole('tablist',{name:'طريقة ظهورك'});
   await page.addInitScript(() => {
@@ -172,8 +173,14 @@ try {
       assert.equal(await route.locator('li').nth(phase-1).getAttribute('aria-current'),'step');
       if (chapter==='compatibility') {
         await measure('assessment-consent',{fit:width>=375});
-        await page.getByRole('checkbox',{name:/أوافق على جلسة التوافق/}).click();
-        await button('ابدأ الحوار مع لونا').waitFor();
+        const chat = page.locator('dialog[open][data-registration]');
+        if (await chat.count()) {
+          // Luna's step is the conversation: consent is her first card, and agreeing starts the chat.
+          await chat.getByRole('button',{name:'أوافق، يلا نبدأ',exact:true}).waitFor();
+        } else {
+          await page.getByRole('checkbox',{name:/أوافق على جلسة التوافق/}).click();
+          await button('ابدأ الحوار مع لونا').waitFor();
+        }
       }
       if (chapter==='details') {
         const processing = page.getByRole('checkbox',{name:/أوافق على معالجة/});

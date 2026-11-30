@@ -139,8 +139,8 @@ async function register(browser, gender) {
     await button(/^لم يسبق.*الزواج$/).click(); await next();
     await chapter('compatibility');
     assert.equal(await page.getByRole('checkbox',{name:/أوافق على جلسة التوافق/}).count(),0);
-    await button('ابدأ الحوار مع لونا').click();
-    await page.locator('#wi-answer').fill(opening);
+    // With consent already given, Luna's conversation opens and starts on its own.
+    await page.locator('dialog[open][data-registration] #wi-answer').fill(opening);
     await button('إرسال الرسالة').click();
     const card = page.locator('.wi-hybrid-card');
     await card.waitFor();
@@ -155,7 +155,8 @@ async function register(browser, gender) {
     const carry = gender==='woman';
     if(carry) await carryProfile.check();
     await button('اعتماد إجاباتي').click();
-    await button('متابعة إعداد الملف').click(); await next();
+    // Luna's closing message hands straight on to the next registration step.
+    await page.locator('dialog[open][data-registration]').getByRole('button',{name:'متابعة إلى تفاصيلك',exact:true}).click();
     await chapter('details');
     assert.equal(await page.getByRole('checkbox',{name:/أوافق على معالجة التفاصيل الحساسة/}).count(),0);
     assert.equal(await page.getByRole('checkbox',{name:/أوافق على عرض التفاصيل الحساسة/}).count(),0);

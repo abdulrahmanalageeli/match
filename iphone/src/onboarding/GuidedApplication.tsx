@@ -865,6 +865,15 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const showManualAssessment = !editing && chapter.key === 'compatibility' && consents.assessment && !assessmentApproved &&
     (demo || preview || (fallbackAvailable && assessmentPath === 'questions'));
   const formBlocked = busy || leaving || photoBusy || checkingDevice || chooseRecovery || storageState === 'loadError';
+  // In registration Luna's chapter is the conversation itself: it opens as soon as the step does.
+  const lunaChapter = !editing && chapter.key === 'compatibility' && Boolean(interviewAuth) && !demo && !preview;
+  const lunaOpened = useRef(false);
+  useEffect(() => {
+    if (!lunaChapter) { lunaOpened.current = false; return; }
+    if (lunaOpened.current || assessmentApproved || showManualAssessment || checkingDevice || chooseRecovery) return;
+    lunaOpened.current = true;
+    setInterviewOpen(true);
+  }, [lunaChapter, assessmentApproved, showManualAssessment, checkingDevice, chooseRecovery]);
   const manualChoices = showManualAssessment ? Object.fromEntries(assessmentContextFromAnswers(p,'manual').map(({id, values}) => [id, values])) : {};
   const choosingAssessment = !editing && chapter.key==='compatibility' && !aiComplete && !(fallbackAvailable && assessmentPath==='questions') && !demo && !preview;
   const submitLabel = usesSteps ? "متابعة" : chapter.key === "review" ? (busy ? "جارٍ الحفظ…" : editing ? (matchingChanged ? "اعتماد تعديلات التوافق" : "حفظ التعديلات") : preview || demo ? "إكمال الملف" : initial ? "إرسال التعديلات" : "إرسال طلب العضوية") :
@@ -1086,7 +1095,15 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
        </>}
        {editing && photoWarning}
       </div>
-      {interviewAuth && consents.assessment && <InterviewPanel
+      {interviewAuth && (consents.assessment || lunaChapter) && <InterviewPanel
+        registration={lunaChapter}
+        header={<header className="nf-intake-header">
+          <button className="f-icon" type="button" data-nf-back onClick={() => { setInterviewOpen(false); goBack(); }} disabled={busy || leaving} aria-label="رجوع"><ArrowRight size={19} aria-hidden="true" /></button>
+          <RegistrationProgress stages={milestones} index={milestoneIdx} step={{ index: 0, total: 1 }}/>
+          <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة"/></div>
+        </header>}
+        onConsent={() => { void chooseConsent('assessment', true); }}
+        onContinue={() => { setInterviewOpen(false); void saveProgressNow(); window.setTimeout(() => form.current?.requestSubmit(), 0); }}
         onAssessmentVersion={legacy => { const saved=current.current.answers; const next=interviewDraftVersion(saved,legacy); if (!editing && next!==saved) update(next); }}
         key={draftOwner + ':' + (interviewAuth.testSession ?? interviewAuth.token ?? '')}
         initialField={supportField} open={interviewOpen} auth={interviewAuth} onboarding={!editing}

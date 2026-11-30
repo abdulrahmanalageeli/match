@@ -4,7 +4,7 @@ import { groundedSuggestions } from './openingEvidence';
 import { PrivateMemory, type Refinement, type RefinementTopic } from './PrivateMemory';
 import { recalledNextStep } from './privateNextStep';
 import { nextRefinement } from './nextRefinement.mjs';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowUp, Check, ChevronDown, HeartHandshake, LockKeyhole, Pencil, RotateCcw, Trash2, X } from '../BrandIcons';
 import { MotionPressButton } from '../motion/Reanimated';
@@ -131,9 +131,16 @@ type Props = {
   sensitiveProfileAllowed?: boolean;
   onProfileRetract?: (withdrawn: ProfileProposal[], document: InterviewDocument) => void;
   onProfileApply?: (confirmed: ProfileProposal[], document: InterviewDocument) => void;
+  /** Registration: Luna is the step itself, one conversation under the registration header. */
+  registration?: boolean;
+  header?: ReactNode;
+  /** Agreeing in the conversation also records the registration's assessment consent. */
+  onConsent?: () => void;
+  /** After the summary is confirmed, registration moves on to the next step. */
+  onContinue?: () => void;
 };
 
-export function InterviewPanel({ open, auth, measurementOwner, initialField, onClose, onDirectQuestions = onClose, onboarding = false, direct = false, consentGranted = false, onUnavailable, onFallbackApply, onApply, profileContext, onAssessmentVersion, assessmentContext, onStructuredDraftChange, gender, hardRequirements = [], sensitiveProfileAllowed = false, onProfileApply, onProfileRetract }: Props) {
+export function InterviewPanel({ open, auth, measurementOwner, initialField, onClose, onDirectQuestions = onClose, onboarding = false, direct = false, consentGranted = false, onUnavailable, onFallbackApply, onApply, profileContext, onAssessmentVersion, assessmentContext, onStructuredDraftChange, gender, hardRequirements = [], sensitiveProfileAllowed = false, onProfileApply, onProfileRetract, registration = false, header, onConsent, onContinue }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [assessmentActions, setAssessmentActions] = useState<HTMLDivElement | null>(null);
@@ -673,9 +680,10 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
     unavailableCallback.current?.(); onDirectQuestions();
   }
 
-  return createPortal(<dialog ref={dialog} className="wi-dialog" dir="rtl" aria-labelledby="wi-dialog-name" data-nf-back-scope data-journey={hybridEnabled || undefined} data-chat={isChat || undefined} data-assessment-screen={composedAssessment || undefined} data-luna-motion={!direct || undefined} data-reading={!direct && responding || undefined} onCancel={event => { event.preventDefault(); void close(); }}>
+  const speaker = <span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>;
+  const sheet = <dialog ref={dialog} className="wi-dialog" dir="rtl" aria-labelledby={registration ? 'wi-title' : 'wi-dialog-name'} data-nf-back-scope data-registration={registration || undefined} data-journey={hybridEnabled || undefined} data-chat={isChat || undefined} data-assessment-screen={composedAssessment || undefined} data-luna-motion={!direct || undefined} data-reading={!direct && responding || undefined} onCancel={event => { event.preventDefault(); void close(); }}>
     <div className="wi-shell">
-      <header className="wi-header"><div><img src="/brand/wudayn-emblem-v2.png" width="27" height="31" alt=""/><span id="wi-dialog-name">جلسة التوافق<small>لونا من وُدَين</small></span></div><button type="button" className="wi-icon" onClick={() => void close()} disabled={!!queuedIntent || (!!busy && !['draft','answer','clarify','review','retry'].includes(busy))} aria-label={receiptDraft ? 'إغلاق المراجعة دون اعتماد التغييرات' : 'حفظ وإغلاق الجلسة'}><X size={20}/></button></header>
+      {registration && header ? header : <header className="wi-header"><div><img src="/brand/wudayn-emblem-v2.png" width="27" height="31" alt=""/><span id="wi-dialog-name">جلسة التوافق<small>لونا من وُدَين</small></span></div><button type="button" className="wi-icon" onClick={() => void close()} disabled={!!queuedIntent || (!!busy && !['draft','answer','clarify','review','retry'].includes(busy))} aria-label={receiptDraft ? 'إغلاق المراجعة دون اعتماد التغييرات' : 'حفظ وإغلاق الجلسة'}><X size={20}/></button></header>}
       <div className="wi-content" data-chat={isChat || undefined}>
         {direct && consentGranted && !doc && error ? <section>
           <p role="status">يمكنك اختيار إجاباتك الآن. يلزم الاتصال لاعتمادها.</p>
@@ -686,6 +694,22 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           <HybridAssessment initialField={initialField} memberId={auth.token} direct {...family} unresolvedPartnerIds={hardRequirements.map(id => `preference:${id}:partner`)} choices={savedStructuredChoices} savedChoices={savedStructuredChoices} onChange={changeStructuredChoices} gender={gender}
             completingUnavailable onComplete={()=>{}}/>
         </section> : !loaded ? <div className="wi-loading" data-stopped={Boolean(error) || undefined} role="status"><span className="wi-loading-brand" aria-hidden="true"><img src="/brand/wudayn-heart-v2.png" alt=""/></span><p>{error ? 'تعذّر فتح جلستك' : 'نفتح جلستك…'}</p>{error ? <button type="button" className="wi-link" onClick={() => void call('load', {}, true).then(result => result && setLoaded(true))}>إعادة المحاولة</button> : <TypingDots/>}</div>
+        : !doc && registration && !direct ? <section className="wi-welcome wi-chat-welcome" aria-label="بداية الحوار مع لونا">
+          <p className="wi-private-line"><LockKeyhole size={12} aria-hidden="true"/> جلسة خاصة · لا تظهر للأعضاء</p>
+          {speaker}
+          <div className="wi-bubble wi-bubble-guide"><p>أهلًا، أنا لونا.</p></div>
+          <div className="wi-bubble wi-bubble-guide"><h1 id="wi-title" ref={heading} tabIndex={-1}>نسولف شوي عن حياتك واللي تتمناه في شريكك، وأنا أقترح إجابات التوافق وأنت تعتمدها.</h1></div>
+          {consentGranted ? <div className="wi-bubble wi-bubble-guide wi-typing-bubble" role="status" aria-label="لونا تكتب"><TypingDots/></div>
+            : <div className="wi-chat-card wi-consent-card">
+              <strong><LockKeyhole size={14} aria-hidden="true"/> قبل نبدأ</strong>
+              <p>تُعالَج رسائلك الخاصة إلى لونا عبر OpenAI لاقتراح إجابات للتوافق. تراجع كل اقتراح وتختار ما يمثّلك قبل اعتماده.</p>
+              <details><summary>خصوصية الجلسة <ChevronDown size={13}/></summary><p>لا يظهر الحوار للأعضاء. تُحفظ الجلسة الخاصة لمدة ٣٠ يومًا من آخر تحديث، ويمكنك حذفها.</p></details>
+              <MotionPressButton className="wi-button wi-button-primary wi-wide" disabled={!!busy} onClick={() => {
+                autoStarted.current = true; setConsent(true); onConsent?.();
+                void call('start', { consentVersion: 'wudayn-interview-v1', ...(hybridEnabled ? { hybrid: true } : {}) }, true);
+              }}>{busy === 'start' ? 'نجهّز جلستك…' : 'أوافق، يلا نبدأ'}</MotionPressButton>
+            </div>}
+        </section>
         : !doc ? <section className="wi-welcome">
           <LogoHero size="small"/>
           <h1 id="wi-title" ref={heading} tabIndex={-1}>{direct ? 'اختياراتك للتوافق' : 'نتعرّف إليك، بكلماتك.'}</h1>
@@ -702,13 +726,21 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           <MotionPressButton className="wi-button wi-button-primary wi-wide" disabled={actionBlocked || doc.pendingAnalysis || !profileChoices.length} onClick={()=>void saveProfileCapture()}>{busy==='profileConfirm'?'نحفظ التعديلات…':`إضافة ${number(profileChoices.length)} تفاصيل إلى مسودتي`}<Check size={17}/></MotionPressButton>
         </section>
         : (applied || (structuredReceipt && !receiptDraft && !showReceiptSummary)) && !needsParenting ? <section className="wi-complete">
-          {structuredReceipt && !direct && <LunaSessionSteps current="complete"/>}
+          {structuredReceipt && !direct && !registration && <LunaSessionSteps current="complete"/>}
+          {registration ? <>
+            <div className="wi-bubble wi-bubble-member"><p>هذا يمثّلني</p></div>
+            {speaker}
+            <div className="wi-bubble wi-bubble-guide"><h1 id="wi-title" ref={heading} tabIndex={-1}>تمام، اعتمدت ملخصك.</h1></div>
+            {snapshot.structuredConfirmation && <div className="wi-bubble wi-bubble-guide"><p>هذا ملخصك الخاص من {number(doc.confirmed.length)} إجابة مؤكدة.</p></div>}
+            <div className="wi-bubble wi-bubble-guide"><p>نكمل تفاصيلك؟ تقدر ترجع لي أي وقت من ملفك.</p></div>
+          </> : <>
           <LogoHero size="medium"/>
           <h1 id="wi-title" ref={heading} tabIndex={-1}>{snapshot.structuredConfirmation ? 'ملامح اختياراتك' : 'تمّ حفظ ملخصك'}</h1>
           {snapshot.structuredConfirmation && <p className="wi-lead">هذا ملخصك الخاص من {number(doc.confirmed.length)} إجابة مؤكدة.</p>}
+          </>}
           {snapshot.structuredConfirmation && doc.status === 'confirmed' && <ConfirmedAnswers confirmed={doc.confirmed} inferredPartnerIds={snapshot.inferredPartnerIds} gender={gender} onEdit={structuredReceipt ? reviseReceipt : undefined}
             onDetails={structuredReceipt ? () => { setShowReceiptSummary(true); setApplied(false); } : undefined}/>}
-          <MotionPressButton className="wi-button wi-button-primary wi-wide" onClick={onClose}>{onboarding ? 'متابعة إعداد الملف' : 'العودة إلى ملفي'} <ArrowLeft size={18}/></MotionPressButton>
+          <MotionPressButton className="wi-button wi-button-primary wi-wide" onClick={registration && onContinue ? onContinue : onClose}>{registration ? 'متابعة إلى تفاصيلك' : onboarding ? 'متابعة إعداد الملف' : 'العودة إلى ملفي'} <ArrowLeft size={18}/></MotionPressButton>
           {!structuredReceipt && <button type="button" className="wi-link wi-centered" onClick={() => { setShowReceiptSummary(true); setApplied(false); }}>عرض الملخص</button>}
         </section>
         : hybrid ? <section aria-label="أسئلة جلسة التوافق" className="wi-card-session">
@@ -797,10 +829,17 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           </div>}
         </section>
         : reviewMode ? <section className="wi-review" data-saved-details={savedDetails || undefined}>
-          <LogoHero size="small"/>
+          {!registration && <LogoHero size="small"/>}
           {savedDetails && !direct && <LunaSessionSteps current="complete"/>}
           {savedDetails && !direct && <PrivateMemory statements={statements}/>}
+          {registration && !savedDetails ? <>
+            {!fallbackReview && doc.turns.at(-1)?.answer && <div className="wi-bubble wi-bubble-member"><p dir="auto">{doc.turns.at(-1)!.answer}</p></div>}
+            {speaker}
+            <div className="wi-bubble wi-bubble-guide"><h1 id="wi-title" ref={heading} tabIndex={-1}>{fallbackReview ? 'نكمل من حيث وصلنا.' : 'فهمت منك هذي الأشياء.'}</h1></div>
+            <div className="wi-bubble wi-bubble-guide"><p>{fallbackReview ? 'راجع الاقتراحات، ثم أكمل المتبقي.' : 'تأكد منها، وعدّل أي إجابة قبل اعتمادها.'}</p></div>
+          </> : <>
           <h1 id="wi-title" ref={heading} tabIndex={-1}>{savedDetails ? 'تفاصيل المراجعة' : fallbackReview ? 'نكمل من حيث وصلنا' : 'هذا ما فهمناه عنك'}</h1>{!savedDetails && <p className="wi-lead">{fallbackReview ? 'راجع الاقتراحات، ثم أكمل المتبقي.' : 'عدّل أي إجابة قبل اعتمادها.'}</p>}
+          </>}
           {!savedDetails && doc.pendingAnalysis && !fallbackReview && <div className="wi-notice"><p>إجاباتك محفوظة، لكن تحليلها لم يكتمل.</p><button type="button" className="wi-link" onClick={() => void call(doc.status === 'confirmed' ? 'review' : 'retry')} disabled={!!busy}><RotateCcw size={14}/> إعادة المحاولة</button></div>}
           {!savedDetails && unresolved > 0 && <p className="wi-review-attention" role="status">{fallbackReview ? 'النقاط التي لم تتضح بعد ستبقى لك لتجيب عنها مباشرة.' : <>نحتاج توضيح {number(unresolved)} {unresolved === 1 ? 'إجابة' : 'إجابات'} قبل اعتماد الملخص.</>}</p>}
           {!savedDetails && (validProposals.length ? <div className="wi-summary-topics wi-proposal-topics">
@@ -835,10 +874,13 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             {!!profileProposals.length && <button className="wi-profile-summary-link" type="button" onClick={()=>setProfileReview(true)} disabled={actionBlocked}><span><Pencil size={13}/>{number(profileProposals.length)} تفاصيل لملفك وتفضيلاتك</span><span>مراجعة <ArrowLeft size={13}/></span></button>}
           </div>
           <div className="wi-thread" ref={thread} role="log" aria-label="رسائل الجلسة" aria-relevant="additions" aria-live="polite" onScroll={event=>{const el=event.currentTarget;followConversation.current=el.scrollHeight-el.scrollTop-el.clientHeight<90;}}>
-            {openingTurn && <div className="wi-opening-note wi-story-heading">
+            {openingTurn && (registration ? <div className="wi-opening-bubbles">
+              {speaker}
+              <div className="wi-bubble wi-bubble-guide"><h1 ref={heading} tabIndex={-1}>خلّينا نبدأ من قصتك. تقدر تبدأ بجملة، ونكمّل سوا.</h1></div>
+            </div> : <div className="wi-opening-note wi-story-heading">
               <LogoHero size="small"/>
               <h1 ref={heading} tabIndex={-1}>ابدأ من قصتك.</h1><p>تقدر تبدأ بجملة، ونكمّل سوا.</p>
-            </div>}
+            </div>)}
             {doc.turns.map((turn,index) => {
               const changes = (captures[turn.id] ?? []).filter(change => !nextStepTurn || index !== 0 || change.profile);
               return <div className="wi-exchange" key={turn.id}>
@@ -884,7 +926,9 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
       </div>
       {onboarding && <div ref={setAssessmentActions} className="wi-assessment-action-region"/>}
     </div>
-  </dialog>, document.body);
+  </dialog>;
+  // In registration the conversation lives inside the registration page (so it shares its header styles).
+  return registration ? sheet : createPortal(sheet, document.body);
 }
 
 function TypingDots() { return <span className="wi-loading-dots" aria-hidden="true"><i/><i/><i/></span>; }

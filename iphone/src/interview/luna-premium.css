@@ -1,0 +1,83 @@
+/* Luna's sheet in the same language as registration: plain white page, the logo above a centred
+   title, a three-part stage line, inset grouped lists, and a composer resting at the bottom. */
+.wi-dialog.wi-dialog.wi-dialog {
+  --wl-page: #fdfdfd; --wl-card-line: #ece6e8; --wl-radius: 18px; --wl-lift: 0 1px 2px #54152a0a, 0 8px 24px #54152a0d;
+  --wl-accent: #54152a; --wl-muted: #7d7277;
+  background: var(--wl-page);
+}
+.wi-dialog.wi-dialog :is(.wi-header, .wi-session-compass, .wi-thread, .wi-composer) { background: var(--wl-page); }
+
+/* Header: the emblem without a frame, the title beside it, close at the end. */
+.wi-dialog.wi-dialog .wi-header { border-block-end: 0; box-shadow: none; }
+.wi-dialog.wi-dialog .wi-header img { border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; }
+.wi-dialog.wi-dialog .wi-header .wi-icon { border-radius: 999px; }
+
+/* Stages: one thin segment each, like the registration header; the current label leads. */
+.wi-dialog.wi-dialog .wi-luna-steps {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 6px 0 0; border: 0; list-style: none;
+}
+.wi-dialog.wi-dialog .wi-luna-steps > li {
+  position: relative; display: block; padding: 12px 0 0; border: 0; background: transparent; text-align: center;
+  color: var(--wl-muted); font-size: .75rem; font-weight: 500; line-height: 1.4;
+}
+.wi-dialog.wi-dialog .wi-luna-steps > li::before {
+  content: ""; position: absolute; inset-block-start: 0; inset-inline: 0; block-size: 3px; border-radius: 999px; background: #ede7e9;
+}
+.wi-dialog.wi-dialog .wi-luna-steps > li:is([aria-current="step"], [data-done])::before { background: var(--wl-accent); }
+.wi-dialog.wi-dialog .wi-luna-steps > li[aria-current="step"] { color: var(--wl-accent); font-weight: 700; }
+.wi-dialog.wi-dialog .wi-luna-steps > li::after { display: none; }
+.wi-dialog.wi-dialog .wi-luna-steps .wi-step-dot { display: none; }
+
+/* The conversation fills the sheet; the composer rests at the bottom like a messages app. */
+.wi-dialog.wi-dialog .wi-chat { display: flex; flex-direction: column; min-block-size: 100%; }
+.wi-dialog.wi-dialog .wi-chat:not([data-opening]) > .wi-thread { flex: 1 1 auto; }
+.wi-dialog.wi-dialog .wi-composer { border-block-start: 0; box-shadow: none; }
+.wi-dialog.wi-dialog .wi-compose-row { border-color: var(--wl-card-line); border-radius: 22px; box-shadow: var(--wl-lift); }
+.wi-dialog.wi-dialog .wi-compose-row:focus-within { border-color: var(--wl-accent); box-shadow: 0 0 0 3px #54152a14, var(--wl-lift); }
+
+/* Headings: the logo, then a centred title and one quiet line, as in every registration step. */
+.wi-dialog.wi-dialog .wd-logo-hero { view-transition-name: none; margin-inline: auto; }
+.wi-dialog.wi-dialog :is(.wi-story-heading, .wi-welcome, .wi-complete) { text-align: center; justify-items: center; }
+.wi-dialog.wi-dialog :is(.wi-story-heading, .wi-welcome, .wi-complete, .wi-review) > h1 { font-size: 1.75rem; font-weight: 800; line-height: 1.35; letter-spacing: 0; }
+.wi-dialog.wi-dialog :is(.wi-story-heading, .wi-welcome, .wi-complete) > :is(p, .wi-lead) { margin-inline: auto; max-inline-size: 32ch; color: var(--wl-muted); font-size: .9375rem; line-height: 1.6; }
+.wi-dialog.wi-dialog .wi-review { text-align: center; }
+.wi-dialog.wi-dialog .wi-review::before { display: none; }
+.wi-dialog.wi-dialog .wi-review > .wi-lead { color: var(--wl-muted); }
+.wi-dialog.wi-dialog .wi-review > :not(h1):not(.wi-lead) { text-align: start; }
+
+/* Lists of answers: one inset grouped card with hairlines, no nested boxes. */
+.wi-dialog.wi-dialog :is(.wi-summary-topics, .wi-confirmed-answers, .wi-profile-capture-list) {
+  overflow: hidden; border: 1px solid var(--wl-card-line); border-radius: var(--wl-radius); background: #fff; box-shadow: var(--wl-lift);
+}
+.wi-dialog.wi-dialog .wi-proposal { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.wi-dialog.wi-dialog .wi-proposal + .wi-proposal { border-block-start: 1px solid var(--wl-card-line); }
+.wi-dialog.wi-dialog .wi-proposal-editor :is(select, input[type="text"], textarea) {
+  border: 1px solid var(--wl-card-line); border-radius: 14px; background: #fff; box-shadow: none;
+}
+
+/* Notices sit on white cards, not tinted bands. */
+.wi-dialog.wi-dialog :is(.wi-fallback, .wi-recovery, .wi-notice, .wi-review-note, .wi-review-attention) {
+  border: 1px solid var(--wl-card-line); border-radius: var(--wl-radius); background: #fff; box-shadow: none;
+}
+
+/* Primary actions match the registration button. */
+.wi-dialog.wi-dialog .wi-button-primary { border-radius: 999px; min-block-size: 52px; box-shadow: none; }
+.wi-dialog.wi-dialog .wi-review-attention { padding: 12px 16px; color: var(--wl-muted); font-size: .8125rem; line-height: 1.6; }
+.wi-dialog.wi-dialog .wi-header { border-block-end-color: transparent; }
+.wi-dialog.wi-dialog .wi-session-compass.wi-session-compass { background: var(--wl-page); border-block-end: 0; box-shadow: none; }
+.wi-dialog.wi-dialog .wi-review > .wd-logo-hero { margin-block-end: 6px; }
+
+/* Luna's question cards answer like registration: text first, a ring at the end that fills burgundy. */
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option {
+  justify-content: space-between; text-align: start;
+}
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option .wi-hybrid-option-mark {
+  order: 2; border-color: #d9d1d4; background: #fff;
+}
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option[aria-pressed="true"] { color: var(--side-accent, #54152a); font-weight: 650; }
+:is(.wi-dialog, .nf-intake) .wi-hybrid-options .wi-hybrid-option[aria-pressed="true"] .wi-hybrid-option-mark { border-color: var(--side-accent, #54152a); background: var(--side-accent, #54152a); color: #fff; }
+/* When the conversation falls back to questions, the question leads; the session introduction steps aside. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"]:has(.nf-session-fallback) .wi-entry { display: none; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .wi-entry[data-registration] > p { display: none; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .nf-session-fallback > .nf-intake-note { text-align: center; color: var(--muted); }
+.wi-dialog.wi-dialog .wi-luna-steps { justify-self: stretch; inline-size: 100%; }

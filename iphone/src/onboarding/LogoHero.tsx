@@ -1,3 +1,4 @@
+import './LogoHero.css';
 import { useEffect, useState, type CSSProperties } from 'react';
 
 export type LogoHeroSize = 'hero' | 'large' | 'medium' | 'small';

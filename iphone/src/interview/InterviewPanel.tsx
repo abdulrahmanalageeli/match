@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowUp, Check, ChevronDown, HeartHandshake, LockKeyhole, Pencil, RotateCcw, Trash2, X } from '../BrandIcons';
 import { MotionPressButton } from '../motion/Reanimated';
-import { Sculpture } from '../ui/Sculpture';
+import { LogoHero } from '../onboarding/LogoHero';
 import { feedback } from '../feedback/haptics';
 import { InterviewError, requestInterview, type InterviewAuth } from './api';
 import { launchEvent } from '../launchEvents';
@@ -24,6 +24,7 @@ import openingPrompts from './opening-prompts.json';
 import type { InterviewDocument, InterviewProposal, InterviewSnapshot } from './types';
 import './interview.css';
 import './luna-journey.css';
+import './luna-premium.css';
 
 const number = (value: number) => value.toLocaleString('ar-SA');
 const interviewChapters = [
@@ -99,12 +100,12 @@ function OpeningExample({ nextStep = false, knowsDayToDay = false }: { nextStep?
   </div>;
 }
 
-export function InterviewEntry({ available, open, registration = false }: { available: boolean; open: () => void; registration?: boolean }) {
+export function InterviewEntry({ available, open, registration = false, bare = false }: { available: boolean; open: () => void; registration?: boolean; /** The screen's main action opens the session; no second button here. */ bare?: boolean }) {
   if (!available) return null;
   return <section className="wi-entry" data-registration={registration || undefined} aria-labelledby={registration ? undefined : 'wi-entry-title'} aria-label={registration ? 'بدء الحوار مع لونا' : undefined}>
     {!registration && <div className="wi-entry-heading"><span className="wi-mark" aria-hidden="true"><img src="/brand/wudayn-emblem-v2.png" width="30" height="35" alt=""/></span><div><h2 id="wi-entry-title">جلسة التوافق</h2></div></div>}
     <p>احكِ للونا عنك وعن الشريك اللي تتمناه.</p>
-    <div className="wi-entry-footer"><span><LockKeyhole size={13} aria-hidden="true"/> جلسة خاصة</span><MotionPressButton className="wi-button wi-button-primary" onClick={open}>ابدأ الحوار مع لونا <ArrowLeft size={17} aria-hidden="true"/></MotionPressButton></div>
+    <div className="wi-entry-footer"><span><LockKeyhole size={13} aria-hidden="true"/> جلسة خاصة</span>{!bare && <MotionPressButton className="wi-button wi-button-primary" onClick={open}>ابدأ الحوار مع لونا <ArrowLeft size={17} aria-hidden="true"/></MotionPressButton>}</div>
   </section>;
 }
 
@@ -686,7 +687,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             completingUnavailable onComplete={()=>{}}/>
         </section> : !loaded ? <div className="wi-loading" data-stopped={Boolean(error) || undefined} role="status"><span className="wi-loading-brand" aria-hidden="true"><img src="/brand/wudayn-heart-v2.png" alt=""/></span><p>{error ? 'تعذّر فتح جلستك' : 'نفتح جلستك…'}</p>{error ? <button type="button" className="wi-link" onClick={() => void call('load', {}, true).then(result => result && setLoaded(true))}>إعادة المحاولة</button> : <TypingDots/>}</div>
         : !doc ? <section className="wi-welcome">
-          <span className="wi-welcome-emblem" aria-hidden="true"><img src="/brand/wudayn-emblem-v2.png" width="42" height="49" alt=""/></span>
+          <LogoHero size="small"/>
           <h1 id="wi-title" ref={heading} tabIndex={-1}>{direct ? 'اختياراتك للتوافق' : 'نتعرّف إليك، بكلماتك.'}</h1>
           <p className="wi-lead">{direct ? 'اختر ما يناسب حياتك وشريكك.' : 'ابدأ بما يهمّك في الزواج. بعد رسالتك الأولى، تقدر تكمل بالاختيارات.'}</p>
           {!consentGranted && <div className="wi-consent"><label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)}/><span>أوافق على استخدام إجاباتي لإعداد ملخص التوافق وحفظ الجلسة في حسابي.</span></label><details><summary>خصوصية الجلسة <ChevronDown size={13}/></summary><p>إذا اخترت الحوار، تعالج OpenAI رسائلك لتقترح لونا إجابات يمكنك تعديلها. لا يظهر الحوار للأعضاء. تُحفظ الجلسة الخاصة لمدة ٣٠ يومًا من آخر تحديث، ويمكنك حذفها.</p></details></div>}
@@ -702,7 +703,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         </section>
         : (applied || (structuredReceipt && !receiptDraft && !showReceiptSummary)) && !needsParenting ? <section className="wi-complete">
           {structuredReceipt && !direct && <LunaSessionSteps current="complete"/>}
-          <Sculpture scene="completion" className="wi-portrait-sculpture"/>
+          <LogoHero size="medium"/>
           <h1 id="wi-title" ref={heading} tabIndex={-1}>{snapshot.structuredConfirmation ? 'ملامح اختياراتك' : 'تمّ حفظ ملخصك'}</h1>
           {snapshot.structuredConfirmation && <p className="wi-lead">هذا ملخصك الخاص من {number(doc.confirmed.length)} إجابة مؤكدة.</p>}
           {snapshot.structuredConfirmation && doc.status === 'confirmed' && <ConfirmedAnswers confirmed={doc.confirmed} inferredPartnerIds={snapshot.inferredPartnerIds} gender={gender} onEdit={structuredReceipt ? reviseReceipt : undefined}
@@ -796,6 +797,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           </div>}
         </section>
         : reviewMode ? <section className="wi-review" data-saved-details={savedDetails || undefined}>
+          <LogoHero size="small"/>
           {savedDetails && !direct && <LunaSessionSteps current="complete"/>}
           {savedDetails && !direct && <PrivateMemory statements={statements}/>}
           <h1 id="wi-title" ref={heading} tabIndex={-1}>{savedDetails ? 'تفاصيل المراجعة' : fallbackReview ? 'نكمل من حيث وصلنا' : 'هذا ما فهمناه عنك'}</h1>{!savedDetails && <p className="wi-lead">{fallbackReview ? 'راجع الاقتراحات، ثم أكمل المتبقي.' : 'عدّل أي إجابة قبل اعتمادها.'}</p>}
@@ -834,7 +836,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           </div>
           <div className="wi-thread" ref={thread} role="log" aria-label="رسائل الجلسة" aria-relevant="additions" aria-live="polite" onScroll={event=>{const el=event.currentTarget;followConversation.current=el.scrollHeight-el.scrollTop-el.clientHeight<90;}}>
             {openingTurn && <div className="wi-opening-note wi-story-heading">
-              <Sculpture scene="luna" className="wi-story-sculpture"/>
+              <LogoHero size="small"/>
               <h1 ref={heading} tabIndex={-1}>ابدأ من قصتك.</h1><p>تقدر تبدأ بجملة، ونكمّل سوا.</p>
             </div>}
             {doc.turns.map((turn,index) => {

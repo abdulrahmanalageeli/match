@@ -2030,122 +2030,122 @@ html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapte
    The identity chapter set the rules: quiet header, centred heading with its
    art above, white cards with a soft lift, burgundy only for what is chosen.
    ========================================================================== */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) {
   --wd-card-line: #e9e4e1; --wd-card-radius: 18px;
   --wd-card-lift: 0 1px 2px #24232608, 0 10px 26px #54152a0d;
   --wd-card-focus: 0 0 0 4px #54152a14, 0 10px 26px #54152a14;
 }
 /* Header: same as the first chapter. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-header { border-block-end: 0; background: var(--paper); }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) [data-nf-back] { background: transparent; }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-header .wd-registration-progress > summary { display: flex; align-items: center; }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-header .wd-stage-count {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-header { border-block-end: 0; background: var(--paper); }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) [data-nf-back] { background: transparent; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-header .wd-registration-progress > summary { display: flex; align-items: center; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-header .wd-stage-count {
   position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-content { view-transition-name: wd-step; }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .wd-step-line i[data-state=current] { view-transition-name: wd-step-line; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-content { view-transition-name: wd-step; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .wd-step-line i[data-state=current] { view-transition-name: wd-step-line; }
 
 /* Headings: centred, art above the title, one short line beneath. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]):not([data-basic-slides]) .nf-intake-title,
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .wd-slide-heading {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-basic-slides]) .nf-intake-title,
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .wd-slide-heading {
   display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 8px;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) :is(.nf-intake-title, .wd-slide-heading) > :is(.wd-topic-sculpture, .wd-family-sculpture) {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) :is(.nf-intake-title, .wd-slide-heading) > :is(.wd-topic-sculpture, .wd-family-sculpture) {
   order: -1; grid-column: 1; grid-row: auto; justify-self: center; inline-size: auto; block-size: clamp(84px, 13vh, 124px); max-inline-size: 70%; margin: 0;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) :is(.nf-intake-title, .wd-slide-heading) > :is(h1, p, .wd-slide-kicker) {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) :is(.nf-intake-title, .wd-slide-heading) > :is(h1, p, .wd-slide-kicker) {
   grid-column: 1; grid-row: auto; justify-self: center; text-align: center; margin-inline: auto;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) :is(.nf-intake-title, .wd-slide-heading) > :is(p, .wd-slide-kicker) {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) :is(.nf-intake-title, .wd-slide-heading) > :is(p, .wd-slide-kicker) {
   max-inline-size: 34ch; color: var(--muted); font-size: .9375rem; line-height: 1.6;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-title .nf-intake-heading-tools,
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-title .nf-intake-ridge { display: none; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-title .nf-intake-heading-tools,
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-title .nf-intake-ridge { display: none; }
 
 /* Section labels inside a step: quiet, start-aligned, close to what they label. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields :is(legend, .wd-topic-heading) {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields :is(legend, .wd-topic-heading) {
   color: var(--ink); font-size: .9375rem; font-weight: 650; line-height: 1.5;
 }
 
 /* Choice lists: one inset grouped list, as in iOS Settings: hairlines between rows, a check at the end. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) {
   display: grid; gap: 0; overflow: hidden; padding: 0;
   border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius); background: #fff; box-shadow: var(--wd-card-lift);
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button {
   position: relative; min-height: 56px; margin: 0; padding: 14px 18px; gap: 14px; align-items: center; justify-content: space-between; text-align: start;
   border: 0; border-radius: 0; background: transparent; color: var(--ink); box-shadow: none;
   font-size: 1.0625rem; font-weight: 500; line-height: 1.45;
   transition: background-color 160ms ease-out, color 160ms ease-out;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button + button { border: 0; }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button + button::before {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button + button { border: 0; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button + button::before {
   content: ""; position: absolute; inset-block-start: 0; inset-inline: 18px 0; block-size: 1px; background: var(--wd-card-line); pointer-events: none;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button:active { background: #54152a0a; }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button[aria-pressed="true"] {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button:active { background: #54152a0a; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button[aria-pressed="true"] {
   border: 0; background: #54152a08; color: var(--accent); font-weight: 650; box-shadow: none;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button > :is(span, strong):first-child { flex: 1 1 auto; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button > :is(span, strong):first-child { flex: 1 1 auto; }
 
 /* Pickers: each row is a white card; grouped rows share one card. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields .nf-sheet-choice-row {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields .nf-sheet-choice-row {
   min-height: 56px; border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius); background: #fff; box-shadow: var(--wd-card-lift);
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-partner-traits-list, .wd-slide-picker-group) {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields :is(.nf-partner-traits-list, .wd-slide-picker-group) {
   overflow: hidden; border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius); background: #fff; box-shadow: var(--wd-card-lift);
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-partner-traits-list, .wd-slide-picker-group) .nf-sheet-choice-row {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields :is(.nf-partner-traits-list, .wd-slide-picker-group) .nf-sheet-choice-row {
   border: 0; border-radius: 0; box-shadow: none;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-partner-traits-list, .wd-slide-picker-group) .nf-sheet-choice-row + .nf-sheet-choice-row { border-block-start: 1px solid var(--line); }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields :is(.nf-partner-traits-list, .wd-slide-picker-group) .nf-sheet-choice-row + .nf-sheet-choice-row { border-block-start: 1px solid var(--line); }
 
 /* Segmented choices (criteria strength, family timing, prompt tabs, photo mode): a white track, burgundy selection. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-criterion-modes, .nf-family-choice > div, .nf-photo-mode) {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-criterion-modes, .nf-family-choice > div, .nf-photo-mode) {
   gap: 4px; padding: 4px; border: 1px solid var(--wd-card-line); border-radius: 16px; background: #fff; box-shadow: var(--wd-card-lift);
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-criterion-modes, .nf-family-choice > div, .nf-photo-mode) > button {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-criterion-modes, .nf-family-choice > div, .nf-photo-mode) > button {
   min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font-weight: 500; box-shadow: none;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-criterion-modes, .nf-family-choice > div, .nf-photo-mode) > button[aria-pressed="true"] {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-criterion-modes, .nf-family-choice > div, .nf-photo-mode) > button[aria-pressed="true"] {
   background: var(--accent); color: var(--accent-ink, #fff); font-weight: 600; box-shadow: 0 6px 16px #54152a2e;
 }
 
 /* Quick picks: rounded pills. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-choice-shortcuts, .nf-prompt-choices, .nf-avatar-styles) > button {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-choice-shortcuts, .nf-prompt-choices, .nf-avatar-styles) > button {
   min-height: 40px; padding-inline: 16px; border: 1px solid var(--wd-card-line); border-radius: 999px; background: #fff; color: var(--ink); box-shadow: none;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-choice-shortcuts, .nf-prompt-choices, .nf-avatar-styles) > button[aria-pressed="true"] {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.nf-choice-shortcuts, .nf-prompt-choices, .nf-avatar-styles) > button[aria-pressed="true"] {
   border-color: var(--accent); background: var(--accent); color: var(--accent-ink, #fff); font-weight: 600;
 }
 
 /* Writing and number fields: white cards with the same focus ring as the name step. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields textarea {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields textarea {
   border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius); background: #fff; box-shadow: var(--wd-card-lift);
   padding: 14px 16px; font-size: 1.0625rem; line-height: 1.65;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields textarea:focus {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields textarea:focus {
   outline: none; border-color: var(--accent); box-shadow: var(--wd-card-focus);
 }
 
 /* Consent, disclosure and review blocks sit on cards, not grey panels. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-consent-choice, .nf-age-range) {
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields :is(.nf-consent-choice, .nf-age-range) {
   border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius); background: #fff; box-shadow: var(--wd-card-lift);
 }
 /* Short screens: topic art steps back so the questions keep the room. */
 @media (max-height: 700px) {
-  .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) :is(.nf-intake-title, .wd-slide-heading) > :is(.wd-topic-sculpture, .wd-family-sculpture) { block-size: 64px; }
+  .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) :is(.nf-intake-title, .wd-slide-heading) > :is(.wd-topic-sculpture, .wd-family-sculpture) { block-size: 64px; }
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields .nf-consent-choice { padding: 14px 16px; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields .nf-consent-choice { padding: 14px 16px; }
 /* As in the first chapter: below 900px the saved-answers note yields to the help pill; save status stays. */
 @media (max-height: 899px) {
   .phone-app .nf-intake.nf-intake--new:not([data-editing]):is([data-chapter="details"],[data-chapter="story"],[data-chapter="preferences"],[data-chapter="avatar"],[data-chapter="readiness"]) .nf-intake-action-meta > .nf-intake-draft-help { display: none; }
   .phone-app .nf-intake.nf-intake--new:not([data-editing]):is([data-chapter="details"],[data-chapter="story"],[data-chapter="preferences"],[data-chapter="avatar"],[data-chapter="readiness"]) .nf-intake-action-meta:not(:has(> .nf-intake-save-status)) { display: none; }
 }
 @media (max-height: 700px) {
-  .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .wd-slide-heading { margin-top: 0; gap: 4px; }
-  .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .wd-slide-body { gap: 10px; }
-  .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields .nf-consent-choice { padding: 10px 14px; }
+  .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .wd-slide-heading { margin-top: 0; gap: 4px; }
+  .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .wd-slide-body { gap: 10px; }
+  .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]) .nf-intake-fields .nf-consent-choice { padding: 10px 14px; }
 }
 
 /* One question per screen: the page title asks it, so its own label stays for VoiceOver only. */
@@ -2311,3 +2311,22 @@ html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapte
 .phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields label:not(.nf-language-chips > label):not(.nf-criterion-checks > label) > input[type="checkbox"] {
   min-inline-size: 22px; max-inline-size: 22px; min-block-size: 22px; max-block-size: 22px;
 }
+
+/* Luna's chapter shares the registration frame: the same sticky action bar and heading. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .nf-intake-actions { position: sticky; border-top: 0; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .nf-intake-title { margin: 0; padding: 0; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .nf-intake-title h1 { font-size: var(--text-title, 1.75rem); }
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .nf-intake-title p { font-size: .9375rem; line-height: 1.6; }
+/* Luna's chapter: centred introduction under the heading; quiet secondary links. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .wi-entry[data-registration] {
+  display: grid; justify-items: center; gap: 10px; margin: 4px 0 0; padding: 0; border: 0; background: transparent; box-shadow: none; text-align: center;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .wi-entry[data-registration] > p { margin: 0; color: var(--ink); font-size: 1rem; line-height: 1.7; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .wi-entry[data-registration] .wi-entry-footer { justify-content: center; color: var(--muted); font-size: .8125rem; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .nf-intake-title > p { max-inline-size: 30ch; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .wd-why-link {
+  display: flex; inline-size: fit-content; margin: 18px auto 0; color: var(--muted); font-size: .875rem; font-weight: 500;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="compatibility"] .nf-intake-save-status { justify-content: center; text-align: center; }
+/* The Luna sheet has its own logo; the registration logo keeps the shared transition name. */
+.wi-dialog .wd-logo-hero { view-transition-name: none; }

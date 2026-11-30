@@ -803,6 +803,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     }
     if(!editing && includeCompatibility && ['compatibility','criteria','review'].includes(chapter.key)) {
       if(!consents.assessment){setError({field:'consent',text:'جلسة التوافق جزء أساسي من إعداد الملف. راجع موافقة التحليل لنبدأ.'});if(chapter.key!=='compatibility')move('compatibility');return;}
+      // On Luna's own chapter the main action simply opens the session.
+      if(!demo&&!preview&&!aiComplete&&!fallbackAvailable&&chapter.key==='compatibility'&&interviewAuth){setInterviewOpen(true);return;}
       if(!demo&&!preview&&!aiComplete&&!fallbackAvailable){if(chapter.key!=='compatibility')move('compatibility');setError({field:'surveyAnswers',text:'أكمل جلسة التوافق واعتمد ملخصك أولًا.'});setInterviewOpen(true);return;}
     }
     const issue = validateStep(chapter.key, chapter.key==='review'?reviewAnswers:p, agreed, !editing, !editing&&includeCompatibility, !editing&&consents.sensitiveProfile);
@@ -866,7 +868,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const manualChoices = showManualAssessment ? Object.fromEntries(assessmentContextFromAnswers(p,'manual').map(({id, values}) => [id, values])) : {};
   const choosingAssessment = !editing && chapter.key==='compatibility' && !aiComplete && !(fallbackAvailable && assessmentPath==='questions') && !demo && !preview;
   const submitLabel = usesSteps ? "متابعة" : chapter.key === "review" ? (busy ? "جارٍ الحفظ…" : editing ? (matchingChanged ? "اعتماد تعديلات التوافق" : "حفظ التعديلات") : preview || demo ? "إكمال الملف" : initial ? "إرسال التعديلات" : "إرسال طلب العضوية") :
-    draft.returnToReview ? "العودة للمراجعة" : editing ? "تم" : choosingAssessment ? 'إكمال جلسة التوافق' : steps[idx + 1]?.key === "review" ? "شاهد ملفك" : assessmentStep ? `متابعة إلى ${steps[idx + 1]?.label}` : "متابعة";
+    draft.returnToReview ? "العودة للمراجعة" : editing ? "تم" : choosingAssessment ? (interviewAuth ? 'ابدأ الحوار مع لونا' : 'إكمال جلسة التوافق') : steps[idx + 1]?.key === "review" ? "شاهد ملفك" : assessmentStep ? `متابعة إلى ${steps[idx + 1]?.label}` : "متابعة";
   const draftNotices = <>
     {chooseRecovery && <section className="nf-intake-note" role="group" aria-label="اختيار المسودة"><strong>وجدنا تعديلات محفوظة على هذا الجهاز ونسخة في حسابك.</strong><p>بأي نسخة تود المتابعة؟</p><button type="button" className="f-secondary" onClick={()=>setRecoveryChoice('device')}>متابعة تعديلات هذا الجهاز</button><button type="button" className="f-link" onClick={()=>setRecoveryChoice('account')}>متابعة نسخة الحساب</button></section>}
     {storageState === "restored" && <p role="status" className="nf-intake-note">استعدنا مسودتك الخاصة. راجع موافقات النشر والإقرار قبل الإرسال.</p>}
@@ -883,8 +885,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   </div>;
   const photoWarning = confirmPhotoDraftLoss && <section ref={photoDraftWarning} tabIndex={-1} role="alertdialog" aria-modal="false" aria-labelledby="photo-draft-warning" className="nf-intake-photo-warning"><h2 id="photo-draft-warning">حفظ الإجابات دون تعديل الصورة؟</h2><p>تعديل الصورة ما انحفظ. تقدر ترجع وتكمّله، أو تحفظ إجاباتك وتعدّل الصورة بعدين. صورتك المحفوظة تبقى مثل ما هي.</p><button type="button" className="f-secondary" onClick={()=>setConfirmPhotoDraftLoss(false)}>العودة إلى الملف</button><button type="button" className="f-primary" disabled={leaving} onClick={()=>{setConfirmPhotoDraftLoss(false);void leaveForLater(true);}}>حفظ الإجابات والمتابعة لاحقًا</button></section>;
   const identityNavigation = !editing && usesBasicSlides && chapter.key === 'identity';
-  // Registration shares one header: back, the stage bar with its caption, and help. Luna's session keeps its own.
-  const stepNavigation = !editing && !editorHome && chapter.key !== 'compatibility';
+  // Registration shares one header: back, the stage bar with its caption, and help, Luna's chapter included.
+  const stepNavigation = !editing && !editorHome;
   const headerStep: RegistrationStep = usesSteps
     ? (slideStep?.chapter === chapter.key ? slideStep : { index: 0, total: usesBasicSlides ? signupSlideCount(chapter.key) : 1 })
     : { index: 0, total: 1 };
@@ -914,7 +916,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 <path d="M-10 30 Q21 18 53 31 T116 33 Q142 23 165 26" />
               </svg>
               {!editing ? <LogoHero size="small"/> : <div className="nf-intake-heading-tools"><div className="nf-intake-seal" aria-hidden="true"><Icon size={21} strokeWidth={1.55} /></div></div>}
-              {assessmentStep ? <details className="nf-intake-section-guide"><summary aria-label={`عن هذا القسم: ${chapter.title}`}><h1 ref={heading} tabIndex={-1}>{chapter.title}</h1><ChevronLeft size={14} aria-hidden="true"/></summary><p>{chapter.note}</p></details> : <>
+              {assessmentStep && editing ? <details className="nf-intake-section-guide"><summary aria-label={`عن هذا القسم: ${chapter.title}`}><h1 ref={heading} tabIndex={-1}>{chapter.title}</h1><ChevronLeft size={14} aria-hidden="true"/></summary><p>{chapter.note}</p></details> : <>
                 <h1 ref={heading} tabIndex={-1}>{editing ? (chapter.key==='story' && storyPart==='work' ? 'العمل والدراسة' : editorTitles[chapter.key]) : chapter.key === 'review' ? 'ملفك قبل الإرسال' : chapter.key === 'identity' && !editing ? 'نبدأ بك' : chapter.title}</h1>
                 {!editing && chapter.key !== 'preferences' && chapter.key !== 'avatar' && <p>{chapter.key==='identity'?'هذه التفاصيل تظهر في ملفك.':chapter.note}</p>}
               </>}
@@ -984,7 +986,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                   <CompatibilityFields profileEditor initialField={supportField} version={p.assessmentVersion} childrenCount={p.marriageBasics?.childrenCount} partnerChildren={p.partnerCriteria?.children} gender={p.gender || undefined} interestIds={p.interestIds ?? []} surveyAnswers={p.surveyAnswers ?? {}} hardRequirements={p.hardRequirements ?? []} priorityCategories={p.priorityCategories ?? []} onChange={update}/>
                 </> : <div className="nf-session-stage" data-field="surveyAnswers" tabIndex={-1}>
                   {assessmentApproved ? <div className="wi-onboarding-summary"><div><CheckCheck size={22}/><p><strong>ملخصك معتمد</strong></p></div><button type="button" onClick={()=>setInterviewOpen(true)}>عرض الملخص<ChevronLeft size={15}/></button></div> : <>
-                    {interviewAuth && <InterviewEntry registration available open={()=>setInterviewOpen(true)}/>}
+                    {interviewAuth && <InterviewEntry registration bare available open={()=>setInterviewOpen(true)}/>}
                     {!(demo||preview)&&!interviewAuth&&<p role="alert" className="nf-intake-error">تعذّر فتح الجلسة. سجّل الدخول مجددًا للمتابعة.</p>}
                   </>}
                   {showManualAssessment && <div className="nf-session-fallback">
@@ -1073,9 +1075,9 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
             {photoWarning}
           </>}
           </div>
-          <footer className={`nf-intake-actions${assessmentStep ? ' nf-intake-actions--chapter' : ''}`}>
+          <footer className="nf-intake-actions">
             {editing && validationNotice}
-            {!showManualAssessment && !(choosingAssessment && consents.assessment && interviewAuth) &&
+            {!showManualAssessment &&
               <MotionPressButton type="submit" className='f-primary' disabled={formBlocked || (chapter.key==='review' && matchingChanged && Boolean(editDate))}><span>{submitLabel}</span>{chapter.key === "review" ? <Check size={18} aria-hidden="true" /> : <ArrowLeft size={18} aria-hidden="true" />}</MotionPressButton>}
             <KeyboardDismiss/>
             {editing && draftDetails}

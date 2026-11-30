@@ -1,0 +1,48 @@
+/* The logo's own geometry, so it renders wherever the component is used (Luna's sheet, fixtures).
+   Same declarations as the registration theme; that file keeps the screen-specific sizing. */
+.wd-logo-hero {
+  --wd-logo: 52px;
+  position: relative; display: block; flex: none;
+  inline-size: var(--wd-logo); aspect-ratio: 1; margin-inline: auto;
+  view-transition-name: wd-logo;
+  transition: inline-size 420ms var(--wd-ease-ios, ease);
+}
+.wd-logo-hero[data-size="hero"] { --wd-logo: clamp(112px, 17vh, 156px); }
+.wd-logo-hero[data-size="large"] { --wd-logo: clamp(84px, 12vh, 116px); }
+.wd-logo-hero[data-size="medium"] { --wd-logo: clamp(64px, 9vh, 84px); }
+.wd-logo-hero > img {
+  position: absolute; block-size: auto; max-inline-size: none; pointer-events: none; user-select: none;
+  transition: transform 460ms var(--wd-spring, ease), opacity 260ms ease, filter 260ms ease;
+}
+/* Exact placement of each half inside the 768px master. */
+.wd-logo-him { left: 8.333%; top: 12.5%; inline-size: 45.18%; transform-origin: 100% 80%; }
+.wd-logo-her { left: 39.06%; top: 21.35%; inline-size: 51.95%; transform-origin: 0% 80%; }
+.wd-logo-shine {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  -webkit-mask: var(--wd-logo-mask) center / contain no-repeat; mask: var(--wd-logo-mask) center / contain no-repeat;
+  background: linear-gradient(115deg, rgb(255 255 255 / 0%) 38%, rgb(255 255 255 / 62%) 50%, rgb(255 255 255 / 0%) 62%) 130% 0 / 260% 100% no-repeat;
+}
+/* Choosing on the gender step: your half steps forward, the other rests. */
+.wd-logo-hero[data-lean="man"] .wd-logo-him,
+.wd-logo-hero[data-lean="woman"] .wd-logo-her { transform: scale(1.05); }
+.wd-logo-hero[data-lean="man"] .wd-logo-her,
+.wd-logo-hero[data-lean="woman"] .wd-logo-him { opacity: .42; filter: saturate(.4); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wd-logo-hero[data-intro] .wd-logo-him { animation: wd-him-join 1000ms var(--wd-spring-soft) 120ms both; }
+  html:not([data-nf-motion=reduced]) .wd-logo-hero[data-intro] .wd-logo-her { animation: wd-her-join 1000ms var(--wd-spring-soft) 200ms both; }
+  html:not([data-nf-motion=reduced]) .wd-logo-hero[data-intro] { animation: wd-logo-meet 620ms ease-out 900ms both; }
+  html:not([data-nf-motion=reduced]) .wd-logo-shine { animation: wd-logo-shine 7s ease-in-out 1.3s infinite; }
+}
+@keyframes wd-him-join { from { opacity: 0; transform: translate(-34%, 10%) rotate(-12deg) scale(.9); } 40% { opacity: 1; } }
+@keyframes wd-her-join { from { opacity: 0; transform: translate(34%, 10%) rotate(12deg) scale(.9); } 40% { opacity: 1; } }
+@keyframes wd-logo-meet { 35% { transform: scale(1.07); } 70% { transform: scale(.985); } }
+@keyframes wd-logo-shine {
+  0% { opacity: 0; background-position: 130% 0; }
+  4% { opacity: 1; }
+  18% { opacity: 1; background-position: -30% 0; }
+  22%, 100% { opacity: 0; background-position: -30% 0; }
+}
+::view-transition-group(wd-logo) { animation-duration: 480ms; animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+::view-transition-old(wd-logo), ::view-transition-new(wd-logo) { block-size: 100%; animation-duration: 480ms; }
+

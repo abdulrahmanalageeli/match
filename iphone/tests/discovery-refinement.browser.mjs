@@ -176,7 +176,12 @@ try{
  assert.equal(await weekly.isVisible(),true,'web print keeps the recommendation visible');
  await page.emulateMedia({media:"screen"});
  const percent = value => new Intl.NumberFormat('ar-SA',{style:'percent',numberingSystem:'arab'}).format(value/100).replace(/[\u061c\u200e\u200f]/g,'');
- const scoreText = async tile => (await tile.locator('.nf-score-tile strong').innerText()).replace(/[\u061c\u200e\u200f]/g,'');
+ // Recommendations carry the score in the emblem's label; rows show it as text.
+ const scoreText = async tile => {
+   const mark = tile.locator('.df-portrait-mark');
+   const text = await mark.count() ? (await mark.getAttribute('aria-label')).match(/[٠-٩0-9]+٪/)[0] : await tile.locator('.nf-score-tile strong').innerText();
+   return text.replace(/[\u061c\u200e\u200f]/g,'');
+ };
  assert.equal(await scoreText(weekly),percent(72));
  await weekly.getByText('تختلف رغبتكما في الإنجاب.',{exact:true}).waitFor();
  const sourcePhoto=await weekly.locator('.df-portrait-image').evaluate(async image=>{await image.decode();return image.currentSrc;});
@@ -418,7 +423,7 @@ try{
  assert.equal(await page.getByRole('article',{name:'ملف لولو',exact:true}).locator('.nf-score-tile').count(),0);
  await page.setViewportSize({width:390,height:844});
  await page.goto(fixtureUrl+'?free');
- assert.equal(await scoreText(weekly),percent(65));assert.equal(await page.locator('.df-recommendation .nf-score-tile').count(),1);
+ assert.equal(await scoreText(weekly),percent(65));assert.equal(await page.locator('.df-recommendation .df-portrait-mark').count(),1);
  assert.doesNotMatch(await weekly.ariaSnapshot(),/تختلف رغبتكما|٧٢٪|72%/);
  const selected=plan=>page.locator('.wd-plan-choice').getByRole('button',{name:plan,pressed:true});
  const back=page.getByRole('button',{name:'رجوع',exact:true});

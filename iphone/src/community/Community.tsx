@@ -90,6 +90,7 @@ import { Brand } from "../Brand";
 import { MemberTabs } from "../Home";
 import { interests } from "../compatibility/model";
 import "./recommendationSpotlight.css";
+import { LogoCompatibilityMark } from "../compatibility/LogoCompatibilityMark";
 import { marriageTimelineLabels } from "../compatibility/marriage";
 import { cityOptions, nationalityChoices, canonicalCity, canonicalNationality, educationOptions, professionOptions, numericOptions } from '../profile/profileOptions';
 import { SheetChoiceSelect } from '../ui/SheetChoiceSelect';
@@ -546,14 +547,19 @@ function PersonCard({
           <span>{person.recommendationPercentage != null ? 'فتح تفاصيل التوافق' : 'فتح نسبة التوافق'}</span><ChevronLeft size={14} aria-hidden="true"/>
         </button>
       </div>;
-  // A number reads best beside the name on the photograph; words stay below it.
+  // On the photograph, the liquid emblem alone carries the score; words stay below it.
   const markOnPortrait = !compact && (score !== null || (!premium && person.recommendationPercentage != null));
+  const portraitScore = score ?? person.recommendationPercentage ?? 0;
+  const portraitMark = <button type="button" className={"df-portrait-mark"+(score === null ? " wd-weekly-upgrade" : "")} onClick={score !== null ? explain : ()=>upgrade('premium')}
+    aria-label={score !== null ? `توافق التفضيلات مع ${person.alias}، ${ar.format(portraitScore)}٪. عرض الشرح` : `${ar.format(portraitScore)}٪، عرض العضوية لقراءة تفاصيل التوافق`}>
+    <LogoCompatibilityMark percentage={portraitScore} prominent/>
+  </button>;
   return <div className={"df-recommendation cm-person df-person"+(compact?" dr-compact":"")}
     data-membership={person.membershipTier} style={{animationDelay: `${Math.min(index,7)*45}ms`}}>
     <MotionPressButton className="df-profile-hitbox" type="button" onClick={event => open(event.currentTarget)}
       data-weekly-person={person.id} aria-label={`عرض ملف ${person.alias}${person.familyManager ? '، حساب عائلي بإدارة ' + person.familyManager : ''}`} aria-describedby={descriptionId}/>
     <div className="cm-person-top cm-weekly-identity df-card-portrait">
-      <DiscoveryPortrait person={person} source={source} priority={priority} fit={markOnPortrait ? fitSummary : undefined}/>
+      <DiscoveryPortrait person={person} source={source} priority={priority} fit={markOnPortrait ? portraitMark : undefined}/>
     </div>
     <div className="df-card-copy" id={descriptionId}>
       {person.recommendationKind==='close' && <span className="df-close-recommendation" title="أحد تفضيلاتكما غير متحقق">ترشيح قريب <small>· أحد التفضيلات غير متحقق</small></span>}

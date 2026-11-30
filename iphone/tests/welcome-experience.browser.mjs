@@ -79,6 +79,7 @@ try{
   if(captureStills)await pair.screenshot({path:resolve(output,'welcome-bands-'+ending+'.png')});
  }
  await pair.waitFor();
+ await pair.scrollIntoViewIfNeeded();
  const scale=await pair.evaluate(node=>node.getBoundingClientRect().width/node.offsetWidth);
  assert(Math.abs(scale-1)<.002,'welcome preview renders without transformed text');
  assert.equal(await activeRow.locator('.nf-score-tile-copy > span').innerText(),'التوافق');
@@ -91,7 +92,7 @@ try{
  await page.waitForFunction(()=>!document.querySelector('.wd-pair-preview').hasAttribute('data-rotating'));
  await page.waitForTimeout(7000);
  assert.equal(await activeRow.locator('.wd-pair-identity > span').innerText(),rotation[0][0],'offscreen captions stay put');
- await page.evaluate(()=>window.scrollTo(0,0));
+ await pair.scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>document.querySelector('.wd-pair-identity > span')?.textContent==='أول بيت');
  assert(await firstScore.evaluate(node=>node.isConnected),'changing the factor preserves the score element');
  assert.equal(await score.textContent(),rotation[0][1]);
@@ -133,6 +134,7 @@ try{
  await pair.locator('[data-outgoing]').waitFor({state:'detached'});await next.blur();
  if(captureStills)await page.screenshot({path:resolve(output,'welcome-pair-stories.png'),animations:'disabled'});
  assert.equal(await page.getByRole('dialog').count(),0);
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  assert(await page.locator('.nf-join,.nf-mast-login').evaluateAll(nodes=>nodes.every(node=>{
   const b=node.getBoundingClientRect();return node.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
  })));
@@ -205,6 +207,7 @@ try{
    await preview.goto(url,{waitUntil:'domcontentloaded'});
    const stories=preview.locator('.wd-pair-preview');
    await stories.waitFor();
+   await stories.scrollIntoViewIfNeeded();
    for(const [topic] of rotation.slice(1,3)){
     await preview.waitForFunction(expected=>document.querySelector('.wd-pair-row:not([inert]) .wd-pair-identity > span')?.textContent===expected,topic);
    }

@@ -216,6 +216,7 @@ try {
         assert.equal(await settings.evaluate(el => el.open),false);
       }
       if (chapter==='readiness' && width===375) {
+        await page.locator('.nf-readiness-card').first().getByRole('button',{name:'تعديل',exact:true}).click();
         await button('أفضل وقتًا أطول قبل إشراكهم').click();
         const clarification = button('يعتمد على الشخص وظروفنا');
         await clarification.click();

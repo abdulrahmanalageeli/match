@@ -1,6 +1,7 @@
 import memberAr, { durationLabel } from '../member-copy.ts';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Sculpture } from '../ui/Sculpture';
 import { CalendarDays, CalendarHeart, Check, ChevronDown, ChevronLeft, Clock3, Feather, HeartHandshake, LockKeyhole, LogOut, Phone, ShieldCheck, Users, X } from "../BrandIcons";
 import type { CommunitySource, SeriousnessAgreement } from './data';
 import './conversation-agreement.css';
@@ -217,10 +218,10 @@ export function ConversationAgreement({source,requestId,onAllowed,onEnd,onJourne
     <span className="cm-expiry-kicker"><CalendarDays size={15} aria-hidden="true"/>ميثاق التعارف</span>
     <h2 id="seriousness-title">اكتملت مدة التعارف</h2>
     {agreement.deadline&&<p>{agreement.days&&<>{durationLabel(agreement.days)}<span aria-hidden="true"> · </span></>}انتهت في <time dateTime={agreement.deadline} title={date}>{shortDeadlineFormat.format(new Date(agreement.deadline))}</time></p>}
-  </header> : <header className="cm-agreement-hero">
-   <span className="cm-agreement-mark"><Feather size={22}/></span>
-   <h2 id="seriousness-title">{title}</h2>
-   <p className="cm-agreement-intro">{description}</p>
+  </header> : <header className="cm-agreement-hero cm-agreement-signing">
+   <div><h2 id="seriousness-title">{title}</h2>
+     <p className="cm-agreement-intro">{description}</p></div>
+   <Sculpture scene="agreement" className="cm-agreement-sculpture"/>
   </header>}
   {!expired&&nextStep}
   {expired ? <div className="cm-agreement-decisions">

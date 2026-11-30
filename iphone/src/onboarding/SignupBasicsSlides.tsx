@@ -1,6 +1,7 @@
 import { PrivateWritingNotes, type WritingNotes } from './PrivateWritingNotes';
 import { MemberNameFields } from './MemberNameFields';
 import { LogoHero } from './LogoHero';
+import { Sculpture } from '../ui/Sculpture';
 import { dimensionsForVersion } from '../compatibility/practical-catalog';
 import { familyContext } from './familyContext';
 import { launchEvent } from '../launchEvents';
@@ -23,7 +24,8 @@ import './signup-slides.css';
 
 export type SignupSlidesHandle = { advance: () => boolean; back: () => boolean };
 const details = ['المظهر واللباس','اللغات والتواصل','الخلفية والعائلة','بداية تناسبك','الزواج والتعدد','الأبناء والعادات','الدين في حياتي','خطط الحياة الزوجية'];
-const storyTitles = ['عن يومك وطموحك.','خلّنا نسمع منك.','ثلاث لمحات تشبهك.','نيّتك في ملفك.'];
+const detailArt = [undefined, undefined, 'communication', 'family', 'intentions', undefined, undefined, undefined, 'shared-life'] as const;
+const storyTitles = ['عملك ودراستك','خلّنا نسمع منك','ثلاث لمحات عنك','وش يعبّر عن استعدادك للزواج؟'];
 const identityTitles = ['وش اسمك؟','متى يوم ميلادك؟','مدينة إقامتك وجنسيتك','هل يناسبك مسار وُدَين؟','وش تحب نناديك؟','أنت رجل أو امرأة؟'];
 // The existing validation IDs stay stable when related parts share a screen.
 const publicNamePart = 4;
@@ -227,6 +229,10 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
     :chapter==='story'?(grouped?'نبذتك واستعدادك للزواج':draftReady?'راجع نبذتك.':storyTitles[visibleIndex])
     :showingPrivacy?'خصوصية التفاصيل':detailsComplete?'اكتملت تفاصيلك الأساسية':details[visibleIndex-1];
   const count=pages.length;
+  const art = chapter === 'story' && shows(3) ? 'intentions'
+    : showingPrivacy ? 'privacy'
+    : chapter === 'details' ? detailArt[visibleIndex] : undefined;
+  const portrait = art === 'intentions' && chapter === 'story' && !grouped;
   const basics=p.marriageBasics??{};
   const answer=(value:Partial<Answers>)=>{setError(null);setInteracted(true);update(value);};
   const rephraseBio=()=>{rewriteVersion.current+=1;answer({bio:generatedBio(p,rewriteVersion.current)});setGeneratedDraft(true);};
@@ -248,12 +254,13 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const shortcutCity = cityShortcuts.includes(p.city);
   const feedback = error && <p ref={errorNotice} id="wd-slide-error" className="wd-slide-error" role="alert">{error}</p>;
   const feedbackFor = (id: number) => grouped && invalidPart === id && feedback;
-  return <section ref={container} className={nameScreen ? 'wd-signup-slides wd-name-screen' : 'wd-signup-slides'} aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={visibleIndex} data-topic={grouped || undefined} data-scene={genderScreen ? 'gender' : undefined} data-official={nameScreen || undefined} data-both={bothNames || undefined}>
+  return <section ref={container} className={nameScreen ? 'wd-signup-slides wd-name-screen' : 'wd-signup-slides'} aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={visibleIndex} data-topic={grouped || undefined} data-scene={genderScreen ? 'gender' : undefined} data-official={nameScreen || undefined} data-both={bothNames || undefined} data-art={art ? portrait ? 'portrait' : 'beside' : undefined}>
     <MotionReveal key={`${chapter}:${index}`} className="wd-slide-content" data-complete={complete || undefined}
       axis="x" distance={pushes ? 0 : (direction === 'next' ? -1 : 1) * (nameScreen ? 56 : 16)}
       fromOpacity={pushes ? 1 : nameScreen ? 0.7 : 0.84} duration={pushes ? 1 : nameScreen ? 310 : 270}>
       <div className="wd-slide-heading">
         {chapter === 'identity' && <LogoHero size={bothNames ? 'large' : officialName ? 'hero' : genderScreen ? 'large' : nameScreen ? 'medium' : 'small'} lean={genderScreen ? p.gender : undefined}/>}
+        {art && <Sculpture scene={art} className="wd-topic-sculpture"/>}
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         <span className="wd-step-count" role="progressbar" aria-label="خطوات هذا القسم" aria-valuemin={1} aria-valuemax={count}
           aria-valuenow={index+1} aria-valuetext={`الخطوة ${arabicNumber(index+1)} من ${arabicNumber(count)}${complete?'، اكتملت الإجابة':''}`}>خطوة {arabicNumber(index+1)} من {arabicNumber(count)}</span>

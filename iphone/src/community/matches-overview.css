@@ -49,6 +49,10 @@
 .mo-empty { display:grid; justify-items:center; gap:14px; padding:24px 12px; text-align:center; color:var(--muted); }
 .mo-empty p { margin:0; font-size:14px; line-height:1.8; }
 .mo-empty button { display:inline-flex; align-items:center; gap:8px; }
+.mo-empty .mo-empty-sculpture { inline-size: min(64%, 200px); block-size: auto; margin-block-end: -4px; }
+@media (max-height: 680px) {
+  .mo-empty .mo-empty-sculpture { inline-size: 128px; }
+}
 .mo-quiet-empty { font-size:13px; color:var(--muted); padding:14px 0; line-height:1.8; }
 .mo-history { margin-top:16px; }
 .phone-app .mo-history .cm-request-history { margin:0; padding:0; border:0; border-block-start:1px solid var(--line); border-radius:0; background:transparent; }

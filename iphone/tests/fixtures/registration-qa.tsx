@@ -61,6 +61,10 @@ function RegistrationQa() {
       });
     }
     if (registration && chapter === 'identity') draft.current = initialDraft('registration-qa', null);
+    if (registration && chapter === 'story' && params.has('groupedWork')) {
+      draft.current.answers.profession = '';
+      draft.current.answers.bio = '';
+    }
     if (registration && params.get('gender') === 'man') draft.current.answers.gender = 'man';
     if (registration && chapter === 'readiness') draft.current.answers.familyPreference = 'من البداية';
     if (registration && chapter === 'details' && draft.current.permissions) {

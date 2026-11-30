@@ -3,6 +3,7 @@ import {useMembershipAccess,MembershipPrompt} from '../membership/access';
 import { useId, useMemo, useState } from 'react';
 import { ArrowLeft, Check, LockKeyhole, MessageCircle, Ring, Search } from '../BrandIcons';
 import { Brand } from '../Brand';
+import { Sculpture } from '../ui/Sculpture';
 import { PersonAvatar } from '../avatars/PersonAvatar';
 import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
@@ -101,7 +102,7 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
               <p>{current[0].person.exclusive ? 'غير متاحة أثناء الارتباط الحصري.' : `تتيح عضويتك ${number.format(capacity)} ارتباطات متزامنة.`}</p>
             </div>
           </article>}
-        </div> : !error && <div className="mo-empty"><p>مساحتك لبداية جادّة مع الشخص المناسب.</p><MotionPressButton className="btn-secondary" onClick={onBrowse}>استكشف الملفات<ArrowLeft size={16}/></MotionPressButton></div>}
+        </div> : !error && <div className="mo-empty">{pending.length === 0 && <Sculpture scene="empty" className="mo-empty-sculpture"/>}<p>مساحتك لبداية جادّة مع الشخص المناسب.</p><MotionPressButton className="btn-secondary" onClick={onBrowse}>استكشف الملفات<ArrowLeft size={16}/></MotionPressButton></div>}
       </section>
       <section className="mo-requests" aria-labelledby="mo-requests-title">
         <div className="mo-section-heading"><h2 id="mo-requests-title">طلبات التعارف</h2></div>

@@ -12,6 +12,7 @@ import { MensPhotoChoice } from './MensPhotoChoice';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCheck, ChevronLeft, Feather, HeartHandshake, LockKeyhole, MapPin, Pencil, ShieldCheck, Sparkles, UserRound, X } from "../BrandIcons";
 import { Brand } from "../Brand";
+import { Sculpture } from '../ui/Sculpture';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import { Sheet } from '../community/Sheet';
 import { CompatibilityFields, InterestPicker } from "../compatibility/CompatibilityFields";
@@ -889,9 +890,9 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 <path d="M-10 23 Q20 9 53 24 T115 27 Q137 16 165 19" />
                 <path d="M-10 30 Q21 18 53 31 T116 33 Q142 23 165 26" />
               </svg>
-              <div className="nf-intake-heading-tools"><div className="nf-intake-seal" aria-hidden="true"><Icon size={21} strokeWidth={1.55} /></div></div>
+              {!editing && chapter.key === 'readiness' ? <Sculpture scene="family" className="wd-family-sculpture"/> : <div className="nf-intake-heading-tools"><div className="nf-intake-seal" aria-hidden="true"><Icon size={21} strokeWidth={1.55} /></div></div>}
               {assessmentStep ? <details className="nf-intake-section-guide"><summary aria-label={`عن هذا القسم: ${chapter.title}`}><h1 ref={heading} tabIndex={-1}>{chapter.title}</h1><ChevronLeft size={14} aria-hidden="true"/></summary><p>{chapter.note}</p></details> : <>
-                <h1 ref={heading} tabIndex={-1}>{editing ? (chapter.key==='story' && storyPart==='work' ? 'العمل والدراسة' : editorTitles[chapter.key]) : chapter.key === 'review' ? 'راجع ملفك.' : chapter.key === 'identity' && !editing ? 'نبدأ بك' : chapter.title}</h1>
+                <h1 ref={heading} tabIndex={-1}>{editing ? (chapter.key==='story' && storyPart==='work' ? 'العمل والدراسة' : editorTitles[chapter.key]) : chapter.key === 'review' ? 'ملفك قبل الإرسال' : chapter.key === 'identity' && !editing ? 'نبدأ بك' : chapter.title}</h1>
                 {!editing && chapter.key !== 'preferences' && chapter.key !== 'avatar' && <p>{chapter.key==='identity'?'هذه التفاصيل تظهر في ملفك.':chapter.note}</p>}
               </>}
             </div>
@@ -1018,9 +1019,9 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               {chapter.key === "review" && <>
                 {editing && matchingChanged && <section className="pe-edit-notice" aria-label="تحديث التوافق"><strong>{editDate?'موعد تحديث التوافق':'قبل اعتماد إجابات التوافق'}</strong><p>{matchingNote}</p>
                   {editDate && <button className="nf-intake-policy" type="button" onClick={()=>{update(restoreMatchingAnswers(originalAnswers,p));setError(null);}}>التراجع عن تغييرات التوافق فقط</button>}</section>}
+                {!editing&&<ProfilePreview answers={{...reviewAnswers,...publicSensitiveFields({...reviewAnswers,signupConsents:consents})}} photoUrl={portraitChange===null?null:portraitChange?.url} portraitSource={portraitSource}/>}
                 {!editing && includeCompatibility && p.marriageBasics?.childrenCount === undefined && <p className="nf-intake-private"><strong>يحتاج إجابة</strong> · عدد الأبناء. <button type="button" className="nf-intake-policy" onClick={() => move('details', true)}>تحديد عدد الأبناء</button></p>}
                 {!editing && includeCompatibility && p.membershipReadiness?.family && p.membershipReadiness?.nextStep && <ReadinessResult value={p.membershipReadiness ?? {}} familyPreference={p.familyPreference} formalTiming={p.surveyAnswers?.marriage_timeline} answers={p} edit={() => move('readiness', true)}/>}
-                {!editing&&<ProfilePreview answers={{...reviewAnswers,...publicSensitiveFields({...reviewAnswers,signupConsents:consents})}} photoUrl={portraitChange===null?null:portraitChange?.url} portraitSource={portraitSource}/>}
                 {!editing && <div className="nf-studio-finish"><div><strong>مراجعة تفاصيل ملفك</strong><p>{preview || demo ? 'افتح أي قسم لمراجعة إجاباتك أو تعديلها.' : 'افتح أي قسم للتعديل قبل الإرسال. عند اكتمال التحقق يفتح لك الاستكشاف المجاني. وإذا بقيت خطوة للاعتماد، تتابعها من حالة الطلب.'}</p></div></div>}
                 <Review p={reviewAnswers} original={editing?originalAnswers:undefined} edit={step => move(step, true)} withCompatibility={includeCompatibility} registration={!editing} changed={editing?changedSections:undefined} portraitChange={portraitChange} portraitSource={portraitSource} portraitPolicy={portraitPolicy} sensitivePublication={consents.sensitiveProfile&&consents.sensitivePublication}/>
                 {includeCompatibility && <ReviewAudience registration={!editing}/>}

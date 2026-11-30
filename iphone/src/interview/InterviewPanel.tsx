@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowUp, Check, ChevronDown, HeartHandshake, LockKeyhole, Pencil, RotateCcw, Trash2, X } from '../BrandIcons';
 import { MotionPressButton } from '../motion/Reanimated';
+import { Sculpture } from '../ui/Sculpture';
 import { feedback } from '../feedback/haptics';
 import { InterviewError, requestInterview, type InterviewAuth } from './api';
 import { launchEvent } from '../launchEvents';
@@ -701,7 +702,8 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         </section>
         : (applied || (structuredReceipt && !receiptDraft && !showReceiptSummary)) && !needsParenting ? <section className="wi-complete">
           {structuredReceipt && !direct && <LunaSessionSteps current="complete"/>}
-          <h1 id="wi-title" ref={heading} tabIndex={-1}><Check size={21} aria-hidden="true"/>{snapshot.structuredConfirmation ? 'ملامح اختياراتك' : 'تمّ حفظ ملخصك'}</h1>
+          <Sculpture scene="completion" className="wi-portrait-sculpture"/>
+          <h1 id="wi-title" ref={heading} tabIndex={-1}>{snapshot.structuredConfirmation ? 'ملامح اختياراتك' : 'تمّ حفظ ملخصك'}</h1>
           {snapshot.structuredConfirmation && <p className="wi-lead">هذا ملخصك الخاص من {number(doc.confirmed.length)} إجابة مؤكدة.</p>}
           {snapshot.structuredConfirmation && doc.status === 'confirmed' && <ConfirmedAnswers confirmed={doc.confirmed} inferredPartnerIds={snapshot.inferredPartnerIds} gender={gender} onEdit={structuredReceipt ? reviseReceipt : undefined}
             onDetails={structuredReceipt ? () => { setShowReceiptSummary(true); setApplied(false); } : undefined}/>}
@@ -831,7 +833,10 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             {!!profileProposals.length && <button className="wi-profile-summary-link" type="button" onClick={()=>setProfileReview(true)} disabled={actionBlocked}><span><Pencil size={13}/>{number(profileProposals.length)} تفاصيل لملفك وتفضيلاتك</span><span>مراجعة <ArrowLeft size={13}/></span></button>}
           </div>
           <div className="wi-thread" ref={thread} role="log" aria-label="رسائل الجلسة" aria-relevant="additions" aria-live="polite" onScroll={event=>{const el=event.currentTarget;followConversation.current=el.scrollHeight-el.scrollTop-el.clientHeight<90;}}>
-            {openingTurn && <div className="wi-opening-note"><h1 ref={heading} tabIndex={-1}>ابدأ من قصتك.</h1><p>تقدر تبدأ بجملة، ونكمّل سوا.</p></div>}
+            {openingTurn && <div className="wi-opening-note wi-story-heading">
+              <Sculpture scene="luna" className="wi-story-sculpture"/>
+              <h1 ref={heading} tabIndex={-1}>ابدأ من قصتك.</h1><p>تقدر تبدأ بجملة، ونكمّل سوا.</p>
+            </div>}
             {doc.turns.map((turn,index) => {
               const changes = (captures[turn.id] ?? []).filter(change => !nextStepTurn || index !== 0 || change.profile);
               return <div className="wi-exchange" key={turn.id}>

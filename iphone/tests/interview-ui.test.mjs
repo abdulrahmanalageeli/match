@@ -64,6 +64,7 @@ function mount(initial, intercept = () => null) {
     if (name === 'react/jsx-runtime') return { jsx: (type,props,key) => ({type,props,key}), jsxs: (type,props,key) => ({type,props,key}) };
     if (name === 'react-dom') return { createPortal: tree => tree };
     if (name === '../BrandIcons') return icons;
+    if (name === '../ui/Sculpture') return { Sculpture: 'sculpture' };
     if (name === '../motion/Reanimated') return { MotionReveal: 'motion-section', MotionPressButton: 'motion-button' };
     if (name === '../feedback/haptics') return { feedback: noop };
     if (name === './writingDraft') return { interviewWritingDrafts: {

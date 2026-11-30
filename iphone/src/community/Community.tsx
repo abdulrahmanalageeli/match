@@ -1,4 +1,5 @@
 import { Sheet } from './Sheet';
+import { Sculpture } from '../ui/Sculpture';
 import {DemoDeepReading} from './DemoDeepReading';
 import {RelocationCities} from './RelocationCities';
 import {LunaSearch} from './LunaSearch';
@@ -542,13 +543,12 @@ function PersonCard({
       {person.recommendationKind==='close' && <span className="df-close-recommendation" title="أحد تفضيلاتكما غير متحقق">ترشيح قريب <small>· أحد التفضيلات غير متحقق</small></span>}
       {compact && <span className="dr-card-state" data-full={person.atCapacity||undefined}><i/>{person.connectionStatus === "accepted" ? "تعارف متبادل" : person.connectionStatus === "pending" ? "طلب قيد الانتظار" : person.atCapacity ? "مكتمل التعارف حاليًا" : "متاح للتعارف"}</span>}
       {personalLine && <p className="cm-person-bio" dir="auto">{personalLine}</p>}
-      {context && !canReadFit && <p className="df-card-reason">{context}</p>}
+      {context && <p className="df-card-reason">{context}</p>}
       {canReadFit ? <div className="df-card-fit-summary">
         <button type="button" className="df-read-fit" onClick={explain}
           aria-label={`توافق التفضيلات مع ${person.alias}، ${score === null ? 'غير مكتمل' : ar.format(score) + '٪'}. عرض الشرح`}>
-          {score === null ? <span>التفضيلات قيد الاكتمال</span> : <ScoreTile percentage={score} variant="logo" pauseOffscreen/>}
+          {score === null ? <><span>التفضيلات قيد الاكتمال</span><ChevronLeft size={14} aria-hidden="true"/></> : <ScoreTile percentage={score} variant="logo" pauseOffscreen/>}
         </button>
-        {context && <p className="df-card-reason">{context}</p>}
       </div> : !premium && <div className="df-card-fit-summary">
         <button type="button" className="df-read-fit wd-weekly-upgrade" onClick={()=>upgrade('premium')}
           aria-label={person.recommendationPercentage == null ? 'عرض العضوية لفتح نسبة التوافق' : ar.format(person.recommendationPercentage)+'٪، عرض العضوية لقراءة تفاصيل التوافق'}>
@@ -1940,7 +1940,7 @@ export function Chat({
               <small>من ملف {connection.person.alias}</small>
               <blockquote dir="auto">«{publicStarterExcerpt(connection.person, starterKey)}»</blockquote>
               <button type="button" className="cm-first-starter" disabled={!canSend} onClick={() => addProfileQuote(starterKey)}><MessageCircle size={15}/> اسأل عن هالنقطة <ChevronLeft size={13}/></button>
-            </div> : <><span className="cm-first-icon"><MessageCircle size={25} aria-hidden="true" /></span>
+            </div> : <><Sculpture scene="communication" className="cm-starter-sculpture"/>
             <h2>كل بداية، حديث</h2>
             <p>{connection.person.familyManager ? `ابدأ الحديث مع العائلة بسؤال عن ${connection.person.alias}.` : `مساحة لك ولـ${connection.person.alias}. ابدأ بتحية، أو بسؤال يفتح باب المعرفة.`}</p>
             <button type="button" className="cm-first-starter" disabled={!canSend} onClick={() => setInsightsOpen(true)}><Sparkles size={14}/> فكرة لبداية الحديث <ChevronLeft size={13}/></button></>}
@@ -1975,6 +1975,7 @@ export function Chat({
               <SwipeReply disabled={!canReply} onReply={() => chooseReply(msg)} actionsDisabled={!canCopy && !canReport && !canReply && !canDelete && !canReact}
                 actionLabel={(msg.senderIsMe ? 'رسالة منك' : 'رسالة من ' + chatName) + (day ? '، ' + time.format(new Date(msg.createdAt)) : '')} actionDescriptionId={messageActionHelp}
                 onHold={() => openMessageActions(msg)} onTap={continues ? () => setStampId(id => id === msg.id ? null : msg.id) : undefined}>
+              <div className="cm-bubble-stack" data-reacted={!deleted && !!msg.reactions?.length || undefined} data-self={msg.senderIsMe || undefined}>
               <div className={"cm-bubble" + (msg.senderIsMe ? " self" : "") + (status?.status === "failed" ? " failed" : "")}
                 data-composed={msg.senderIsMe && msg.clientId === composedId.current && composedId.current ? "" : undefined}>
                 {!deleted && msg.reply && <button type="button" className="cm-reply-quote" aria-label="الانتقال إلى الرسالة الأصلية" onClick={() => { setReplyNotice(''); atBottom.current = false; setJumpToId(msg.reply!.id); setVoiceSeek(msg.reply!.atSeconds != null && !msg.reply!.deletedAt && !deletedIds.has(msg.reply!.id) ? {id:msg.reply!.id,atSeconds:msg.reply!.atSeconds} : null); }}>
@@ -1993,6 +1994,7 @@ export function Chat({
               {!deleted && <MessageReactions reactions={msg.reactions} self={msg.senderIsMe} name={chatName}
                 pending={thread.pendingReactionIds.has(msg.id)} disabled={!canReact}
                 open={() => openMessageActions(msg)} />}
+              </div>
               </SwipeReply>
               {status?.status === "failed" && <div className="cm-message-retry" role="status">
                 <span>{status.error}</span><button disabled={!canSend} onClick={() => { composer.current?.focus({preventScroll:true}); thread.outbox.retry(status.clientId); }}><RotateCcw size={13} /> إعادة الإرسال</button>

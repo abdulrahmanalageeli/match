@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, Check, Volume2, VolumeX, X } from "../BrandIcons";
+import { Sculpture } from "../ui/Sculpture";
 import { getDevicePreferences, useDevicePreferences } from "../settings/preferences";
 import { playMatchSound, prepareMatchSound, stopMatchSound } from "./matchSound";
 import "./matchCelebration.css";
@@ -88,15 +89,14 @@ export function MatchCelebration({ name, onContinue, onClose, continueLabel = "�
     element.showModal();
     title.current?.focus({ preventScroll: true });
     respectMotion();
-    const logo = new Image();
-    logo.src = "/brand/wudayn-heart-v2.png";
+    const art = element.querySelector<HTMLImageElement>('.nf-match-sculpture, .nf-match-whole');
     const ready = () => {
       if (active && !settled) element.dataset.motion = "play";
       if (active && !document.hidden && getDevicePreferences().matchSound) {
         setSoundBlocked(!playMatchSound(settled ? .06 : .84));
       }
     };
-    void logo.decode().then(ready, () => { if (active) { settle(); ready(); } });
+    void (art?.decode() ?? Promise.resolve()).then(ready, () => { if (active) { settle(); ready(); } });
     return () => {
       active = false;
       mounted.current = false;
@@ -126,7 +126,7 @@ export function MatchCelebration({ name, onContinue, onClose, continueLabel = "�
         {value.matchSound && !soundBlocked ? <Volume2 size={19} aria-hidden="true" /> : <VolumeX size={19} aria-hidden="true" />}
       </button>
       <div className="nf-match-art" aria-hidden="true">
-        <span className="nf-match-halo" />
+        {milestone ? <><span className="nf-match-halo" />
         <span className="nf-match-flourish" />
         <div className="nf-match-sparks">
           {Array.from({ length: 20 }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}
@@ -136,7 +136,8 @@ export function MatchCelebration({ name, onContinue, onClose, continueLabel = "�
           <img className="nf-match-half nf-match-half-right" src="/brand/wudayn-heart-v2.png" alt="" draggable="false" />
           <img className="nf-match-whole" src="/brand/wudayn-heart-v2.png" alt="" draggable="false" />
         </div>
-        <span className="nf-match-seal"><Check size={16} strokeWidth={1.8} /></span>
+        <span className="nf-match-seal"><Check size={16} strokeWidth={1.8} /></span></> :
+          <Sculpture scene="mutual" className="nf-match-sculpture"/>}
       </div>
       <div className="nf-match-copy">
         <h2 ref={title} id={titleId} tabIndex={-1}>{milestone === 'family' ? 'اتفقتما على التواصل مع الأهل' : milestone === 'exclusive' ? 'بدأ التعارف الحصري' : 'قُبل طلب التعارف'}</h2>

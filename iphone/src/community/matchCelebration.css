@@ -184,3 +184,17 @@
 .nf-match[data-milestone] .nf-match-eyebrow{letter-spacing:0;font-size:.7rem}
 .nf-match[data-milestone] h2{font-size:clamp(1.85rem,8vw,2.3rem)}
 .nf-match[data-milestone] .nf-match-copy p{font-size:.9rem}
+.nf-match:not([data-milestone]) .nf-match-art {
+  aspect-ratio: 3/2;
+  width: min(100%, clamp(158px, 36dvh, 275px));
+  margin: 18px auto 14px;
+}
+.nf-match .nf-match-sculpture { display: block; width: 100%; height: auto; }
+.nf-match:not([data-milestone])[data-motion="waiting"] .nf-match-copy { opacity: 1; }
+.nf-match:not([data-milestone]) .nf-match-copy h2 { font-size: clamp(1.8rem, 7vw, 2.25rem); }
+.nf-match:not([data-milestone]) .nf-match-rule { background: var(--line); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion="reduced"]) .nf-match:not([data-milestone])[data-motion="play"],
+  html:not([data-nf-motion="reduced"]) .nf-match:not([data-milestone])[data-motion="play"] .nf-match-copy { animation: none; }
+  html:not([data-nf-motion="reduced"]) .nf-match:not([data-milestone])[data-motion="play"] .nf-match-sculpture { animation: nf-match-reveal .24s var(--nf-ease-settle) both; }
+}

@@ -36,7 +36,10 @@ export function MessageReactions({ reactions, self, name, pending, disabled, ope
       return <MotionReveal key={`${reaction.emoji}-${reaction.mine}-${reaction.count}`} distance={4} duration={230}>
         <MotionPressButton disabled={disabled} className="cm-reaction-chip" data-mine={reaction.mine || undefined}
           aria-label={`${label} · ${who} · خيارات التفاعل`} aria-haspopup="dialog" onClick={open}>
-          <span className="cm-reaction-pill"><span aria-hidden="true">{reaction.emoji}</span>{reaction.count > 1 && <small aria-hidden="true">{count.format(reaction.count)}</small>}</span>
+          <span className="cm-reaction-pill" data-heart={reaction.emoji === '❤️' || undefined}>
+            <span aria-hidden="true">{reaction.emoji}</span>
+            {reaction.count > 1 && <small aria-hidden="true">{count.format(reaction.count)}</small>}
+          </span>
         </MotionPressButton>
       </MotionReveal>;
     })}

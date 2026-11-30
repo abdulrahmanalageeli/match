@@ -137,3 +137,68 @@ html[data-nf-keyboard] .wi-assessment-action-region { padding-block: 6px; }
   from { transform: scale(.75); box-shadow: 0 0 0 3px #65213c1a; }
   to { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
 }
+
+.wi-dialog .wi-chat[data-opening] .wi-story-heading {
+  padding-block: 4px 16px;
+  text-align: center;
+}
+.wi-dialog .wi-chat[data-opening] { scroll-padding-block-end: 8px; }
+.wi-dialog .wi-story-sculpture, .wi-dialog .wi-portrait-sculpture {
+  display: block;
+  inline-size: min(65%, clamp(145px, 23dvh, 232px));
+  block-size: auto;
+  margin: 0 auto 6px;
+}
+.wi-dialog .wi-story-heading h1, .wi-dialog .wi-complete > h1 {
+  font-size: clamp(1.8rem, 5.6vw + .45rem, 2.2rem);
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+.wi-dialog .wi-story-heading p {
+  margin: 4px auto 0;
+  color: #624b55;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.wi-dialog[data-journey] .wi-story-heading + .wi-current-question {
+  padding: 9px 16px;
+  border: 0;
+  border-inline-start: 2px solid #bb8b9b;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.wi-dialog[data-journey] .wi-story-heading + .wi-current-question p {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: #3e2932;
+}
+.wi-dialog .wi-complete > .wi-portrait-sculpture { margin-block: 12px 16px; }
+.wi-dialog .wi-complete > h1 { justify-content: center; text-align: center; }
+.wi-dialog .wi-complete > .wi-lead { text-align: center; }
+.wi-dialog[data-journey] .wi-hybrid[data-composed] .wi-hybrid-field legend {
+  font-size: clamp(1.35rem, 3.15vw + .65rem, 1.62rem);
+  font-weight: 650;
+  line-height: 1.58;
+}
+.wi-dialog[data-journey] .wi-hybrid[data-composed] .wi-hybrid-option { min-block-size: 3.25rem; font-size: 1rem; }
+@media (max-height: 710px) {
+  .wi-dialog .wi-chat[data-opening] .wi-story-heading {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 6px;
+    align-items: end;
+    padding-block: 4px 10px;
+    text-align: start;
+  }
+  .wi-dialog .wi-story-heading > .wi-story-sculpture { grid-area: 1 / 2 / span 2; inline-size: 96px; margin: auto; }
+  .wi-dialog .wi-story-heading p { align-self: start; margin-inline: 0; }
+  .wi-dialog .wi-complete > .wi-portrait-sculpture { inline-size: 132px; margin-block: 4px 8px; }
+}
+html:is([data-nf-keyboard], [data-nf-text="large"]) .wi-dialog .wi-chat .wi-story-heading { display: block; }
+html:is([data-nf-keyboard], [data-nf-text="large"]) .wi-dialog :is(.wi-story-sculpture, .wi-portrait-sculpture) { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion="reduced"]) .wi-dialog :is(.wi-story-sculpture, .wi-portrait-sculpture) {
+    animation: wi-field-appear 240ms cubic-bezier(.2,.7,.25,1) both;
+  }
+}

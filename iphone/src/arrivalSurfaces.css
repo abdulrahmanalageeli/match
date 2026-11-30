@@ -676,21 +676,23 @@ html[data-nf-chat-keyboard] .phone-app .cm-shell .cm-chat[data-conversation-id] 
 /* Keep the conversation background inside the mobile viewport. */
 .phone-app .cm-shell .cm-view:not(.df-discovery) .df-arrival-paths { inset-inline: 0; }
 
-/* Member overview surfaces */
+/* Recommendation portraits keep their natural proportions beside the member facts. */
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) { gap: clamp(10px, 3vw, 16px); }
 .phone-app .cm-shell .df-discovery .df-recommendation {
-  --card-gutter: clamp(13px, 4vw, 19px);
+  --card-gutter: clamp(12px, 3.6vw, 17px);
   margin: 0;
-  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
-  border-radius: 22px;
-  box-shadow: 0 14px 36px rgb(42 25 32 / 3.5%), inset 0 0 0 .5px rgb(255 255 255 / 72%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: none;
 }
 .phone-app .cm-shell .df-discovery .df-card-portrait {
-  display: block;
-  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: clamp(88px, 29vw, 123px) minmax(0, 1fr);
+  gap: clamp(10px, 3vw, 15px);
+  align-items: start;
   height: auto;
   aspect-ratio: auto;
-  padding: 7px 7px 0;
+  padding: var(--card-gutter) var(--card-gutter) 0;
   background: transparent;
   color: var(--ink);
 }
@@ -698,164 +700,70 @@ html[data-nf-chat-keyboard] .phone-app .cm-shell .cm-chat[data-conversation-id] 
   position: relative;
   inset: auto;
   width: 100%;
-  aspect-ratio: 1.45 / 1;
-  border-radius: 16px 16px 13px 13px;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
 }
-@media (max-width: 520px) {
-  .df-card-portrait > .df-portrait-media:not([data-protected]) { aspect-ratio: 5 / 3; }
-  .phone-app .cm-shell .df-discovery .df-portrait-identity .df-identity-line h2 {
-    font-size: 1.25rem;
-    font-weight: 600;
-  }
-}
-.df-card-portrait :is(.df-portrait-image, .wd-private-portrait) { object-position: center 29%; }
+.df-card-portrait .df-portrait-image { object-position: center; }
+.df-card-portrait .wd-private-portrait[data-portrait-state=ready] { background-size: auto 145%; }
 .df-card-portrait .df-portrait-placeholder .cm-avatar.large { margin: 0; }
-.phone-app .cm-shell .df-card-portrait .df-portrait-identity {
-  position: static;
-  padding: 11px calc(var(--card-gutter) - 7px) 0;
-}
-.df-member-heading, .df-member-heading .df-identity-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
-.df-member-heading { justify-content: space-between; }
-.phone-app .cm-shell .df-member-heading .df-identity-line h2 { font-size: 1.38rem; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
-.df-member-heading .df-identity-line .df-member-age { font-size: .76rem; color: var(--muted); }
+.phone-app .cm-shell .df-card-portrait .df-portrait-identity { position: static; min-width: 0; padding: 0; }
+.df-member-heading, .df-member-heading .df-identity-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 7px; min-width: 0; }
+.phone-app .cm-shell .df-member-heading .df-identity-line h2 { font-size: 1.38rem; line-height: 1.32; color: var(--ink); overflow-wrap: anywhere; }
+.df-member-heading .df-identity-line .df-member-age { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .df-member-heading > .wd-member-badge-labeled {
   flex: none;
   width: auto;
   height: auto;
+  max-width: 100%;
   margin: 0;
   gap: 4px;
   color: var(--accent-fill);
-  font-size: .67rem;
+  font-size: .69rem;
   font-weight: 600;
   line-height: 1.5;
 }
 .df-member-heading > .wd-member-badge-labeled[data-tier=seriousness] { color: #245d58; }
 .df-member-heading > .wd-member-badge-labeled::after { display: none; }
-.phone-app .df-member-heading .wd-membership-mark { width: 21px; height: 21px; }
-.phone-app .cm-shell .df-portrait-identity .df-identity-meta { margin-top: 4px; gap: 3px 12px; font-size: .75rem; line-height: 1.65; color: var(--supporting-ink); }
-.df-portrait-source { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: .64rem; line-height: 1.45; color: var(--muted); }
-.phone-app .cm-shell .df-discovery .df-card-copy { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; column-gap: 10px; padding: 8px var(--card-gutter) 2px; }
-.phone-app .cm-shell .df-discovery .df-card-copy .cm-person-bio { grid-column: 1/-1; color: var(--ink); font-size: .88rem; line-height: 1.7; margin: 0 0 8px; }
-.df-card-copy > .df-card-reason { grid-column: 1/-1; margin: 0 0 8px; color: var(--muted); font-size: .74rem; }
-.df-card-copy::before { content: ""; grid-column: 1/-1; height: 1px; background: var(--arrival-rule); order: 1; }
-.phone-app .cm-shell .df-discovery .df-card-fit-summary { order: 2; margin: 4px 0; gap: 8px; }
-.phone-app .cm-shell .df-discovery .df-card-fit-summary .df-card-reason { padding-inline-start: 8px; font-size: .72rem; line-height: 1.55; overflow-wrap: break-word; }
-.df-card-fit-summary .df-read-fit { flex-shrink: 0; max-width: 100%; }
-.phone-app .cm-shell .df-card-copy > .df-open-profile { order: 3; grid-column: 2; justify-self: end; min-height: 44px; gap: 4px; font-size: .75rem; }
-
-/* Give each recommendation a composed identity masthead before its score. */
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-member-heading {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(52px, 1fr) auto minmax(52px, 1fr);
-  align-items: center;
-  min-height: 32px;
+.phone-app .df-member-heading .wd-membership-mark { width: 19px; height: 19px; }
+.phone-app .cm-shell .df-card-portrait .df-identity-meta {
+  display: grid; gap: 4px; margin: 6px 0 0;
+  font-size: .78rem; line-height: 1.5; color: var(--supporting-ink);
 }
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-member-heading .df-identity-line {
-  grid-column: 2;
-  grid-row: 1;
-  justify-content: center;
-  gap: 3px 7px;
-  text-align: center;
+.df-card-portrait .df-identity-meta > span { min-width: 0; overflow-wrap: anywhere; }
+.df-card-portrait .df-identity-interests {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 5px;
+  margin: 6px 0 0; color: var(--supporting-ink); font-size: .72rem; line-height: 1.55;
 }
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-member-heading .df-identity-line h2 {
-  font-size: 1.32rem;
-  font-weight: 650;
-  letter-spacing: -.018em;
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-member-heading .df-member-age {
-  padding-block-start: 3px;
-  font-size: .72rem;
-  font-variant-numeric: tabular-nums;
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-member-heading > .wd-member-badge-labeled {
-  position: static;
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
-  max-width: 52px;
-  transform: none;
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-meta {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 !important;
-  margin-block-start: 7px;
-  padding-block: 9px 10px;
-  text-align: center;
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-meta::before,
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-meta::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--arrival-rule) 16%, var(--arrival-rule) 84%, transparent);
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-meta::before { inset-block-start: 0; }
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-meta::after { inset-block-end: 0; }
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-meta > span {
-  justify-content: center;
-  min-width: 0;
-  padding-inline: 7px;
-  line-height: 1.45;
-  text-wrap: balance;
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-meta > span + span {
-  border-inline-start: 1px solid color-mix(in srgb, var(--arrival-rule) 74%, transparent);
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-meta:has(> span:nth-child(4)) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  row-gap: 9px !important;
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-meta:has(> span:nth-child(4)) > span:nth-child(3) {
-  border-inline-start: 0;
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-interests {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 8px;
-  min-width: 0;
-  margin: 7px 0 0;
-  color: var(--muted);
-  font-size: .72rem;
-  line-height: 1.55;
-  text-align: center;
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-interests > span:first-child {
-  flex: none;
-  color: color-mix(in srgb, var(--accent) 78%, var(--muted));
-  font-size: .66rem;
-  font-weight: 650;
-}
-.phone-app .cm-shell .df-discovery .df-card-portrait .df-identity-interests > span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.df-card-portrait .df-identity-interests > span:first-child { color: var(--accent); font-weight: 650; }
+.df-portrait-source { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: .67rem; line-height: 1.5; color: var(--supporting-ink); }
+.df-portrait-source > svg { flex: none; }
 .phone-app .cm-shell .df-discovery .df-card-copy {
-  padding-block-start: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 10px var(--card-gutter) 2px;
 }
 .phone-app .cm-shell .df-discovery .df-card-copy .cm-person-bio {
-  position: relative;
-  padding-inline-start: 13px;
-  text-wrap: pretty;
+  grid-column: 1/-1; color: var(--ink); font-size: .92rem; line-height: 1.65;
+  margin: 0 0 6px; text-wrap: pretty;
 }
-.phone-app .cm-shell .df-discovery .df-card-copy .cm-person-bio::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block: .38em;
-  width: 2px;
-  border-radius: 99px;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 65%, transparent) 28%, color-mix(in srgb, var(--accent) 65%, transparent) 72%, transparent);
+.phone-app .cm-shell .df-card-copy > .df-card-reason {
+  grid-column: 1/-1; margin: 0 0 9px; padding: 0;
+  color: var(--muted); font-size: .81rem; line-height: 1.55;
 }
-@media (max-width: 360px) {
-  .phone-app .cm-shell .df-discovery .df-card-fit-summary:has(.df-card-reason) { grid-column: 1/-1; }
+.df-card-copy > .df-close-recommendation {
+  grid-column: 1/-1; display: block; margin: 0 0 5px; padding: 0;
+  background: transparent; font-size: .76rem;
 }
+.df-card-copy > .df-close-recommendation small { color: var(--muted); font-weight: 500; }
+.df-card-copy::before { content: ""; grid-column: 1/-1; height: 1px; background: var(--arrival-rule); order: 1; }
+.phone-app .cm-shell .df-discovery .df-card-fit-summary { order: 2; min-width: 0; margin: 0; }
+.df-card-fit-summary .df-read-fit { max-width: 100%; min-width: 44px; font-size: .82rem; font-weight: 600; line-height: 1.4; text-align: start; }
+.df-card-fit-summary .df-read-fit > svg { flex: none; }
+.phone-app .cm-shell .df-card-fit-summary .df-read-fit:focus-visible { outline-offset: 0; border-radius: 4px; }
+.phone-app .cm-shell .df-card-copy > .df-open-profile { order: 3; grid-column: 2; justify-self: end; min-height: 44px; gap: 5px; font-size: .8rem; }
+
 .phone-app {
   --member-row-inset: clamp(6px, 2vw, 12px);
   --member-row-height: clamp(84px, calc(37px + 12.5vw), 89px);

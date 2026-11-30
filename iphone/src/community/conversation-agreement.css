@@ -12,6 +12,14 @@
 .cm-agreement-hero { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 2px 9px; align-items: center; }
 .cm-agreement-mark { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 11px; color: var(--accent-fill); background: var(--surface); }
 .cm-agreement-hero .cm-agreement-mark { grid-row: 1 / span 2; }
+.cm-agreement .cm-agreement-signing {
+  grid-template-columns: minmax(0, 1fr) min(28%, 110px);
+  gap: 10px;
+}
+.cm-agreement-signing .cm-agreement-sculpture { inline-size: 100%; block-size: auto; }
+.cm-agreement .cm-agreement-signing h2 { margin-block-end: 3px; font-size: 1.35rem; }
+html[data-nf-text="large"] .cm-agreement .cm-agreement-signing { grid-template-columns: minmax(0, 1fr); }
+html[data-nf-text="large"] .cm-agreement-signing .cm-agreement-sculpture { display: none; }
 .cm-agreement h2 { margin: 0; color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1.5; }
 .cm-agreement-intro { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .cm-agreement-next { display: grid; grid-template-columns: 22px minmax(0,1fr); align-items: start; gap: 8px; margin-block: 14px; }

@@ -1,0 +1,9 @@
+.wd-sculpture {
+  display: block;
+  width: min(100%, 18rem);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}

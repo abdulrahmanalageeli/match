@@ -5,7 +5,8 @@ import {resolve} from 'node:path';
 import {createServer} from 'vite';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.NISFAYN_PLAYWRIGHT_MODULE||'C:/Users/timgo/PycharmProjects/Tracker/.venv/lib/site-packages/playwright/driver/package');
-const output=resolve('.tmp/accepted-thread');await mkdir(output,{recursive:true});
+const reactionCapture=process.argv.find(value=>/^--reactions=(before|after)$/.test(value))?.split('=')[1];
+const output=resolve('.tmp/accepted-thread',reactionCapture??'');await mkdir(output,{recursive:true});
 const server=await createServer({server:{host:'127.0.0.1',port:5283,strictPort:true}});await server.listen();
 let browser,page;const errors=[],external=[];
 try {
@@ -17,6 +18,55 @@ try {
  await page.getByRole('button',{name:/فتح المحادثة مع/}).click();
  await page.getByRole('textbox',{name:'رسالتك'}).waitFor();await page.evaluate(()=>document.fonts.ready);
  await page.screenshot({path:resolve(output,'thread.png')});
+ if(reactionCapture){
+   const message=page.locator('[data-server-id="hello"]');
+   await message.locator('.cm-swipe-message').press('Enter');
+   await page.getByRole('button',{name:'تفاعل قلب',exact:true}).click();
+   const reaction=message.locator('.cm-reaction-chip');
+   await reaction.screenshot({path:resolve(output,'heart-chip.png'),animations:'disabled'});
+   const sent=page.locator('[data-server-id="reply"]');
+   if (reactionCapture==='after') {
+     await sent.locator('.cm-swipe-message').press('Enter');
+     await page.getByRole('button',{name:'تفاعل قلب',exact:true}).click();
+     await sent.locator('.cm-reaction-chip').waitFor();
+     for(const width of [390,320]){
+       await page.setViewportSize({width,height:844});
+       for(const [row,self] of [[message,false],[sent,true]]){
+         const rects=await row.evaluate(node=>{
+           const get=selector=>node.querySelector(selector).getBoundingClientRect().toJSON();
+           return {text:get('.cm-bubble > p'),stamp:get('.cm-message-meta'),heart:get('[data-heart]'),tap:get('.cm-reaction-chip')};
+         });
+         const {text,stamp,heart,tap}=rects;
+         assert(tap.width>=44&&tap.height>=44);
+         assert(Math.abs(heart.y+heart.height/2-(stamp.y+stamp.height/2))<=5,JSON.stringify({width,self,rects}));
+         assert(self
+           ? tap.right<=stamp.left && tap.left-text.left>=0 && tap.left-text.left<8
+           : stamp.right<=tap.left && text.right-tap.right>=0 && text.right-tap.right<8,
+         JSON.stringify({width,self,rects}));
+       }
+     }
+     await page.setViewportSize({width:390,height:844});
+     await reaction.scrollIntoViewIfNeeded();
+   }
+   await page.screenshot({path:resolve(output,'heart-in-chat.png'),animations:'disabled'});
+   await reaction.click();
+   const picked=page.getByRole('button',{name:'إزالة تفاعل قلب',exact:true});
+   assert.equal(await picked.getAttribute('aria-pressed'),'true');
+   if (reactionCapture==='after') {
+     assert.equal(await picked.innerText(),'❤️');
+     const badge=reaction.locator('[data-heart]');
+     assert.equal(await badge.innerText(),'❤️');
+     assert.deepEqual(await badge.evaluate(node=>{
+       const style=getComputedStyle(node);
+       return [style.backgroundColor,style.borderTopColor];
+     }),['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
+   }
+   await page.locator('.cm-reaction-options').screenshot({path:resolve(output,'heart-picker.png'),animations:'disabled'});
+   await picked.click();
+   await reaction.waitFor({state:'detached'});
+   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   console.log('PASS: heart reaction, picker, chip, and removal.');
+ } else {
  const sizes=await page.locator('.cm-media-tools button,.cm-chat-head > button,.cm-chat-compose form > button').evaluateAll(els=>els.map(e=>({label:e.getAttribute('aria-label'),w:e.getBoundingClientRect().width,h:e.getBoundingClientRect().height})));
  assert(sizes.some(s=>s.label==='إرسال الرسالة'&&s.w>=44&&s.h>=44),JSON.stringify(sizes));
  assert(sizes.filter(s=>s.label==='إرفاق صورة'||s.label==='رسالة صوتية').every(s=>s.w>=34&&s.h>=38),JSON.stringify(sizes));
@@ -27,11 +77,11 @@ try {
  await page.getByLabel('تم التسليم',{exact:true}).last().waitFor();
  await page.locator('.cm-message-row').last().getByLabel('قُرئت',{exact:true}).waitFor();
  await page.screenshot({path:resolve(output,'receipt.png')});
- async function hold(row){const bubble=row.locator('.cm-bubble > p').last();await bubble.scrollIntoViewIfNeeded();const box=await bubble.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.waitForTimeout(520);await page.mouse.up();}
- await hold(page.locator('[data-server-id="hello"]'));await page.getByRole('button',{name:'تفاعل قلب',exact:true}).click();await page.locator('[data-server-id="hello"] .cm-reaction-chip').waitFor();
- await hold(page.locator('[data-server-id="hello"]'));await page.waitForTimeout(400);await page.screenshot({path:resolve(output,'actions.png')});await page.getByRole('button',{name:'الرد على الرسالة',exact:true}).click();await page.locator('.cm-reply-draft').waitFor();
+ const openActions = row => row.locator('.cm-swipe-message').press('Enter');
+ await openActions(page.locator('[data-server-id="hello"]'));await page.getByRole('button',{name:'تفاعل قلب',exact:true}).click();await page.locator('[data-server-id="hello"] .cm-reaction-chip').waitFor();
+ await openActions(page.locator('[data-server-id="hello"]'));await page.waitForTimeout(400);await page.screenshot({path:resolve(output,'actions.png')});await page.getByRole('button',{name:'الرد على الرسالة',exact:true}).click();await page.locator('.cm-reply-draft').waitFor();
  await input.fill('شكرًا، وأنا أيضًا.');await page.getByRole('button',{name:'إرسال الرسالة',exact:true}).click();await page.waitForTimeout(1100);
- await hold(page.locator('.cm-message-row').last());await page.getByRole('button',{name:'حذف لدى الجميع',exact:true}).click();
+ await openActions(page.locator('.cm-message-row').last());await page.getByRole('button',{name:'حذف لدى الجميع',exact:true}).click();
  await page.screenshot({path:resolve(output,'delete.png')});
  await page.getByRole('button',{name:'حذف لدى الجميع',exact:true}).click();await page.locator('.cm-message-row').last().getByText('تم حذف هذه الرسالة',{exact:true}).waitFor();
  await page.getByLabel('اختيار صورة للمحادثة').setInputFiles(resolve('public/brand/arrival/riyadh-sunset.webp'));
@@ -55,9 +105,10 @@ try {
  assert(await page.locator('html[data-nf-chat-keyboard]').count(), 'keyboard geometry is active');
  const composerBounds=await input.boundingBox(), logBounds=await page.getByRole('log').boundingBox(), headerBounds=await page.locator('.cm-chat-head').boundingBox(), planBounds=await page.locator('.cm-chat-plan[data-ready]').boundingBox();
  assert(headerBounds.y>=0&&headerBounds.y+headerBounds.height<=logBounds.y+1,'identity header remains visible above the keyboard');
- assert(planBounds.y>=composerBounds.y+composerBounds.height-1&&planBounds.y+planBounds.height<=481&&await page.getByRole('button',{name:/مسار التعارف:/}).isVisible(),'relationship controls form a safe dock below the composer');
+ assert.equal(planBounds,null,'the idle relationship panel yields to the keyboard');
  assert(logBounds.height>0 && logBounds.y+logBounds.height<=composerBounds.y+1, 'history and composer fit above the keyboard');await page.screenshot({path:resolve(output,'keyboard-simulation.png')});
  await page.setViewportSize({width:320,height:667});await input.blur();await page.waitForTimeout(150);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:resolve(output,'small-phone.png')});
+ await page.getByRole('button',{name:/مسار التعارف:/}).waitFor();
  for(const mode of ['os','app']){await page.emulateMedia({reducedMotion:mode==='os'?'reduce':'no-preference'});if(mode==='app')await page.evaluate(()=>document.documentElement.dataset.nfMotion='reduced');await input.fill('فحص تقليل الحركة '+mode);await page.getByRole('button',{name:'إرسال الرسالة',exact:true}).click();assert.equal(await page.locator('.cm-bubble[data-composed]').evaluate(e=>getComputedStyle(e).animationName),'none');await page.waitForTimeout(900);}
  await page.goto('http://127.0.0.1:5283/tests/fixtures/chat-privacy-qa.html?actor=abdulrahman&renew&case='+Date.now());
  await page.getByRole('button',{name:/فتح المحادثة مع/}).click();
@@ -75,6 +126,7 @@ try {
  await input.press('Control+Enter');assert.equal(await input.inputValue(),'مسودة محفوظة أثناء التجديد');
  await page.screenshot({path:resolve(output,'agreement-renewal.png')});
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- console.log('PASS: accepted entry, compact media controls, optimistic text/focus, sent/delivered/read, real hold/reaction/reply/delete, photo upload, fake microphone recording/playback, call request, keyboard geometry, 320px overflow, OS/app reduced motion; zero external requests.');
+ console.log('PASS: accepted entry, compact media controls, optimistic text/focus, sent/delivered/read, keyboard actions for reaction/reply/delete, photo upload, fake microphone recording/playback, call request, keyboard geometry, 320px overflow, OS/app reduced motion; zero external requests.');
+ }
 }catch(error){await page?.screenshot({path:resolve(output,'failure.png')}).catch(()=>{});console.error({errors,external});throw error;}finally{await browser?.close();await server.close();}
 

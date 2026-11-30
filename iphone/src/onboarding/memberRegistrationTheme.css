@@ -1778,3 +1778,160 @@ html:is([data-nf-form-viewport],[data-nf-text=large]) .wd-name-screen .wd-name-s
   .phone-app .nf-intake.nf-intake--new .wd-name-screen .wd-slide-heading h1 { font-size: 1.875rem; }
 }
 html[data-nf-form-viewport] .phone-app .nf-intake.nf-intake--new .nf-intake-content::after { display: none; }
+
+/* The persistent controls share a baseline. Only the question content moves. */
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) {
+  --nf-page-gutter: clamp(18px, 6vw, 28px);
+  --nf-page-left: calc(env(safe-area-inset-left, 0px) + var(--nf-page-gutter));
+  --nf-page-right: calc(env(safe-area-inset-right, 0px) + var(--nf-page-gutter));
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .nf-intake-header {
+  border-block-end: 0;
+  background: var(--paper);
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-registration-progress > summary {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  min-block-size: 44px;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-registration-progress .nf-intake-meter {grid-column: 2}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-stage-count,
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-step-count {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides,
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]):is([data-chapter="review"],[data-chapter="readiness"]) {
+  --text-title: clamp(1.65rem, 7.3vw, 2rem);
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-slide-heading {
+  grid-template-columns: minmax(0,1fr);
+  align-items: center;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-slide-heading .wd-slide-kicker {
+  font-size: 1rem;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides[data-art="portrait"] .wd-slide-heading {
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.wd-signup-slides[data-art="portrait"] .wd-topic-sculpture {
+  height: clamp(108px, 19dvh, 180px);
+  width: min(100%, 282px);
+}
+.wd-signup-slides[data-art="portrait"]:has(.wd-slide-error) .wd-topic-sculpture {
+  height: clamp(80px, 14dvh, 132px);
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides[data-art="beside"] .wd-slide-heading,
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"])[data-chapter="readiness"] .nf-intake-title {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) clamp(82px,28vw,130px);
+  gap: 8px;
+  align-items: center;
+}
+.wd-signup-slides[data-art="beside"] .wd-topic-sculpture,
+.nf-intake--new:not([data-chapter="identity"]) .wd-family-sculpture {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+}
+.wd-signup-slides[data-art="beside"] .wd-slide-heading h1,
+.nf-intake--new:not([data-chapter="identity"])[data-chapter="readiness"] .nf-intake-title h1 {grid-area: 1 / 1}
+.nf-intake--new:not([data-chapter="identity"])[data-chapter="readiness"] .nf-intake-title > p {grid-column: 1 / -1}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides .wd-slide-body {margin-block-start: 20px}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-slide-body:has(.wd-privacy-fields) .nf-consent-gate {
+  padding: 0;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-slide-body:has(.wd-privacy-fields) .nf-consent-choice {
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px 0;
+  background: transparent;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-topic-heading {font-size: 1.1875rem; margin-bottom: 0}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-slide-options > button {min-height: 54px; font-size: 1rem}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-slide-options > button::after {
+  content: '';
+  box-sizing: border-box;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--control-line);
+  border-radius: 50%;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-slide-options > button[aria-pressed="true"]::after {display:none}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-slide-options > button[aria-pressed="true"] svg {
+  box-sizing: border-box;
+  width: 19px;
+  height: 19px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .nf-intake-actions .f-primary {
+  justify-content: center;
+  gap: 12px;
+  border-radius: 100px;
+  font-size: 1rem;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"])[data-chapter="review"] .nf-studio-preview {
+  padding: 4px 0 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"])[data-chapter="review"] .nf-studio-preview-top span:last-child {display:none}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"])[data-chapter="review"] .nf-studio-person {margin: 12px 0}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"])[data-chapter="review"] .nf-studio-bio {font-size: 1.0625rem}
+.phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"])[data-chapter="review"] .nf-studio-finish {border-block-end: 0; padding-bottom: 0}
+@media (max-height: 740px) {
+  .wd-signup-slides[data-art="portrait"] .wd-topic-sculpture {height: 72px}
+  .phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides .wd-slide-body {margin-block-start: 12px}
+  .phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides[data-art="portrait"]:has(.wd-slide-error) .wd-slide-heading {
+    grid-template-columns: minmax(0,1fr) 82px;
+    justify-items: start;
+    text-align: start;
+  }
+  .wd-signup-slides[data-art="portrait"]:has(.wd-slide-error) .wd-topic-sculpture {grid-area: 1 / 2; width: 82px; height: 58px}
+  .wd-signup-slides[data-art="portrait"]:has(.wd-slide-error) .wd-slide-heading h1 {grid-area: 1 / 1}
+}
+@media (max-height: 640px) {
+  .phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides[data-art="portrait"] .wd-slide-heading {
+    grid-template-columns: minmax(0,1fr) 82px;
+    justify-items: start;
+    text-align: start;
+  }
+  .wd-signup-slides[data-art="portrait"] .wd-topic-sculpture {grid-area: 1 / 2; width: 82px; height: 58px}
+  .wd-signup-slides[data-art="portrait"] .wd-slide-heading h1 {grid-area: 1 / 1}
+}
+html[data-nf-form-viewport] .phone-app .nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides[data-art="portrait"] .wd-slide-heading,
+html[data-nf-text="large"] .phone-app .nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides[data-art="portrait"] .wd-slide-heading {grid-template-columns: minmax(0,1fr)}
+html[data-nf-form-viewport] .phone-app .nf-intake--new:not([data-chapter="identity"]) .wd-topic-sculpture,
+html[data-nf-text="large"] .nf-intake--new:not([data-chapter="identity"]) .wd-topic-sculpture,
+html[data-nf-text="large"] .nf-intake--new:not([data-chapter="identity"]) .wd-family-sculpture {display:none}
+html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"]) .wd-signup-slides[data-art="beside"] .wd-slide-heading,
+html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapter="identity"])[data-chapter="readiness"] .nf-intake-title {grid-template-columns: minmax(0,1fr)}
+
+@media (max-height: 850px) {
+  .phone-app .nf-intake.nf-intake--new[data-chapter="details"]:has(.wd-privacy-fields) {
+    --nf-page-gutter: clamp(12px, 3.5vw, 20px);
+  }
+  .phone-app .nf-intake.nf-intake--new .wd-signup-slides:has(.wd-privacy-fields) {
+    --text-title: 24px;
+  }
+  .phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-art="beside"]:has(.wd-privacy-fields) .wd-slide-heading {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .wd-signup-slides:has(.wd-privacy-fields) .wd-topic-sculpture { display: none; }
+  .phone-app .nf-intake.nf-intake--new .wd-signup-slides:has(.wd-privacy-fields) .wd-slide-kicker {
+    font-size: var(--text-secondary);
+  }
+}

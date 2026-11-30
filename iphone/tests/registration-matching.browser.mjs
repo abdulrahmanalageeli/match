@@ -118,6 +118,7 @@ async function register(browser, gender) {
   const person = gender==='man'?'خالد':'سارة';
   try {
     await page.goto(server.resolvedUrls.local[0]+'__registration',{waitUntil:'domcontentloaded',timeout:60000});
+    await page.getByRole('button',{name:'المتابعة بالبريد الإلكتروني',exact:true}).click();
     await page.locator('input[name=email]').fill(gender+'@example.test');
     await page.locator('input[name=password]').fill('synthetic-password-only');
     const agreements = page.locator('.wd-entry-agreements input[type=checkbox]');
@@ -128,11 +129,11 @@ async function register(browser, gender) {
     }
     await button('تأكيد الجوال وإنشاء الحساب').click();
     await chapter('identity');
+    await button(gender==='man'?'رجل':'امرأة').click();
     await page.getByLabel('الاسم الأول',{exact:true}).fill(person);
     await page.getByLabel('اسم العائلة',{exact:true}).fill('الناصر');
-    await next();
     await page.locator('[data-field=displayName]').fill(person);
-    await button(gender==='man'?'رجل':'امرأة').click(); await next();
+    await next();
     await page.locator('[data-field=birthDate]').fill(gender==='man'?'1995-03-02':'1997-04-15');
     await button('الرياض').click(); await select(/^ما جنسيتك/,'سعودي'); await next();
     await button(/^لم يسبق.*الزواج$/).click(); await next();

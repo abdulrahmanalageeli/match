@@ -451,6 +451,8 @@ html[data-nf-chat-viewport] .cm-chat {
 .cm-jump { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); border: 1px solid var(--gold); border-radius: 99px; background: var(--surface); box-shadow: 0 4px 13px #5a0f281c; }
 .cm-chat-error { width: 100%; }
 .cm-first-message { width: 100%; max-width: 290px; text-align: center; margin: auto 0; padding: 26px 0; }
+.cm-first-message .cm-starter-sculpture { display: block; inline-size: min(70%, 168px); block-size: auto; margin: 0 auto; }
+html:is([data-nf-keyboard], [data-nf-text="large"]) .cm-first-message .cm-starter-sculpture { display: none; }
 .cm-first-icon { display: inline-grid; place-items: center; width: 62px; height: 62px; border: 1px solid #e0c7ba; border-radius: 50%; color: var(--accent-fill); background: #fffbf5; box-shadow: 0 0 0 9px #ffffff38; }
 .cm-first-message h2 { color: var(--accent); font-size: 1.5rem; margin: 25px 0 9px; }
 .cm-first-message p { line-height: 1.9; color: var(--muted); font-size: .86rem; margin: 0 0 22px; }

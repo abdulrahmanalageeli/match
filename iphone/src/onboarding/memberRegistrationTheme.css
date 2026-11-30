@@ -2011,3 +2011,16 @@ html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapte
 .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-fields .nf-detail-choices > div[role="group"] > button[aria-pressed="true"] { border-radius: 18px; }
 .wd-birthday-parts:has(.wd-birthday-empty) { display: flex; align-items: center; }
 .wd-birthday-parts > span.wd-birthday-empty { display: block; border: 0; padding-inline: 0; white-space: nowrap; }
+
+/* Short screens: the first chapter fits without scrolling, including an error line.
+   The saved-answers note yields to the help pill; gender portraits give up a little height. */
+@media (max-height: 899px) {
+  .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-action-meta > .nf-intake-draft-help { display: none; }
+  .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .nf-intake-action-meta:not(:has(> .nf-intake-save-status)) { display: none; }
+}
+.phone-app .nf-intake.nf-intake--new .wd-name-screen[data-both] .wd-slide-heading { margin-top: clamp(4px, 2vh, 20px); }
+.phone-app .nf-intake.nf-intake--new .wd-name-screen[data-both] .wd-slide-body { margin-top: clamp(14px, 2.4vh, 24px); }
+.wd-name-screen[data-both] .wd-public-name { margin-top: 18px; }
+@media (max-height: 600px) {
+  .phone-app .nf-intake.nf-intake--new[data-chapter="identity"] .wd-gender-pair img { block-size: 100px; }
+}

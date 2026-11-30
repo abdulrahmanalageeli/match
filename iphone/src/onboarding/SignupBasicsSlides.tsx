@@ -29,7 +29,8 @@ const identityTitles = ['وش اسمك؟','متى يوم ميلادك؟','مدي
 const publicNamePart = 4;
 // Gender comes first and answers with a single tap, so later art and wording can follow it.
 const genderPart = 5;
-const identityPages = [[genderPart],[0],[publicNamePart],[1,2],[3]];
+// Official and public names share one step: what stays private, then what members see.
+const identityPages = [[genderPart],[0,publicNamePart],[1,2],[3]];
 const storyPages = [[0],[1,3],[2]];
 const birthdayFormatter = new Intl.DateTimeFormat('ar-SA', {
   calendar: 'gregory', numberingSystem: 'arab', day: 'numeric', month: 'long', year: 'numeric',
@@ -146,16 +147,17 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const unresolvedParts = page.filter(id => !knownSlide(id) || partError(id));
   const visibleParts = unresolvedParts.length ? unresolvedParts : page;
   const visibleIndex = visibleParts[0];
-  const nameScreen = chapter === 'identity' && (visibleIndex === 0 || visibleIndex === publicNamePart);
+  const nameScreen = chapter === 'identity' && visibleParts.every(id => id === 0 || id === publicNamePart);
   const genderScreen = chapter === 'identity' && visibleIndex === genderPart;
   const nativePush = chapter === 'identity';
   // With View Transitions the whole step pushes; the per-step reveal would animate it twice.
   const pushes = nativePush && viewTransitionStarter() !== null;
   const scene = nameScreen || genderScreen;
-  const officialName = nameScreen && visibleIndex === 0;
-  const invalidNameField = scene && error ? identityIssue(p,visibleIndex)?.field : undefined;
+  const officialName = nameScreen && visibleParts.includes(0);
+  const bothNames = officialName && visibleParts.includes(publicNamePart);
+  const invalidNameField = scene && error ? identityIssue(p, visibleParts.find(id => identityIssue(p,id)) ?? visibleIndex)?.field : undefined;
   const shows = (id: number) => visibleParts.includes(id);
-  const grouped = visibleParts.length > 1;
+  const grouped = visibleParts.length > 1 && !nameScreen;
   useEffect(()=>{if(trackingOwner&&chapter==='identity'&&visibleIndex===3) launchEvent('reached','eligibility',trackingOwner);},[trackingOwner,chapter,visibleIndex]);
   const last = index === pages.length - 1;
   const invalidPart = page.find(id => partError(id));
@@ -244,23 +246,14 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const birthdayParts = birthdayAge !== null && p.birthDate
     ? birthdayFormatter.formatToParts(new Date(`${p.birthDate}T12:00:00`)) : [];
   const shortcutCity = cityShortcuts.includes(p.city);
-  const aliasLetter = Array.from(p.displayName.trim())[0];
-  const knownAge = ageFromBirthday(p.birthDate ?? '');
-  const aliasAge = knownAge !== null && knownAge >= 18 && knownAge <= 110 ? knownAge : null;
   const feedback = error && <p ref={errorNotice} id="wd-slide-error" className="wd-slide-error" role="alert">{error}</p>;
   const feedbackFor = (id: number) => grouped && invalidPart === id && feedback;
-  return <section ref={container} className={nameScreen ? 'wd-signup-slides wd-name-screen' : 'wd-signup-slides'} aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={visibleIndex} data-topic={grouped || undefined} data-scene={genderScreen ? 'gender' : undefined} data-official={officialName || undefined}>
+  return <section ref={container} className={nameScreen ? 'wd-signup-slides wd-name-screen' : 'wd-signup-slides'} aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={visibleIndex} data-topic={grouped || undefined} data-scene={genderScreen ? 'gender' : undefined} data-official={nameScreen || undefined} data-both={bothNames || undefined}>
     <MotionReveal key={`${chapter}:${index}`} className="wd-slide-content" data-complete={complete || undefined}
       axis="x" distance={pushes ? 0 : (direction === 'next' ? -1 : 1) * (nameScreen ? 56 : 16)}
       fromOpacity={pushes ? 1 : nameScreen ? 0.7 : 0.84} duration={pushes ? 1 : nameScreen ? 310 : 270}>
       <div className="wd-slide-heading">
-        {chapter === 'identity' && <LogoHero size={officialName ? 'hero' : genderScreen ? 'large' : nameScreen ? 'medium' : 'small'} lean={genderScreen ? p.gender : undefined}/>}
-        {nameScreen && !officialName && (
-          <div className="wd-alias-card" aria-hidden="true" data-empty={!aliasLetter || undefined}>
-            <span className="wd-alias-monogram">{aliasLetter}</span>
-            <span className="wd-alias-text"><strong dir="auto">{p.displayName.trim() || 'اسمك هنا'}</strong><small>{aliasAge ? `${arabicNumber(aliasAge)} عامًا · ` : ''}كما يراك الأعضاء</small></span>
-            <img className="wd-alias-mark" src="/brand/wudayn-signature-wordmark.webp" alt="" width="60" height="24" draggable={false}/>
-          </div>)}
+        {chapter === 'identity' && <LogoHero size={bothNames ? 'large' : officialName ? 'hero' : genderScreen ? 'large' : nameScreen ? 'medium' : 'small'} lean={genderScreen ? p.gender : undefined}/>}
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         <span className="wd-step-count" role="progressbar" aria-label="خطوات هذا القسم" aria-valuemin={1} aria-valuemax={count}
           aria-valuenow={index+1} aria-valuetext={`الخطوة ${arabicNumber(index+1)} من ${arabicNumber(count)}${complete?'، اكتملت الإجابة':''}`}>خطوة {arabicNumber(index+1)} من {arabicNumber(count)}</span>
@@ -270,7 +263,11 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       <div className="wd-slide-body">
       {chapter==='story'&&draftReady&&<div className="wd-slide-draft-note" role="status"><div><strong>نبذة مقترحة من إجاباتك</strong></div></div>}
       {nameScreen && <>
-        <MemberNameFields group={officialName ? 'official' : 'public'} answers={p} update={answer} required invalidField={invalidNameField} feedback={feedback}/>
+        {officialName && <MemberNameFields group="official" answers={p} update={answer} required invalidField={invalidNameField} feedback={feedback}/>}
+        {visibleParts.includes(publicNamePart) && <div className="wd-public-name">
+          {bothNames && <p className="wd-public-name-label">وش تحب نناديك؟</p>}
+          <MemberNameFields group="public" answers={p} update={answer} required invalidField={invalidNameField} feedback={feedback}/>
+        </div>}
       </>}
       {genderScreen && <>
         <fieldset className="wd-gender-pair" data-chosen={p.gender || undefined} aria-describedby={invalidNameField === 'gender' ? 'wd-slide-error' : undefined}>

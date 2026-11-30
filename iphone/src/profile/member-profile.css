@@ -735,3 +735,68 @@
 @media(max-width:350px) {
   .phone-app .mp-profile .mp-fit .nf-personality-domains { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Introduction header: the person first — portrait, name, then who they are in plain lines. */
+.phone-app .mp-profile .mp-portrait-header[data-layout] {
+  --portrait-size: clamp(112px, 33vw, 148px);
+  display: grid;
+  grid-template-columns: var(--portrait-size) minmax(0, 1fr);
+  grid-template-areas: none;
+  align-items: center;
+  gap: 0 18px;
+  margin-block: 10px 0;
+}
+.phone-app .mp-profile .mp-portrait-header[data-layout]::before,
+.phone-app .mp-profile .mp-portrait-header[data-layout]::after { content: none; }
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-portrait-column { grid-area: auto; display: grid; }
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-portrait-column .mp-portrait {
+  grid-area: auto; width: var(--portrait-size); height: auto; aspect-ratio: 4 / 5; border-radius: 22px;
+  box-shadow: 0 1px 2px #54152a0d, 0 14px 34px #54152a1c;
+}
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-portrait-caption {
+  margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4;
+}
+.phone-app .mp-profile .mp-identity { min-width: 0; display: grid; gap: 10px; align-content: center; }
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-hero {
+  max-block-size: none; overflow: visible; margin: 0; text-align: start;
+}
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-hero-copy { justify-content: flex-start; }
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-name-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 10px;
+}
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-hero .mp-hero-copy h1 {
+  justify-content: flex-start; margin: 0; padding-inline: 0 .5em;
+  font-size: clamp(28px, 8.4vw, 34px); font-weight: 800; line-height: 1.2; letter-spacing: -.2px;
+  background-position: right bottom; background-size: 100% .6em;
+}
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-name-row > .wd-member-badge-labeled { justify-self: auto; }
+.phone-app .mp-profile .mp-identity-lines { display: grid; gap: 5px; }
+.phone-app .mp-profile .mp-identity-lines .mp-portrait-fact {
+  display: flex; align-items: flex-start; justify-items: start; gap: 8px; text-align: start;
+  color: var(--supporting-ink, #575158); font-size: 14.5px; line-height: 1.5;
+}
+.phone-app .mp-profile .mp-identity-lines .mp-portrait-fact svg { flex: none; margin-top: 3px; color: var(--rose, #a8667c); }
+.phone-app .mp-profile .mp-identity-lines [data-fact="age"] { color: var(--ink); font-weight: 650; }
+/* Age and city read as one line. */
+.phone-app .mp-profile .mp-identity-lines:has([data-fact="age"]):has([data-fact="city"]) {
+  grid-template-columns: auto minmax(0, 1fr); column-gap: 14px;
+}
+.phone-app .mp-profile .mp-identity-lines:has([data-fact="age"]):has([data-fact="city"]) :is([data-fact="work"], [data-fact="education"]) { grid-column: 1 / -1; }
+.phone-app .mp-profile .mp-identity-lines [data-fact="city"] { color: var(--ink); font-weight: 650; }
+.phone-app .mp-profile .mp-intent-line {
+  display: flex; align-items: flex-start; gap: 9px; margin: 18px 0 0; padding: 13px 0;
+  border-block: 1px solid var(--nf-row-divider, var(--line));
+  color: var(--ink); font-size: 14.5px; line-height: 1.6;
+}
+.phone-app .mp-profile .mp-intent-line svg { flex: none; margin-top: 4px; color: var(--accent-fill, var(--accent)); }
+.phone-app .mp-profile .mp-portrait-header[data-layout] ~ .mp-primary { margin-top: 16px; }
+.phone-app .mp-profile .mp-portrait-header[data-layout] ~ .mp-sections { margin-top: 18px; }
+@media (max-width: 350px) {
+  .phone-app .mp-profile .mp-portrait-header[data-layout] { --portrait-size: 100px; gap: 0 14px; }
+  .phone-app .mp-profile .mp-identity-lines .mp-portrait-fact { font-size: 13.5px; }
+}
+.phone-app .mp-profile .mp-content .mp-story p { font-size: 1.06rem; }
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-hero::before,
+.phone-app .mp-profile .mp-portrait-header[data-layout] .mp-hero::after { content: none; }
+.phone-app .mp-profile .mp-intent-line { margin-bottom: 16px; }
+.phone-app .mp-profile .mp-intent-line + .mp-primary { margin-top: 0; }

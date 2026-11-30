@@ -157,6 +157,11 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     {area:'work', label:'العمل', value:person.occupation, icon:BriefcaseBusiness},
     {area:'education', label:'التعليم', value:person.education, icon:GraduationCap},
   ];
+  // The one thing a reader wants next to the name: when, and how the family comes in.
+  const intent=[
+    b?.marriageTimeline&&marriageTimelineLabels[b.marriageTimeline]&&`الزواج ${marriageTimelineLabels[b.marriageTimeline]}`,
+    person.familyPreference&&`إشراك الأهل ${person.familyPreference}`,
+  ].filter((item):item is string=>Boolean(item));
   function selectSection(next:typeof section){
     if(next===visibleSection)return;
     setBackward(profileTabs.indexOf(next)<profileTabs.indexOf(visibleSection));
@@ -183,10 +188,7 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     </header>
     {interestAction?.error?<p className="mp-interest-feedback" role="alert">{interestAction.error}</p>:interestAction?.notice?<p className="mp-interest-feedback" role="status">{interestAction.notice}</p>:null}
     {preview&&<p className="mp-preview-note"><Eye size={15}/><span>هكذا يظهر ملفك للأعضاء المؤهلين.</span></p>}
-    <div className="mp-portrait-header">
-      {corners.map(({area,label,value,icon:Icon})=>value && <div key={area} className="mp-portrait-fact" style={{gridArea:area}}>
-        <Icon size={16} strokeWidth={1.6} aria-hidden="true"/><span className="mp-fact-label">{label}</span><bdi>{value}</bdi>
-      </div>)}
+    <div className="mp-portrait-header" data-layout="introduction">
       <div className="mp-portrait-column">
         {person.portrait
           ? <PortraitPhoto portrait={person.portrait} source={source} frameClassName="mp-portrait" captionClassName={person.isDemo?undefined:'mp-portrait-caption'} alt={`الصورة الشخصية لـ ${person.alias}`} discovery={protectIdentity ? {name:person.alias} : undefined}/>
@@ -198,16 +200,24 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
           </div>}
         {(!person.portrait||person.isDemo)&&!privateDemo&&<div className="mp-portrait-caption">{person.isDemo?'ملف للمعاينة':person.publicAvatar?'صورة رمزية اختيارية':photo?'شخصية توضيحية · صورة مولّدة':<><LockKeyhole size={12}/> الصور تُشارك بخصوصية</>}</div>}
       </div>
-    </div>
-    <section className="mp-hero" data-weekly-featured={featured||undefined} aria-label={`ملف ${person.alias}`}>
-      <div className="mp-hero-copy">
-        <div className="mp-name-row">
-          <h1 ref={heading} tabIndex={-1}>{displayName}</h1>
-          <FamilyManagedIdentity manager={person.familyManager} variant="profile" protectedName={protectIdentity}/>
-          <MemberBadge tier={person.membershipTier} active={person.premium} labeled/>
+      <div className="mp-identity">
+        <section className="mp-hero" data-weekly-featured={featured||undefined} aria-label={`ملف ${person.alias}`}>
+          <div className="mp-hero-copy">
+            <div className="mp-name-row">
+              <h1 ref={heading} tabIndex={-1}>{displayName}</h1>
+              <FamilyManagedIdentity manager={person.familyManager} variant="profile" protectedName={protectIdentity}/>
+              <MemberBadge tier={person.membershipTier} active={person.premium} labeled/>
+            </div>
+          </div>
+        </section>
+        <div className="mp-identity-lines">
+          {corners.map(({area,label,value,icon:Icon})=>value && <div key={area} className="mp-portrait-fact" data-fact={area}>
+            <Icon size={15} strokeWidth={1.6} aria-hidden="true"/><span className="mp-fact-label">{label}</span><bdi>{value}</bdi>
+          </div>)}
         </div>
       </div>
-    </section>
+    </div>
+    {intent.length>0&&<p className="mp-intent-line"><Clock3 size={15} strokeWidth={1.6} aria-hidden="true"/><span>{intent.join(' · ')}</span></p>}
     {!preview&&primary&&<div className="mp-primary">{primary}</div>}
     {acceptedConnection && readingSource && (demoReading || liveReading) && <>
       <MotionPressButton className="mp-passport-link" onClick={()=>setReadingId(acceptedConnection)}><BookOpenCheck size={22} aria-hidden="true"/><span><strong>تحليل وُدَين المعمّق</strong><small>قراءة التوافق مع {displayName}</small></span><ArrowRight size={16} aria-hidden="true"/></MotionPressButton>

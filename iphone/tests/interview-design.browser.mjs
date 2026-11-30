@@ -79,7 +79,7 @@ try{
  const motion=await page.evaluate(()=>window.__interviewMotion);
  await writeFile(resolve(artifacts,'motion.json'),JSON.stringify(motion,null,2));
  const settledOpacity=await page.locator('.wi-question').evaluate(node=>Number(getComputedStyle(node).opacity));
- assert(motion.length>5&&motion.some(frame=>frame.engine==='reanimated'&&frame.opacity<.95)&&settledOpacity>.99,'welcome → question should perform and finish its real Reanimated entrance');checks.push('Reanimated question entrance runs and settles');
+ assert(motion.length>5&&motion.some(frame=>frame.engine==='web-animations'&&frame.opacity<.95)&&settledOpacity>.99,'welcome → question should perform and finish its real entrance');checks.push('Question entrance runs and settles');
  await load('question');await capture('02-question');await noOverflow('390 question');
  await load('review');await capture('03-review');await noOverflow('390 review');
  await page.locator('.wi-proposal details').first().locator('summary').click();await page.waitForTimeout(300);await capture('04-evidence');

@@ -8,12 +8,13 @@ import {marriagePlanKeys,marriagePlanQuestions,marriagePlanLabel,matchingPublicP
 import { applicableFamilyAnswers } from './familyContext';
 import { SignupBasicsSlides, signupSlideCount, prefersReducedMotion, viewTransitionStarter, type SignupSlidesHandle } from './SignupBasicsSlides';
 import { RegistrationProgress, type RegistrationStep } from './RegistrationProgress';
+import { CriteriaSteps } from './CriteriaSteps';
+import { LogoHero } from './LogoHero';
 import { flushSync } from 'react-dom';
 import { MensPhotoChoice } from './MensPhotoChoice';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCheck, ChevronLeft, Feather, HeartHandshake, LockKeyhole, MapPin, Pencil, ShieldCheck, Sparkles, UserRound, X } from "../BrandIcons";
 import { Brand } from "../Brand";
-import { Sculpture } from '../ui/Sculpture';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import { Sheet } from '../community/Sheet';
 import { CompatibilityFields, InterestPicker } from "../compatibility/CompatibilityFields";
@@ -425,6 +426,9 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const milestoneIdx = Math.max(0, milestones.findIndex(milestone => (milestone.chapters as readonly Chapter[]).includes(chapter.key)));
   const Icon = chapterIcons[chapter.key];
   const usesBasicSlides = !editing && ['identity','story','details'].includes(chapter.key);
+  // Partner criteria also ask one question per screen; both share the step handle and header.
+  const criteriaSteps = !editing && chapter.key === 'criteria' && consents.assessment;
+  const usesSteps = usesBasicSlides || criteriaSteps;
   // Identity steps drive the header line; other chapters keep the stage meter.
   const [slideStep, setSlideStep] = useState<RegistrationStep & { chapter: Chapter }>();
   const identityStep = slideStep?.chapter === 'identity' ? slideStep : undefined;
@@ -742,7 +746,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   }
   function goBack() {
     if (chooseRecovery) { back(); return; }
-    if (usesBasicSlides && basicSlides.current?.back()) return;
+    if (usesSteps && basicSlides.current?.back()) return;
     if (editorHome) { void leaveForLater(); return; }
     if (draft.returnToReview) { move("review"); return; }
     if (editing) { setEditorHome(true); window.scrollTo(0, 0); return; }
@@ -777,7 +781,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   function submit(event: FormEvent) {
     event.preventDefault();
     if (busy||photoBusy) return;
-    if (usesBasicSlides && basicSlides.current?.advance()) return;
+    if (usesSteps && basicSlides.current?.advance()) return;
     if(initial && !initial.birthDate && p.birthDate && (chapter.key==='identity'||chapter.key==='review') && ageFromBirthday(p.birthDate)!==initial.age) {
       if(chapter.key==='review')move('identity',true);
       setError({field:'birthDate',text:'تاريخ الميلاد يجب أن يطابق عمرك المسجّل. لتصحيح العمر، تواصل مع الدعم.'});return;
@@ -861,7 +865,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const formBlocked = busy || leaving || photoBusy || checkingDevice || chooseRecovery || storageState === 'loadError';
   const manualChoices = showManualAssessment ? Object.fromEntries(assessmentContextFromAnswers(p,'manual').map(({id, values}) => [id, values])) : {};
   const choosingAssessment = !editing && chapter.key==='compatibility' && !aiComplete && !(fallbackAvailable && assessmentPath==='questions') && !demo && !preview;
-  const submitLabel = usesBasicSlides ? "متابعة" : chapter.key === "review" ? (busy ? "جارٍ الحفظ…" : editing ? (matchingChanged ? "اعتماد تعديلات التوافق" : "حفظ التعديلات") : preview || demo ? "إكمال الملف" : initial ? "إرسال التعديلات" : "إرسال طلب العضوية") :
+  const submitLabel = usesSteps ? "متابعة" : chapter.key === "review" ? (busy ? "جارٍ الحفظ…" : editing ? (matchingChanged ? "اعتماد تعديلات التوافق" : "حفظ التعديلات") : preview || demo ? "إكمال الملف" : initial ? "إرسال التعديلات" : "إرسال طلب العضوية") :
     draft.returnToReview ? "العودة للمراجعة" : editing ? "تم" : choosingAssessment ? 'إكمال جلسة التوافق' : steps[idx + 1]?.key === "review" ? "شاهد ملفك" : assessmentStep ? `متابعة إلى ${steps[idx + 1]?.label}` : "متابعة";
   const draftNotices = <>
     {chooseRecovery && <section className="nf-intake-note" role="group" aria-label="اختيار المسودة"><strong>وجدنا تعديلات محفوظة على هذا الجهاز ونسخة في حسابك.</strong><p>بأي نسخة تود المتابعة؟</p><button type="button" className="f-secondary" onClick={()=>setRecoveryChoice('device')}>متابعة تعديلات هذا الجهاز</button><button type="button" className="f-link" onClick={()=>setRecoveryChoice('account')}>متابعة نسخة الحساب</button></section>}
@@ -881,12 +885,12 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const identityNavigation = !editing && usesBasicSlides && chapter.key === 'identity';
   // Registration shares one header: back, the stage bar with its caption, and help. Luna's session keeps its own.
   const stepNavigation = !editing && !editorHome && chapter.key !== 'compatibility';
-  const headerStep: RegistrationStep = usesBasicSlides
-    ? (slideStep?.chapter === chapter.key ? slideStep : { index: 0, total: signupSlideCount(chapter.key) })
+  const headerStep: RegistrationStep = usesSteps
+    ? (slideStep?.chapter === chapter.key ? slideStep : { index: 0, total: usesBasicSlides ? signupSlideCount(chapter.key) : 1 })
     : { index: 0, total: 1 };
   const pushesChapters = !editing && viewTransitionStarter() !== null;
   return (
-    <main className={`nf-intake${editing ? '' : ' nf-intake--new'}`} dir="rtl" data-editing={editing||undefined} data-basic-slides={usesBasicSlides||undefined} data-preview={preview||undefined} data-assessment={assessmentStep||undefined} data-chapter={editorHome ? 'studio' : chapter.key} data-step-ready={identityNavigation ? Boolean(identityStep?.ready) : undefined}>
+    <main className={`nf-intake${editing ? '' : ' nf-intake--new'}`} dir="rtl" data-editing={editing||undefined} data-basic-slides={usesSteps||undefined} data-preview={preview||undefined} data-assessment={assessmentStep||undefined} data-chapter={editorHome ? 'studio' : chapter.key} data-step-ready={identityNavigation ? Boolean(identityStep?.ready) : undefined}>
       <header className="nf-intake-header">
         <button className="f-icon" type="button" data-nf-back onClick={goBack} disabled={busy || leaving || photoBusy} aria-label={editing&&editorHome?'العودة إلى الإعدادات':'رجوع'}><ArrowRight size={19} aria-hidden="true" />{editing&&<span>{editorHome?'الإعدادات':'رجوع'}</span>}</button>
         {stepNavigation ? <RegistrationProgress stages={milestones} index={milestoneIdx} step={headerStep}/> : editing ? (editorHome ? <h1 className="pe-nav-title">تعديل الملف</h1> : <strong className="pe-nav-title">تعديل الملف</strong>) : <div className="nf-intake-brand"><Brand /></div>}
@@ -909,7 +913,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 <path d="M-10 23 Q20 9 53 24 T115 27 Q137 16 165 19" />
                 <path d="M-10 30 Q21 18 53 31 T116 33 Q142 23 165 26" />
               </svg>
-              {!editing && chapter.key === 'readiness' ? <Sculpture scene="family" className="wd-family-sculpture"/> : <div className="nf-intake-heading-tools"><div className="nf-intake-seal" aria-hidden="true"><Icon size={21} strokeWidth={1.55} /></div></div>}
+              {!editing ? <LogoHero size="small"/> : <div className="nf-intake-heading-tools"><div className="nf-intake-seal" aria-hidden="true"><Icon size={21} strokeWidth={1.55} /></div></div>}
               {assessmentStep ? <details className="nf-intake-section-guide"><summary aria-label={`عن هذا القسم: ${chapter.title}`}><h1 ref={heading} tabIndex={-1}>{chapter.title}</h1><ChevronLeft size={14} aria-hidden="true"/></summary><p>{chapter.note}</p></details> : <>
                 <h1 ref={heading} tabIndex={-1}>{editing ? (chapter.key==='story' && storyPart==='work' ? 'العمل والدراسة' : editorTitles[chapter.key]) : chapter.key === 'review' ? 'ملفك قبل الإرسال' : chapter.key === 'identity' && !editing ? 'نبدأ بك' : chapter.title}</h1>
                 {!editing && chapter.key !== 'preferences' && chapter.key !== 'avatar' && <p>{chapter.key==='identity'?'هذه التفاصيل تظهر في ملفك.':chapter.note}</p>}
@@ -954,11 +958,17 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               {chapter.key === 'beena' && consents.assessment && <>
                 <BeenaFields key={interviewRevision} value={p.beena} onChange={beena=>update({beena})} storyReview={!demo} registration={!editing} remainingOnly={!editing&&!reviewAllBeena}/>
               </>}
-              {chapter.key === "criteria" && consents.assessment && <PartnerCriteriaFields reviewing={draft.returnToReview} feedback={error}
+              {criteriaSteps && <CriteriaSteps ref={basicSlides} key={`criteria:${interviewRevision}`} reviewing={draft.returnToReview} feedback={error}
+                confirmedKeys={confirmedProfileProposals.current.filter(item=>item.fieldId.startsWith('partnerCriteria.')).map(item=>item.fieldId.slice('partnerCriteria.'.length))}
+                required={includeCompatibility} value={p.partnerCriteria} sensitiveAllowed={consents.sensitiveProfile} gender={p.gender} basics={p.marriageBasics}
+                onChange={partnerCriteria => update({ partnerCriteria })}
+                onProgress={(index, total, ready) => setSlideStep({ chapter: 'criteria', index, total, ready })}
+                extra={p.personalityVersion === 'personality-v2' ? { title: p.gender === 'man' ? 'وش ترتاح له في شخصية شريكتك؟' : 'وش ترتاح له في شخصية شريكك؟', note: 'اختياري. حدّد ما يهمك فقط.', node: <PartnerTraitFields p={p} update={update}/> } : undefined}/>}
+              {!criteriaSteps && chapter.key === "criteria" && consents.assessment && <PartnerCriteriaFields reviewing={draft.returnToReview} feedback={error}
                 confirmedKeys={confirmedProfileProposals.current.filter(item=>item.fieldId.startsWith('partnerCriteria.')).map(item=>item.fieldId.slice('partnerCriteria.'.length))}
                 required={!editing&&includeCompatibility} value={p.partnerCriteria} sensitiveAllowed={consents.sensitiveProfile} gender={p.gender} basics={p.marriageBasics} onChange={partnerCriteria => update({ partnerCriteria })} />}
               {consents.assessment && p.personalityVersion === 'personality-v2' &&
-                chapter.key === (editing ? 'personality' : 'criteria') && (editing ? <details className="pe-traits"><summary>ما يناسبني في شخصية الشريك<ChevronLeft size={15} aria-hidden="true"/></summary><PartnerTraitFields p={p} update={update}/></details> : <PartnerTraitFields p={p} update={update}/>)}
+                chapter.key === (editing ? 'personality' : 'criteria') && !criteriaSteps && (editing ? <details className="pe-traits"><summary>ما يناسبني في شخصية الشريك<ChevronLeft size={15} aria-hidden="true"/></summary><PartnerTraitFields p={p} update={update}/></details> : <PartnerTraitFields p={p} update={update}/>)}
               {chapter.key === "personality" && consents.assessment && <>
                 <TraitProfile answers={p}/>
                 {editing || !interviewAuth ? <PersonalityFields initialField={supportField} version={p.personalityVersion} answers={p.personalityAnswers ?? {}} onChange={update} registration={!editing} /> : <>

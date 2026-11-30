@@ -164,24 +164,27 @@ async function register(browser, gender) {
     assert.equal(await page.getByRole('checkbox',{name:/أوافق على معالجة التفاصيل الحساسة/}).count(),0);
     const slides = page.locator('.wd-signup-slides[data-chapter=details]');
     for(let i=0;await slides.count();i++) {
-      assert(i<12,'details must advance');
-      const step=Number(await slides.getAttribute('data-slide-index'));
-      if(step===1) {
+      assert(i<20,'details must advance');
+      const question=await slides.getAttribute('data-question');
+      if(question==='body') {
         await page.getByRole('spinbutton',{name:/^الطول/}).fill(gender==='man'?'178':'165');
         await page.getByRole('spinbutton',{name:/^الوزن/}).fill(gender==='man'?'75':'60');
+      } else if(question==='skinTone') {
         await page.locator('.nf-tone-choices button').nth(2).click();
-      } else if(step===2) {
+      } else if(question==='languages') {
         await page.locator('.nf-language-chips').getByText('العربية',{exact:true}).click();
-        await select(/^عند اختلاف اللغة/,'أفضّل أن نتحدث لغة مشتركة');
-      } else if(step===4) {
-        const timing = button('خلال ٣–٦ أشهر');
-        if(carry) assert.equal(await timing.count(),0,'accepted marriage timing must not be asked again');
-        else await timing.click();
+      } else if(question==='languageOpenness') {
+        await button('أفضّل أن نتحدث لغة مشتركة').click();
+      } else if(question==='marriageTimeline') {
+        assert(!carry,'accepted marriage timing must not be asked again');
+        await button('خلال ٣–٦ أشهر').click();
+      } else if(question==='meetingPreference') {
         await button('أفضل لقاءً بحضور الأهل قبل الخطوة الرسمية').click();
-      } else if(step===5) {
+      } else if(question==='polygynyPreference') {
         await button(/لا (أرغب|أقبل|أفضل|أفكر).*التعدد/).click();
-      } else if(step===6) {
-        if(await button(/^عدد الأبناء/).count()) await select(/^عدد الأبناء/,'دون أبناء');
+      } else if(question==='childrenCount') {
+        await button('دون أبناء').click();
+      } else if(question==='smoking') {
         await button('لا أستخدم أيًا منها').click();
       }
       await next();
@@ -239,11 +242,18 @@ async function register(browser, gender) {
       if(!await personal.evaluate(node => node.open)) await personal.locator('summary').click();
       await personal.getByRole('button',{name:'تعديل تفاصيلك الشخصية'}).click();
       await chapter('details');
-      for (let i=1;i<8;i++) {
-        assert.equal(Number(await slides.getAttribute('data-slide-index')),i);
+      // Corrections walk every details question once, topic by topic, ending with marriage plans.
+      const topics=[];
+      for (let i=0;await slides.getAttribute('data-question')!=='plans';i++) {
+        assert(i<20,'details corrections must reach the plans question');
+        const topic=Number(await slides.getAttribute('data-slide-index'));
+        if(topics.at(-1)!==topic) topics.push(topic);
+        const before=await slides.getAttribute('data-question');
         await next();
+        await page.waitForFunction(previous=>document.querySelector('.wd-signup-slides[data-chapter=details]')?.dataset.question!==previous,before);
       }
-      await page.getByRole('heading',{name:'خطط الحياة الزوجية',exact:true}).waitFor();
+      assert.deepEqual(topics,[1,2,3,4,5,6,7]);
+      await page.getByRole('heading',{name:'كيف تتخيّل حياتكم الزوجية؟',exact:true}).waitFor();
       await next(); await chapter('review');
       assert.equal(await integrity.isChecked(),false,'returning from corrections requires a fresh acknowledgment');
     }

@@ -1952,7 +1952,7 @@ html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapte
   .phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-art="beside"]:has(.wd-privacy-fields) .wd-slide-heading {
     grid-template-columns: minmax(0,1fr);
   }
-  .wd-signup-slides:has(.wd-privacy-fields) .wd-topic-sculpture { display: none; }
+  .wd-signup-slides:has(.wd-privacy-fields) :is(.wd-topic-sculpture, .wd-logo-hero) { display: none; }
   .phone-app .nf-intake.nf-intake--new .wd-signup-slides:has(.wd-privacy-fields) .wd-slide-kicker {
     font-size: var(--text-secondary);
   }
@@ -2067,24 +2067,26 @@ html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapte
   color: var(--ink); font-size: .9375rem; font-weight: 650; line-height: 1.5;
 }
 
-/* Choice lists: separate tappable cards instead of one bordered list. */
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields .nf-detail-choices > div[role="group"] {
-  display: grid; gap: 10px; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+/* Choice lists: one inset grouped list, as in iOS Settings: hairlines between rows, a check at the end. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) {
+  display: grid; gap: 0; overflow: hidden; padding: 0;
+  border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius); background: #fff; box-shadow: var(--wd-card-lift);
 }
 .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button {
-  min-height: 58px; padding: 10px 18px; gap: 14px; align-items: center; justify-content: flex-start; text-align: start;
-  border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius); background: #fff; color: var(--ink);
-  font-size: 1rem; line-height: 1.45; box-shadow: var(--wd-card-lift);
-  transition: border-color 170ms ease-out, box-shadow 170ms ease-out, color 170ms ease-out;
+  position: relative; min-height: 56px; margin: 0; padding: 14px 18px; gap: 14px; align-items: center; justify-content: space-between; text-align: start;
+  border: 0; border-radius: 0; background: transparent; color: var(--ink); box-shadow: none;
+  font-size: 1.0625rem; font-weight: 500; line-height: 1.45;
+  transition: background-color 160ms ease-out, color 160ms ease-out;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button + button { border-block-start: 1px solid var(--wd-card-line); }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button + button { border: 0; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button + button::before {
+  content: ""; position: absolute; inset-block-start: 0; inset-inline: 18px 0; block-size: 1px; background: var(--wd-card-line); pointer-events: none;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button:active { background: #54152a0a; }
 .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button[aria-pressed="true"] {
-  border-color: var(--accent); background: #fff; color: var(--accent); font-weight: 600;
-  box-shadow: 0 0 0 1px var(--accent) inset, 0 10px 26px #54152a14;
+  border: 0; background: #54152a08; color: var(--accent); font-weight: 650; box-shadow: none;
 }
-.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.wd-slide-options, .nf-readiness-choices) {
-  display: grid; gap: 10px; border: 0; background: transparent; box-shadow: none;
-}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="compatibility"]) .nf-intake-fields :is(.nf-detail-choices > div[role="group"], .wd-slide-options, .nf-readiness-choices) > button > :is(span, strong):first-child { flex: 1 1 auto; }
 
 /* Pickers: each row is a white card; grouped rows share one card. */
 .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields .nf-sheet-choice-row {
@@ -2144,4 +2146,102 @@ html[data-nf-text="large"] .phone-app .nf-intake.nf-intake--new:not([data-chapte
   .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .wd-slide-heading { margin-top: 0; gap: 4px; }
   .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .wd-slide-body { gap: 10px; }
   .phone-app .nf-intake.nf-intake--new:not([data-editing]):not([data-chapter="identity"]):not([data-chapter="compatibility"]) .nf-intake-fields .nf-consent-choice { padding: 10px 14px; }
+}
+
+/* One question per screen: the page title asks it, so its own label stays for VoiceOver only. */
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-question] .nf-marriage-content > fieldset:first-of-type > legend {
+  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-question="skinTone"] .nf-appearance-self > small { display: none; }
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-question] .nf-marriage-content { display: grid; gap: 16px; }
+/* The check sits at the end of each row, where iOS puts it. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-detail-choices > div[role="group"] > button > i { order: 2; }
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-detail-choices > div[role="group"] > button > i {
+  inline-size: 22px; block-size: 22px; border-color: #d9d1d4;
+}
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-question] .nf-sensitive-note { display: none; }
+/* A free-text answer (origin city, tribe) sits in a white field card with its label inside. */
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-question] .nf-marriage-content > label:has(> input:not([type=checkbox])) {
+  display: grid; gap: 2px; padding: 12px 18px; border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius);
+  background: #fff; box-shadow: var(--wd-card-lift); color: var(--muted); font-size: .8125rem; font-weight: 600;
+}
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-question] .nf-marriage-content > label:has(> input:not([type=checkbox])):focus-within {
+  border-color: var(--accent); box-shadow: var(--wd-card-focus);
+}
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-question] .nf-marriage-content > label > input:not([type=checkbox]) {
+  min-height: 32px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); font-size: 1.0625rem; font-weight: 500; outline: none;
+}
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-question] .nf-marriage-content > small { color: var(--muted); font-size: .8125rem; line-height: 1.6; padding-inline: 4px; }
+/* Later fieldsets on the same screen keep a quiet section label above their list. */
+.phone-app .nf-intake.nf-intake--new .wd-signup-slides[data-question] .nf-marriage-content > fieldset ~ fieldset > legend { margin-block-end: 8px; padding-inline: 4px; color: var(--muted); font-size: .8125rem; font-weight: 650; }
+
+/* Partner criteria, one per screen: the title asks the question; the section and question labels stay for VoiceOver. */
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-only] { display: grid; gap: 16px; }
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-only] > .nf-criteria-section { display: contents; }
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-only] > .nf-criteria-section > h3,
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-only] .nf-criterion > legend {
+  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-only] .nf-criterion { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.phone-app .nf-intake.nf-intake--new .wd-criteria-steps .wd-slide-body { display: grid; gap: 18px; }
+.phone-app .nf-intake.nf-intake--new .wd-criteria-steps :is(.wd-criteria-skip, .f-link) { justify-self: center; color: var(--accent); font-size: .9375rem; font-weight: 600; }
+.phone-app .nf-intake.nf-intake--new .wd-criteria-steps .wd-criteria-privacy { justify-self: center; }
+/* Importance reads as answers: a short inset list rather than a small segmented switch. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-criterion-modes:not(.nf-nationality-importance) {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden;
+  border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius); background: #fff; box-shadow: var(--wd-card-lift);
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-criterion-modes:not(.nf-nationality-importance) > button {
+  position: relative; display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 14px 18px;
+  border: 0; border-radius: 0; background: transparent; color: var(--ink); box-shadow: none; font-size: 1.0625rem; font-weight: 500; text-align: start;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-criterion-modes:not(.nf-nationality-importance) > button + button::before {
+  content: ""; position: absolute; inset-block-start: 0; inset-inline: 18px 0; block-size: 1px; background: var(--wd-card-line);
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-criterion-modes:not(.nf-nationality-importance) > button[aria-pressed="true"] {
+  background: #54152a08; color: var(--accent); font-weight: 650; box-shadow: none;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-criterion-modes:not(.nf-nationality-importance) > button svg { inline-size: 18px; block-size: 18px; }
+/* Secondary actions stay quiet so the answer keeps the focus. */
+.phone-app .nf-intake.nf-intake--new .wd-criteria-steps .wd-criteria-skip { color: var(--muted); font-size: .875rem; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #0000002e; }
+.phone-app .nf-intake.nf-intake--new .wd-criteria-steps .wd-criteria-privacy > summary { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .8125rem; list-style: none; cursor: pointer; }
+.phone-app .nf-intake.nf-intake--new .wd-criteria-steps .wd-criteria-privacy > p { margin-block-start: 8px; color: var(--muted); font-size: .8125rem; line-height: 1.7; text-align: center; }
+.phone-app .nf-intake.nf-intake--new .wd-criteria-steps .nf-partner-traits > :is(legend, p) {
+  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+@media (max-height: 899px) {
+  .phone-app .nf-intake.nf-intake--new:not([data-editing])[data-chapter="criteria"] .nf-intake-action-meta > .nf-intake-draft-help { display: none; }
+}
+.phone-app .nf-intake.nf-intake--new .wd-criteria-steps :is(.wd-criteria-privacy, .wd-criteria-skip, .f-link) { inline-size: fit-content; margin-inline: auto; }
+.phone-app .nf-intake.nf-intake--new .wd-criteria-steps .wd-criteria-privacy[open] { inline-size: auto; }
+/* Same answer rows as details: an empty ring, then a burgundy check. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] :is(.nf-criterion-modes:not(.nf-nationality-importance), .nf-choice-shortcuts[aria-label="الجنسيات التي أقبلها"]) > button:not([aria-pressed="true"])::after {
+  content: ""; flex: none; inline-size: 22px; block-size: 22px; border: 1px solid #d9d1d4; border-radius: 50%; box-sizing: border-box;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] :is(.nf-criterion-modes:not(.nf-nationality-importance), .nf-choice-shortcuts[aria-label="الجنسيات التي أقبلها"]) > button[aria-pressed="true"] svg {
+  flex: none; inline-size: 22px; block-size: 22px; padding: 5px; box-sizing: border-box; border-radius: 50%; background: var(--accent); color: #fff; stroke-width: 3;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-choice-shortcuts[aria-label="الجنسيات التي أقبلها"] {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden;
+  border: 1px solid var(--wd-card-line); border-radius: var(--wd-card-radius); background: #fff; box-shadow: var(--wd-card-lift);
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-choice-shortcuts[aria-label="الجنسيات التي أقبلها"] > button {
+  position: relative; display: flex; justify-content: space-between; align-items: center; min-height: 56px; padding: 14px 18px;
+  border: 0; border-radius: 0; background: transparent; color: var(--ink); box-shadow: none; font-size: 1.0625rem; font-weight: 500;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-choice-shortcuts[aria-label="الجنسيات التي أقبلها"] > button + button::before {
+  content: ""; position: absolute; inset-block-start: 0; inset-inline: 18px 0; block-size: 1px; background: var(--wd-card-line);
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-choice-shortcuts[aria-label="الجنسيات التي أقبلها"] > button[aria-pressed="true"] { background: #54152a08; color: var(--accent); font-weight: 650; }
+
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-criterion-target {
+  margin: 0; padding: 0; border: 0; display: grid; gap: 12px;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criteria-form[data-only] .nf-criterion-target > p { margin: 0; padding-inline: 4px; color: var(--muted); font-size: .875rem; line-height: 1.6; }
+/* Every answer list in registration ends rows the same way: a 22px ring, then a burgundy check. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.wd-slide-options, .nf-readiness-choices) > button:not([aria-pressed="true"])::after {
+  content: ""; box-sizing: border-box; flex: none; inline-size: 22px; block-size: 22px; border: 1px solid #d9d1d4; border-radius: 50%;
+}
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields :is(.wd-slide-options, .nf-readiness-choices) > button[aria-pressed="true"] svg {
+  box-sizing: border-box; flex: none; inline-size: 22px; block-size: 22px; padding: 5px; border-radius: 50%; background: var(--accent); color: #fff;
 }

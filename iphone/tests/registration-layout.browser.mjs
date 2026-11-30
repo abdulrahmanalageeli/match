@@ -159,13 +159,13 @@ try {
     for (const chapter of ['story', 'compatibility', 'details', 'preferences', 'avatar', 'readiness', 'criteria', 'review']) {
       await open(chapter);
       const draftHelp = page.locator('.nf-intake-action-meta > .nf-intake-draft-help > summary');
-      if (await draftHelp.count()) {
+      if (await draftHelp.count() && await draftHelp.isVisible()) {
         const centered = await draftHelp.evaluate(node => {
           const label = node.querySelector('span').getBoundingClientRect();
           const parent = node.closest('.nf-intake-action-meta').getBoundingClientRect();
           return Math.abs((label.left + label.right) / 2 - (parent.left + parent.right) / 2);
         });
-        assert(centered < 3, 'saved-answers help should be centered');
+        assert(centered < 3, 'saved-answers help should be centered: '+chapter+' '+centered);
       }
       const phase = {story:5,compatibility:2,details:3,preferences:4,avatar:5,readiness:6,criteria:4,review:6}[chapter];
       assert.equal(await route.locator('li[aria-current=step]').count(),1);
@@ -231,7 +231,8 @@ try {
         await page.getByRole('heading',{name:'اكتملت مراجعة توقعاتك',exact:true}).waitFor();
       }
       if (chapter==='criteria' || chapter==='review') {
-        const lastGroup = page.locator('.nf-intake-form details > summary').last();
+        // Criteria ask one question per screen; their only disclosure is the privacy note on the first screen.
+        const lastGroup = chapter==='criteria' ? page.locator('.wd-criteria-privacy > summary') : page.locator('.nf-intake-form details > summary').last();
         await lastGroup.scrollIntoViewIfNeeded();
         await lastGroup.click();
         assert.ok(await lastGroup.evaluate(el => el.parentElement.open));

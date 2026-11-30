@@ -1,7 +1,6 @@
 import { PrivateWritingNotes, type WritingNotes } from './PrivateWritingNotes';
 import { MemberNameFields } from './MemberNameFields';
 import { LogoHero } from './LogoHero';
-import { Sculpture } from '../ui/Sculpture';
 import { dimensionsForVersion } from '../compatibility/practical-catalog';
 import { familyContext } from './familyContext';
 import { launchEvent } from '../launchEvents';
@@ -15,7 +14,8 @@ import { cityOptions, professionOptions, professionShortcuts, educationOptions, 
 import { ageFromBirthday, latestAdultBirthday } from '../profile/birthday';
 import { profilePrompts } from '../profile/profilePrompts';
 import { ProfilePromptFields } from './ProfilePromptFields';
-import { MarriageBasicsFields } from './MarriageFields';
+import { MarriageBasicsFields, type DetailQuestion } from './MarriageFields';
+import type { MarriageBasics } from '../compatibility/marriage';
 import { ConsentChoice, ConsentGate } from '../legal/ConsentChoices';
 import type { SignupConsents } from '../legal/consent';
 import { arabicNumber, remainingDetailFields, type Answers, type Chapter } from './draft';
@@ -24,7 +24,51 @@ import './signup-slides.css';
 
 export type SignupSlidesHandle = { advance: () => boolean; back: () => boolean };
 const details = ['المظهر واللباس','اللغات والتواصل','الخلفية والعائلة','بداية تناسبك','الزواج والتعدد','الأبناء والعادات','الدين في حياتي','خطط الحياة الزوجية'];
-const detailArt = [undefined, undefined, 'communication', 'family', 'intentions', undefined, undefined, undefined, 'shared-life'] as const;
+/** Details ask one question per screen; ids are slide*10+n so each question keeps its topic. */
+type DetailStep = { id: number; key: DetailQuestion; fields: (keyof MarriageBasics)[] };
+const detailSteps: DetailStep[] = [
+  {id:10, key:'body', fields:['heightCm','weightKg']},
+  {id:11, key:'skinTone', fields:['skinTone']},
+  {id:12, key:'dress', fields:[]},
+  {id:20, key:'languages', fields:['spokenLanguages','preferredLanguage']},
+  {id:21, key:'languageOpenness', fields:['languageOpenness']},
+  {id:30, key:'nationality', fields:['nationality']},
+  {id:31, key:'tribal', fields:[]},
+  {id:40, key:'marriageTimeline', fields:['marriageTimeline']},
+  {id:41, key:'meetingPreference', fields:['meetingPreference']},
+  {id:50, key:'maritalStatus', fields:['maritalStatus','currentWives']},
+  {id:51, key:'polygynyPreference', fields:['polygynyPreference']},
+  {id:60, key:'childrenCount', fields:['childrenCount']},
+  {id:61, key:'smoking', fields:['smoking']},
+  {id:70, key:'religiousAffiliation', fields:[]},
+  {id:71, key:'prayerPractice', fields:[]},
+  {id:80, key:'plans', fields:[]},
+];
+const detailStep = (id: number) => detailSteps.find(step => step.id === id);
+function detailTitle(key: DetailQuestion, gender?: string) {
+  const woman = gender === 'woman';
+  return ({
+    body: 'كم طولك ووزنك؟', skinTone: 'وش أقرب درجة للون بشرتك؟', dress: 'وش لباسك الحالي؟',
+    languages: 'وش اللغات اللي تتحدثها؟', languageOpenness: 'إذا اختلفت لغتكما، وش يناسبك؟',
+    nationality: 'جنسيتك وأصلك', tribal: 'خلفيتك القبلية',
+    marriageTimeline: 'متى تود إتمام الزواج؟', meetingPreference: 'كيف تفضّل ترتيب اللقاء؟',
+    maritalStatus: 'حالتك الاجتماعية', polygynyPreference: woman ? 'وش موقفك من التعدد؟' : 'وش موقفك من التعدد مستقبلًا؟',
+    childrenCount: 'كم عدد أبنائك؟', smoking: 'هل تدخّن؟',
+    religiousAffiliation: 'مذهبك', prayerPractice: 'الصلاة في حياتك', plans: 'كيف تتخيّل حياتكم الزوجية؟',
+  } satisfies Record<DetailQuestion, string>)[key];
+}
+function detailSubtitle(key: DetailQuestion, gender?: string) {
+  return ({
+    body: 'يظهر في ملفك بالأرقام التي تكتبها.', skinTone: 'اختر الدرجة الأقرب لك.',
+    dress: 'اختياري. تقدرين تتركينه دون إجابة.', languages: 'اختر كل لغة تتحدثها.',
+    nationality: 'مدينة الأصل اختيارية.', tribal: 'اختياري. يظهر في ملفك بموافقتك.',
+    marriageTimeline: 'إذا وجدت الشخص المناسب.', meetingPreference: 'واللقاء قبل الخطوة الرسمية.',
+    polygynyPreference: gender === 'woman' ? 'الزواج برجل متزوج، أو التعدد لاحقًا.' : undefined,
+    childrenCount: 'اختر «دون أبناء» إن لم يكن لديك أبناء.', smoking: 'اختر ما تستخدمه غالبًا.',
+    religiousAffiliation: 'اختياري. يظهر في ملفك بموافقتك.', prayerPractice: 'اختياري. يظهر في ملفك بموافقتك.',
+    plans: 'اختياري. اختر اللي تحب يظهر في ملفك، وإجابات التوافق تبقى خاصة.',
+  } as Partial<Record<DetailQuestion, string>>)[key];
+}
 const storyTitles = ['عملك ودراستك','خلّنا نسمع منك','ثلاث لمحات عنك','وش يعبّر عن استعدادك للزواج؟'];
 const identityTitles = ['وش اسمك؟','متى يوم ميلادك؟','مدينة إقامتك وجنسيتك','حالتك الاجتماعية','وش تحب نناديك؟','أنت رجل أو امرأة؟'];
 // The existing validation IDs stay stable when related parts share a screen.
@@ -87,6 +131,7 @@ export function signupSlideError(chapter: Chapter, index: number, p: Answers, re
     if(index===2)return required&&profilePrompts.some(prompt=>!p[prompt.key]?.trim())?'أكمل اللمحات الثلاث؛ جملة قصيرة لكل منها تكفي.':null;
     return required&&!p.marriageIntent?.trim()?'اختر ما يعبّر عن استعدادك.':null;
   }
+  if(index>=10)return detailStepError(index,p,required,sensitive);
   if(index===0)return required&&(!sensitive||!publication)?'راجع ووافق على معالجة التفاصيل الحساسة وعرضها لإكمال التسجيل.':null;
   const b=p.marriageBasics??{};
   if(index===1){
@@ -111,6 +156,35 @@ export function signupSlideError(chapter: Chapter, index: number, p: Answers, re
   return null;
 }
 
+/** Validates one details question with the same rules as its topic, limited to that question. */
+function detailStepError(id: number, p: Answers, required: boolean, sensitive: boolean): string | null {
+  const b=p.marriageBasics??{};
+  switch(id){
+    case 10:
+      if(required&&(b.heightCm===undefined||b.weightKg===undefined))return 'أدخل طولك ووزنك.';
+      if(b.heightCm!==undefined&&(!Number.isInteger(b.heightCm)||b.heightCm<120||b.heightCm>230))return 'أدخل طولًا من ١٢٠ إلى ٢٣٠ سم.';
+      if(b.weightKg!==undefined&&(!Number.isInteger(b.weightKg)||b.weightKg<35||b.weightKg>250))return 'أدخل وزنًا من ٣٥ إلى ٢٥٠ كجم.';
+      return null;
+    case 11: return sensitive&&!b.skinTone?'اختر درجة البشرة الأقرب لك.':null;
+    case 20:
+      if(!required)return null;
+      if(!b.spokenLanguages?.length)return 'اختر لغة واحدة على الأقل تتحدثها.';
+      return !b.preferredLanguage||!b.spokenLanguages.includes(b.preferredLanguage)?'اختر لغة التواصل المفضّلة من اللغات التي تتحدثها.':null;
+    case 21: return required&&!b.languageOpenness?'حدّد ما يناسبك إذا اختلفت لغتكما.':null;
+    case 30: return required&&!b.nationality?'اختر جنسيتك.':null;
+    case 40: return required&&!b.marriageTimeline?'حدّد متى تود إتمام الزواج.':null;
+    case 41: return required&&!b.meetingPreference?'حدّد كيف تفضّل ترتيب اللقاء.':null;
+    case 50:
+      if(b.maritalStatus==='married'&&p.gender!=='man')return 'هذا المسار لا يتيح البحث عن زواج لحساب امرأة متزوجة حاليًا.';
+      if(b.currentWives===4)return 'لا يدعم وُدَين البحث عن زواج إضافي مع وجود أربع زوجات حاليًا.';
+      return required&&(!b.maritalStatus||(familyContext(p.gender,b).askWifeCount&&!b.currentWives))?'أكمل حالتك الاجتماعية الحالية.':null;
+    case 51: return required&&!b.polygynyPreference?'حدّد موقفك من التعدد.':null;
+    case 60: return required&&b.childrenCount===undefined?'اختر عدد أبنائك، أو اختر «دون أبناء».':null;
+    case 61: return required&&!b.smoking?'حدّد ما يصف عاداتك.':null;
+    default: return null;
+  }
+}
+
 type Props={ onProgress?: (index:number, total:number, ready:boolean) => void; privateNotes?: WritingNotes; nextStep?:string; optionalPublication?:boolean; trackingOwner?:string; chapter: Chapter; answers: Answers; update:(value:Partial<Answers>)=>void; gender:(value:'man'|'woman')=>void; consents:SignupConsents; consent:(kind:'sensitiveProfile'|'sensitivePublication',value:boolean)=>void; required:boolean; reviewing?:boolean };
 export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function SignupBasicsSlides({onProgress,privateNotes,nextStep,optionalPublication=false,trackingOwner,chapter,answers:p,update,gender,consents,consent,required,reviewing=false},ref){
   const publicationReady = optionalPublication || consents.sensitivePublication;
@@ -126,8 +200,10 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const remainingStory = chapter === 'story' && required && !reviewing ? storyPages.filter(page => page.some(id => !knownSlide(id))) : [];
   let pages = chapter === 'identity' ? identityPages : remainingStory.length ? remainingStory : storyPages;
   if (chapter === 'details') {
-    const ids = remaining ? [...new Set(remaining.map(item => item.slide))]
-      : Array.from({length: signupSlideCount(chapter) - 1}, (_, i) => i + 1).filter(i => i !== 7 || consents.sensitiveProfile);
+    const sensitiveStep = (key: DetailQuestion) => ['skinTone','tribal','religiousAffiliation','prayerPractice'].includes(key);
+    const ids = (remaining ? detailSteps.filter(step => remaining.some(item => step.fields.includes(item.field)))
+      : detailSteps.filter(step => (consents.sensitiveProfile || !sensitiveStep(step.key)) && (step.key !== 'dress' || p.gender === 'woman')))
+      .map(step => step.id);
     pages = (ids.length ? ids : [0]).map(id => [id]);
   }
   const [index,setIndex]=useState(()=>{
@@ -137,6 +213,9 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
     return Math.max(0,first);
   });
   const [error,setError]=useState<string|null>(null);
+  // The privacy screen stays its own step: agreeing and continuing pushes to the first question.
+  const [privacyFirst] = useState(() => chapter === 'details' && consentMissing);
+  const [privacyOpen, setPrivacyOpen] = useState(privacyFirst);
   const [direction,setDirection]=useState<'next'|'back'>('next');
   const [interacted,setInteracted]=useState(false);
   const [generatedDraft,setGeneratedDraft]=useState(false);
@@ -149,6 +228,9 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const unresolvedParts = page.filter(id => !knownSlide(id) || partError(id));
   const visibleParts = unresolvedParts.length ? unresolvedParts : page;
   const visibleIndex = visibleParts[0];
+  const question = chapter === 'details' ? detailStep(visibleIndex) : undefined;
+  // Details keep their topic number for the layout; each question carries its own id.
+  const topicIndex = question ? Math.floor(question.id / 10) : visibleIndex;
   const nameScreen = chapter === 'identity' && visibleParts.every(id => id === 0 || id === publicNamePart);
   const genderScreen = chapter === 'identity' && visibleIndex === genderPart;
   // Every registration slide pushes like a native navigation stack.
@@ -166,8 +248,10 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const invalidPart = page.find(id => partError(id));
   const slideIssue = invalidPart !== undefined ? partError(invalidPart) : null;
   function move(next:number){
-    const dir = next > index ? 'next' : 'back';
-    const apply = () => { setDirection(dir); setError(null); setInteracted(false); setIndex(next); };
+    push(next > index ? 'next' : 'back', () => setIndex(next));
+  }
+  function push(dir:'next'|'back', change:()=>void){
+    const apply = () => { setDirection(dir); setError(null); setInteracted(false); change(); };
     const root = document.documentElement;
     const start = nativePush && !prefersReducedMotion() ? viewTransitionStarter() : null;
     // Identity steps push like a native navigation stack; other chapters keep their reveal.
@@ -182,7 +266,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   // Layout effect: the header updates in the same frame as the step, with no flash of the old meter.
   const stepReady = !slideIssue;
   // The details consent screen sits before the numbered steps, so it reports no count of its own.
-  const beforeNumberedDetails = chapter === 'details' && index === 0 && consentMissing;
+  const beforeNumberedDetails = chapter === 'details' && index === 0 && (privacyOpen || consentMissing);
   const countedIndex = beforeNumberedDetails ? 0 : index, countedTotal = beforeNumberedDetails ? 1 : pages.length;
   useLayoutEffect(() => { reportProgress.current?.(countedIndex, countedTotal, stepReady); }, [countedIndex, countedTotal, stepReady]);
   function advance(): boolean {
@@ -190,6 +274,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
         setError(!consents.sensitiveProfile ? 'وافق على معالجة التفاصيل الحساسة للمتابعة.' : 'وافق على عرض التفاصيل الحساسة لإكمال التسجيل.');
         return true;
       }
+      if (chapter === 'details' && index === 0 && privacyOpen) { push('next', () => setPrivacyOpen(false)); return true; }
       if(slideIssue){if(trackingOwner)launchEvent('error', chapter==='identity'&&visibleIndex===3?'eligibility':chapter,trackingOwner);if(nativePush)haptic('warning');setError(slideIssue);return true;}
       if(trackingOwner&&chapter==='identity'&&visibleIndex===3)launchEvent('completed','eligibility',trackingOwner);
       if(chapter==='story'&&visibleIndex===0){const bio=generatedBio(p);if(!p.bio.trim() && bio){update({bio});setGeneratedDraft(true);}}if(last)return false;
@@ -211,7 +296,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   }
   useImperativeHandle(ref,()=>({
     advance,
-    back(){if(index===0)return false;window.clearTimeout(genderTimer.current);move(index-1);return true;},
+    back(){if(index===0&&privacyFirst&&!privacyOpen){push('back',()=>setPrivacyOpen(true));return true;}if(index===0)return false;window.clearTimeout(genderTimer.current);move(index-1);return true;},
   }));
   useEffect(()=>{if(error&&!slideIssue&&!(chapter==='details'&&consentMissing))setError(null);},[error,slideIssue,chapter,consentMissing]);
   useLayoutEffect(()=>{
@@ -227,20 +312,16 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
     else window.scrollTo({top:0,behavior:'instant'});
   },[index]);
   const draftReady = generatedDraft && shows(1);
-  const showingPrivacy = chapter === 'details' && index === 0 && consentMissing;
+  const showingPrivacy = chapter === 'details' && index === 0 && (privacyOpen || consentMissing);
   const detailsComplete = chapter === 'details' && visibleIndex === 0 && !showingPrivacy;
   const title=chapter==='identity'?(grouped?'عمرك وإقامتك':identityTitles[visibleIndex])
     :chapter==='story'?(grouped?'نبذتك واستعدادك للزواج':draftReady?'راجع نبذتك.':storyTitles[visibleIndex])
-    :showingPrivacy?'خصوصية التفاصيل':detailsComplete?'اكتملت تفاصيلك الأساسية':details[visibleIndex-1];
+    :showingPrivacy?'خصوصية التفاصيل':detailsComplete||!question?'اكتملت تفاصيلك الأساسية':detailTitle(question.key,p.gender);
   const count=pages.length;
-  const art = chapter === 'story' && shows(3) ? 'intentions'
-    : showingPrivacy ? 'privacy'
-    : chapter === 'details' ? detailArt[visibleIndex] : undefined;
-  const portrait = art === 'intentions' && chapter === 'story' && !grouped;
   const basics=p.marriageBasics??{};
   const answer=(value:Partial<Answers>)=>{setError(null);setInteracted(true);update(value);};
   const rephraseBio=()=>{rewriteVersion.current+=1;answer({bio:generatedBio(p,rewriteVersion.current)});setGeneratedDraft(true);};
-  const formalTiming = chapter === 'details' && visibleIndex === 4 && remaining?.some(item => item.field === 'marriageTimeline')
+  const formalTiming = question?.key === 'marriageTimeline' && remaining?.some(item => item.field === 'marriageTimeline')
     ? dimensionsForVersion(p.assessmentVersion).find(topic => topic.id === 'marriage_timeline')?.options.find(option => option.code === p.surveyAnswers?.marriage_timeline)?.self
     : undefined;
   const consentHint = showingPrivacy
@@ -249,6 +330,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
     : chapter === 'identity' && visibleIndex === 3 ? 'نسأل لنعرّفك على من يناسب وضعك.'
     : formalTiming ? `أول خطوة رسمية: ${formalTiming}. بقي توقيت الزواج نفسه.`
     : detailsComplete ? 'تقدر تكمّل، أو تراجع اختياراتك وتضيف تفاصيل اختيارية.'
+    : question && !showingPrivacy ? detailSubtitle(question.key,p.gender)
     : chapter === 'story' && shows(1) && !draftReady ? 'وش تحب يعرف عنك الطرف الآخر؟' : consentHint;
   const complete=interacted&&!slideIssue&&!showingPrivacy;
   const birthdayAge = chapter === 'identity' && shows(1) ? ageFromBirthday(p.birthDate ?? '') : null;
@@ -259,13 +341,12 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const shortcutCity = cityShortcuts.includes(p.city);
   const feedback = error && <p ref={errorNotice} id="wd-slide-error" className="wd-slide-error" role="alert">{error}</p>;
   const feedbackFor = (id: number) => grouped && invalidPart === id && feedback;
-  return <section ref={container} className={nameScreen ? 'wd-signup-slides wd-name-screen' : 'wd-signup-slides'} aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={visibleIndex} data-topic={grouped || undefined} data-scene={genderScreen ? 'gender' : undefined} data-official={nameScreen || undefined} data-both={bothNames || undefined} data-art={art ? portrait ? 'portrait' : 'beside' : undefined}>
+  return <section ref={container} className={nameScreen ? 'wd-signup-slides wd-name-screen' : 'wd-signup-slides'} aria-label="خطوات إعداد الملف" data-chapter={chapter} data-slide-index={topicIndex} data-question={showingPrivacy ? undefined : question?.key} data-topic={grouped || undefined} data-scene={genderScreen ? 'gender' : undefined} data-official={nameScreen || undefined} data-both={bothNames || undefined}>
     <MotionReveal key={`${chapter}:${index}`} className="wd-slide-content" data-complete={complete || undefined}
       axis="x" distance={pushes ? 0 : (direction === 'next' ? -1 : 1) * (nameScreen ? 56 : 16)}
       fromOpacity={pushes ? 1 : nameScreen ? 0.7 : 0.84} duration={pushes ? 1 : nameScreen ? 310 : 270}>
       <div className="wd-slide-heading">
-        {chapter === 'identity' && <LogoHero size={bothNames ? 'large' : officialName ? 'hero' : genderScreen ? 'large' : nameScreen ? 'medium' : 'small'} lean={genderScreen ? p.gender : undefined}/>}
-        {art && <Sculpture scene={art} className="wd-topic-sculpture"/>}
+        <LogoHero size={bothNames ? 'large' : officialName ? 'hero' : genderScreen ? 'large' : nameScreen ? 'medium' : 'small'} lean={genderScreen ? p.gender : undefined}/>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         <span className="wd-step-count" role="progressbar" aria-label="خطوات هذا القسم" aria-valuemin={1} aria-valuemax={count}
           aria-valuenow={index+1} aria-valuetext={`الخطوة ${arabicNumber(index+1)} من ${arabicNumber(count)}${complete?'، اكتملت الإجابة':''}`}>خطوة {arabicNumber(index+1)} من {arabicNumber(count)}</span>
@@ -344,17 +425,21 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       </>}
       {chapter === 'details' && index === 0 && <>
         {showingPrivacy && <p className="wd-privacy-fields">درجة البشرة مطلوبة في خطوة المظهر. المذهب والخلفية القبلية تفاصيل اختيارية.</p>}
-        {(consentMissing || !required) && <ConsentGate kind="sensitiveProfile" required={required} checked={consents.sensitiveProfile} change={v=>{setError(null);setInteracted(true);consent('sensitiveProfile',v);setEntryAnswers(p);}} compact/>}
-        {(consentMissing || !required) && consents.sensitiveProfile && <ConsentChoice kind="sensitivePublication" required={required && !optionalPublication} checked={consents.sensitivePublication} change={v=>{setError(null);setInteracted(true);consent('sensitivePublication',v);}}/>}
+        {(showingPrivacy || !required) && <ConsentGate kind="sensitiveProfile" required={required} checked={consents.sensitiveProfile} change={v=>{setError(null);setInteracted(true);consent('sensitiveProfile',v);setEntryAnswers(p);}} compact/>}
+        {(showingPrivacy || !required) && consents.sensitiveProfile && <ConsentChoice kind="sensitivePublication" required={required && !optionalPublication} checked={consents.sensitivePublication} change={v=>{setError(null);setInteracted(true);consent('sensitivePublication',v);}}/>}
         {required && optionalPublication && consents.sensitiveProfile && <details className="nf-intake-draft-help"><summary>عرض التفاصيل للأعضاء</summary><ConsentChoice kind="sensitivePublication" checked={consents.sensitivePublication} change={v=>consent('sensitivePublication',v)}/></details>}
-        {required && (!reviewing || Boolean(missingDetails?.length)) && consents.sensitiveProfile && <details className="nf-intake-draft-help"><summary>تعديل التفاصيل المحفوظة وإضافة الاختياري</summary>
+        {(showingPrivacy || detailsComplete) && required && (!reviewing || Boolean(missingDetails?.length)) && consents.sensitiveProfile && <details className="nf-intake-draft-help"><summary>تعديل التفاصيل المحفوظة وإضافة الاختياري</summary>
           <p>{reviewing ? 'تقدر تعدّل أي إجابة قبل الإرسال.' : 'تقدر ترجع لها في المراجعة الأخيرة.'}</p>
           <button type="button" className="nf-intake-policy" aria-pressed={allDetails} onClick={()=>setAllDetails(!allDetails)}>{allDetails?'عرض الأسئلة المتبقية فقط':'عرض كل تفاصيل الملف'}</button>
         </details>}
       </>}
-      {visibleIndex === 4 && chapter === 'details' && !basics.meetingPreference && nextStep && /(?:مقابل|نتقابل|أقابل|اقابل|لقاء|نلتقي|ألتقي|التقي|الشوفة|النظرة الشرعية)/u.test(nextStep) &&
+      {question?.key === 'meetingPreference' && !basics.meetingPreference && nextStep && /(?:مقابل|نتقابل|أقابل|اقابل|لقاء|نلتقي|ألتقي|التقي|الشوفة|النظرة الشرعية)/u.test(nextStep) &&
         <details className="nf-intake-draft-help"><summary>عن اللقاء، قلت للونا</summary><p dir="auto">{nextStep}</p></details>}
-      {chapter==='details'&&!showingPrivacy&&visibleIndex>0&&<MarriageBasicsFields fields={remaining?.filter(item=>item.slide===visibleIndex).map(item=>item.field)} activeSection={details[visibleIndex-1]} required={required} skinRequired={consents.sensitiveProfile} value={basics} gender={p.gender} sensitiveAllowed={consents.sensitiveProfile} onChange={marriageBasics=>answer({marriageBasics})}/>}
+      {chapter==='details'&&!showingPrivacy&&question&&<MarriageBasicsFields question={question.key} fields={remaining?.filter(item=>item.slide===topicIndex).map(item=>item.field)} activeSection={details[topicIndex-1]} required={required} skinRequired={consents.sensitiveProfile} value={basics} gender={p.gender} sensitiveAllowed={consents.sensitiveProfile} onChange={marriageBasics=>answer({marriageBasics})}/>}
+              {chapter==='details' && index===0 && question && !showingPrivacy && required && (!reviewing || Boolean(missingDetails?.length)) && consents.sensitiveProfile && <details className="nf-intake-draft-help"><summary>تعديل التفاصيل المحفوظة وإضافة الاختياري</summary>
+          <p>{reviewing ? 'تقدر تعدّل أي إجابة قبل الإرسال.' : 'تقدر ترجع لها في المراجعة الأخيرة.'}</p>
+          <button type="button" className="nf-intake-policy" aria-pressed={allDetails} onClick={()=>setAllDetails(!allDetails)}>{allDetails?'عرض الأسئلة المتبقية فقط':'عرض كل تفاصيل الملف'}</button>
+        </details>}
       </div>
     </MotionReveal>
     {!grouped && !scene && feedback}

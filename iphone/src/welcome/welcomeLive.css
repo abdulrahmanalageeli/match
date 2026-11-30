@@ -20,7 +20,7 @@
 .nf-welcome.wd-live::before, .nf-welcome.wd-live::after { content: none; }
 .wd-live-page {
   display: flex; flex-direction: column;
-  block-size: 100svh; max-inline-size: 460px; margin-inline: auto;
+  inline-size: 100%; block-size: 100svh; max-inline-size: 460px; margin-inline: auto; box-sizing: border-box;
   padding: calc(var(--nf-safe-top) + 12px) 20px calc(var(--nf-safe-bottom) + 14px);
 }
 
@@ -28,8 +28,10 @@
 .wd-live-top { display: flex; align-items: center; justify-content: space-between; min-block-size: 44px; }
 .wd-live-brand { display: inline-flex; align-items: center; gap: 7px; }
 .wd-live-brand b { color: var(--accent); font-size: 22px; font-weight: 800; letter-spacing: -.2px; }
-.wd-live-mark { display: block; position: relative; z-index: 3; will-change: transform; }
-.wd-live-mark .wd-logo-hero { --wd-logo: 36px; view-transition-name: none; }
+.wd-live-mark { display: block; position: relative; z-index: 3; inline-size: 36px; block-size: 36px; }
+/* Drawn at the arrival size and scaled down to the header, so the emblem never shows a stretched bitmap. */
+.wd-live-mark-art { position: absolute; left: 0; top: 0; inline-size: 140px; block-size: 140px; transform-origin: 0 0; transform: scale(calc(36 / 140)); }
+.wd-live-mark .wd-logo-hero { --wd-logo: 140px; margin: 0; view-transition-name: none; }
 .wd-live-login {
   min-block-size: 44px; padding-inline: 4px; border: 0; background: none;
   color: var(--muted); font: inherit; font-size: 14.5px; font-weight: 650;
@@ -37,11 +39,13 @@
 
 /* The live example. */
 .wd-live-demo { position: relative; flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; padding-top: 14px; }
-.wd-live-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-block-size: 44px; }
+.wd-live-meta { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; block-size: 44px; }
+.wd-live-meta > * { flex: none; }
+@media (max-width: 389px) { .wd-live-tag-more { display: none; } }
 .wd-live-tag {
   display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
   border: 1px solid var(--nf-row-divider); border-radius: 999px; background: #fff;
-  color: var(--muted); font-size: 11.5px; font-weight: 600;
+  color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap;
 }
 .wd-live-tag i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--rose); }
 .wd-live-dots { display: flex; align-items: center; margin-inline-end: -6px; }
@@ -72,7 +76,14 @@
 .wd-live-avatar--anon { background: radial-gradient(circle at 35% 30%, #f3e6eb, #d9c3cc); }
 .wd-live-avatar--anon i { background: none; color: var(--accent); }
 .wd-live-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.wd-live-window { position: relative; flex: 1 1 auto; min-block-size: 0; margin-top: 4px; overflow: hidden; }
+/* The window reaches to the screen edges and a little under the headline, so glows and card shadows
+   fade out on their own instead of being cut off at a box edge. fit() keeps the thread above the bleed. */
+.wd-live-window {
+  --wl-bleed: 44px;
+  position: relative; flex: 1 1 auto; min-block-size: 0; overflow: hidden;
+  margin: 4px -20px calc(-1 * var(--wl-bleed)); padding: 0 20px var(--wl-bleed);
+}
+.wd-live-copy { position: relative; z-index: 1; }
 .wd-live-window[data-scrolled] { -webkit-mask-image: linear-gradient(#0000, #000 34px); mask-image: linear-gradient(#0000, #000 34px); }
 .wd-live-thread { display: flex; flex-direction: column; gap: 7px; padding: 2px 2px 18px; transition: transform .5s var(--wl-ease); }
 

@@ -87,7 +87,9 @@ export function playLiveExample({ stage, window: frame, thread, dots, agree }: L
   };
   function fit(animate = true) {
     // The conversation grows downward; on short screens it scrolls up like a chat.
-    const overflow = Math.max(0, thread.scrollHeight - frame.clientHeight);
+    // The window's bottom padding is room for shadows to fade, not room for the conversation.
+    const room = frame.clientHeight - (parseFloat(getComputedStyle(frame).paddingBottom) || 0);
+    const overflow = Math.max(0, thread.scrollHeight - room);
     thread.style.transition = animate && !still ? '' : 'none';
     thread.style.transform = overflow ? `translateY(${-overflow}px)` : '';
     frame.toggleAttribute('data-scrolled', overflow > 0);

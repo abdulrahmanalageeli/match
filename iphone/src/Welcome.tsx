@@ -20,6 +20,8 @@ type WelcomeProps = {
 
 // The two halves of the emblem meet once per app session; later visits arrive composed.
 let arrivalSeen = false;
+// The header emblem (px) and the size its artwork is drawn at.
+const MARK_DOCKED = 36, MARK_ART = 140;
 
 function AppleMark() {
   return <svg width="17" height="20" viewBox="0 0 17 20" fill="currentColor" aria-hidden="true"><path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.3.8 1.4 0 2.3-1.2 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4ZM11.6 3c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5Z"/></svg>;
@@ -41,6 +43,7 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
   const setSheet = (open: boolean) => { if (onSheet) onSheet(open); else setOwnSheet(open); };
   const root = useRef<HTMLElement>(null);
   const mark = useRef<HTMLSpanElement>(null);
+  const markArt = useRef<HTMLSpanElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const agree = useRef<HTMLElement>(null);
@@ -60,16 +63,18 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
   // into the header and the page composes itself around it. Tap skips it.
   useLayoutEffect(() => {
     if (!arriving) return;
-    const node = mark.current;
-    if (!node) { setArriving(false); return; }
+    const node = mark.current, art = markArt.current;
+    if (!node || !art) { setArriving(false); return; }
+    // The emblem is drawn at its full arrival size and only ever scaled down, so it stays sharp
+    // (a small emblem scaled up is drawn from a small bitmap and looks soft on device).
     const box = node.getBoundingClientRect();
-    const scale = Math.min(140, innerWidth * .36) / box.width;
-    const dx = innerWidth / 2 - (box.left + box.width / 2), dy = innerHeight * .44 - (box.top + box.height / 2);
-    const docked = node.animate([
+    const scale = Math.min(MARK_ART, innerWidth * .36) / MARK_ART;
+    const dx = innerWidth / 2 - box.left - MARK_ART * scale / 2, dy = innerHeight * .44 - box.top - MARK_ART * scale / 2;
+    const docked = art.animate([
       { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
       // Hold at the centre, then ease only the move into the header.
       { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, offset: .74, easing: 'cubic-bezier(.32,.72,0,1)' },
-      { transform: 'none' },
+      { transform: `scale(${MARK_DOCKED / MARK_ART})` },
     ], { duration: 3300, fill: 'backwards' });
     // The page starts composing while the emblem is still settling into place.
     const compose = window.setTimeout(() => setArriving(false), 2850);
@@ -162,14 +167,14 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
     </div>}
     <div className="wd-live-page" inert={sheet || arriving || undefined}>
       <header className="wd-live-top">
-        <span className="wd-live-brand" role="img" aria-label="وُدَين"><span ref={mark} className="wd-live-mark"><LogoHero size="small"/></span><b aria-hidden="true">وُدَين</b></span>
+        <span className="wd-live-brand" role="img" aria-label="وُدَين"><span ref={mark} className="wd-live-mark"><span ref={markArt} className="wd-live-mark-art"><LogoHero size="small"/></span></span><b aria-hidden="true">وُدَين</b></span>
         <button type="button" className="nf-mast-login wd-live-login" onClick={onLogin}>لدي حساب</button>
       </header>
 
       <section className="wd-live-demo" aria-label="مثال توضيحي لطريقة عمل وُدَين"
         onPointerDown={startSwipe} onPointerUp={endSwipe} onPointerCancel={() => { swipe.current = null; }}>
         <div className="wd-live-meta">
-          <span className="wd-live-tag" data-yours={yours || undefined}><i/>{yours ? 'دورك · بدون تسجيل' : 'مثال توضيحي · كيف يعمل وُدَين'}</span>
+          <span className="wd-live-tag" data-yours={yours || undefined}><i/>{yours ? 'دورك · بدون تسجيل' : <>مثال توضيحي<span className="wd-live-tag-more"> · كيف يعمل وُدَين</span></>}</span>
           <div ref={dots} className="wd-live-dots" role="group" aria-label="الأمثلة">
             {liveExamples.map((item, index) => <button key={item.person} type="button" aria-label={`المثال ${index + 1}: ${item.person}`} aria-pressed={index === turn} onClick={() => showExample(index)}><i/></button>)}
             <button type="button" className="wd-live-try" aria-pressed={yours} onClick={() => showExample(liveExamples.length)}>جرّب بنفسك</button>

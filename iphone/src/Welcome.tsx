@@ -56,8 +56,8 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
 
   useLayoutEffect(() => { arrivalSeen = true; }, []);
 
-  // Arrival: the two halves meet at the centre of the screen, then the emblem docks
-  // into the header and the page composes itself around it.
+  // Arrival: the emblem's two halves meet at the centre and the name writes itself in. Then the emblem docks
+  // into the header and the page composes itself around it. Tap skips it.
   useLayoutEffect(() => {
     if (!arriving) return;
     const node = mark.current;
@@ -67,11 +67,12 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
     const dx = innerWidth / 2 - (box.left + box.width / 2), dy = innerHeight * .44 - (box.top + box.height / 2);
     const docked = node.animate([
       { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
-      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, offset: .6 },
+      // Hold at the centre, then ease only the move into the header.
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, offset: .74, easing: 'cubic-bezier(.32,.72,0,1)' },
       { transform: 'none' },
-    ], { duration: 2300, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'backwards' });
+    ], { duration: 3300, fill: 'backwards' });
     // The page starts composing while the emblem is still settling into place.
-    const compose = window.setTimeout(() => setArriving(false), 1750);
+    const compose = window.setTimeout(() => setArriving(false), 2850);
     const skip = () => { docked.finish(); setArriving(false); };
     window.addEventListener('pointerdown', skip, { once: true });
     window.addEventListener('keydown', skip, { once: true });
@@ -156,6 +157,9 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
 
   return <main ref={root} className="nf-welcome wd-live" dir="rtl" aria-labelledby="arrival-heading"
     data-arriving={arriving || undefined} data-sheet={sheet || undefined}>
+    {arriving && <div className="wd-live-intro" aria-hidden="true">
+      <div className="wd-live-intro-name"><b>وُدَين</b><span>من الوُدّ؛ محبّة وألفة بين اثنين.</span></div>
+    </div>}
     <div className="wd-live-page" inert={sheet || arriving || undefined}>
       <header className="wd-live-top">
         <span className="wd-live-brand" role="img" aria-label="وُدَين"><span ref={mark} className="wd-live-mark"><LogoHero size="small"/></span><b aria-hidden="true">وُدَين</b></span>

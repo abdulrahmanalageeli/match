@@ -6,6 +6,10 @@
   --wl-chip-line: #e8dde2;
   --wl-agree: #2f6b4f;
   --wl-talk: #95581a;
+  /* The emblem's own motion curves (defined for registration; the welcome needs them too). */
+  --wd-ease-ios: cubic-bezier(.32, .72, 0, 1);
+  --wd-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --wd-spring-soft: cubic-bezier(.22, 1.2, .36, 1);
   position: relative;
   min-block-size: 100svh;
   background: var(--paper);
@@ -241,3 +245,22 @@ html[data-nf-motion=reduced] .wd-live *, html[data-nf-motion=reduced] .wd-live *
   html:not([data-nf-motion=reduced]) .wd-live-replies.in .wd-live-reply:nth-child(2) { animation-delay: .08s; }
   html:not([data-nf-motion=reduced]) .wd-live-replies.in .wd-live-reply:nth-child(3) { animation-delay: .16s; }
 }
+
+/* Arrival: the emblem's halves meet, and the name writes itself in. */
+.wd-live-intro { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.wd-live-intro-name {
+  position: absolute; inset-inline: 0; top: calc(44% + min(70px, 18vw) + 22px);
+  display: grid; justify-items: center; gap: 8px; text-align: center;
+}
+.wd-live-intro-name b {
+  color: var(--accent); font-size: 40px; font-weight: 800; letter-spacing: -.3px; line-height: 1.1;
+  clip-path: inset(0 0 0 100%); animation: wl-write .9s cubic-bezier(.45, 0, .2, 1) 1.05s forwards, wl-intro-out .5s ease 2.35s forwards;
+}
+.wd-live-intro-name span {
+  color: var(--muted); font-size: 14.5px; opacity: 0;
+  animation: wl-intro-tagline .8s var(--wl-ease) 1.5s forwards, wl-intro-out .45s ease 2.3s forwards;
+}
+html .wd-live[data-arriving] .wd-logo-shine { animation-delay: 1.6s; }
+@keyframes wl-write { to { clip-path: inset(0 0 0 0); } }
+@keyframes wl-intro-tagline { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes wl-intro-out { to { opacity: 0; transform: translateY(-8px); filter: blur(4px); } }

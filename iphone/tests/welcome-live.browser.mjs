@@ -46,7 +46,11 @@ try {
   let page = await open('?native');
   assert.equal(await page.locator('.wd-live[data-arriving]').count(), 1, 'first visit arrives');
   assert.equal(await page.locator('.wd-live-page').evaluate(el => el.inert), true, 'controls wait for the page to compose');
-  await page.waitForFunction(() => !document.querySelector('.wd-live[data-arriving]'), null, { timeout: 4000 });
+  // The emblem's halves join and the name writes itself in.
+  assert.equal(await page.locator('.wd-logo-him').evaluate(el => getComputedStyle(el).animationName), 'wd-him-join');
+  await page.waitForTimeout(1700);
+  await page.screenshot({ path: resolve(output, 'welcome-arrival.png') });
+  await page.waitForFunction(() => !document.querySelector('.wd-live[data-arriving]'), null, { timeout: 6000 });
   await page.locator('.wd-live-luna').waitFor();
 
   // The member's words light up and lift out as answers, then settle on the match.

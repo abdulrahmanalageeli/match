@@ -601,6 +601,9 @@ export function HybridAssessment({
     ? selected(card.partner, choices) : undefined;
   const confirmOwn = capturedPartner && card && separateFor !== card.self.id
     ? card.self.options.find(option => option.code === capturedPartner.code) : undefined;
+  const partnerEvidence = confirmOwn && card
+    ? aiProposals.find(proposal => proposal.id === card.partner.id)?.evidence.find(item => !item.turnId.startsWith('context:'))?.quote
+    : undefined;
   const contextual = activeField && !direct && currentPractical && !selected(activeField, choices)
     ? statementContext(activeField.id, statements, Boolean(sharedPrompt)) : undefined;
   const displayField = activeField && (sharedPrompt ? {
@@ -860,8 +863,8 @@ export function HybridAssessment({
       </div>}
       {!(headerBack && card) && <h1 id={headingId} ref={heading} tabIndex={-1}>{card ? topic?.title ?? activeField?.label ?? card.self.label : 'راجع إجاباتك'}</h1>}
       {card && <small role="status" className="wi-hybrid-recorded" data-echo>{recorded}</small>}
-      {summarized.length > 0 && <div className="wi-topic-answers" aria-label="اختياراتك في هذا الموضوع">
-        {summarized.map(field => <button type="button" className="wi-topic-answer" key={field.id} disabled={disabled}
+      {summarized.some(field => !(confirmOwn && field === card?.partner)) && <div className="wi-topic-answers" aria-label="اختياراتك في هذا الموضوع">
+        {summarized.filter(field => !(confirmOwn && field === card?.partner)).map(field => <button type="button" className="wi-topic-answer" key={field.id} disabled={disabled}
           data-answer-id={field.id} onClick={() => pickQuestion(field)}>
           <span><small>{capturedPartner && field === card?.partner
             ? 'تفضيلك في الشريك من كلامك'
@@ -874,7 +877,17 @@ export function HybridAssessment({
         {pendingIds.has(card.self.id) ? <span>في حياتي · اقتراح لونا</span> : <span><Check size={15} aria-hidden="true"/> اختياري عن نفسي</span>}
         <strong>{selfAnswer.label}</strong>
       </p>}
-      {capturedPartner && card && !summarized.includes(card.partner) && <p className="wi-self-echo" data-suggested><span>تفضيلك في الشريك من كلامك</span><strong>{capturedPartner.label}</strong></p>}
+      {capturedPartner && card && (confirmOwn || !summarized.includes(card.partner)) && (confirmOwn
+        // Luna says what she understood, in a sentence, with the member's own words as the reason.
+        ? <div className="wi-luna-understood" data-carry-forward>
+          <span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>
+          <p>فهمت من كلامك أن اللي تتمناه في شريكك <strong>{capturedPartner.label}</strong></p>
+          {partnerEvidence && <q dir="auto">{partnerEvidence}</q>}
+          {summarized.includes(card.partner) && <button type="button" className="wi-luna-correct" disabled={disabled} data-answer-id={card.partner.id}
+            onClick={() => pickQuestion(card.partner)}><Pencil aria-hidden="true" size={13}/> مو دقيق؟ عدّلها</button>}
+          <p className="wi-luna-ask">وأنت، هل هذا اختيارك لنفسك أيضًا؟</p>
+        </div>
+        : <p className="wi-self-echo" data-suggested><span>تفضيلك في الشريك من كلامك</span><strong>{capturedPartner.label}</strong></p>)}
       {(!composed || !showChoiceCard) && questionEvidence}
       {card ? <div className="wi-hybrid-card" onClickCapture={event => {
         if (!event.detail || !(event.target as Element).closest('.wi-hybrid-option, .wi-answer-segment')) return;
@@ -891,7 +904,7 @@ export function HybridAssessment({
           <p>{sharedDecisionLabel(sharedTopic!,savedArrangement.code,savedArrangement.label)}</p>
           <MotionPressButton type="button" className="wi-button wi-button-primary" disabled={disabled} onClick={()=>commitField(card.partner,savedArrangement.code)}>أعتمد هذا الترتيب لنا</MotionPressButton>
         </div>}
-        {confirmOwn && card && <div className="wi-saved-arrangement">
+        {confirmOwn && card && <div className="wi-saved-arrangement" data-reply>
           <MotionPressButton type="button" className="wi-button wi-button-primary" disabled={disabled} onClick={() => commitField(card.self, confirmOwn.code)}>{sharedTopic === 'children_plan' && confirmOwn.code === 'A' ? 'الإنجاب ضمن خطتي أيضًا' : 'أعتمد هذا الاختيار لنفسي أيضًا'}</MotionPressButton>
           <button type="button" className="wi-link" disabled={disabled} onClick={() => setSeparateFor(card.self.id)}>أختار لنفسي بشكل مختلف</button>
         </div>}

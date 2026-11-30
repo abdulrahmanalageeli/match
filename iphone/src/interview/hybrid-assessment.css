@@ -540,3 +540,33 @@ html[data-nf-keyboard] .cm-sheet.wi-context-sheet {
   position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
 .wi-hybrid[data-registration] .wi-assessment-progress { grid-column: 1 / -1; }
+/* Carry-forward: Luna speaks, the member replies. */
+.wi-luna-understood {
+  max-inline-size: 92%; inline-size: fit-content; margin: 2px 0 14px; padding: 13px 16px 14px;
+  border-radius: 22px; border-end-start-radius: 7px; background: #f5f0f2; color: var(--ink);
+  font-size: 1rem; line-height: 1.75;
+}
+.wi-luna-understood .wi-speaker { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--muted); font-size: .75rem; font-weight: 650; }
+.wi-luna-understood .wi-speaker img { inline-size: 16px; block-size: 16px; object-fit: contain; }
+.wi-luna-understood p { margin: 0; }
+.wi-luna-understood strong { color: var(--accent); font-weight: 750; }
+.wi-luna-understood q {
+  display: block; margin: 8px 0; padding-inline-start: 11px; border-inline-start: 2px solid #c9a9b5;
+  color: var(--supporting-ink, #575158); font-size: .9375rem; line-height: 1.7; quotes: "«" "»";
+}
+.wi-luna-understood .wi-luna-ask { margin-top: 6px; font-weight: 700; }
+.wi-saved-arrangement[data-reply] { justify-items: end; gap: 8px; }
+.wi-saved-arrangement[data-reply] .wi-button-primary {
+  inline-size: auto; min-block-size: 48px; padding: 10px 20px; border-radius: 22px; border-end-end-radius: 7px;
+}
+.wi-saved-arrangement[data-reply] .wi-link {
+  justify-self: end; min-block-size: 44px; padding: 9px 16px; border: 1px solid #dccbd2; border-radius: 22px; border-end-end-radius: 7px;
+  background: #fff; color: var(--accent); font-weight: 650; text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-luna-understood { animation: wi-turn-in 260ms ease-out both; }
+}
+.wi-luna-correct {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; margin-block: 2px -2px; padding: 4px 0;
+  border: 0; background: none; color: var(--muted); font: inherit; font-size: .8125rem; text-decoration: underline; text-underline-offset: 3px;
+}

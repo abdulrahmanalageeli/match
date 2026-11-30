@@ -695,7 +695,7 @@ try {
     },
   };
   await page.goto(url);
-  await page.getByText('تفضيلك في الشريك من كلامك', {exact:true}).waitFor();
+  await page.locator('.wi-luna-understood[data-carry-forward]').getByText('وأنت، هل هذا اختيارك لنفسك أيضًا؟', {exact:true}).waitFor();
   await page.screenshot({path:resolve(output,'luna-carry-forward-compact.png'),animations:'disabled'});
   await card.getByRole('button', {name:'الإنجاب ضمن خطتي أيضًا',exact:true}).click();
   await card.locator('[data-field-id="preference:marriage_timeline:self"]').waitFor();

@@ -416,6 +416,7 @@ try{
  await housing.click();
  await housingSheet.waitFor();
  assert.equal(await housingSheet.locator('input').count(),0);
+ await housingSheet.evaluate(node=>Promise.all(node.getAnimations({subtree:true}).map(animation=>animation.finished.catch(()=>undefined))));
  const [firstRow,secondRow]=await Promise.all([homeChoice.boundingBox(),nextHomeChoice.boundingBox()]);
  assert.equal(firstRow.width,secondRow.width);
  assert.ok(firstRow.y+firstRow.height<=secondRow.y);

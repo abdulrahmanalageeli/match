@@ -37,12 +37,17 @@
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) { --wd-photo-pill: #24171d80; }
 /* Compatibility: your liquid mark, large as in «جميع الملفات», set straight on the photo's top corner
    over a soft shade, with the number in white. */
-.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-card-portrait::before {
-  content: ""; position: absolute; inset: 0 0 auto; height: 34%; z-index: 1; pointer-events: none;
-  background: radial-gradient(120% 100% at 0% 0%, #1c0e1466, transparent 62%);
-}
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-card-portrait::before { content: none; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit { position: absolute; z-index: 3; top: 12px; left: 12px; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-card-fit-summary { margin: 0; }
+/* The photograph itself softens behind the mark: a blur that fades out at its edges,
+   so there is no container, only a calmer patch of the same picture. */
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit::before {
+  content: ""; position: absolute; inset: -22px -28px -22px -22px; z-index: -1; pointer-events: none; border-radius: 50%;
+  -webkit-backdrop-filter: blur(18px) saturate(1.2) brightness(.7); backdrop-filter: blur(18px) saturate(1.2) brightness(.7);
+  -webkit-mask-image: radial-gradient(closest-side, #000 45%, transparent 100%); mask-image: radial-gradient(closest-side, #000 45%, transparent 100%);
+}
+.phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit { isolation: isolate; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit .df-read-fit {
   position: relative; display: inline-flex; align-items: center; min-height: 52px; padding: 2px 4px; border: 0; border-radius: 16px;
   background: none; box-shadow: none; color: #fff;

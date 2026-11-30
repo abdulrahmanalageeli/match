@@ -10,6 +10,7 @@ import { SignupBasicsSlides, signupSlideCount, prefersReducedMotion, viewTransit
 import { RegistrationProgress, type RegistrationStep } from './RegistrationProgress';
 import { CriteriaSteps } from './CriteriaSteps';
 import { LogoHero } from './LogoHero';
+import { JourneyPreview, type JourneyStage } from './JourneyPreview';
 import { flushSync } from 'react-dom';
 import { MensPhotoChoice } from './MensPhotoChoice';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
@@ -443,6 +444,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   if(!consents.assessment)reviewAnswers=withoutAssessment(reviewAnswers);
   if(reviewAnswers.gender==='woman'&&reviewAnswers.publicAvatar===undefined&&reviewAnswers.marriageBasics?.dressStyle&&reviewAnswers.marriageBasics?.skinTone&&!portraitChange&&!initial?.portrait)
     reviewAnswers={...reviewAnswers,publicAvatar:{style:reviewAnswers.marriageBasics.dressStyle,skinTone:reviewAnswers.marriageBasics.skinTone}};
+  // Shown once, between the basics and the questions Wudayn matches on.
+  const [journeyOpen, setJourneyOpen] = useState(false);
   const [editorHome, setEditorHome] = useState(() => Boolean(initial) && draft.step === 'identity' && !draft.returnToReview);
   const [storyPart,setStoryPart]=useState<StoryPart>();
   const originalAnswers=initialDraft(draftOwner,initial).answers;
@@ -846,12 +849,28 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
         launchEvent('completed', chapter.key, draftOwner);
         if (storyComplete) launchEvent('completed', 'story', draftOwner);
       }
+      if (!editing && !draft.returnToReview && chapter.key === 'identity' && next === 'compatibility' && includeCompatibility) {
+        setJourneyOpen(true);
+        return;
+      }
       move(draft.returnToReview ? "review" : storyComplete ? 'avatar' : next);
     }
   }
   function field(key: Issue['field']) {
     return { "data-field": key, "aria-invalid": error?.field === key || undefined, "aria-describedby": error?.field === key ? "nf-intake-error" : undefined };
   }
+  const journeyStages: JourneyStage[] = (() => {
+    const minutes = (questions: number, seconds: number) => Math.max(1, Math.ceil(questions * seconds / 60));
+    const assessment = dimensions.reduce((sum, topic) => sum + practicalAnswerKeys(topic, p.assessmentVersion).length, 0) + personalityQuestions.length;
+    const criteria = Object.keys(criterionLabels).filter(key => p.gender === 'man' || !['dressStyle', 'dressFlexibility'].includes(key)).length + 4;
+    return [
+      { key: 'assessment', label: 'جلسة التوافق', note: 'حوار مع لونا وأسئلة سريعة عن حياتك وشخصيتك', minutes: minutes(assessment, 8) },
+      { key: 'details', label: 'تفاصيلك', note: 'الطول، اللغات، وتفاصيل الزواج', minutes: minutes(signupSlideCount('details'), 10) },
+      { key: 'criteria', label: 'معايير الشريك', note: 'اللي يهمّك في شريك حياتك', minutes: minutes(criteria, 8) },
+      { key: 'profile', label: 'ملفك وصورتك', note: 'نبذة بكلماتك وصورة ملفك', minutes: 3 },
+      { key: 'review', label: 'المراجعة', note: 'نظرة أخيرة قبل الإرسال', minutes: 2 },
+    ];
+  })();
   const assessmentStep = !editing && consents.assessment && ['compatibility','personality','beena'].includes(chapter.key);
   const compatibilityComplete = dimensions.every(topic => practicalAnswerKeys(topic, p.assessmentVersion)
     .every(key => topic.options.some(option => option.code === p.surveyAnswers?.[key])));
@@ -1078,6 +1097,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               </>}
             </div>
           </MotionReveal>
+          {journeyOpen && <JourneyPreview stages={journeyStages} onBack={() => setJourneyOpen(false)}
+            onStart={() => { setJourneyOpen(false); move('compatibility'); }}/>}
           {!editing && <>
             {draftDetails}
             {assessmentStep && <WhyWudayn label="كيف تتحول إجاباتي إلى توافق مفهوم؟"/>}

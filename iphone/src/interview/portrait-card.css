@@ -34,15 +34,15 @@
   transform-origin: right; transition: transform .5s var(--wl-ease, cubic-bezier(.32,.72,0,1));
 }
 /* The count: the number of answers is the figure; «من ٤٦» stays small beside it. */
-.wi-portrait-count { display: inline-flex; align-items: baseline; gap: 4px; color: var(--wp-soft); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wi-portrait-count { transform-origin: center; display: inline-flex; align-items: baseline; gap: 4px; color: var(--wp-soft); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .wi-portrait-number { display: inline-grid; overflow: hidden; block-size: 1.5em; line-height: 1.5; }
 .wi-portrait-number > bdi { grid-area: 1 / 1; display: block; text-align: center; }
 /* The old number leaves upward as the new one arrives from below. */
 .wi-portrait-number > bdi[data-out] { animation: wi-count-out .36s cubic-bezier(.32,.72,0,1) both; }
-@keyframes wi-count-out { to { transform: translateY(-85%); opacity: 0; filter: blur(2px); } }
+@keyframes wi-count-out { to { transform: translateY(-85%); opacity: 0; } }
 .wi-portrait-number > bdi[data-tick] { animation: wi-count-in .42s cubic-bezier(.34,1.4,.64,1) both; }
 .wi-portrait-count small { font-size: inherit; font-weight: 500; opacity: .8; }
-@keyframes wi-count-in { from { transform: translateY(85%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
+@keyframes wi-count-in { from { transform: translateY(85%); opacity: 0; } to { transform: none; opacity: 1; } }
 .wi-portrait-head > svg { flex: none; color: var(--wp-soft); transform: rotate(180deg); }
 
 .wi-portrait-lines { display: grid; gap: 9px; }
@@ -70,7 +70,7 @@
 /* The questions scroll clear of the card. */
 :is(dialog, body):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 132px; }
 /* Anything scrolled into view (focus, an edited answer) stops above the card. */
-html:has(.wi-portrait-card), :is(dialog, body):has(> .wi-portrait-card) :is(.wi-content, .wi-shell) { scroll-padding-block-end: 140px; }
+:is(dialog, body):has(> .wi-portrait-card) :is(.wi-content, .wi-shell) { scroll-padding-block-end: 140px; }
 /* While typing, the card steps aside and leaves the space to the words. */
 html[data-nf-keyboard] .wi-portrait-card { visibility: hidden; opacity: 0; }
 html[data-nf-keyboard] :is(dialog, body):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 0; }
@@ -127,19 +127,20 @@ dialog:has(.wi-assessment-action-region:not(:empty)):has(> .wi-portrait-card) .w
   color: #fff7f9; font-size: .8125rem; font-weight: 800; line-height: 1.6; pointer-events: none;
   text-shadow: 0 0 10px #f3dbe4cc;
 }
-/* The chosen answer fills with burgundy from where it was touched. */
+/* The chosen answer fills with burgundy from where it was touched: a soft disc that grows from
+   the touch (transform and opacity only, so it stays on the compositor). */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-nf-motion=reduced]) .wi-hybrid-option { position: relative; isolation: isolate; overflow: hidden; }
   html:not([data-nf-motion=reduced]) .wi-hybrid-option[aria-pressed="true"]::after {
-    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: radial-gradient(circle at var(--tap-x, 85%) var(--tap-y, 50%), #631c3729, #631c3712 70%);
+    content: ''; position: absolute; z-index: -1; pointer-events: none;
+    inset-inline-start: auto; left: var(--tap-x, 85%); top: var(--tap-y, 50%);
+    inline-size: 260%; aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(circle, #631c3726 0, #631c3714 60%, #631c3712 100%);
+    transform: translate(-50%, -50%) scale(1);
     animation: wi-answer-fill .44s cubic-bezier(.32,.72,0,1) both;
   }
 }
-@keyframes wi-answer-fill {
-  from { clip-path: circle(0 at var(--tap-x, 85%) var(--tap-y, 50%)); }
-  to { clip-path: circle(140% at var(--tap-x, 85%) var(--tap-y, 50%)); }
-}
+@keyframes wi-answer-fill { from { transform: translate(-50%, -50%) scale(0); opacity: .6; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .wi-portrait-card { overflow: hidden; }
 .wi-portrait-sheen {
   position: absolute; inset: 0; opacity: 0; pointer-events: none; transform: translateX(120%);

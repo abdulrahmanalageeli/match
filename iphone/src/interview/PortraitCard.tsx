@@ -27,8 +27,8 @@ function celebrate(card: HTMLElement | null) {
     plus.animate([{ transform: 'translate(8px, 3px) scale(.7)', opacity: 0 }, { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: .3 },
       { transform: 'translate(-2px, -6px)', opacity: 1, offset: .7 }, { transform: 'translate(-4px, -9px)', opacity: 0 }],
       { duration: 900, easing: 'cubic-bezier(.2,.7,.25,1)' }).onfinish = () => plus.remove();
-    count.animate([{ textShadow: '0 0 0 #f3dbe400' }, { textShadow: '0 0 12px #f3dbe4' }, { textShadow: '0 0 0 #f3dbe400' }],
-      { duration: 620, easing: 'ease-out' });
+    count.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .3 }, { transform: 'scale(1)' }],
+      { duration: 520, easing: 'cubic-bezier(.32,.72,0,1)' });
   }
 }
 

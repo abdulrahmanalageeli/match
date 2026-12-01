@@ -6,7 +6,7 @@ export function WhyWudayn({label='ما الذي يختلف في وُدَين؟',
  const dialog=useRef<HTMLDialogElement>(null),id=useId();
  return <>
   {compact
-    ? <button type="button" className="wd-why-link wd-why-icon" onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog" aria-label={label} title={label}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.85.85c0 1.65-2.45 2.3-2.45 3.6"/><path d="M12 17h.01" strokeWidth="2.2"/></svg></button>
+    ? <button type="button" className="wd-why-link wd-why-icon" onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog" aria-label={label} title={label}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9M15 3.5a9 9 0 0 1 5.5 5.5M9.6 9.6q0-2.6 2.4-2.6t2.4 2.4q0 1.6-2.4 2.6v1.6M12 17h.1"/></svg></button>
     : <button type="button" className="wd-why-link" onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog">{label}<ArrowLeft size={14}/></button>}
   <dialog ref={dialog} className="wd-why-dialog" dir="rtl" aria-labelledby={id} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}>
    <div className="wd-why-content">

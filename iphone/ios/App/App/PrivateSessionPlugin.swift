@@ -229,21 +229,28 @@ enum CaptureScope: String {
 }
 
 // A solid, member-independent background also serves as the underlay behind
-// the existing protected one-time photo renderer.
+// the existing protected one-time photo renderer. It is drawn as the back of
+// an invitation card: a wine field, a mashrabiya screen set inside a double
+// rose-gold frame, the gold emblem at the centre and a "no capture" camera.
 final class WudaynPrivacyNote: UIView {
-    private let ivory = UIColor(red: 1, green: 0.97, blue: 0.91, alpha: 1)
+    private let ivory = UIColor(red: 1, green: 0.97, blue: 0.94, alpha: 1)
+    private static let fieldTop = UIColor(red: 0.361, green: 0.106, blue: 0.200, alpha: 1)
+    private static let fieldBottom = UIColor(red: 0.290, green: 0.071, blue: 0.161, alpha: 1)
+    private static let gold = UIColor(red: 0.886, green: 0.769, blue: 0.588, alpha: 1)
+    // The lockup artwork is 208 x 268 pt; the emblem's centre sits 104 pt from its top.
+    private static let lockupSize = CGSize(width: 208, height: 268)
+    private static let markCentre: CGFloat = 104
     let heading = UILabel()
     let detail = UILabel()
     let button = UIButton(type: .system)
-    private let profileLock = UIImageView()
-    private let chatArtwork = UIImageView()
-    private let wordmark = UILabel()
+    private let camera = UIImageView()
+    private let lockup = UIImageView()
+    private let topStack = UIStackView()
+
     func setArtwork(for scope: CaptureScope, isScreenshotBacking: Bool = false) {
         let profileNote = isScreenshotBacking && scope == .profile
         let showsText = profileNote || scope == .publicScreen
-        chatArtwork.isHidden = scope != .chat || chatArtwork.image == nil
-        profileLock.isHidden = scope != .profile
-        wordmark.isHidden = !showsText
+        camera.isHidden = scope == .publicScreen
         heading.isHidden = !showsText
         detail.isHidden = !showsText
         if profileNote {
@@ -255,24 +262,37 @@ final class WudaynPrivacyNote: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        backgroundColor = UIColor(red: 0.267, green: 0.075, blue: 0.153, alpha: 1)
+        backgroundColor = Self.fieldBottom
         isOpaque = true
         contentMode = .redraw
         accessibilityViewIsModal = true
         semanticContentAttribute = .forceRightToLeft
+        maximumContentSizeCategory = .accessibilityMedium
 
-        wordmark.text = "وُدَين"
-        wordmark.font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: .systemFont(ofSize: 48, weight: .semibold))
-        heading.font = .preferredFont(forTextStyle: .title2)
-        detail.font = .preferredFont(forTextStyle: .body)
-        for label in [wordmark, heading, detail] {
-            label.textColor = ivory
+        heading.font = UIFontMetrics(forTextStyle: .title3).scaledFont(for: .systemFont(ofSize: 20, weight: .bold))
+        detail.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 15))
+        for label in [heading, detail] {
             label.textAlignment = .center
             label.numberOfLines = 0
             label.adjustsFontForContentSizeCategory = true
+            label.layer.shadowColor = UIColor(red: 0.08, green: 0.01, blue: 0.04, alpha: 1).cgColor
+            label.layer.shadowOpacity = 0.55
+            label.layer.shadowRadius = 5
+            label.layer.shadowOffset = CGSize(width: 0, height: 2)
         }
+        heading.textColor = ivory
+        detail.textColor = UIColor(red: 0.92, green: 0.84, blue: 0.87, alpha: 1)
         heading.accessibilityTraits.insert(.header)
-        detail.textColor = UIColor(red: 0.94, green: 0.83, blue: 0.80, alpha: 1)
+
+        camera.image = Self.brandImage("wudayn-privacy-camera")
+        camera.contentMode = .scaleAspectFit
+        camera.isAccessibilityElement = true
+        camera.accessibilityLabel = "ممنوع تصوير الشاشة"
+        lockup.image = Self.brandImage("wudayn-privacy-lockup")
+        lockup.contentMode = .scaleAspectFit
+        lockup.isAccessibilityElement = true
+        lockup.accessibilityLabel = "وُدَين"
+
         var configuration = UIButton.Configuration.tinted()
         configuration.baseForegroundColor = ivory
         configuration.baseBackgroundColor = ivory
@@ -283,87 +303,129 @@ final class WudaynPrivacyNote: UIView {
         touchHeight.priority = .defaultHigh
         touchHeight.isActive = true
 
-        let stack = UIStackView(arrangedSubviews: [wordmark, heading, detail, button])
-        if let path = Bundle.main.path(forResource: "wudayn-emblem-v2", ofType: "png", inDirectory: "public/brand"),
-           let image = UIImage(contentsOfFile: path) {
-            let seal = UIView()
-            seal.layer.borderWidth = 1
-            seal.layer.borderColor = UIColor(red: 0.86, green: 0.73, blue: 0.58, alpha: 0.55).cgColor
-            seal.layer.cornerRadius = 32
-            let mark = UIImageView(image: image.withRenderingMode(.alwaysTemplate))
-            mark.contentMode = .scaleAspectFit
-            mark.tintColor = ivory
-            mark.translatesAutoresizingMaskIntoConstraints = false
-            seal.addSubview(mark)
-            if let url = Bundle.main.url(forResource: "wudayn-privacy-lock", withExtension: "webp", subdirectory: "public/brand") {
-                profileLock.image = UIImage(contentsOfFile: url.path)
-                profileLock.frame = CGRect(x: 0, y: 0, width: 64, height: 64)
-                profileLock.contentMode = .scaleAspectFill
-                profileLock.layer.cornerRadius = 32
-                profileLock.clipsToBounds = true
-                profileLock.isHidden = true
-                seal.addSubview(profileLock)
-            }
-            stack.insertArrangedSubview(seal, at: 0)
-            NSLayoutConstraint.activate([
-                seal.widthAnchor.constraint(equalToConstant: 64), seal.heightAnchor.constraint(equalToConstant: 64),
-                mark.centerXAnchor.constraint(equalTo: seal.centerXAnchor), mark.centerYAnchor.constraint(equalTo: seal.centerYAnchor),
-                mark.widthAnchor.constraint(equalToConstant: 36), mark.heightAnchor.constraint(equalToConstant: 40)
-            ])
+        for view in [camera, heading, detail] as [UIView] { topStack.addArrangedSubview(view) }
+        topStack.axis = .vertical
+        topStack.spacing = 6
+        topStack.alignment = .center
+        topStack.setCustomSpacing(8, after: camera)
+        for view in [topStack, lockup, button] as [UIView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
         }
-        stack.axis = .vertical
-        stack.spacing = 8
-        stack.alignment = .center
-        stack.setCustomSpacing(20, after: wordmark)
-        stack.setCustomSpacing(18, after: detail)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        let scroll = UIScrollView()
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        scroll.alwaysBounceVertical = false
-        addSubview(scroll)
-        scroll.addSubview(stack)
-        let guide = scroll.contentLayoutGuide
-        let centerHeight = guide.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor)
-        centerHeight.priority = .defaultLow
+        // The emblem sits at the exact centre; large text pushes it down rather than overlapping.
+        let centred = lockup.centerYAnchor.constraint(equalTo: centerYAnchor, constant: Self.lockupSize.height / 2 - Self.markCentre)
+        centred.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor),
-            guide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
-            guide.heightAnchor.constraint(greaterThanOrEqualTo: scroll.frameLayoutGuide.heightAnchor),
-            centerHeight,
-            stack.centerYAnchor.constraint(equalTo: guide.centerYAnchor),
-            stack.topAnchor.constraint(greaterThanOrEqualTo: guide.topAnchor, constant: 20),
-            stack.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 28),
-            stack.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -28)
+            camera.widthAnchor.constraint(equalToConstant: 52),
+            camera.heightAnchor.constraint(equalToConstant: 52),
+            lockup.widthAnchor.constraint(equalToConstant: Self.lockupSize.width),
+            lockup.heightAnchor.constraint(equalToConstant: Self.lockupSize.height),
+            lockup.centerXAnchor.constraint(equalTo: centerXAnchor),
+            centred,
+            topStack.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 28),
+            topStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 40),
+            topStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -40),
+            topStack.bottomAnchor.constraint(lessThanOrEqualTo: lockup.topAnchor, constant: 8),
+            button.topAnchor.constraint(equalTo: lockup.bottomAnchor, constant: -8),
+            button.centerXAnchor.constraint(equalTo: centerXAnchor),
+            button.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 40)
         ])
-        if let url = Bundle.main.url(forResource: "wudayn-chat-privacy", withExtension: "webp", subdirectory: "public/brand"),
-           let image = UIImage(contentsOfFile: url.path) {
-            chatArtwork.image = image
-            chatArtwork.frame = bounds
-            chatArtwork.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            chatArtwork.contentMode = .scaleAspectFill
-            chatArtwork.clipsToBounds = true
-            chatArtwork.isHidden = true
-            chatArtwork.isUserInteractionEnabled = false
-            addSubview(chatArtwork)
-        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    private static func brandImage(_ name: String) -> UIImage? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "public/brand") else { return nil }
+        return UIImage(contentsOfFile: url.path)
+    }
+
     override func draw(_ rect: CGRect) {
-        super.draw(rect)
-        let radius = min(bounds.width, bounds.height) * 0.80
-        UIColor(red: 0.86, green: 0.69, blue: 0.53, alpha: 0.28).setStroke()
-        for center in [CGPoint(x: bounds.minX, y: bounds.minY - radius * 0.50),
-                       CGPoint(x: bounds.maxX, y: bounds.maxY + radius * 0.50)] {
-            for inset: CGFloat in [0, 9] {
-                let arc = UIBezierPath(arcCenter: center, radius: radius + inset, startAngle: 0, endAngle: 2 * .pi, clockwise: true)
-                arc.lineWidth = 1
-                arc.stroke()
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        let space = CGColorSpaceCreateDeviceRGB()
+        if let wash = CGGradient(colorsSpace: space, colors: [Self.fieldTop.cgColor, Self.fieldBottom.cgColor] as CFArray, locations: [0, 1]) {
+            context.drawLinearGradient(wash, start: CGPoint(x: bounds.midX, y: bounds.minY), end: CGPoint(x: bounds.midX, y: bounds.maxY), options: [])
+        }
+        let glow = UIColor(red: 0.478, green: 0.180, blue: 0.290, alpha: 0.55)
+        if let light = CGGradient(colorsSpace: space, colors: [glow.cgColor, glow.withAlphaComponent(0).cgColor] as CFArray, locations: [0, 1]) {
+            let top = CGPoint(x: bounds.midX, y: bounds.minY)
+            context.drawRadialGradient(light, startCenter: top, startRadius: 0, endCenter: top, endRadius: bounds.width * 0.9, options: [])
+        }
+
+        let card = bounds.insetBy(dx: 16, dy: 16)
+        guard card.width > 80, card.height > 80 else { return }
+        let radius: CGFloat = 34
+        let outline = UIBezierPath(roundedRect: card, cornerRadius: radius)
+        context.saveGState()
+        outline.addClip()
+        drawLattice(in: card)
+        context.restoreGState()
+
+        Self.gold.withAlphaComponent(0.78).setStroke()
+        outline.lineWidth = 1
+        outline.stroke()
+        let inner = UIBezierPath(roundedRect: card.insetBy(dx: 5, dy: 5), cornerRadius: radius - 5)
+        Self.gold.withAlphaComponent(0.3).setStroke()
+        inner.lineWidth = 1
+        inner.stroke()
+        // A small gold diamond breaks the frame at the top and bottom, as on engraved stationery.
+        for (y, field) in [(card.minY, Self.fieldTop), (card.maxY, Self.fieldBottom)] {
+            let centre = CGPoint(x: card.midX, y: y)
+            field.setFill()
+            Self.diamond(centre, 10.6).fill()
+            UIColor(red: 0.914, green: 0.812, blue: 0.647, alpha: 1).setFill()
+            Self.diamond(centre, 4.95).fill()
+        }
+    }
+
+    private static func diamond(_ centre: CGPoint, _ reach: CGFloat) -> UIBezierPath {
+        let path = UIBezierPath()
+        path.move(to: CGPoint(x: centre.x, y: centre.y - reach))
+        path.addLine(to: CGPoint(x: centre.x + reach, y: centre.y))
+        path.addLine(to: CGPoint(x: centre.x, y: centre.y + reach))
+        path.addLine(to: CGPoint(x: centre.x - reach, y: centre.y))
+        path.close()
+        return path
+    }
+
+    // Beads and turned bars on a diagonal grid, strongest along the frame and
+    // clearing toward the centre so the emblem and text sit on plain wine.
+    private func drawLattice(in card: CGRect) {
+        let tile: CGFloat = 26
+        let bead = tile * 0.12
+        let half = tile / 2
+        let radiusX = card.width * 0.78
+        let radiusY = card.height * 0.62
+        let centre = CGPoint(x: card.midX, y: card.midY)
+        let reach = Int(hypot(card.width, card.height) / 2 / tile) + 2
+        let turn = CGFloat(cos(Double.pi / 4))
+        let reachable = card.insetBy(dx: -tile, dy: -tile)
+        let bands = (0..<6).map { _ in UIBezierPath() }
+        for i in -reach...reach {
+            for j in -reach...reach {
+                let u = CGFloat(i) * tile
+                let v = CGFloat(j) * tile
+                let point = CGPoint(x: centre.x + (u - v) * turn, y: centre.y + (u + v) * turn)
+                guard reachable.contains(point) else { continue }
+                let distance = hypot((point.x - centre.x) / radiusX, (point.y - centre.y) / radiusY)
+                let strength = min(max((distance - 0.45) / 0.55, 0), 1)
+                guard strength > 0.02 else { continue }
+                let path = bands[min(5, Int(strength * 6))]
+                path.move(to: CGPoint(x: point.x + bead, y: point.y))
+                path.addArc(withCenter: point, radius: bead, startAngle: 0, endAngle: 2 * CGFloat.pi, clockwise: true)
+                for step in 0..<4 {
+                    let angle = CGFloat.pi / 4 + CGFloat(step) * CGFloat.pi / 2
+                    let dx = cos(angle)
+                    let dy = sin(angle)
+                    path.move(to: CGPoint(x: point.x + dx * bead, y: point.y + dy * bead))
+                    path.addLine(to: CGPoint(x: point.x + dx * half, y: point.y + dy * half))
+                }
             }
+        }
+        let line = UIColor(red: 0.863, green: 0.733, blue: 0.557, alpha: 1)
+        for (index, path) in bands.enumerated() {
+            line.withAlphaComponent(0.32 * (CGFloat(index) + 0.5) / 6).setStroke()
+            path.lineWidth = 0.6
+            path.stroke()
         }
     }
 }

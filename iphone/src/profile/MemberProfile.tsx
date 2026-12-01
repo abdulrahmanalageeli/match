@@ -196,7 +196,7 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
             {person.publicAvatar ? <AvatarPortrait avatar={person.publicAvatar} discovery={protectIdentity ? {name:person.alias} : undefined}/>
               : photo && protectIdentity ? <DiscoveryPhoto src={photo} name={person.alias}/>
               : photo ? <img src={photo} alt={privateDemo ? `الصورة الشخصية لـ ${person.alias}` : `صورة توضيحية لملف ${person.alias}`} onError={()=>setFailed(true)}/>
-              : <img src="/brand/wudayn-privacy-lock.webp" alt="صورة خاصة"/>}
+              : <img src="/brand/wudayn-privacy-profile.webp" alt="صورة خاصة"/>}
           </div>}
         {(!person.portrait||person.isDemo)&&!privateDemo&&<div className="mp-portrait-caption">{person.isDemo?'ملف للمعاينة':person.publicAvatar?'صورة رمزية اختيارية':photo?'شخصية توضيحية · صورة مولّدة':<><LockKeyhole size={12}/> الصور تُشارك بخصوصية</>}</div>}
       </div>

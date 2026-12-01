@@ -208,7 +208,7 @@ try {
   await page.locator('.mp-hero .wd-private-name[data-portrait-state="ready"]').waitFor();
   const profilePortrait = page.locator('.mp-portrait .wd-private-portrait[data-portrait-state="ready"]');
   await profilePortrait.waitFor();
-  assert.match(await profilePortrait.evaluate(node=>getComputedStyle(node).backgroundImage), /wudayn-private-avatar/);
+  assert.match(await profilePortrait.evaluate(node=>getComputedStyle(node).backgroundImage), /wudayn-privacy-profile/);
   assert.equal(await page.locator('.mp-portrait img, .mp-portrait svg').count(), 0);
   assert.equal(await name.locator('span').evaluate(node=>getComputedStyle(node).visibility), 'hidden');
   const gallery = page.getByRole('button',{name:'تكبير الصورة 1'});

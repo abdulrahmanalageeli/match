@@ -1,15 +1,36 @@
-/* This is also the visible surface underneath a capture-excluded iOS photo. */
+/* This is also the visible surface underneath a capture-excluded iOS photo:
+   a warm wine field, the ivory liquid mark with its note, a matte
+   "no capture" camera and a double rose-gold hairline. */
 .wd-private-portrait {
+  position: relative;
   display: block;
   overflow: hidden;
-  background: #000 url('/brand/wudayn-privacy-lock.webp') center / contain no-repeat;
+  background:
+    url('/brand/wudayn-privacy-nocapture.webp') right 12px top 12px / 40px no-repeat,
+    url('/brand/wudayn-privacy-discovery-mark.webp') center 24% / auto min(56%, 236px) no-repeat,
+    radial-gradient(circle at 50% 33%, #ecbea075 0%, #be6c8052 26%, #6e223e00 62%),
+    linear-gradient(180deg, #fff0e614 0%, #fff0e600 36%),
+    radial-gradient(ellipse 95% 90% at 50% 45%, #0000 55%, #14030a6b 100%),
+    linear-gradient(160deg, #64223c 0%, #481128 100%);
 }
+.wd-private-portrait::before,
+.wd-private-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid #eacea29e;
+  border-radius: 14px;
+  pointer-events: none;
+}
+.wd-private-portrait::after { inset: 14px; border-color: #eacea242; border-radius: 10px; }
 .wd-private-portrait--small {
   grid-area: 1 / 1;
   align-self: stretch;
   justify-self: stretch;
-  background: transparent url('/brand/wudayn-private-avatar.webp') center / contain no-repeat;
+  background: transparent url('/brand/wudayn-privacy-avatar.webp') center / cover no-repeat;
 }
+.wd-private-portrait--small::before,
+.wd-private-portrait--small::after { content: none; }
 .dr-online-dot { display: none; }
 .dr-row-avatar:has(.wd-private-portrait) .dr-avatar-online::after { display: none; }
 .dr-row-avatar:has(.wd-private-portrait) .dr-online-dot {
@@ -30,7 +51,6 @@
   width: 100%;
   height: 100%;
   border-radius: 12px;
-  background: #11070d url('/brand/wudayn-privacy-banner.webp') center top / cover no-repeat;
 }
 /* The artwork backs a mounted protected portrait. Loading and unavailable
    portraits use the ordinary card surface during normal browsing. */
@@ -38,12 +58,19 @@
 .dr-row-image > .wd-private-portrait--small:not([data-portrait-state=ready]) {
   background: var(--raised-tint, #efedee);
 }
+.df-portrait-media > .wd-private-portrait:not([data-portrait-state=ready])::before,
+.df-portrait-media > .wd-private-portrait:not([data-portrait-state=ready])::after { content: none; }
 .dr-row-image > .wd-private-portrait--small { border-radius: 50%; }
 .mp-portrait > .wd-private-portrait,
 .mp-profile .pg-open > .wd-private-portrait {
   border-radius: inherit;
-  background: var(--raised-tint, #efedee) url('/brand/wudayn-private-avatar.webp') center / min(72%, 68px) auto no-repeat;
+  /* The profile's own artwork: gold mark, mashrabiya lattice and frame, sized for its 4:5 slot. */
+  background: #561a30 url('/brand/wudayn-privacy-profile.webp') center / 100% 100% no-repeat;
 }
+.mp-portrait > .wd-private-portrait::before,
+.mp-portrait > .wd-private-portrait::after,
+.mp-profile .pg-open > .wd-private-portrait::before,
+.mp-profile .pg-open > .wd-private-portrait::after { content: none; }
 .mp-profile .pg-open > .wd-private-portrait { position: absolute; inset: 0; }
 html:not([data-capture-scope="profile"]:not([data-capture-pending])) .pg-lightbox-photo[data-profile-capture-guard] > img { visibility: hidden; }
 .wd-private-name { position: relative; display: inline-block; max-width: 100%; overflow: hidden; vertical-align: bottom; white-space: nowrap; }
@@ -71,53 +98,52 @@ dialog.wd-capture-note {
   justify-items: center;
   border: 0;
   border-radius: 0;
-  background: radial-gradient(ellipse at 80% 12%, #713245 0, transparent 57%),
-    radial-gradient(ellipse at 6% 96%, #63233d 0, transparent 56%), #391124;
-  color: #fff6e6;
+  background: radial-gradient(ellipse 120% 70% at 50% 0%, #7a2e4a8c 0%, #7a2e4a00 65%),
+    linear-gradient(180deg, #5c1b33 0%, #4a1229 100%);
+  color: #fff7ef;
   font-family: var(--font-ui, Tajawal, sans-serif);
   text-align: center;
   color-scheme: dark;
 }
 .wd-capture-resume:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.wd-capture-note::backdrop { background: #391124; }
+.wd-capture-note::backdrop { background: #4a1229; }
 dialog.wd-capture-note:not([open]) { display: none; }
 dialog.wd-capture-note[open], html:is([data-capture-hidden], [data-capture-pending]) dialog.wd-capture-note { display: grid; }
+/* A mashrabiya screen set inside a double rose-gold frame, clearing toward the centre. */
 .wd-capture-note::before, .wd-capture-note::after {
   content: "";
   position: fixed;
   z-index: -1;
-  width: min(80vmin, 480px);
-  height: 68%;
-  border: 1px solid #dbb99236;
-  border-radius: 50%;
-  box-shadow: 0 0 0 16px #391124, 0 0 0 17px #dbb99221, 0 0 0 34px #391124, 0 0 0 35px #dbb99217;
+  inset: 16px;
+  border-radius: 30px;
   pointer-events: none;
 }
-.wd-capture-note::before { top: -30%; left: -32vmin; transform: rotate(35deg); }
-.wd-capture-note::after { bottom: -34%; right: -32vmin; transform: rotate(35deg); }
-.wd-capture-composition { max-width: 27rem; margin-block: auto; padding: 20px 0; }
-.wd-capture-seal {
-  display: grid;
-  place-items: center;
-  width: 66px;
-  height: 74px;
-  margin-inline: auto;
-  border: 1px solid #d5b89680;
-  border-radius: 50% 50% 46% 46%;
+.wd-capture-note::before {
+  background: url('/brand/wudayn-privacy-lattice.svg') center / 36.77px 36.77px repeat;
+  -webkit-mask-image: radial-gradient(ellipse 78% 62% at 50% 50%, transparent 45%, #000 100%);
+  mask-image: radial-gradient(ellipse 78% 62% at 50% 50%, transparent 45%, #000 100%);
 }
-.wd-capture-seal img { display: block; width: 37px; height: 45px; object-fit: contain; filter: brightness(0) invert(.91) sepia(.38); }
-.wd-capture-seal img.wd-profile-lock { width: 100%; height: 100%; border-radius: inherit; filter: none; }
-.wd-capture-brand { display: block; margin-top: 10px; font-size: 29px; line-height: 1.5; font-weight: 700; }
+.wd-capture-note::after { border: 1px solid #e2c496c7; outline: 1px solid #e2c4964d; outline-offset: -6px; }
+.wd-capture-composition { display: flex; flex-direction: column; align-items: center; max-width: 27rem; margin-block: auto; padding: 20px 0; }
+.wd-capture-seal { order: 3; display: block; width: 208px; height: 208px; margin: 30px auto 0; }
+.wd-capture-seal img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.wd-capture-brand {
+  order: 4; display: block; margin-top: -18px; color: #e3c79f; font-size: 30px; line-height: 1.5; font-weight: 700;
+  text-shadow: 0 1px 2px #14030a80, 0 2px 10px #14030a73;
+}
 .wd-capture-rule {
+  /* The embossed "no capture" camera leads the note. */
+  order: 0;
   display: block;
-  width: 54px;
-  height: 1px;
-  margin: 24px auto;
-  background: linear-gradient(to right, transparent, #dec09b 50%, transparent);
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 4px;
+  background: url('/brand/wudayn-privacy-camera.png') center / contain no-repeat;
 }
-.wd-capture-note h2 { margin: 0; color: inherit; font: 700 clamp(26px, 7vw, 42px)/1.55 var(--font-ui, sans-serif); }
-.wd-capture-note p { max-width: 21em; margin: 5px auto 0; color: #f0dbd8; font-size: 17px; line-height: 1.85; }
+.wd-capture-note h2 { order: 1; margin: 0; color: inherit; font: 700 clamp(20px, 5.4vw, 28px)/1.5 var(--font-ui, sans-serif); text-shadow: 0 1px 2px #14030a80, 0 2px 10px #14030a73; }
+.wd-capture-note p { order: 2; max-width: 21em; margin: 4px auto 0; color: #ead6dd; font-size: 15px; line-height: 1.75; text-shadow: 0 1px 2px #14030a80, 0 2px 10px #14030a73; }
 button.wd-capture-resume {
+  order: 5;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -171,7 +197,8 @@ html:is([data-capture-hidden], [data-capture-pending]) .wd-capture-resume { visi
   }
   .wd-capture-note::before, .wd-capture-note::after { display: none; }
   .wd-capture-note p { color: #54444a; }
-  .wd-capture-seal img { filter: none; }
+  .wd-capture-note :is(h2, p, .wd-capture-brand) { text-shadow: none; }
+  .wd-capture-brand { color: #68213c; }
 }
 
 .cm-chat-capture-notice { width:100%; display:grid; justify-items:center; margin:8px 0 4px; color:var(--muted); font-size:11px; line-height:1.4; text-align:center; }

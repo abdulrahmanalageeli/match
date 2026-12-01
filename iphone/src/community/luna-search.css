@@ -157,53 +157,64 @@
   to { opacity: 1; transform: none; }
 }
 
-/* ── One bar, 2026-12: Luna on the right, discovery's own tools on the left ──
-   The pill is the container; Luna's entry fills it and the help, search and
-   filter controls sit after a hairline. Every control keeps a 44pt target. */
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] { margin: 12px 0 14px; }
+/* ── One bar, 2026-12: Luna and discovery's tools in one glass capsule ─────
+   No outline: a light edge and a layered shadow carry the shape. Luna's entry
+   fills the capsule; help, search and filter rest in a tinted inner capsule, the
+   same language as the tab bar's current tab. Every control keeps 44pt. */
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] { margin: 12px 0 16px; }
 .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] > .luna-search-bar {
-  display: flex; align-items: center; min-height: 52px; padding: 3px 4px 3px 6px; gap: 2px;
-  border: 1px solid #efe5e9; border-radius: 26px; background: var(--surface, #fff);
-  box-shadow: 0 10px 26px -20px #3a0d1b80;
-  transition: border-color .2s ease;
+  display: flex; align-items: center; min-height: 54px; padding: 5px; gap: 4px;
+  border: 0; border-radius: 27px; background: var(--surface, #fff);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 .5px #3a0d1b1f, 0 1px 2px #3a0d1b0f, 0 12px 28px -14px #3a0d1b3d;
+  transition: box-shadow .2s ease;
 }
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] > .luna-search-bar:has(.luna-search-entry[aria-expanded="true"]) { border-color: var(--rose); }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] > .luna-search-bar:has(.luna-search-entry[aria-expanded="true"]) {
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1.5px color-mix(in srgb, var(--accent-fill) 45%, transparent), 0 12px 28px -14px #3a0d1b3d;
+}
 .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-entry {
-  flex: 1; min-width: 0; width: auto; min-height: 44px; padding: 4px 8px 4px 6px; border: 0; border-radius: 22px; background: transparent;
+  position: relative; flex: 1; min-width: 0; width: auto; min-height: 44px; gap: 8px; padding: 0 10px 0 6px;
+  border: 0; border-radius: 22px; background: transparent;
 }
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-prompt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .84rem; }
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access > span:not(.mi-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access { flex: none; margin-inline-start: 2px; }
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-seal { display: block; width: 20px; height: 20px; object-fit: contain; filter: drop-shadow(0 1px 2px #3a0d1b33); }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-entry:active { background: #f8f4f6; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-signature { gap: 7px; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-signature img { width: 28px; height: 28px; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-signature strong { color: var(--accent-fill); font-size: 1.02rem; font-weight: 700; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-prompt { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #8a7f85; font-size: .875rem; }
+/* The seriousness seal follows the prompt, small and quiet; the name stays for VoiceOver */
 .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-prompt { flex: 0 1 auto; }
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-signature { gap: 6px; }
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-signature img { width: 26px; height: 26px; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access { flex: none; margin: 0 -2px 0 0; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access > span:not(.mi-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-seal { display: block; width: 17px; height: 17px; object-fit: contain; }
 
 .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools.dr-tools {
-  position: relative; display: flex; align-items: center; flex: none; gap: 0; margin: 0; padding-inline-start: 6px; animation: none; border: 0;
+  display: flex; align-items: center; flex: none; gap: 0; margin: 0; padding: 0; animation: none; border: 0;
+  border-radius: 22px; background: #f6f2f4;
 }
-.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools.dr-tools::before {
-  content: ""; position: absolute; inset-inline-start: 0; top: 50%; width: 1px; height: 22px; margin-top: -11px; background: #ecdfe4;
-}
-.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools :is(.wd-why-icon, .dr-search-toggle, .dr-filter-shortcut) svg { width: 20px; height: 20px; stroke-width: 1.7; }
 .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools :is(.wd-why-icon, .dr-search-toggle, .dr-filter-shortcut) {
   position: relative; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0;
-  border: 0; border-radius: 50%; background: transparent; color: #5b4f55;
+  border: 0; border-radius: 50%; background: transparent; color: #4a4045;
 }
-.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools :is(.wd-why-icon, .dr-search-toggle, .dr-filter-shortcut):active { background: #f6eef1; }
-.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools .dr-search-toggle[aria-expanded="true"] { background: #f6eef1; color: var(--accent-fill); }
+.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools :is(.wd-why-icon, .dr-search-toggle, .dr-filter-shortcut) svg { width: 19px; height: 19px; stroke-width: 1.8; }
+.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools .wd-why-icon { color: #8a7f85; }
+.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools :is(.wd-why-icon, .dr-search-toggle, .dr-filter-shortcut):active { background: #ece4e8; }
+.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools .dr-search-toggle[aria-expanded="true"] { background: var(--accent-fill); color: #fff; }
+.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools .dr-search-toggle[data-active]::after { top: 9px; right: 9px; width: 6px; height: 6px; box-shadow: 0 0 0 1.5px #f6f2f4; }
 .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools .dr-filter-shortcut > b {
-  position: absolute; top: 5px; inset-inline-end: 5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
-  background: var(--accent-fill); color: #fff; font-size: 10px; line-height: 16px;
+  position: absolute; top: 4px; inset-inline-end: 3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: var(--accent-fill); color: #fff; font-size: 10px; line-height: 16px; box-shadow: 0 0 0 1.5px #f6f2f4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools :is(.wd-why-icon, .dr-search-toggle, .dr-filter-shortcut) { transition: background-color .18s ease, color .18s ease, scale .12s ease; }
+  html:not([data-nf-motion=reduced]) .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools :is(.wd-why-icon, .dr-search-toggle, .dr-filter-shortcut):active { scale: .92; }
 }
 
-/* Search opens just under the bar, same width */
+/* Search opens just under the bar, in the same material */
 .phone-app .cm-shell .df-discovery .dr-search.dr-search-under {
-  --nf-search-height: 46px; display: flex; align-items: center; gap: 8px; height: 46px; margin: -4px 0 12px; padding: 0 14px;
-  border: 1px solid #efe5e9; border-radius: 23px; background: #fbf8f9; color: var(--muted);
+  --nf-search-height: 46px; display: flex; align-items: center; gap: 8px; height: 46px; margin: -6px 0 16px; padding: 0 16px;
+  border: 0; border-radius: 23px; background: #f6f2f4; color: #8a7f85;
 }
 .phone-app .cm-shell .df-discovery .dr-search.dr-search-under input { flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; font-size: 16px; outline: none; }
-.phone-app .cm-shell .df-discovery .dr-search.dr-search-under:focus-within { border-color: #a27888; }
+.phone-app .cm-shell .df-discovery .dr-search.dr-search-under:focus-within { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent-fill) 45%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-nf-motion=reduced]) .phone-app .cm-shell .df-discovery .dr-search.dr-search-under { animation: dr-search-open .28s cubic-bezier(.32,.72,0,1); }
   @keyframes dr-search-open { from { opacity: 0; transform: translateY(-6px); } }
@@ -211,9 +222,32 @@
 @media (max-width: 360px) {
   .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-prompt { display: none; }
 }
+
+/* ── «ترشيحات لك / جميع الملفات»: an iOS segmented control ── */
+.phone-app .cm-shell .df-discovery .df-feed-controls { margin-bottom: 0; }
+.phone-app .cm-shell .df-discovery .df-feed-tabs.wd-paired-tabs {
+  position: relative; isolation: isolate; display: flex; gap: 0; height: 40px; padding: 3px; margin-top: 6px;
+  border: 0; border-image: none; border-radius: 20px; background: #f4f0f2; box-shadow: none;
+}
+.phone-app .cm-shell .df-discovery .df-feed-tabs.wd-paired-tabs button {
+  position: relative; z-index: 1; flex: 1; min-height: 34px; height: 34px; padding: 0 8px; gap: 6px;
+  border: 0; border-radius: 17px; background: transparent; color: #7a6f75; font-size: 13.5px; font-weight: 500; box-shadow: none;
+}
+.phone-app .cm-shell .df-discovery .df-feed-tabs.wd-paired-tabs button svg { width: 15px; height: 15px; }
+.phone-app .cm-shell .df-discovery .df-feed-tabs.wd-paired-tabs button::before { content: ""; position: absolute; inset: -6px 0; }
+.phone-app .cm-shell .df-discovery .df-feed-tabs.wd-paired-tabs button[aria-pressed="true"] { color: var(--accent-fill); font-weight: 700; background: transparent; }
+.phone-app .cm-shell .df-discovery .df-feed-tabs.wd-paired-tabs::after {
+  inset-block: 3px; inset-inline-start: 3px; margin: 0; width: calc(50% - 3px); height: auto; border-radius: 17px;
+  background: #fff; box-shadow: 0 0 0 .5px #3a0d1b14, 0 1px 2px #3a0d1b14, 0 4px 10px -4px #3a0d1b33;
+}
+.phone-app .cm-shell .df-discovery .df-feed-tabs.wd-paired-tabs:has(> button:last-child[aria-pressed="true"])::after { inset-inline-start: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .phone-app .cm-shell .df-discovery .df-feed-tabs.wd-paired-tabs::after { transition: inset-inline-start 320ms cubic-bezier(.32,.72,0,1); }
+}
 @media (max-width: 400px) {
-  .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-entry { gap: 5px; padding-inline: 4px 2px; }
+  .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-entry { gap: 6px; padding: 0 6px 0 3px; }
+  .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-signature { gap: 5px; }
+  .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-signature img { width: 26px; height: 26px; }
   .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-prompt { font-size: .8rem; }
-  .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] > .luna-search-bar { padding-inline: 4px 2px; }
-  .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools.dr-tools { padding-inline-start: 2px; }
+  .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools .wd-why-icon { width: 38px; }
 }

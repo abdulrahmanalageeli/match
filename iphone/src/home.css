@@ -155,43 +155,46 @@
 .mi-safety-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: transparent; border: 0; color: var(--muted); font: inherit; font-size: .92rem; }
 .mi-contact { display: block; margin-top: 7px; color: var(--accent); font-weight: 700; user-select: all; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* ── Bottom bar, 2026-12: a floating pill ──────────────────────────────────
-   The fixed strip becomes a rounded dock that floats over the page; the current
-   tab is told by colour, weight and one small dot. The sliding marker keeps its
-   glide, now as that dot. */
+/* ── Bottom bar, 2026-12: floating glass ───────────────────────────────────
+   One translucent capsule over the page: no outline, a light edge and a layered
+   shadow. The current tab rests in a tinted capsule that glides between tabs. */
 .phone-app .mi-tabbar.mi-tabbar {
   --dock-gap: 14px;
-  padding: 8px calc(var(--dock-gap) + 8px) calc(max(10px, var(--nf-safe-bottom)) + 8px);
+  padding: 6px calc(var(--dock-gap) + 6px) calc(max(10px, var(--nf-safe-bottom)) + 6px);
   background: none; box-shadow: none;
 }
 .phone-app .mi-tabbar.mi-tabbar.mi-tabbar::after {
-  /* A soft fade behind the floating pill so scrolled text never sits loose under it */
-  content: ""; position: absolute; z-index: -2; inset: -22px 0 0; height: auto; padding: 0; pointer-events: none;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper, #fdfdfd) 0%, transparent), var(--paper, #fdfdfd) 55%);
+  /* Below the capsule the page fades out, so scrolled text never sits loose under it */
+  content: ""; position: absolute; z-index: -2; inset: 0; height: auto; padding: 0; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper, #fdfdfd) 0%, transparent) 38%, var(--paper, #fdfdfd) 82%);
 }
 .phone-app .mi-tabbar.mi-tabbar.mi-tabbar::before {
   content: ""; position: absolute; z-index: -1; inset: 0 var(--dock-gap) max(10px, var(--nf-safe-bottom)); height: auto;
-  border-radius: 34px; background: color-mix(in srgb, var(--surface, #fff) 96%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 14px 32px -14px #3a0d1b59, 0 0 0 1px #efe6ea;
+  border-radius: 32px; background: color-mix(in srgb, var(--surface, #fff) 84%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow: inset 0 1px 0 #ffffffd9, inset 0 0 0 .5px #ffffff80, 0 0 0 .5px #3a0d1b1f, 0 1px 2px #3a0d1b0f, 0 14px 30px -12px #3a0d1b42;
   transform: none; -webkit-mask-image: none; mask-image: none; pointer-events: none;
 }
-.phone-app .mi-tabbar.mi-tabbar .mi-tab { min-height: 52px; gap: 2px; font-size: .72rem; }
-.phone-app .mi-tabbar.mi-tabbar .mi-tab-icon { height: 30px; }
+.phone-app .mi-tabbar.mi-tabbar .mi-tab { min-height: 52px; gap: 1px; justify-content: center; font-size: .7rem; color: #6f656a; }
+.phone-app .mi-tabbar.mi-tabbar .mi-tab-icon { height: 28px; }
+.phone-app .mi-tabbar.mi-tabbar .mi-tab svg { width: 23px; height: 23px; stroke-width: 1.7; }
 .phone-app .mi-tabbar.mi-tabbar .mi-tab-active { color: var(--accent-fill); font-weight: 700; }
-.phone-app .mi-tabbar.mi-tabbar .mi-tab-active svg { color: var(--accent-fill); stroke-width: 1.9; }
+.phone-app .mi-tabbar.mi-tabbar .mi-tab-active svg { color: var(--accent-fill); stroke-width: 2; }
 .phone-app .mi-tabbar.mi-tabbar .mi-tab-marker {
-  inset: auto; top: calc(100% + 19px); left: calc(50% - 2.5px); width: 5px; height: 5px; border-radius: 50%;
-  background: var(--accent-fill); transform-origin: center;
+  z-index: -1; inset: auto; top: -5px; left: 50%; width: 64px; height: 52px; margin-left: -32px; border-radius: 26px;
+  background: color-mix(in srgb, var(--accent-fill) 9%, transparent);
+  box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--accent-fill) 10%, transparent);
+  transform-origin: center;
 }
-.phone-app .mi-tabbar.mi-tabbar .mi-tab-count { top: -1px; left: auto; inset-inline-start: calc(50% + 4px); border: 2px solid var(--surface, #fff); background: #b3263f; color: #fff; }
+.phone-app .mi-tabbar.mi-tabbar .mi-tab-count { top: -2px; left: auto; inset-inline-start: calc(50% + 3px); min-width: 17px; height: 17px; padding: 0 4px; border: 2px solid #fff; border-radius: 9px; background: #b3263f; color: #fff; font-size: .62rem; line-height: 13px; }
 .mi-tab-me { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: #f4e8ec; color: var(--accent-fill); box-shadow: 0 0 0 1px #e6dbe0; }
 .mi-tab-me > :is(img, svg, .nf-avatar-portrait) { width: 100%; height: 100%; object-fit: cover; }
 .mi-tab-me > b { font-size: .8rem; font-weight: 700; line-height: 1; }
-.phone-app .mi-tab-active .mi-tab-me { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 3.5px var(--accent-fill); }
+.phone-app .mi-tab-active .mi-tab-me { box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px var(--accent-fill); }
 @media (max-width: 360px) {
   .phone-app .mi-tabbar.mi-tabbar { --dock-gap: 8px; padding-inline: 12px; }
-  .phone-app .mi-tabbar.mi-tabbar .mi-tab { font-size: .68rem; }
+  .phone-app .mi-tabbar.mi-tabbar .mi-tab { font-size: .66rem; }
+  .phone-app .mi-tabbar.mi-tabbar .mi-tab-marker { width: 56px; margin-left: -28px; }
 }
 
 /* ── Top bar, 2026-12: the وُدَين · WUDAYN AI wordmark on the page, no rule beneath it ── */

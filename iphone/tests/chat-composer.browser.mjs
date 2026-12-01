@@ -48,6 +48,8 @@ try {
   assert.equal(await plan.locator('.cm-agreement-pending, .wf-window').count(), 0);
   await log.evaluate(el => { el.scrollTop = el.scrollHeight; });
   const bubble = page.locator('[data-server-id="history-99"] .cm-bubble p');
+  // Selection is switched off by the iOS shell's native-touch styles; apply its flag for these style checks only.
+  await page.evaluate(() => document.documentElement.setAttribute('data-wd-native-touch', ''));
   assert.equal(await bubble.evaluate(el => getComputedStyle(el).userSelect), 'none');
   assert.equal(await page.locator('.cm-chat-head strong').first().evaluate(el => getComputedStyle(el).userSelect), 'none');
   assert.equal(await send.evaluate(el => getComputedStyle(el).webkitTapHighlightColor), 'rgba(0, 0, 0, 0)');
@@ -58,6 +60,7 @@ try {
   await page.mouse.move(bounds.x + 2, bounds.y + bounds.height / 2, {steps: 8});
   await page.mouse.up();
   assert.equal(await page.evaluate(() => getSelection()?.toString()), '');
+  await page.evaluate(() => document.documentElement.removeAttribute('data-wd-native-touch'));
   const initialTop = (await compose.boundingBox()).y;
   await feedback.locator('summary').click();
   await page.waitForFunction(() => {

@@ -47,7 +47,9 @@ try {
     return nodes.filter(node=>node.getClientRects().length).map(node=>{
       let surface=node;
       while(surface.parentElement && getComputedStyle(surface).backgroundColor==='rgba(0, 0, 0, 0)') surface=surface.parentElement;
-      const ink=luminance(getComputedStyle(node).color), paper=luminance(getComputedStyle(surface).backgroundColor);
+      // A photo's timestamp sits on the photo's dark scrim (arrivalSurfaces.css), which no ancestor's background reports.
+      const onPhoto=node.closest('.cm-message-meta') && node.closest('.cm-bubble')?.querySelector(':scope > .cm-message-photo');
+      const ink=luminance(getComputedStyle(node).color), paper=luminance(onPhoto ? 'rgb(33, 19, 27)' : getComputedStyle(surface).backgroundColor);
       return {text:node.textContent,ratio:(Math.max(ink,paper)+.05)/(Math.min(ink,paper)+.05)};
     });
   });
@@ -70,7 +72,9 @@ try {
   const closePhoto = page.getByRole('button',{name:'إغلاق الصورة',exact:true});
   assert.deepEqual(await closePhoto.evaluate(e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]),['rgb(255, 255, 255)','rgb(25, 21, 25)']);
   await closePhoto.click();
-  await page.getByRole('button',{name:/تفاصيل اتفاقكما/}).click();
+  // With the journey line in the chat header, the pact opens from the conversation's options.
+  await page.getByRole('button',{name:'خيارات المحادثة'}).click();
+  await page.getByRole('button',{name:'ميثاق التعارف'}).click();
   await page.getByRole('button',{name:'إغلاق تفاصيل الاتفاق'}).click();
   await input.fill('اختبار استعادة الإرسال');
   await page.getByRole('button',{name:'إرسال الرسالة',exact:true}).click();
@@ -92,7 +96,7 @@ try {
   assert.ok((await log.boundingBox()).height>=48);
   await page.setViewportSize({width:375,height:667});
   await page.getByRole('button',{name:'عرض ملف رهام'}).click();
-  await page.getByRole('alert').filter({hasText:'تعذّر التحقق'}).waitFor();
+  await page.getByRole('alert').filter({hasText:'ما قدرنا نفتح الملف'}).waitFor();
   assert.equal(await page.locator('.mp-hero').count(),0);
   access=200;
   await retry.click();

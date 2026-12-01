@@ -22,9 +22,11 @@ try {
     const url=server.resolvedUrls.local[0]+'tests/fixtures/registration-qa.html?assessment='+mode+'&chapter=';
     page.setDefaultTimeout(60000);
     await page.goto(url+'compatibility',{waitUntil:'domcontentloaded'});
-    const choice=page.getByRole('group',{name:catalog.at(-1).prompt}).getByRole('radio').last();
+    const choice=page.getByRole('group',{name:catalog.at(-1).prompt}).getByRole('button').last();
     await choice.waitFor().catch(async error => {console.error(errors, await page.locator('body').innerText());throw error;});
-    await choice.check();
+    await choice.click();
+    // The last answer opens the member's review; approving it reveals the chapter's Continue.
+    await page.getByRole('button',{name:'اعتماد إجاباتي'}).click();
     await page.locator('footer button[type=submit]').click();
     await page.locator('main[data-chapter=details]').waitFor();
     await page.goto(url+'review',{waitUntil:'domcontentloaded'});

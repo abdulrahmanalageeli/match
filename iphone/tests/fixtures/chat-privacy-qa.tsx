@@ -12,7 +12,7 @@ import { testProfile } from '../../src/testing/pair';
 import { memberChatDrafts } from '../../src/community/memberChatDrafts';
 import '../../src/design.css';import '../../src/flows.css';import '../../src/screens.css';import '../../src/motion.css';
 import '../../src/mobile/keyboard.css';import '../../src/community/arrivalDiscovery.css';import '../../src/community/arrivalChat.css';import '../../src/arrivalSurfaces.css';import '../../src/typography.css';
-import '../../src/accessibility.css';
+import '../../src/accessibility.css';import '../../src/mobile/nativeTouch.css';
 import { initializeDevicePreferences } from '../../src/settings/preferences';
 
 const params = new URLSearchParams(location.search), actor = params.get('actor') === 'abdulrahman' ? 'abdulrahman' : 'reham';

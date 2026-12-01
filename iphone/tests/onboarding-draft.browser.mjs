@@ -62,7 +62,7 @@ const server = await createServer({
   configureServer(dev) { dev.middlewares.use(async (req, res, next) => {
    if (req.url === '/__draft-rpc' && req.method === 'POST') {
     let body='';for await(const chunk of req)body+=chunk;
-    const input=JSON.parse(body);assert.equal(input.expectedUser,owner);assert.equal(input.name,'marriage_onboarding_draft');
+    const input=JSON.parse(body);if(input.name==='marriage_launch_note'){res.setHeader('Content-Type','application/json');res.end('null');return;}assert.equal(input.expectedUser,owner);assert.equal(input.name,'marriage_onboarding_draft');
     calls.push(input);const {command,payload}=input.params;
     if(command==='save')drafts.set(owner,structuredClone(payload));
     if(command==='delete')drafts.delete(owner);

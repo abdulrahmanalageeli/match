@@ -404,7 +404,7 @@ async function checkGiftReceipt(){
    await page.evaluate(action=>{
     window.__interruptedExit=false;
     document.addEventListener('click',()=>{
-     const exit=document.getAnimations().find(animation=>animation.effect?.getKeyframes().some(frame=>frame.clipPath?.includes('14px')));
+     const exit=document.getAnimations().find(animation=>animation.effect?.getKeyframes().some(frame=>frame.transform?.includes('.992')));
      if(exit){exit[action]();window.__interruptedExit=true;}
     },{once:true});
    },action);

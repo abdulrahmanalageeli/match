@@ -67,23 +67,24 @@ try{
  page.setDefaultTimeout(15000);
  page.on('pageerror',error=>errors.push(error.message));
  await page.route('**/*',route=>{const url=new URL(route.request().url());if(['localhost','127.0.0.1'].includes(url.hostname)||url.protocol==='data:')return route.continue();externalRequests.push(url.origin);return route.abort()});
- async function load(mode){await page.goto('http://127.0.0.1:5278/__interview-design?mode='+mode,{waitUntil:'networkidle',timeout:60000});if(mode!=='entry')await page.locator('#wi-title').waitFor();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(650)}
+ async function load(mode){await page.goto('http://127.0.0.1:5278/__interview-design?mode='+mode,{waitUntil:'networkidle',timeout:60000});if(mode!=='entry')await page.locator('dialog[open] .wi-content>section').waitFor();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(650)}
  async function capture(name){await page.screenshot({path:resolve(artifacts,name+'.png')})}
  async function noOverflow(label){const metrics=await page.evaluate(()=>{const node=document.querySelector('dialog[open]')||document.documentElement;return{viewport:innerWidth,document:document.documentElement.scrollWidth,client:node.clientWidth,scroll:node.scrollWidth}});assert(metrics.document<=metrics.viewport+1&&metrics.scroll<=metrics.client+1,`${label}: horizontal overflow ${JSON.stringify(metrics)}`);checks.push(label+' fits')}
  await load('entry');await capture('00-entry');await noOverflow('390 entry');
  await load('welcome');await capture('01-welcome');await noOverflow('390 welcome');
  assert.equal(await page.getByRole('button',{name:'ابدأ الحوار',exact:true}).isEnabled(),false);checks.push('consent remains required');
  await page.locator('.wi-consent input').check();
- await page.evaluate(()=>{window.__interviewMotion=[];const observe=new MutationObserver(()=>{const target=document.querySelector('.wi-question');if(!target)return;observe.disconnect();let remaining=35;const sample=()=>{window.__interviewMotion.push({opacity:Number(getComputedStyle(target).opacity),engine:target.dataset.motionEngine});if(--remaining)requestAnimationFrame(sample)};requestAnimationFrame(sample)});observe.observe(document.querySelector('dialog'),{subtree:true,childList:true})});
- await page.getByRole('button',{name:'ابدأ الحوار',exact:true}).click();await page.locator('.wi-question').waitFor();await page.waitForTimeout(700);
+ await page.evaluate(()=>{window.__interviewMotion=[];const observe=new MutationObserver(()=>{const target=document.querySelector('.wi-current-question');if(!target)return;observe.disconnect();let remaining=35;const sample=()=>{window.__interviewMotion.push({opacity:Number(getComputedStyle(target).opacity),animation:getComputedStyle(target).animationName});if(--remaining)requestAnimationFrame(sample)};requestAnimationFrame(sample)});observe.observe(document.querySelector('dialog'),{subtree:true,childList:true})});
+ await page.getByRole('button',{name:'ابدأ الحوار',exact:true}).click();await page.locator('.wi-current-question').waitFor();await page.waitForTimeout(700);
  const motion=await page.evaluate(()=>window.__interviewMotion);
  await writeFile(resolve(artifacts,'motion.json'),JSON.stringify(motion,null,2));
- const settledOpacity=await page.locator('.wi-question').evaluate(node=>Number(getComputedStyle(node).opacity));
- assert(motion.length>5&&motion.some(frame=>frame.engine==='web-animations'&&frame.opacity<.95)&&settledOpacity>.99,'welcome → question should perform and finish its real entrance');checks.push('Question entrance runs and settles');
+ const settledOpacity=await page.locator('.wi-current-question').evaluate(node=>Number(getComputedStyle(node).opacity));
+ assert(motion.length>5&&motion.some(frame=>frame.animation==='wi-turn-in'&&frame.opacity<.95)&&settledOpacity>.99,'welcome → question should perform and finish its real entrance');checks.push('Question entrance runs and settles');
  await load('question');await capture('02-question');await noOverflow('390 question');
  await load('review');await capture('03-review');await noOverflow('390 review');
- await page.locator('.wi-proposal details').first().locator('summary').click();await page.waitForTimeout(300);await capture('04-evidence');
- await page.getByRole('button',{name:'اختيار الواضح منها',exact:true}).click();
+ await page.locator('.wi-proposal-topics summary').first().click();await page.waitForTimeout(300);
+ await page.locator('.wi-proposal-summary').first().click();await page.waitForTimeout(300);
+ const evidence=page.locator('.wi-proposal details summary').first();if(await evidence.isVisible())await evidence.click();await page.waitForTimeout(300);await capture('04-evidence');
  await page.locator('.wi-review>.wi-button-primary').click();await page.locator('.wi-complete').waitFor();await page.waitForTimeout(600);await capture('05-complete');assert.equal(await page.evaluate(()=>window.__interviewApplied),true);checks.push('confirmation reaches completion');
  await page.setViewportSize({width:320,height:740});
  for(const mode of ['entry','welcome','question','review']){await load(mode);await noOverflow('320 '+mode)}

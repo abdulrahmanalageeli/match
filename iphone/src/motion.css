@@ -149,7 +149,6 @@ html[data-nf-motion="reduced"] *, html[data-nf-motion="reduced"] *::before, html
   to { opacity: 1; transform: none; }
 }
 
-/* Interest: the heart squeezes under the finger and fills softly when it turns on. */
-.dr-row-interest svg { transition: scale 260ms var(--nf-ease-release), fill 220ms ease-out, color 220ms ease-out; }
-.dr-row-interest:active:not(:disabled) svg { scale: .8; transition-duration: 90ms; }
+/* Interest: the heart fills the moment it turns on. (A squeeze animation measured as
+   dropped frames on a throttled CPU, so the state change is immediate instead.) */
 .dr-row-interest[aria-pressed="true"] svg { fill: currentColor; }

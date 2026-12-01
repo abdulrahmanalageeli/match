@@ -302,17 +302,19 @@ html[data-nf-motion=reduced] .wd-row-sheen{display:none}
 .phone-app .wd-discovery-membership .wd-tier-prefix { display: block; font-size: .6rem; font-weight: 500; color: var(--cap-eyebrow); }
 /* the capsule matches the wordmark's height; the touch area stays 44pt */
 .phone-app .wd-discovery-membership .wd-membership-entry::before { content: ""; position: absolute; inset: -5px 0; }
-.phone-app .wd-discovery-membership .wd-membership-entry::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(105deg, transparent 42%, #ffffff30 47%, #fff6e870 50%, #ffffff30 53%, transparent 58%) no-repeat;
-  background-size: 300% 100%; background-position: 100% 0; opacity: 0;
+/* The sheen is a light band sliding inside its own clipped layer. Moving it with a transform
+   keeps the loop on the compositor; animating background-position restyled the page every frame. */
+.phone-app .wd-discovery-membership .wd-entry-sheen { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.phone-app .wd-discovery-membership .wd-entry-sheen::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 60%; opacity: 0; transform: translateX(170%);
+  background: linear-gradient(105deg, transparent 0%, #ffffff30 34%, #fff6e870 50%, #ffffff30 66%, transparent 100%);
 }
 .phone-app .wd-discovery-membership .wd-membership-entry:active { filter: brightness(.94); background-color: transparent; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry::after { animation: wd-free-sheen 5.5s cubic-bezier(.45,0,.25,1) 1.2s infinite; }
+  html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-entry-sheen::before { animation: wd-free-sheen 5.5s cubic-bezier(.45,0,.25,1) 1.2s infinite; }
   html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] .wd-membership-mark { animation: wd-free-seal 5.5s ease-in-out 1.2s infinite; }
   /* members: the same light, unhurried, without the seal's nudge */
-  html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry:not([data-tier=free])::after { animation-duration: 9s; }
+  html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry:not([data-tier=free]) .wd-entry-sheen::before { animation-duration: 9s; }
 }
-@keyframes wd-free-sheen { 0%, 55% { background-position: 0% 0; opacity: 1; } 85% { background-position: 100% 0; opacity: 1; } 86%, 100% { opacity: 0; } }
+@keyframes wd-free-sheen { 0%, 55% { transform: translateX(170%); opacity: 1; } 85% { transform: translateX(-120%); opacity: 1; } 86%, 100% { transform: translateX(-120%); opacity: 0; } }
 @keyframes wd-free-seal { 0%, 58%, 100% { transform: rotate(0) scale(1); } 66% { transform: rotate(-8deg) scale(1.08); } 74% { transform: rotate(4deg) scale(1.02); } }

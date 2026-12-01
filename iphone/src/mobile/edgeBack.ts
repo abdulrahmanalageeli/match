@@ -103,9 +103,10 @@ export function initializeEdgeBack() {
       if (!drag.surface.style.willChange) {
         drag.surface.style.minHeight = '100dvh'; drag.surface.style.background ||= 'var(--paper, #fdfdfd)';
         document.documentElement.dataset.nfSwiping = '';
+        // Painted once: a shadow that changed every move would repaint the whole screen per frame.
+        drag.surface.style.boxShadow = `${drag.sign * -1 * 12}px 0 28px rgb(31 8 18 / .14)`;
       }
       drag.surface.style.willChange = 'transform';
-      drag.surface.style.boxShadow = `${drag.sign * -1 * 12}px 0 28px rgb(31 8 18 / ${Math.min(.16, drag.dx / 900).toFixed(3)})`;
       drag.surface.style.transform = `translate3d(${drag.dx * drag.sign}px,0,0)`;
     }
   }

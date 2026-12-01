@@ -2,7 +2,7 @@ import {MemberBadge} from '../membership/MemberBadge';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight, BookOpen, ChevronLeft, CirclePause, CirclePlay, Copy, CreditCard, Download, Eye, Feather,
-  LogOut, MapPin, Pencil, ShieldCheck, Trash2, Type, UserRound, Volume2, Vibrate, Image, UsersRound,
+  LogOut, MapPin, Pencil, Route, ShieldCheck, Trash2, Type, UserRound, Volume2, Vibrate, Image, UsersRound,
 } from "../BrandIcons";
 import { Brand } from "../Brand";
 import { AvatarPortrait } from "../avatars/AvatarPortrait";
@@ -251,7 +251,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
             {source?.gallery&&<button type="button" className="st-member-photos" onClick={()=>openPanel('photos')}><Image size={17}/><span>الصور</span></button>}
           </div>
           {canSeeMembership&&<button type="button" className="st-membership-summary" onClick={onMembership} disabled={busy} aria-label={'عضويتي · '+membershipDetail}>
-            <span className="st-membership-summary-icon"><CreditCard size={18}/></span>
+            <img className="st-membership-seal" src={state?.membership.tier==='seriousness'?'/brand/wudayn-seriousness-seal.png':'/brand/wudayn-member-seal.png'} alt="" width="52" height="52" decoding="async"/>
             <span><small>عضويتك</small><strong>{membershipDetail}</strong>{membershipBillingDetail&&<small className="st-membership-billing">{membershipBillingDetail}</small>}</span><ChevronLeft size={16}/>
           </button>}
           <div className="st-discovery-state" data-visibility={visibility}><span role="status">{visibilityText ?? (summary.error?'تعذّر التحقق من ظهور ملفك.':'جارٍ التحقق من ظهور ملفك…')}</span>
@@ -260,7 +260,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
           {state?.user.profileReviewPending && <p className="st-note" role="status">تعديلاتك قيد المراجعة. تعرض المعاينة النسخة المعتمدة التي يراها من سبق لك التعارف معهم.</p>}
         </section>
         {Boolean(hasPreviousVerification || onBeena || source?.readiness || source?.family || member) && <details className="st-section st-fold st-hub">
-          <summary><span><strong>رحلتي وأدوات الزواج</strong><small>بيننا، الجاهزية، الأهل والخطوة الرسمية</small></span></summary>
+          <summary><span className="st-hub-icon" aria-hidden="true"><Route size={17}/></span><span><strong>رحلتي وأدوات الزواج</strong><small>بيننا، الجاهزية، الأهل والخطوة الرسمية</small></span></summary>
           <div className="st-group st-marriage-group">
             {hasPreviousVerification&&<div className="st-verification-entry"><SettingRow icon={<ShieldCheck/>} title="طلبات التوثيق السابقة" action={()=>openPanel('verification')} disabled={busy||!member}/></div>}
             {onBeena&&<div className="st-beena-entry"><SettingRow icon={<BookOpen/>} title="بيننا · سؤال وجواب" detail={member?.beena?.story?.text.trim() ? member.beena.story.share ? "إجابتك ظاهرة في ملفك" : "إجابتك خاصة" : "أضف إجابتك"} action={onBeena} disabled={busy}/></div>}
@@ -271,7 +271,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
         </details>}
         {!state?.user.profileReviewPending && state?.user.nextPublicProfileEditAt && new Date(state.user.nextPublicProfileEditAt).getTime() > Date.now() && <p>التعديل التالي لبيانات ملفك العامة متاح في {new Date(state.user.nextPublicProfileEditAt).toLocaleDateString('ar-SA')}. يمكنك مراجعة التفضيلات وإيقاف مشاركة صورك من أدواتها.</p>}
         <details className="st-section st-fold st-hub">
-          <summary><span><strong>الخصوصية والبيانات</strong><small>الحظر، الأذونات ونسخة بياناتك</small></span></summary>
+          <summary><span className="st-hub-icon" aria-hidden="true"><ShieldCheck size={17}/></span><span><strong>الخصوصية والبيانات</strong><small>الحظر، الأذونات ونسخة بياناتك</small></span></summary>
           <div className="st-group">
             {source?.requestHistory && <RequestHistory source={source} title="السجل والإبلاغ عن تعارف سابق"/>}
             {source?.directoryWork && <DirectoryWork source={source}/>}
@@ -283,7 +283,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
           </div>
         </details>
         {!demo&&state?.membershipTesting&&onTestMembership&&<section className="st-section" aria-label="معاينة العضويات"><h2>معاينة العضويات</h2><div className="st-group">{([['actual','العضوية الفعلية'],['free','المجانية'],['premium','المميزة'],['seriousness','وسام الجدية']] as const).map(([tier,label])=><PreferenceSwitch key={tier} icon={<CreditCard/>} title={label} checked={state.membershipTesting?.selected===tier} disabled={busy} onChange={()=>onTestMembership(tier)}/>)}</div><p className="flow-note">لحسابك فقط، لمدة ٢٤ ساعة. لا يغيّر فواتير Apple أو يلغي الاشتراك.</p></section>}
-        <details className="st-section st-fold st-hub"><summary><span><strong>العرض والصوت</strong><small>حجم النص، الحركة والتنبيهات الحسية</small></span></summary>
+        <details className="st-section st-fold st-hub"><summary><span className="st-hub-icon" aria-hidden="true"><Type size={17}/></span><span><strong>العرض والصوت</strong><small>حجم النص، الحركة والتنبيهات الحسية</small></span></summary>
           <div className="st-group">
             <PreferenceSwitch icon={<Type />} title="تكبير النص" checked={value.largeText} onChange={() => setPreference("largeText", !value.largeText)} />
             <PreferenceSwitch icon={<Feather />} title="تقليل الحركة" detail={systemReduced ? "مفعّل من إعدادات جهازك" : undefined} checked={systemReduced || value.reducedMotion} disabled={systemReduced} onChange={() => setPreference("reducedMotion", !value.reducedMotion)} />
@@ -294,12 +294,12 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
         <PushSettings owner={owner ?? null} demo={demo} testerSession={testerSession} folded />
         <NativePrivacy owner={testerSession ? 'tester:'+testerSession : !demo ? owner??null : null} folded />
         <details ref={supportSection} className="st-section st-fold st-hub st-support-hub">
-          <summary><span><strong>المساعدة والدعم</strong><small>الدليل والتواصل مع الفريق</small></span></summary>
+          <summary><span className="st-hub-icon" aria-hidden="true"><BookOpen size={17}/></span><span><strong>المساعدة والدعم</strong><small>الدليل والتواصل مع الفريق</small></span></summary>
           <div className="st-group"><SettingRow icon={<BookOpen/>} title="دليلك في وُدَين" detail="جولة بالصور والأسئلة الشائعة" action={()=>setShowHelp(true)}/></div>
           <SupportContact openTicket={supportTicket} onTicketClosed={()=>setSupportTicket(undefined)}/>
           {onTryOnboarding && <div className="st-group"><SettingRow icon={<CirclePlay/>} title="تجربة التسجيل من البداية" detail="دون تغيير حسابك" action={onTryOnboarding}/></div>}
         </details>
-        <details className="st-section st-fold st-hub st-access"><summary><span><strong>الحساب</strong><small>المعرّف، تسجيل الخروج وحذف الحساب</small></span></summary>
+        <details className="st-section st-fold st-hub st-access"><summary><span className="st-hub-icon" aria-hidden="true"><UserRound size={17}/></span><span><strong>الحساب</strong><small>المعرّف، تسجيل الخروج وحذف الحساب</small></span></summary>
           <div className="st-group">
             {state?.user.id&&<button type="button" className="st-row st-member-id-row" onClick={()=>void copyMemberId()}><span className="st-icon"><Copy size={18}/></span><span className="st-row-copy"><strong>معرّف العضو</strong><small dir="ltr">{state.user.id}</small></span><span aria-live="polite">{memberIdCopied?'تم النسخ':'نسخ'}</span></button>}
             <SettingRow icon={<LogOut />} title="تسجيل الخروج" action={() => setConfirm("exit")} disabled={busy} />

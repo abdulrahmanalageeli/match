@@ -15,9 +15,9 @@ export function decisionContext(person: PublicPerson, premium: boolean) {
     .find(value => value?.trim())?.trim();
   const fit = premium && !person.compatibilityLocked ? person.fit : undefined;
   const practical = practicalTopics.find(([id]) => fit?.practicalConcerns?.includes(id));
-  if (practical) return { personalLine, context: practical[1] };
-  if (person.familyPreference?.trim()) return { personalLine, context: 'إشراك الأهل · ' + person.familyPreference.trim() };
+  if (practical) return { personalLine, context: practical[1], practical: true };
+  if (person.familyPreference?.trim()) return { personalLine, context: 'إشراك الأهل · ' + person.familyPreference.trim(), practical: false };
   const topic = fit && readPreferenceEvidence(fit).topics.find(item => ['different', 'one_sided', 'conditional', 'discussion'].includes(item.status));
   const title = topic && dimensions.find(item => item.id === topic.id)?.title;
-  return { personalLine, context: title ? 'موضوع للحوار · ' + title : undefined };
+  return { personalLine, context: title ? 'موضوع للحوار · ' + title : undefined, practical: false };
 }

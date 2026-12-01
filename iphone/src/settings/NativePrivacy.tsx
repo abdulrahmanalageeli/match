@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useState } from 'react';
 import { nativeSession as native, type DeviceAppearance, type DeviceLockStatus } from '../session';
-import { ShieldCheck } from '../BrandIcons';
+import { LockKeyhole, ShieldCheck } from '../BrandIcons';
 import { pushPrivacy } from '../notifications/push';
 import { feedback } from '../feedback/haptics';
 
@@ -55,6 +55,6 @@ export function NativePrivacy({owner,folded=false}:{owner:string|null;folded?:bo
     </div><p className="st-notice">تُخفى محادثاتك تلقائيًا من معاينة التطبيقات عند مغادرة وُدَين.</p>
     {error && <p className="form-error" role="alert">{error}</p>}
   </>;
-  if(folded)return <details className="st-section st-fold st-hub"><summary><span><strong>خصوصية iPhone</strong><small>قفل التطبيق ومعاينات شاشة القفل</small></span></summary>{contents}</details>;
+  if(folded)return <details className="st-section st-fold st-hub"><summary><span className="st-hub-icon" aria-hidden="true"><LockKeyhole size={17}/></span><span><strong>خصوصية iPhone</strong><small>قفل التطبيق ومعاينات شاشة القفل</small></span></summary>{contents}</details>;
   return <section className="st-section" aria-label="خصوصية iPhone"><h2>خصوصية iPhone</h2>{contents}</section>;
 }

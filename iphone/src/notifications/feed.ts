@@ -9,7 +9,7 @@ export type FeedItem = {
   at?: string; unread: boolean; attention?: boolean; activityId?: string;
   target: 'profile' | 'request' | 'conversation' | null; requestId?: string;
 };
-const number = new Intl.NumberFormat('ar');
+const number = new Intl.NumberFormat('ar-SA');
 export const feedTime = (value?: string) => value ? Date.parse(value) || 0 : 0;
 
 export function isRecentNotification(at: string | undefined, now: number): boolean {

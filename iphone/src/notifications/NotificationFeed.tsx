@@ -189,11 +189,14 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
     } catch { setError('تعذّر فتح الإشعار. حاول مجددًا.'); }
     finally { openingRef.current = false; setOpening(null); }
   }
+  const unreadCount = unreadEntries.length;
   return <section className="cm-notification-feed" aria-label="الإشعارات والتحديثات">
+    <div className="nf-feed-title"><h1 tabIndex={-1}>الإشعارات</h1>
+      <p>{loading || connectionsLoading ? 'نجمع آخر التحديثات…' : unreadCount === 1 ? 'إشعار واحد غير مقروء' : unreadCount === 2 ? 'إشعاران غير مقروءين' : unreadCount ? `${new Intl.NumberFormat('ar-SA').format(unreadCount)} ${unreadCount <= 10 ? 'إشعارات غير مقروءة' : 'إشعارًا غير مقروء'}` : 'قرأت كل جديد'}</p></div>
     <div className="nf-inbox-toolbar">
       <div className="nf-feed-filters" role="group" aria-label="حالة القراءة">
         <button type="button" aria-pressed={!unreadOnly} onClick={()=>setUnreadOnly(false)}>الكل</button>
-        <button type="button" aria-pressed={unreadOnly} onClick={()=>setUnreadOnly(true)}>غير المقروءة{unreadEntries.length>0&&<span>{new Intl.NumberFormat('ar').format(unreadEntries.length)}</span>}</button>
+        <button type="button" aria-pressed={unreadOnly} onClick={()=>setUnreadOnly(true)}>غير المقروءة{unreadEntries.length>0&&<span>{new Intl.NumberFormat('ar-SA').format(unreadEntries.length)}</span>}</button>
       </div>
       <label className="nf-inbox-category">
         <SlidersHorizontal size={15} aria-hidden="true"/>
@@ -252,6 +255,7 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
         </button>
       </div>;
     })}</div>
+    {timeline.length > 0 && !unreadOnly && !loading && <p className="nf-feed-end"><Check size={14} aria-hidden="true"/>هذا كل شي. نخبرك أول ما يصير جديد.</p>}
     {fitDetail&&<CompatibilityChangeSheet name={fitDetail.name} change={fitDetail.change} fit={fitDetail.fit} onClose={()=>setOpenFit(undefined)}/>}
   </section>;
 }

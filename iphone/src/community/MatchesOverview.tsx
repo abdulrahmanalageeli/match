@@ -1,9 +1,8 @@
 import memberAr from '../member-copy.ts';
 import {useMembershipAccess,MembershipPrompt} from '../membership/access';
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { ArrowLeft, Check, LockKeyhole, MessageCircle, Ring, Search } from '../BrandIcons';
 import { Brand } from '../Brand';
-import { Sculpture } from '../ui/Sculpture';
 import { PersonAvatar } from '../avatars/PersonAvatar';
 import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
@@ -11,7 +10,9 @@ import { preferencePercentage } from '../compatibility/model';
 import '../compatibility/score-tile.css';
 import { CommunitySkeleton } from './CommunitySkeleton';
 import { RequestHistory } from './RequestHistory';
-import type { CommunitySource, Connection } from './data';
+import type { CommunitySource, Connection, StepProgress } from './data';
+import { readAlertProgress } from '../notifications/alertProgress';
+import { journeyStages } from '../notifications/ActivityAlerts';
 import './matches-overview.css';
 
 type Props = {
@@ -23,6 +24,19 @@ type Props = {
 const number = new Intl.NumberFormat('ar-SA');
 const dates = new Intl.DateTimeFormat('ar-SA', { day: 'numeric', month: 'short', calendar: 'gregory', timeZone: 'Asia/Riyadh' });
 const stamp = (row: Connection) => Date.parse(row.updatedAt || row.createdAt || '') || 0;
+/** Short names for the three agreed stages, in the order the journey sheet uses. */
+const stageShort = ['التعارف', 'أساسيات الزواج', 'الأهل'] as const;
+
+/** Where the two of you are, read from the agreed stage; never estimated. */
+function JourneyTrack({ progress }: { progress: StepProgress }) {
+  const stage = Math.max(0, Math.min(stageShort.length - 1, progress.stage));
+  return <ol className="mo-journey" aria-label={`مرحلة التعارف: ${journeyStages[stage] ?? stageShort[stage]}${progress.exclusive ? '، تعارف حصري' : ''}`}>
+    {stageShort.map((label, index) => <li key={label} data-state={index < stage ? 'done' : index === stage ? 'current' : undefined} aria-current={index === stage ? 'step' : undefined}>
+      <span className="mo-journey-dot" aria-hidden="true">{index < stage && <Check size={10} strokeWidth={3}/>}</span>
+      <span className="mo-journey-label">{label}</span>
+    </li>)}
+  </ol>;
+}
 
 export function MatchesOverview({ source, connections, loading, error, onRetry, onBrowse, onProfile, onConversation, busy, onAccept, onDecline, onRemove }: Props) {
   const {premium,connectionLimit,upgrade}=useMembershipAccess();
@@ -36,16 +50,27 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
       .sort((a,b) => Number(b.direction === 'incoming')-Number(a.direction === 'incoming') || stamp(b)-stamp(a));
     return {current, pending, incoming:pending.filter(row => row.direction === 'incoming').length};
   }, [connections]);
+  const currentKey = current.map(row => row.id).join(',');
+  const [progress, setProgress] = useState<Map<string, StepProgress>>(() => new Map());
+  useEffect(() => {
+    if (!currentKey) return;
+    let live = true;
+    readAlertProgress(source, current).then(next => { if (live) setProgress(next); }, () => {});
+    return () => { live = false; };
+    // One batched read per set of active introductions.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, currentKey]);
   const search = query.trim().normalize('NFKC');
   const requests = pending.filter(row => (filter === 'all' || row.direction === filter) && (!search || row.person.alias.normalize('NFKC').includes(search)));
   const filters = [{id:'all',label:'الكل'}, {id:'incoming',label:'بانتظارك'}, {id:'outgoing',label:'المرسلة'}] as const;
   return <section className="screen-content cm-view mo-view">
     <header className="cm-header"><Brand /></header>
-    <h1 className="mi-sr-only" tabIndex={-1}>التوافقات</h1>
+    <div className="mo-title"><h1 tabIndex={-1}>التوافقات</h1>
+      <p>{loading && !connections.length ? 'نجهّز مساحة التعارف…' : current.length ? `ارتباطاتك النشطة: ${number.format(current.length)} من ${number.format(capacity)}` : incoming ? `${number.format(incoming)} ${incoming === 1 ? 'طلب ينتظر' : 'طلبات تنتظر'} ردّك` : 'ابدأ من ترشيحاتك'}</p></div>
     {error && <div className="mo-empty" role="alert"><p>{error}</p><MotionPressButton className="btn-secondary" onClick={onRetry}>إعادة المحاولة</MotionPressButton></div>}
     {loading && !connections.length && !error ? <CommunitySkeleton variant="conversations" label="جارٍ تحضير مساحة التعارف…"/> : <>
       <section aria-labelledby="mo-current-title">
-        <div className="mo-section-heading"><h2 id="mo-current-title">الارتباطات الحالية</h2><span>{number.format(current.length)} / {number.format(capacity)}</span></div>
+        <div className="mo-section-heading mi-sr-only"><h2 id="mo-current-title">الارتباطات الحالية</h2></div>
         {current.length ? <div className="mo-current-grid">{current.map((row,index) => {
           const score = premium&&!row.person.compatibilityLocked?preferencePercentage(row.person.fit):null;
           const unread = row.unreadCount ? number.format(row.unreadCount) : null;
@@ -82,6 +107,7 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
             </span>}
             {!premium&&<button type="button" className="mo-action" onClick={()=>upgrade('premium')} aria-label="عرض العضوية لفتح نسبة التوافق"><LockKeyhole size={16} aria-hidden="true"/>فتح النسبة</button>}
             </div>
+            {progress.get(row.id) && <JourneyTrack progress={progress.get(row.id)!}/>}
             <div className="mo-connection-footer">
             <MotionPressButton
               className="mo-action mo-action-current"
@@ -89,7 +115,7 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
               onClick={event=>onConversation(row.id,event.currentTarget.closest('.mo-current-card')?.querySelector('.mo-portrait')??null)}
             >
               <MessageCircle size={17} aria-hidden="true"/>
-              <span>فتح المحادثة</span>
+              <span>{row.lastMessage ? 'متابعة المحادثة' : 'فتح المحادثة'}</span>
               {unread && <span className="mo-unread" aria-hidden="true">{unread}</span>}
             </MotionPressButton>
             <button className="mo-remove-match" disabled={busy} onClick={()=>onRemove(row.id)} aria-label={`إنهاء التعارف مع ${row.person.alias}`}>إنهاء التعارف</button>
@@ -102,10 +128,10 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
               <p>{current[0].person.exclusive ? 'غير متاحة أثناء الارتباط الحصري.' : `تتيح عضويتك ${number.format(capacity)} ارتباطات متزامنة.`}</p>
             </div>
           </article>}
-        </div> : !error && <div className="mo-empty">{pending.length === 0 && <Sculpture scene="empty" className="mo-empty-sculpture"/>}<p>مساحتك لبداية جادّة مع الشخص المناسب.</p><MotionPressButton className="btn-secondary" onClick={onBrowse}>استكشف الملفات<ArrowLeft size={16}/></MotionPressButton></div>}
+        </div> : !error && <div className="mo-empty"><span className="mo-empty-mark" aria-hidden="true"><Ring size={30} strokeWidth={1.3}/></span><p>مساحتك لبداية جادّة مع الشخص المناسب.</p><MotionPressButton className="btn-secondary" onClick={onBrowse}>استكشف الملفات<ArrowLeft size={16}/></MotionPressButton></div>}
       </section>
       <section className="mo-requests" aria-labelledby="mo-requests-title">
-        <div className="mo-section-heading"><h2 id="mo-requests-title">طلبات التعارف</h2></div>
+        <div className="mo-section-heading"><h2 id="mo-requests-title">{incoming ? 'طلبات بانتظارك' : 'طلبات التعارف'}</h2></div>
         {pending.length > 0 && <div className="mo-filters" role="group" aria-label="تصفية الطلبات">{filters.map(item=><MotionPressButton key={item.id} aria-pressed={filter===item.id} onClick={()=>setFilter(item.id)}>{item.label}<span>{number.format(item.id==='all'?pending.length:item.id==='incoming'?incoming:pending.length-incoming)}</span></MotionPressButton>)}</div>}
         {(pending.length>4 || query) && <label className="mo-search"><Search size={16}/><input type="search" aria-label="البحث بالاسم" placeholder="ابحث بالاسم" value={query} onChange={event=>setQuery(event.target.value)}/></label>}
         <div className="mo-request-list" aria-busy={loading}>{requests.map((row,index)=>{

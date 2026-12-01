@@ -90,6 +90,7 @@ import { Brand } from "../Brand";
 import { MemberTabs } from "../Home";
 import { interests } from "../compatibility/model";
 import "./recommendationSpotlight.css";
+import { spotlightReason } from "./spotlightReason";
 import { LogoCompatibilityMark } from "../compatibility/LogoCompatibilityMark";
 import { marriageTimelineLabels } from "../compatibility/marriage";
 import { cityOptions, nationalityChoices, canonicalCity, canonicalNationality, educationOptions, professionOptions, numericOptions } from '../profile/profileOptions';
@@ -514,6 +515,37 @@ function DiscoveryPortrait({ person, source, priority = false, heading = false, 
   </>;
 }
 
+/** Luna's one line for a recommendation: only agreements both members recorded, never a score.
+ * It is also the way into the reading (or into membership when that reading is locked). */
+function LunaReason({ fit, locked, concern, name, open }: { fit?: PublicPerson["fit"]; locked: boolean; concern?: string; name: string; open: () => void }) {
+  const reason = locked ? null : spotlightReason(fit);
+  return <button type="button" className="df-luna-reason" onClick={open}
+    aria-label={locked ? `لونا اختارت ${name} من حوارك. عرض العضوية لقراءة نقاط الاتفاق` : `لونا: ${reason!.line} ${reason!.shared.map(item => item.label).join('، ')}.${concern ? ' ' + concern : ''} عرض تفاصيل التوافق مع ${name}`}>
+    <img src="/brand/wudayn-emblem-v2.png" width="22" height="24" alt="" decoding="async"/>
+    <span className="df-luna-reason-copy">
+      <span className="df-luna-reason-line"><b>لونا:</b> {locked ? 'اخترت هذا الترشيح من حوارك. نقاط اتفاقكما تظهر مع العضوية المميزة.' : reason!.line}</span>
+      {reason && reason.shared.length > 0 && <span className="df-luna-reason-shared">{reason.shared.map(item => <span key={item.id}><Check size={12} strokeWidth={2.6} aria-hidden="true"/>{item.label}</span>)}</span>}
+      {concern && <span className="df-luna-reason-note">{concern}</span>}
+    </span>
+  </button>;
+}
+
+/** Which recommendation is in view; observed, never polled on scroll. */
+function SpotlightDots({ feed, count }: { feed: RefObject<HTMLDivElement | null>; count: number }) {
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const root = feed.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const cards = [...root.querySelectorAll<HTMLElement>(':scope > .df-recommendation')];
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) setActive(cards.indexOf(entry.target as HTMLElement));
+    }, { root, threshold: .6 });
+    cards.forEach(card => observer.observe(card));
+    return () => observer.disconnect();
+  }, [feed, count]);
+  return <div className="df-spotlight-dots" aria-hidden="true">{Array.from({ length: count }, (_, index) => <i key={index} data-active={index === active || undefined}/>)}</div>;
+}
+
 function PersonCard({
   person,
   source,
@@ -531,7 +563,7 @@ function PersonCard({
   priority?: boolean;
 }) {
   const {premium,upgrade}=useMembershipAccess();
-  const {personalLine, context} = decisionContext(person,premium);
+  const {personalLine, context, practical} = decisionContext(person,premium);
   const descriptionId = useId();
   const canReadFit = premium && !person.compatibilityLocked && Boolean(person.fit);
   const score = canReadFit ? preferencePercentage(person.fit) : null;
@@ -562,11 +594,13 @@ function PersonCard({
       <DiscoveryPortrait person={person} source={source} priority={priority} fit={markOnPortrait ? portraitMark : undefined}/>
     </div>
     <div className="df-card-copy" id={descriptionId}>
-      {person.recommendationKind==='close' && <span className="df-close-recommendation" title="أحد تفضيلاتكما غير متحقق">ترشيح قريب <small>· أحد التفضيلات غير متحقق</small></span>}
       {compact && <span className="dr-card-state" data-full={person.atCapacity||undefined}><i/>{person.connectionStatus === "accepted" ? "تعارف متبادل" : person.connectionStatus === "pending" ? "طلب قيد الانتظار" : person.atCapacity ? "مكتمل التعارف حاليًا" : "متاح للتعارف"}</span>}
-      {personalLine && <p className="cm-person-bio" dir="auto">{personalLine}</p>}
-      {context && <p className="df-card-reason">{context}</p>}
-      {!markOnPortrait && fitSummary}
+      {compact ? <>
+        {person.recommendationKind==='close' && <span className="df-close-recommendation" title="أحد تفضيلاتكما غير متحقق">ترشيح قريب <small>· أحد التفضيلات غير متحقق</small></span>}
+        {personalLine && <p className="cm-person-bio" dir="auto">{personalLine}</p>}
+        {context && <p className="df-card-reason">{context}</p>}
+        {!markOnPortrait && fitSummary}
+      </> : <LunaReason fit={canReadFit ? person.fit : undefined} locked={!canReadFit} concern={practical ? context : undefined} name={person.alias} open={canReadFit ? explain : () => upgrade('premium')}/>}
       <span className="df-open-profile">الملف الكامل <ArrowLeft size={15} /></span>
     </div>
   </div>;
@@ -739,6 +773,7 @@ function Discovery({
   const [filters, setFilters] = useState<Filters>(()=>({...remembered.filters,minFit:premium?remembered.filters.minFit:undefined}));
   useEffect(()=>{if(!premium)setFilters(current=>current.minFit?{...current,minFit:undefined}:current);},[premium]);
   const [order, setOrder] = useState<"recommended" | "all">(remembered.order);
+  const spotlightRef = useRef<HTMLDivElement>(null);
   const [preferenceRevision,setPreferenceRevision]=useState(0);
   const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState(remembered.query);
@@ -1233,7 +1268,7 @@ function Discovery({
         />
       )}
       <DirectoryPullContent directory={order === 'all'} refreshing={pullRefreshing} distanceRef={updatePullDistance}>
-      <div key={order} className={"cm-list df-feed"+(order === "all"?" dr-rows":"")} aria-label="ملفات للتعارف الجاد" aria-busy={loading}>
+      <div key={order} ref={order === "all" ? undefined : spotlightRef} className={"cm-list df-feed"+(order === "all"?" dr-rows":"")} data-spotlight={order !== "all" || undefined} aria-label="ملفات للتعارف الجاد" aria-busy={loading}>
         {loading && !error && !list.length && <CommunitySkeleton variant={order === 'all' ? 'directory' : 'profile'} label={order === 'all' ? 'جارٍ تحميل الملفات…' : 'جارٍ تجهيز الترشيحات…'}/>}
         {people.map((item, index) => (
           order==='all'?<DirectoryRow key={item.id} person={item} source={source} busy={busy||rowBusy!==null} open={button=>openProfile(item,button)} request={()=>item.connectionId?onInbox({id:item.connectionId,featured:false}):void sendRequest(item)} interest={()=>void rowAction(item,'interest')} explain={()=>setFitPerson(item)}/>:<PersonCard
@@ -1246,6 +1281,7 @@ function Discovery({
           />
         ))}
       </div>
+      {order !== "all" && people.length > 1 && <SpotlightDots feed={spotlightRef} count={people.length}/>}
       {more && <button className="btn-secondary dr-more" disabled={loadingMore} onClick={()=>void loadMore()}>{loadingMore?"جارٍ التحميل…":"اكتشف المزيد"}<ArrowDown size={16}/></button>}
       {!!list.length && !loading && !more && <footer className="df-feed-end"><h2>{order === 'all' ? 'وصلت إلى نهاية الملفات المتاحة' : 'هذه ترشيحاتك لهذا الأسبوع'}</h2>
         <p>{order === "all" ? "يمكنك تعديل التصفية لرؤية ملفات أخرى تناسب تفضيلاتك." : "اختر «جميع الملفات» لرؤية المزيد، أو عدّل التصفية لتوسيع بحثك."}</p>
@@ -2586,7 +2622,6 @@ function Requests({
   </>;
   if (!conversations) return <section className="screen-content cm-view cm-notifications-view">
     <header className="cm-header"><Brand /></header>
-    <h1 className="mi-sr-only" tabIndex={-1}>الإشعارات</h1>
     {exitFeedback}
     {reportSent && <ReportReceipt demo={reportSent==='local'} close={()=>setReportSent(null)}/>}
     {notice && <Banner text={notice}/>}

@@ -101,3 +101,54 @@
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-card-portrait { z-index: auto; isolation: auto; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-identity { pointer-events: none; }
 .phone-app .cm-shell .df-discovery .df-feed:not(.dr-rows) .df-recommendation:not(.dr-compact) .df-portrait-fit { pointer-events: auto; }
+
+/* D1 · one recommendation at a time. The next one peeks in from the left (RTL),
+   native scroll-snap does the work: no scroll listeners, no JS layout. */
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] {
+  display: flex; flex-direction: row; align-items: flex-start; gap: 12px;
+  margin-inline: -14px; padding: 4px 14px 22px; scroll-padding-inline: 14px;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight]::-webkit-scrollbar { display: none; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation {
+  flex: 0 0 calc(100% - 26px); min-width: 0; scroll-snap-align: start; scroll-snap-stop: always;
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation:only-child { flex-basis: 100%; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .cm-skeleton { flex: 0 0 100%; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-portrait { aspect-ratio: 10 / 11; }
+
+/* Luna's one line, and what the two of you agree on. The whole line opens the reading. */
+.phone-app .cm-shell .df-discovery .df-luna-reason {
+  order: 0; position: relative; z-index: 2; display: flex; align-items: flex-start; gap: 10px; width: 100%;
+  margin: 0; padding: 2px 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.phone-app .cm-shell .df-discovery .df-luna-reason > img { flex: none; width: 22px; height: 24px; margin-top: 2px; object-fit: contain; }
+.phone-app .cm-shell .df-discovery .df-luna-reason-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.phone-app .cm-shell .df-discovery .df-luna-reason-line { color: var(--ink); font-size: 15px; line-height: 1.6; }
+.phone-app .cm-shell .df-discovery .df-luna-reason-line b { color: var(--accent-fill); font-weight: 700; }
+.phone-app .cm-shell .df-discovery .df-luna-reason-shared { display: flex; flex-wrap: wrap; gap: 6px; max-height: 28px; overflow: hidden; }
+.phone-app .cm-shell .df-discovery .df-luna-reason-shared > span {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid #ead9df; color: var(--accent-fill); font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.phone-app .cm-shell .df-discovery .df-luna-reason:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 4px; border-radius: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .phone-app .cm-shell .df-discovery .df-luna-reason:active { opacity: .7; transition: opacity .12s; }
+}
+
+/* Where you are among this week's recommendations */
+.phone-app .cm-shell .df-discovery .df-spotlight-dots { display: flex; justify-content: center; gap: 6px; margin: -8px 0 6px; }
+.phone-app .cm-shell .df-discovery .df-spotlight-dots i { width: 6px; height: 6px; border-radius: 3px; background: #e3d6dc; }
+.phone-app .cm-shell .df-discovery .df-spotlight-dots i[data-active] { width: 18px; background: var(--accent-fill); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .phone-app .cm-shell .df-discovery .df-spotlight-dots i { transition: width .28s cubic-bezier(.32,.72,0,1), background-color .28s; }
+}
+/* Shorter iPhones (SE, mini): the whole recommendation, button included, stays in view. */
+@media (max-height: 700px) {
+  .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-portrait { aspect-ratio: 6 / 5; }
+}
+/* A practical difference is said plainly, after what you share */
+.phone-app .cm-shell .df-discovery .df-luna-reason-note { display: inline-flex; align-items: baseline; gap: 6px; color: var(--supporting-ink, #655d63); font-size: 13px; line-height: 1.55; }
+.phone-app .cm-shell .df-discovery .df-luna-reason-note::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #c9a24a; transform: translateY(-1px); }

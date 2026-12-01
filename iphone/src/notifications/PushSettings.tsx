@@ -127,6 +127,6 @@ export function PushSettings({ owner, demo, testerSession, folded=false }: { own
     </div>
     {error && <p className="form-error" role="alert">{error}</p>}
   </>;
-  if(folded)return <details className="st-section st-fold st-hub"><summary><span><strong>الإشعارات</strong><small>{enabled?'مفعّلة · اختر ما يصلك وخصوصية المعاينة':'تحكم في تنبيهات التعارف والرسائل'}</small></span></summary>{contents}</details>;
+  if(folded)return <details className="st-section st-fold st-hub"><summary><span className="st-hub-icon" aria-hidden="true"><Bell size={17}/></span><span><strong>الإشعارات</strong><small>{enabled?'مفعّلة · اختر ما يصلك وخصوصية المعاينة':'تحكم في تنبيهات التعارف والرسائل'}</small></span></summary>{contents}</details>;
   return <section className="st-section" aria-labelledby="st-push-title"><h2 id="st-push-title">الإشعارات</h2>{contents}</section>;
 }

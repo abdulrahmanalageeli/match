@@ -189,3 +189,67 @@
   .phone-app .cm-shell .mo-view .mo-portrait-link { width: 46px; height: 46px; }
   .phone-app .cm-shell .mo-view .mo-request-profile { gap: 6px; }
 }
+
+/* ── Matches, 2026-12 ─────────────────────────────────────────────────────
+   One large title, the active introduction as the screen's single card with
+   its agreed stage, a quiet slot for the next one, requests as plain rows. */
+.phone-app .cm-shell .mo-view .mo-title { padding: 4px 2px 16px; }
+.phone-app .cm-shell .mo-view .mo-title h1 { margin: 0; color: var(--ink); font-size: 30px; font-weight: 700; line-height: 1.2; outline: none; }
+.phone-app .cm-shell .mo-view .mo-title p { margin: 4px 0 0; color: var(--supporting-ink, #655d63); font-size: 13.5px; line-height: 1.6; }
+.phone-app .cm-shell .mo-view .mo-current-grid { gap: 12px; }
+.phone-app .cm-shell .mo-view .mo-current-card {
+  grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px 12px; padding: 16px; overflow: hidden;
+  border: 1px solid #f0e7eb; border-radius: 24px; background: var(--surface, #fff);
+  box-shadow: 0 14px 34px -24px #3a0d1b66;
+}
+.phone-app .cm-shell .mo-view .mo-portrait-link { width: 64px; height: 64px; outline: 0; box-shadow: 0 0 0 3px var(--surface, #fff), 0 0 0 4.5px var(--accent-fill); border-radius: 50%; }
+.phone-app .cm-shell .mo-view .mo-current-member { gap: 12px; }
+.phone-app .cm-shell .mo-view .mo-name { font-size: 1.2rem; font-weight: 700; }
+.phone-app .cm-shell .mo-view .mo-current-copy { min-height: 64px; }
+
+/* The agreed stage: three points on one line */
+.mo-journey { grid-column: 1 / -1; display: flex; margin: 2px 0 0; padding: 0; list-style: none; }
+.mo-journey li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.mo-journey li + li::before { content: ""; position: absolute; top: 8px; inset-inline-end: 50%; width: 100%; height: 2px; background: #eadde2; }
+.mo-journey li[data-state] + li[data-state]::before { background: var(--accent-fill); }
+.mo-journey-dot {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid #e2d3d9; background: var(--surface, #fff); color: #fff;
+}
+.mo-journey li[data-state=done] .mo-journey-dot { border-color: var(--accent-fill); background: var(--accent-fill); }
+.mo-journey li[data-state=current] .mo-journey-dot { border-color: var(--accent-fill); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent-fill) 14%, transparent); }
+.mo-journey li[data-state=current] .mo-journey-dot::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-fill); }
+.mo-journey-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--supporting-ink, #655d63); font-size: 11.5px; }
+.mo-journey li[data-state=current] .mo-journey-label { color: var(--accent-fill); font-weight: 700; }
+
+/* One clear action; ending the introduction stays available but quiet */
+.phone-app .cm-shell .mo-connection-footer { gap: 10px; }
+.phone-app .cm-shell .mo-connection-footer .mo-action-current {
+  flex: 1; justify-content: center; min-height: 50px; border-radius: 999px; font-size: .95rem; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 10px 22px -14px var(--accent-fill);
+}
+.phone-app .cm-shell .mo-connection-footer .mo-remove-match { flex: none; }
+
+/* The free place for a second introduction: outlined, never decorated */
+.phone-app .cm-shell .mo-view .mo-empty-slot {
+  grid-template-columns: 44px minmax(0, 1fr); gap: 12px; min-height: 76px; padding: 12px 14px;
+  border: 1.5px dashed #e6d6dc; border-radius: 22px;
+}
+.phone-app .cm-shell .mo-view .mo-slot-symbol { height: 44px; color: #b2949f; }
+.phone-app .cm-shell .mo-view .mo-empty-slot strong { color: var(--ink); font-size: 15px; font-weight: 600; }
+.phone-app .cm-shell .mo-view .mo-empty-slot p { font-size: 12.5px; color: var(--supporting-ink, #655d63); }
+.mo-empty-mark { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; border: 1.5px dashed #e2cfd6; color: #a8838f; }
+
+/* Requests: a larger face, one filled answer */
+.phone-app .cm-shell .mo-view .mo-request-avatar.nf-person-avatar { width: 52px; height: 52px; }
+.phone-app .cm-shell .mo-view .mo-action-incoming { background: var(--accent-fill); color: #fff; border-radius: 999px; padding-inline: 16px; font-weight: 700; }
+@media (max-width: 360px) {
+  .phone-app .cm-shell .mo-view .mo-current-card { grid-template-columns: 54px minmax(0, 1fr) auto; padding: 14px; }
+  .phone-app .cm-shell .mo-view .mo-portrait-link { width: 54px; height: 54px; }
+  .phone-app .cm-shell .mo-view .mo-title h1 { font-size: 27px; }
+  .phone-app .cm-shell .mo-connection-footer .mo-action-current { padding-inline: 10px; font-size: .88rem; gap: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .mo-journey li[data-state=current] .mo-journey-dot { animation: mo-stage 2.6s ease-in-out infinite; }
+  @keyframes mo-stage { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent-fill) 6%, transparent); } }
+}

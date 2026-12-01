@@ -214,13 +214,20 @@ export function MemberTabs({
     const box = element.getBoundingClientRect();
     const distance = origin.center - (box.left + box.width / 2);
     if (Math.abs(distance) < 1) return;
-    // The capsule slides to the new tab, stretching slightly mid-way like a drop of glass.
+    const icon = element.parentElement?.querySelector('svg');
+    const timing = { duration: 390, easing: 'ease-in-out' };
     const animations = [
       element.animate([
         { transform: `translateX(${distance}px)` },
-        { transform: `translateX(${distance * .45}px) scale(1.14,.9)`, offset: .45 },
+        { transform: `translateX(${distance * .96}px) scale(1,.13)`, offset: .23 },
+        { transform: `translateX(${distance * .04}px) scale(1.16,.13)`, offset: .63 },
         { transform: 'none' },
-      ], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }),
+      ], timing),
+      icon?.animate([
+        { color: 'var(--accent)' },
+        { color: 'var(--accent)', offset: .68 },
+        { color: 'var(--accent-ink)' },
+      ], timing),
     ];
     return () => animations.forEach(animation => animation?.cancel());
   }, [active, reduced]);

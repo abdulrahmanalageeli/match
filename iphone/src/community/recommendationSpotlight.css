@@ -152,10 +152,3 @@
 /* A practical difference is said plainly, after what you share */
 .phone-app .cm-shell .df-discovery .df-luna-reason-note { display: inline-flex; align-items: baseline; gap: 6px; color: var(--supporting-ink, #655d63); font-size: 13px; line-height: 1.55; }
 .phone-app .cm-shell .df-discovery .df-luna-reason-note::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #c9a24a; transform: translateY(-1px); }
-
-/* The carousel clips at its box: the card's shadow stays inside the padding, so no edge shows. */
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] { padding-block: 6px 30px; }
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation:not(.dr-compact) {
-  box-shadow: 0 0 0 .5px #3a0d1b1a, 0 1px 2px #3a0d1b0f, 0 16px 26px -16px #3a0d1b4d;
-}
-.phone-app .cm-shell .df-discovery .df-spotlight-dots { margin-top: -14px; }

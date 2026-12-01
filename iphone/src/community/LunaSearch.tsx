@@ -117,7 +117,7 @@ export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;f
       </span>
       <span className="luna-search-prompt">{tools ? 'وش تبي في شريكك؟' : 'وش يهمّك في شريك حياتك؟'}</span>
       {tier!=='seriousness'
-        ? <span id={accessId} className="luna-search-access">{tools ? <img className="luna-search-seal" src="/brand/wudayn-seriousness-seal.png" width="20" height="20" alt="" decoding="async"/> : <LockKeyhole size={12}/>}<span><span className="mi-sr-only">يتطلب </span>وسام الجدية</span></span>
+        ? <span id={accessId} className="luna-search-access"><LockKeyhole size={tools ? 15 : 12}/><span><span className="mi-sr-only">يتطلب </span>وسام الجدية</span></span>
         : <ChevronDown size={15} className="luna-search-chevron"/>}
     </button>
     {tools}

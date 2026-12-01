@@ -217,3 +217,7 @@
   .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] > .luna-search-bar { padding-inline: 4px 2px; }
   .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools.dr-tools { padding-inline-start: 2px; }
 }
+
+/* The lock reads as a quiet note beside Luna's prompt */
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access { color: #a8939c; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access > svg { width: 15px; height: 15px; stroke-width: 1.8; }

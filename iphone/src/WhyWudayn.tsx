@@ -1,12 +1,12 @@
 import {useId,useRef} from 'react';
-import {ArrowLeft,CircleHelp,X} from './BrandIcons';
+import {ArrowLeft,X} from './BrandIcons';
 import './whyWudayn.css';
 
 export function WhyWudayn({label='ما الذي يختلف في وُدَين؟',compact=false}:{label?:string;compact?:boolean}) {
  const dialog=useRef<HTMLDialogElement>(null),id=useId();
  return <>
   {compact
-    ? <button type="button" className="wd-why-link wd-why-icon" onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog" aria-label={label} title={label}><CircleHelp size={18} aria-hidden="true"/></button>
+    ? <button type="button" className="wd-why-link wd-why-icon" onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog" aria-label={label} title={label}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.85.85c0 1.65-2.45 2.3-2.45 3.6"/><path d="M12 17h.01" strokeWidth="2.2"/></svg></button>
     : <button type="button" className="wd-why-link" onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog">{label}<ArrowLeft size={14}/></button>}
   <dialog ref={dialog} className="wd-why-dialog" dir="rtl" aria-labelledby={id} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}>
    <div className="wd-why-content">

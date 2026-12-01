@@ -38,7 +38,7 @@ export function AnswerScale({ label, value, options, onChange, disabled = false,
   disabled?: boolean;
   haptic?: boolean;
 }) {
-  return <div className="wi-answer-scale" role="group" aria-label={label} dir="rtl" onKeyDown={navigate}>
+  return <div className="wi-answer-scale" data-count={options.length} role="group" aria-label={label} dir="rtl" onKeyDown={navigate}>
     {options.map(option => {
       const short = shortLabels[option.label] ?? option.label;
       const selected = value === option.code;
@@ -46,6 +46,7 @@ export function AnswerScale({ label, value, options, onChange, disabled = false,
         aria-label={option.label.includes(short) ? option.label : `${short}، ${option.label}`}
         aria-pressed={selected} disabled={disabled} haptic={haptic && !selected ? 'selection' : undefined}
         onClick={() => onChange(option.code)}>
+        <span className="wi-answer-dot" aria-hidden="true"/>
         <span className="wi-answer-short" aria-hidden="true">{short}</span>
         <span className="wi-answer-full" aria-hidden="true">{option.label}</span>
       </Pressable>;

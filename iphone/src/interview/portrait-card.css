@@ -58,6 +58,8 @@
 }
 .wi-portrait-empty { color: var(--wp-soft); font-size: .9375rem; line-height: 1.6; }
 
+/* Short screens keep the card to a single line of text. */
+@media (max-height: 700px) { .wi-portrait-line strong { -webkit-line-clamp: 1; } }
 /* The questions scroll clear of the card. */
 :is(dialog, body):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 132px; }
 /* Anything scrolled into view (focus, an edited answer) stops above the card. */

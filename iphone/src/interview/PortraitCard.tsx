@@ -120,7 +120,10 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
         <span className="wi-portrait-title">لوحتك</span>
         <span className="wi-portrait-meter" aria-hidden="true"><span style={{ transform: `scaleX(${total ? shown / total : 0})` }}/></span>
         <span className="wi-portrait-count" aria-hidden="true">
-          <span className="wi-portrait-number"><bdi key={shown} data-tick={ticked || undefined}>{number.format(shown)}</bdi></span>
+          <span className="wi-portrait-number">
+            {ticked && <bdi key={'was' + shown} data-out>{number.format(shown - 1)}</bdi>}
+            <bdi key={shown} data-tick={ticked || undefined}>{number.format(shown)}</bdi>
+          </span>
           <small>من {number.format(total)}</small>
         </span>
         <ChevronDown size={16} aria-hidden="true"/>

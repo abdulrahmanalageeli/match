@@ -35,8 +35,11 @@
 }
 /* The count: the number of answers is the figure; «من ٤٦» stays small beside it. */
 .wi-portrait-count { display: inline-flex; align-items: baseline; gap: 4px; color: var(--wp-soft); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.wi-portrait-number { display: inline-block; overflow: hidden; block-size: 1.5em; line-height: 1.5; }
-.wi-portrait-number > bdi { display: block; }
+.wi-portrait-number { display: inline-grid; overflow: hidden; block-size: 1.5em; line-height: 1.5; }
+.wi-portrait-number > bdi { grid-area: 1 / 1; display: block; text-align: center; }
+/* The old number leaves upward as the new one arrives from below. */
+.wi-portrait-number > bdi[data-out] { animation: wi-count-out .36s cubic-bezier(.32,.72,0,1) both; }
+@keyframes wi-count-out { to { transform: translateY(-85%); opacity: 0; filter: blur(2px); } }
 .wi-portrait-number > bdi[data-tick] { animation: wi-count-in .42s cubic-bezier(.34,1.4,.64,1) both; }
 .wi-portrait-count small { font-size: inherit; font-weight: 500; opacity: .8; }
 @keyframes wi-count-in { from { transform: translateY(85%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
@@ -90,6 +93,7 @@ html[data-nf-keyboard] :is(dialog, body):has(> .wi-portrait-card) .wi-hybrid { p
 @media (prefers-reduced-motion: reduce) {
   .wi-portrait-card, .wi-portrait-meter > span { transition: none; }
   .wi-portrait-number > bdi[data-tick] { animation: none; }
+  .wi-portrait-number > bdi[data-out] { display: none; }
   .wi-portrait-line[data-fresh] { animation: none; }
 }
 html[data-nf-motion="reduced"] .wi-portrait-line[data-fresh] { animation: none; }
@@ -120,8 +124,8 @@ dialog:has(.wi-assessment-action-region:not(:empty)):has(> .wi-portrait-card) .w
 .wi-portrait-count { position: relative; }
 .wi-portrait-plus {
   position: absolute; inset-inline-start: calc(100% + 6px); inset-block-start: 50%; margin-block-start: -.8em; white-space: nowrap;
-  padding: 0 7px; border-radius: 999px; background: #f6e3ea; color: #631c37;
-  font-size: .75rem; font-weight: 800; line-height: 1.6; pointer-events: none; box-shadow: 0 4px 12px -4px #3b0f2299;
+  color: #fff7f9; font-size: .8125rem; font-weight: 800; line-height: 1.6; pointer-events: none;
+  text-shadow: 0 0 10px #f3dbe4cc;
 }
 /* The chosen answer fills with burgundy from where it was touched. */
 @media (prefers-reduced-motion: no-preference) {

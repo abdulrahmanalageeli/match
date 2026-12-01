@@ -953,7 +953,7 @@ export function HybridAssessment({
       </>}
     </div>
     {previous && (!card || previous.themeIndex === card.themeIndex) && !previous.selfOnly && inferred.has(previous.partner.id) && suggestionRow(previous)}
-    {card && composed && <PortraitCard gender={gender} total={fields.length} disabled={disabled}
+    {card && composed && <PortraitCard chapter={card.themeIndex} gender={gender} total={fields.length} disabled={disabled}
       lines={portraitOf(fields, choices, new Set([...pendingIds, ...implicitPartner]), answeredOrder.current)}
       onEdit={id => { const field = fields.find(item => item.id === id); if (field) pickQuestion(field); }}/>}
     {composed && reviewHelp}

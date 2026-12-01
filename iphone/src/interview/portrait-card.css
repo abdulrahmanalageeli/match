@@ -110,3 +110,15 @@ html:not([data-nf-motion=reduced]) .wi-portrait-closing > :nth-child(4) { animat
 /* When the page has its own bottom action (continuing after an edit), that action owns the bottom edge. */
 dialog:has(.wi-assessment-action-region:not(:empty)) > .wi-portrait-card { display: none; }
 dialog:has(.wi-assessment-action-region:not(:empty)):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 0; }
+
+/* An answer on its way into «لوحتك». */
+.wi-portrait-spark {
+  position: fixed; z-index: 4; inline-size: 14px; block-size: 14px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 22%, #b4587c 40%, #631c37 72%);
+  box-shadow: 0 0 14px 4px #b4587c73; pointer-events: none; will-change: transform, opacity;
+}
+.wi-portrait-card { overflow: hidden; }
+.wi-portrait-sheen {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none; transform: translateX(120%);
+  background: linear-gradient(100deg, transparent 30%, #ffffff2e 50%, transparent 70%);
+}

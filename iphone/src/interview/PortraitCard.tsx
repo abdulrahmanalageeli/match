@@ -10,6 +10,37 @@ export type PortraitLine = { field: Field; option: Option; kind: 'self' | 'partn
 
 const number = new Intl.NumberFormat('ar-SA');
 
+const still = () => document.documentElement.dataset.nfMotion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/**
+ * The answer travels into «لوحتك»: a small burgundy light leaves the chosen mark and lands
+ * in the card, which takes it with a breath. One element, transform and opacity only,
+ * started after the tap has been handled and removed when it lands.
+ */
+function fly(from: { x: number; y: number; at: number } | null, card: HTMLElement | null, host: HTMLElement | null) {
+  if (!from || !card || !host || performance.now() - from.at > 1200 || still()) return;
+  const target = card.querySelector('.wi-portrait-count') ?? card;
+  const to = target.getBoundingClientRect();
+  const dx = to.left + to.width / 2 - from.x, dy = to.top + to.height / 2 - from.y;
+  if (Math.hypot(dx, dy) < 24) return;
+  const spark = document.createElement('span');
+  spark.className = 'wi-portrait-spark';
+  spark.style.left = `${from.x - 7}px`;
+  spark.style.top = `${from.y - 7}px`;
+  host.append(spark);
+  // A gentle arc that bows toward the middle of the screen on its way down into the card.
+  const lift = Math.min(70, Math.abs(dy) * .2), bow = (innerWidth / 2 - from.x) * .45;
+  const flight = spark.animate([
+    { transform: 'translate(0, 0) scale(.6)', opacity: 0 },
+    { transform: 'translate(0, 0) scale(1.15)', opacity: 1, offset: .12 },
+    { transform: `translate(${dx * .4 + bow}px, ${dy * .35 - lift}px) scale(1)`, opacity: 1, offset: .5 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.55)`, opacity: .75 },
+  ], { duration: 620, easing: 'cubic-bezier(.45,0,.2,1)' });
+  flight.onfinish = flight.oncancel = () => {
+    spark.remove();
+    card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.018)', offset: .35 }, { transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.32,.72,0,1)' });
+  };
+}
+
 /** Only answers the member chose (never Luna's pending proposals or a partner answer inferred from their own). */
 export function portraitOf(fields: readonly Field[], choices: Readonly<Record<string, string[] | undefined>>, excluded: ReadonlySet<string>, recent: readonly string[]) {
   const lines = fields.flatMap((field): PortraitLine[] => {
@@ -36,8 +67,8 @@ function Line({ line, partnerWord, fresh }: { line: PortraitLine; partnerWord: s
  * A burgundy card that peeks from the bottom of the session, a single line while the
  * keyboard is open, and the full list in a sheet where any line can be changed.
  */
-export function PortraitCard({ lines, total, gender, onEdit, disabled = false }: {
-  lines: readonly PortraitLine[]; total: number; gender?: string;
+export function PortraitCard({ lines, total, gender, onEdit, disabled = false, chapter }: {
+  lines: readonly PortraitLine[]; total: number; gender?: string; chapter?: number;
   onEdit: (fieldId: string) => void; disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -48,20 +79,47 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false }:
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setHost(anchor.current?.closest('dialog') ?? document.body), []);
   const newest = lines[0]?.field.id, count = useRef(lines.length);
+  // Where the member's last answer was pressed, so the answer can travel into the portrait.
+  const pressed = useRef<{ x: number; y: number; at: number } | null>(null);
+  const card = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!host) return;
+    const remember = (event: Event) => {
+      const option = (event.target as Element | null)?.closest?.('.wi-hybrid-option, .wi-answer-segment');
+      if (!option) return;
+      const mark = option.querySelector('.wi-hybrid-option-mark, .wi-answer-dot') ?? option;
+      const box = mark.getBoundingClientRect();
+      pressed.current = { x: box.left + box.width / 2, y: box.top + box.height / 2, at: performance.now() };
+    };
+    host.addEventListener('click', remember, true);
+    return () => host.removeEventListener('click', remember, true);
+  }, [host]);
   useEffect(() => {
     const grew = lines.length > count.current;
     count.current = lines.length;
     if (!grew || !newest) return;
     setFresh(newest);
+    fly(pressed.current, card.current, host);
+    pressed.current = null;
     const timer = window.setTimeout(() => setFresh(undefined), 2600);
     return () => window.clearTimeout(timer);
   }, [lines.length, newest]);
   const partnerWord = gender === 'woman' ? 'شريكك' : gender === 'man' ? 'شريكتك' : 'الشريك';
   const groups: [PortraitLine['kind'], string][] = [['self', 'عنّي'], ['partner', `ما أتمناه في ${partnerWord}`], ['trait', 'كيف أرى نفسي']];
+  // A topic finished: light passes once across the portrait, as a page turning.
+  const sheen = useRef<HTMLSpanElement>(null), lastChapter = useRef(chapter);
+  useEffect(() => {
+    const previous = lastChapter.current;
+    lastChapter.current = chapter;
+    if (previous === undefined || chapter === undefined || chapter <= previous || still()) return;
+    sheen.current?.animate([{ transform: 'translateX(120%)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translateX(-120%)', opacity: 0 }],
+      { duration: 900, easing: 'cubic-bezier(.45,0,.2,1)', delay: 380 });
+  }, [chapter]);
   return <>
     <span ref={anchor} hidden/>
-    {host && createPortal(<button type="button" className="wi-portrait-card" data-empty={!lines.length || undefined} disabled={disabled}
+    {host && createPortal(<button ref={card} type="button" className="wi-portrait-card" data-empty={!lines.length || undefined} disabled={disabled}
       aria-label={`لوحتك، ${number.format(lines.length)} من ${number.format(total)}. افتحها لتراجعها`} onClick={() => setOpen(true)}>
+      <span ref={sheen} className="wi-portrait-sheen" aria-hidden="true"/>
       <span className="wi-portrait-head">
         <span className="wi-portrait-title">لوحتك</span>
         <span className="wi-portrait-meter" aria-hidden="true"><span style={{ transform: `scaleX(${total ? lines.length / total : 0})` }}/></span>

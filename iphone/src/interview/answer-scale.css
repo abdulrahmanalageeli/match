@@ -107,3 +107,14 @@
 }
 
 @keyframes wi-dot-pop { 0% { transform: scale(.82); } }
+
+/* The answer settles like a drop: one ring from the chosen mark, wider the surer the answer. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-answer-segment[aria-pressed=true] .wi-answer-dot { position: relative; }
+  html:not([data-nf-motion=reduced]) .wi-answer-segment[aria-pressed=true] .wi-answer-dot::after {
+    content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 1.5px solid #631c37;
+    animation: wi-dot-ring .62s cubic-bezier(.2,.7,.25,1) both; pointer-events: none;
+  }
+  html:not([data-nf-motion=reduced]) .wi-answer-segment:is(:nth-child(1), :nth-child(5))[aria-pressed=true] .wi-answer-dot::after { --ring: 2.1; }
+}
+@keyframes wi-dot-ring { from { transform: scale(1); opacity: .55; } to { transform: scale(var(--ring, 1.6)); opacity: 0; } }

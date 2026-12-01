@@ -164,7 +164,11 @@
   padding: 8px calc(var(--dock-gap) + 8px) calc(max(10px, var(--nf-safe-bottom)) + 8px);
   background: none; box-shadow: none;
 }
-.phone-app .mi-tabbar.mi-tabbar.mi-tabbar::after { content: none; }
+.phone-app .mi-tabbar.mi-tabbar.mi-tabbar::after {
+  /* A soft fade behind the floating pill so scrolled text never sits loose under it */
+  content: ""; position: absolute; z-index: -2; inset: -22px 0 0; height: auto; padding: 0; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper, #fdfdfd) 0%, transparent), var(--paper, #fdfdfd) 55%);
+}
 .phone-app .mi-tabbar.mi-tabbar.mi-tabbar::before {
   content: ""; position: absolute; z-index: -1; inset: 0 var(--dock-gap) max(10px, var(--nf-safe-bottom)); height: auto;
   border-radius: 34px; background: color-mix(in srgb, var(--surface, #fff) 96%, transparent);

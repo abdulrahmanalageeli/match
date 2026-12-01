@@ -160,7 +160,7 @@
 /* ── One bar, 2026-12: Luna on the right, discovery's own tools on the left ──
    The pill is the container; Luna's entry fills it and the help, search and
    filter controls sit after a hairline. Every control keeps a 44pt target. */
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] { margin: 8px 0 12px; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] { margin: 12px 0 14px; }
 .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] > .luna-search-bar {
   display: flex; align-items: center; min-height: 52px; padding: 3px 4px 3px 6px; gap: 2px;
   border: 1px solid #efe5e9; border-radius: 26px; background: var(--surface, #fff);
@@ -173,12 +173,19 @@
 }
 .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-prompt { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .84rem; }
 .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access > span:not(.mi-sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access { color: #a8939c; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access { flex: none; margin-inline-start: 2px; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-seal { display: block; width: 20px; height: 20px; object-fit: contain; filter: drop-shadow(0 1px 2px #3a0d1b33); }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-prompt { flex: 0 1 auto; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-signature { gap: 6px; }
+.phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-signature img { width: 26px; height: 26px; }
 
 .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools.dr-tools {
-  display: flex; align-items: center; flex: none; gap: 0; margin: 0; padding-inline-start: 4px; animation: none;
-  border-inline-start: 1px solid #efe5e9;
+  position: relative; display: flex; align-items: center; flex: none; gap: 0; margin: 0; padding-inline-start: 6px; animation: none; border: 0;
 }
+.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools.dr-tools::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 50%; width: 1px; height: 22px; margin-top: -11px; background: #ecdfe4;
+}
+.phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools :is(.wd-why-icon, .dr-search-toggle, .dr-filter-shortcut) svg { width: 20px; height: 20px; stroke-width: 1.7; }
 .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools :is(.wd-why-icon, .dr-search-toggle, .dr-filter-shortcut) {
   position: relative; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0;
   border: 0; border-radius: 50%; background: transparent; color: #5b4f55;
@@ -203,4 +210,10 @@
 }
 @media (max-width: 360px) {
   .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-prompt { display: none; }
+}
+@media (max-width: 400px) {
+  .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-entry { gap: 5px; padding-inline: 4px 2px; }
+  .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-prompt { font-size: .8rem; }
+  .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] > .luna-search-bar { padding-inline: 4px 2px; }
+  .phone-app .cm-shell .df-discovery .luna-search-bar > .dr-tools.dr-tools { padding-inline-start: 2px; }
 }

@@ -1264,8 +1264,9 @@ function Discovery({
               {(count > 0 || Boolean(query.trim())) && <button className="btn-secondary" onClick={() => { setQuery(''); setFilters(emptyFilters); }}>مسح البحث والتصفية</button>}
               {availability.loaded && availability.acceptedCount >= (connectionLimit??(premium?2:1)) && availability.acceptedCount < 3 && <button className="btn-secondary" onClick={()=>upgrade(availability.acceptedCount===2?'seriousness':'premium')}>عرض عضوية تتيح تعارفًا إضافيًا</button>}
               {order === 'recommended' && <button className="btn-secondary" onClick={()=>setOrder('all')}>استكشف جميع الملفات</button>}
-              <button className="btn-text" onClick={onAccount}>مراجعة ملفي وتفضيلاتي</button>
-              <SupportContact subject="المساعدة في الترشيحات"/>
+              {/* A search or filter with no matches only needs to be cleared; account and support help the genuinely empty case. */}
+              {!(count > 0 || query.trim()) && <><button className="btn-text" onClick={onAccount}>مراجعة ملفي وتفضيلاتي</button>
+              <SupportContact subject="المساعدة في الترشيحات"/></>}
             </div>
           }
         />

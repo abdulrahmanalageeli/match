@@ -24,15 +24,24 @@ const chipLabels: Record<string, string> = {
 const priority = Object.keys(chipLabels);
 
 export type SpotlightReason = { line: string; shared: { id: string; label: string }[] };
+const arabicCount = new Intl.NumberFormat('ar-SA');
+// A fit object never changes once received, and every card re-render asks again.
+const reasons = new WeakMap<MatchFit, SpotlightReason>();
 
 /** Luna's one line for a recommendation, built only from agreements both members recorded. */
 export function spotlightReason(fit: MatchFit | undefined): SpotlightReason {
-  if (!fit) return { line: 'تتضح نقاط اتفاقكما لما يكمل الطرفان جلسة التوافق.', shared: [] };
+  if (!fit) return emptyReason();
+  let reason = reasons.get(fit);
+  if (!reason) { reason = readReason(fit); reasons.set(fit, reason); }
+  return { line: reason.line, shared: [...reason.shared] };
+}
+const emptyReason = (): SpotlightReason => ({ line: 'تتضح نقاط اتفاقكما لما يكمل الطرفان جلسة التوافق.', shared: [] });
+function readReason(fit: MatchFit): SpotlightReason {
   const known = new Set(dimensionsForVersion(fit.version).map(dimension => dimension.id));
   const aligned = new Set(readPreferenceEvidence(fit).topics.filter(topic => topic.status === 'aligned').map(topic => topic.id));
   const shared = priority.filter(id => aligned.has(id) && known.has(id)).map(id => ({ id, label: chipLabels[id] }));
   if (!shared.length) return { line: 'تتضح نقاط اتفاقكما لما يكمل الطرفان جلسة التوافق.', shared };
-  const count = new Intl.NumberFormat('ar-SA').format(shared.length);
+  const count = arabicCount.format(shared.length);
   return {
     line: shared.length === 1 ? 'تتفقان في أمر مهم:' : shared.length === 2 ? 'تتفقان في أمرين مهمّين:' : `تتفقان في ${count} ${shared.length <= 10 ? 'أمور' : 'أمرًا'} تهمّكما، أبرزها:`,
     shared: shared.slice(0, 3),

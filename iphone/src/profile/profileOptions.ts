@@ -80,11 +80,13 @@ const educationPrefixes: readonly [string, string][] = [
   ['ماجستير', 'ماجستير'], ['بكالوريوس', 'بكالوريوس'], ['دبلوم', 'دبلوم'],
   ['الثانوية', 'الثانوية'], ['ثانوية', 'الثانوية'], ['ثانوي', 'الثانوية'], ['دون الثانوية', 'دون الثانوية'],
 ];
+// Normalised once: canonicalEducation runs for every profile that is loaded.
+const educationPrefixKeys = educationPrefixes.map(([prefix, canonical]) => [arabicKey(prefix), canonical] as const);
 export function canonicalEducation(value: string): string {
   const key = arabicKey(value);
   // A study in progress is not a completed qualification. Keep ambiguous older text intact.
   if (/(قيد|ادرس|طالب|لم اكمل|غير مكتمل|غيرمكتمل|in progress|student)/.test(key)) return value.trim();
-  return educationByKey.get(key) ?? educationPrefixes.find(([prefix]) => key === arabicKey(prefix) || key.startsWith(arabicKey(prefix) + ' '))?.[1] ?? value.trim();
+  return educationByKey.get(key) ?? educationPrefixKeys.find(([prefix]) => key === prefix || key.startsWith(prefix + ' '))?.[1] ?? value.trim();
 }
 
 // Explicit titles from older profiles; never infer employment from a biography or an employer.

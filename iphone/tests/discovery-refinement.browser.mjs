@@ -546,13 +546,15 @@ try{
    assert.equal(await card.locator('.df-live-caption,.wd-capture-watermark').count(),0);
    assert.equal(await page.locator('.wd-capture-trigger:visible').count(),0);
    assert.equal(await card.locator('.df-card-portrait').evaluate(node=>getComputedStyle(node).backgroundImage),'none');
+   // The capture backing carries the ivory liquid mark and its note, centred in the upper part of the photo.
    const art = await card.locator('.wd-private-portrait[data-portrait-state=ready]').evaluate(async node=>{
      const style=getComputedStyle(node);
-     const url=style.backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];
+     const url=[...style.backgroundImage.matchAll(/url\(["']?(.*?)["']?\)/g)].map(match=>match[1]).find(value=>value.includes('wudayn-privacy-discovery-mark'));
+     if(!url)return {width:0};
      const img=new Image(); img.src=url; await img.decode();
-     return {width:img.naturalWidth,heightScale:parseFloat(style.backgroundSize.split(' ').at(-1))/100,positionY:parseFloat(style.backgroundPositionY)/100};
+     return {width:img.naturalWidth};
    });
-   assert.ok(art.width>=390,'the capture backing must render the bundled privacy artwork');
+   assert.ok(art.width>=600,'the capture backing must render the bundled privacy artwork');
    const [photoBox,identityBox,headerBox]=await Promise.all([card.locator('.wd-private-portrait'),card.locator('.df-portrait-identity'),card.locator('.df-card-portrait')].map(el=>el.boundingBox()));
    const mediaBox=await card.locator('.df-portrait-media').boundingBox();
    for(const edge of ['x','y','width','height']) assert.ok(Math.abs(photoBox[edge]-mediaBox[edge])<1,'the protected portrait must match its reserved photo slot');
@@ -562,13 +564,9 @@ try{
    assert.equal(await card.locator('.df-portrait-identity').evaluate(node=>getComputedStyle(node).color),'rgb(255, 255, 255)','identity on the photograph is set in white');
    const sealBox=await card.locator('.df-member-heading .wd-member-badge').boundingBox();
    assert.ok(sealBox && sealBox.y>=photoBox.y+photoBox.height*.35 && sealBox.y+sealBox.height<=photoBox.y+photoBox.height+1,'the membership seal sits on its light badge beside the name, inside the portrait');
-   // The woven lock spans 4% to 65% of the bundled square, from shackle to base.
-   const scaledHeight=photoBox.height*art.heightScale;
-   const offsetY=(photoBox.height-scaledHeight)*art.positionY;
-   const topGap=offsetY+.04*scaledHeight;
-   const bottomGap=photoBox.height-(offsetY+.65*scaledHeight);
-   assert.ok(topGap>0 && bottomGap>0 && Math.abs(topGap-bottomGap)<photoBox.height*.02,
-     'the full lock must have equal breathing room above and below it at '+width);
+   // Mark and note: min(52%, 236px) tall at 20% of the free height; the note ends 91% down the artwork, above the name.
+   const markHeight=Math.min(photoBox.height*.52,236), markTop=(photoBox.height-markHeight)*.2;
+   assert.ok(markTop>0 && photoBox.y+markTop+markHeight*.91+16<=identityBox.y,'the privacy mark and its note stay clear of the name at '+width);
    assert.ok(await card.evaluate(node=>{
      const header=getComputedStyle(node.querySelector('.df-card-portrait')).backgroundColor;
      return header==='rgba(0, 0, 0, 0)' || header===getComputedStyle(node).backgroundColor;

@@ -137,9 +137,12 @@ async function register(browser, gender) {
     await page.locator('[data-field=birthDate]').fill(gender==='man'?'1995-03-02':'1997-04-15');
     await button('الرياض').click(); await select(/^ما جنسيتك/,gender==='man'?'سعودي':'سعودية'); await next();
     await button(/^لم يسبق.*الزواج$/).click(); await next();
+    // The finished basics hand over through the journey preview.
+    await page.getByRole('dialog',{name:'الحين نتعرّف عليك صدق'}).getByRole('button',{name:'يلا نبدأ',exact:true}).click();
     await chapter('compatibility');
     assert.equal(await page.getByRole('checkbox',{name:/أوافق على جلسة التوافق/}).count(),0);
-    // With consent already given, Luna's conversation opens and starts on its own.
+    // Luna's opening night greets every new session; one tap starts the conversation.
+    await page.locator('dialog[open][data-registration] .wi-moon-start').click();
     await page.locator('dialog[open][data-registration] #wi-answer').fill(opening);
     await button('إرسال الرسالة').click();
     const card = page.locator('.wi-hybrid-card');

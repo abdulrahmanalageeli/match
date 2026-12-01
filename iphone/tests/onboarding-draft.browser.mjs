@@ -37,7 +37,7 @@ const fixture = `
 import React,{useRef,useState} from 'react';import{createRoot}from'react-dom/client';
 import'/src/ambient.css';import'/src/home.css';
 import'/src/design.css';import'/src/flows.css';import'/src/screens.css';import'/src/motion.css';
-import'/src/onboarding/arrivalJourney.css';import'/src/onboarding/arrivalAssessments.css';import'/src/arrivalSurfaces.css';
+import'/src/onboarding/arrivalJourney.css';import'/src/onboarding/arrivalAssessments.css';import'/src/arrivalSurfaces.css';import'/src/typography.css';import'/src/onboarding/memberRegistrationTheme.css';
 import{GuidedApplication}from'/src/onboarding/GuidedApplication.tsx';
 import{discardLocalIntake}from'/src/onboarding/persistence.ts';import{cloudLogout}from'/src/cloud.ts';
 function Fixture(){const[view,setView]=useState('form');const ref=useRef(null);
@@ -97,39 +97,52 @@ try {
    await input.press('Enter');
   }
  }
- await page.locator('[data-field=displayName]').fill('مريم الاختبار');
+ const next=()=>page.locator('.nf-intake-actions>button[type=submit]').click();
+ const back=()=>page.locator('.nf-intake-header').getByRole('button',{name:'رجوع',exact:true}).click();
+ const heading=()=>page.locator('.wd-slide-content h1,.wd-slide-content h2,.nf-intake h1').first().innerText();
+ // Gender is its own first step and advances on the tap; the names share the next one.
  await page.getByRole('button',{name:genderLabel,exact:true}).click();
+ await page.getByLabel('الاسم الأول',{exact:true}).fill('مريم');await page.getByLabel('اسم العائلة',{exact:true}).fill('الاختبار');
+ await page.locator('[data-field=displayName]').fill('مريم الاختبار');
  await page.locator('.nf-intake-save-status[data-state="saved"]').waitFor();
  assert.equal(drafts.get(owner).answers.displayName,'مريم الاختبار');
  await capture('01-identity-saved.png');
  await page.reload({waitUntil:'networkidle'});
+ // A reload resumes at the first unanswered step; Back shows the restored answers.
+ await page.locator('[data-field=birthDate]').waitFor();
+ await back();
  assert.equal(await page.locator('[data-field=displayName]').inputValue(),'مريم الاختبار');
- assert.equal(await page.getByRole('button',{name:genderLabel,exact:true}).getAttribute('aria-pressed'),'true');
  await capture('02-identity-restored.png');
- await page.locator('.nf-intake-actions>button[type=submit]').click();
+ await back();
+ assert.equal(await page.getByRole('button',{name:genderLabel,exact:true}).getAttribute('aria-pressed'),'true');
+ // Tapping the saved answer continues to the first unanswered step.
+ await page.getByRole('button',{name:genderLabel,exact:true}).click();await page.locator('[data-field=birthDate]').waitFor();
  await page.locator('[data-field=birthDate]').fill('1997-01-01');
- await page.locator('.nf-intake-actions>button[type=submit]').click();
  await page.getByRole('button',{name:'الرياض',exact:true}).click();
  await page.locator('.nf-intake-save-status[data-state="saved"]').waitFor();
  assert.equal(drafts.get(owner).answers.city,'الرياض');
  assert.equal(drafts.get(owner).answers.birthDate,'1997-01-01');
  const privateBrowserStorage=await page.evaluate(()=>JSON.stringify({local:{...localStorage},session:{...sessionStorage}}));
  assert(!privateBrowserStorage.includes('مريم الاختبار'));
- await page.getByRole('button',{name:'لاحقًا',exact:true}).click();
+ // Leaving for later is Back from the first step.
+ await back();await page.locator('[data-field=displayName]').waitFor();await back();await page.getByRole('button',{name:genderLabel,exact:true}).waitFor();await back();
  await page.getByRole('button',{name:'تسجيل الخروج',exact:true}).click();
  assert(drafts.has(owner),'Signout must retain the server draft');
  assert(!calls.some(call=>call.params.command==='delete'),'Signout must not delete the server draft');
  await page.getByRole('button',{name:'الدخول إلى الحساب نفسه',exact:true}).click();
- await page.locator('[data-field=displayName]').waitFor();
+ // The step returns showing only what is still unanswered; the saved birthday stays in the account draft.
+ await page.getByRole('button',{name:'الرياض',exact:true}).waitFor();
+ assert.equal(await page.locator('[data-field=birthDate]').count(),0);
+ assert.equal(drafts.get(owner).answers.birthDate,'1997-01-01');
+ await back();
  assert.equal(await page.locator('[data-field=displayName]').inputValue(),'مريم الاختبار');
  await capture('03-return-after-signout.png');
- await page.locator('.nf-intake-actions>button[type=submit]').click();
- assert.equal(await page.locator('[data-field=birthDate]').inputValue(),'1997-01-01');
- await page.locator('.nf-intake-actions>button[type=submit]').click();
+ await next();
  assert.equal(await page.getByRole('button',{name:'الرياض',exact:true}).getAttribute('aria-pressed'),'true');
  // Seed a synthetic, previously saved later-stage account draft. This tests recovery,
  // not progression through the intervening interview.
- await page.getByRole('button',{name:'لاحقًا',exact:true}).click();
+ // Leaving for later is Back from the first step.
+ await back();await page.locator('[data-field=displayName]').waitFor();await back();await page.getByRole('button',{name:genderLabel,exact:true}).waitFor();await back();
  await page.getByRole('button',{name:'تسجيل الخروج',exact:true}).click();
  const seeded = structuredClone(drafts.get(owner));
  seeded.step='details';
@@ -145,7 +158,11 @@ try {
  assert.equal(await page.getByRole('checkbox',{name:/أوافق على عرض التفاصيل الحساسة/}).isChecked(),false);
  await page.getByRole('checkbox',{name:/أوافق على عرض التفاصيل الحساسة/}).check();
  await page.locator('.nf-intake-actions>button[type=submit]').click();
- await page.getByRole('heading',{name:'الدين في حياتي',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'اكتملت تفاصيلك الأساسية',exact:true}).waitFor();
+ await page.getByText('تعديل التفاصيل المحفوظة وإضافة الاختياري',{exact:true}).click();await page.getByRole('button',{name:'عرض كل تفاصيل الملف',exact:true}).click();
+ // Every saved detail is reachable again; walk forward to the religious one.
+ for(let step=0;step<25&&!await page.getByRole('heading',{name:'مذهبك',exact:true}).isVisible();step++){await next();await page.waitForTimeout(350);}
+ await page.getByRole('heading',{name:'مذهبك',exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'سنّي',exact:true}).getAttribute('aria-pressed'),'true');
  assert(!JSON.stringify(await page.evaluate(()=>({...localStorage,...sessionStorage}))).includes('religiousAffiliation'));
  await capture('04-sensitive-recovery.png');

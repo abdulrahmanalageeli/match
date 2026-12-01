@@ -54,8 +54,9 @@ function RegistrationQa() {
     if (new URLSearchParams(location.search).has('consolidation')) {
       draft.current.permissions = { version: '2026-11-07-privacy', assessment: true, sensitiveProfile: true, sensitivePublication: true };
       Object.assign(draft.current.answers, {
+        firstName: 'سارة', lastName: 'الناصر',
         birthDate: '1997-03-14', familyPreference: 'من البداية', surveyAnswers: { marriage_timeline: 'A' },
-        marriageBasics: { maritalStatus: 'never_married', polygynyPreference: 'not_open', heightCm: 167, marriageTimeline: 'six_to_twelve_months' },
+        marriageBasics: { maritalStatus: 'never_married', polygynyPreference: 'not_open', heightCm: 167, marriageTimeline: 'six_to_twelve_months', nationality: 'سعودي' },
         partnerCriteria: { smoking: { mode: 'require', target: 'never' } },
         membershipReadiness: { family: 'later', nextStep: 'not_yet' },
       });

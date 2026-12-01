@@ -54,7 +54,7 @@ export async function verifyPhoneOtp(){throw Error('No SMS in this check')}
 `;
 const fixture=`
 import React,{useRef,useState}from'react';import{createRoot}from'react-dom/client';
-import'/src/ambient.css';import'/src/home.css';import'/src/design.css';import'/src/flows.css';import'/src/screens.css';import'/src/motion.css';import'/src/onboarding/arrivalJourney.css';import'/src/onboarding/arrivalAssessments.css';import'/src/arrivalSurfaces.css';import'/src/typography.css';
+import'/src/ambient.css';import'/src/home.css';import'/src/design.css';import'/src/flows.css';import'/src/screens.css';import'/src/motion.css';import'/src/onboarding/arrivalJourney.css';import'/src/onboarding/arrivalAssessments.css';import'/src/arrivalSurfaces.css';import'/src/typography.css';import'/src/onboarding/memberRegistrationTheme.css';import'/src/typography.css';
 import{GuidedApplication}from'/src/onboarding/GuidedApplication';import{initialDraft}from'/src/onboarding/draft';import{initializeDevicePreferences}from'/src/settings/preferences';
 import { dimensionsForVersion, practicalAnswerKeys } from '/src/compatibility/practical-catalog';
 import { personalityQuestionsFor } from '/src/compatibility/personality';

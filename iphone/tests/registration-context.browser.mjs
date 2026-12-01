@@ -36,10 +36,17 @@ try {
       const prior = await identity.getAttribute('data-slide-index');
       await page.locator('footer button[type=submit]').click();
       actions++;
-      await page.locator('[data-chapter="identity"][data-slide-index="' + prior + '"]').waitFor({ state: 'detached' });
+      // The finished basics hand over through the journey preview, which takes one more tap.
+      const journey = page.getByRole('dialog', { name: 'الحين نتعرّف عليك صدق' });
+      const left = page.locator('[data-chapter="identity"][data-slide-index="' + prior + '"]').waitFor({ state: 'detached' });
+      if (await Promise.race([left.then(() => false), journey.waitFor().then(() => true)])) {
+        await journey.getByRole('button', { name: 'يلا نبدأ', exact: true }).click();
+        actions++;
+        await left;
+      }
       assert.ok(actions <= 4);
     }
-    assert.equal(actions, baseline ? 4 : 2);
+    assert.equal(actions, baseline ? 4 : 3);
     console.log(gender, 'resumed identity actions:', actions);
     await page.close();
   }

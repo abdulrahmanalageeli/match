@@ -1523,7 +1523,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
           </button>
         </div>
       )}
-      {showMembershipNotices&&live&&<MembershipChangeNotice key={live.user.id} tier={tier} receipt={giftReceipt}
+      {showMembershipNotices&&live&&<MembershipChangeNotice key={'membership-'+live.user.id} tier={tier} receipt={giftReceipt}
         ack={id=>setDismissedReceipts(previous=>previous.includes(id)?previous:[...previous,id])}/>}
       {notice && (
         <div className="feedback" role="status">
@@ -1533,7 +1533,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
           </button>
         </div>
       )}
-      {!demo && cloudSelected && token && !socialPending && <ConductCenter key={token} owner={token} openCase={pushPanel?.owner===token&&pushPanel.panel==="safety"?pushPanel.id:undefined} onCaseOpened={()=>setPushPanel(undefined)}/>}
+      {!demo && cloudSelected && token && !socialPending && <ConductCenter key={'conduct-'+token} owner={token} openCase={pushPanel?.owner===token&&pushPanel.panel==="safety"?pushPanel.id:undefined} onCaseOpened={()=>setPushPanel(undefined)}/>}
       <PublicationCenter key={demo?'demo':token??'public'} enabled={!showArrivalGuide && !demo && !tester && !loading && cloudSelected} owner={token} screen={publicationScreen}
         openedId={publicationOpen?.owner===token?publicationOpen.id:null} onConsumed={()=>setPublicationOpen(null)} navigate={go}>
         <Suspense fallback={<RoutePlaceholder form={view === 'application' || onboardingPreview}/>}>

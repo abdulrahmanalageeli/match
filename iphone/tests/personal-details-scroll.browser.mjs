@@ -30,11 +30,13 @@ try{
  page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url);await page.locator('.nf-marriage-group').first().waitFor();
- const height=page.getByRole('button',{name:/^الطول/});await height.scrollIntoViewIfNeeded();
+ // Height is typed now; nationality is the sheet picker on this form.
+ const background=page.locator('[data-section="الخلفية والعائلة"]');if(!await background.evaluate(n=>n.open))await background.locator('summary').click();
+ const height=page.getByRole('button',{name:/^جنسيتك/});await height.scrollIntoViewIfNeeded();
  const before=await page.evaluate(()=>scrollY);assert(before>100); await page.evaluate(()=>{const close=HTMLDialogElement.prototype.close;HTMLDialogElement.prototype.close=function(...args){close.apply(this,args);window.scrollTo(0,0);};});
- await height.click();await page.getByRole('option',{name:'١٧٥ سم',exact:true}).click();
+ await height.click();await page.getByRole('option',{name:'سعودي',exact:true}).click();
  await page.waitForTimeout(300);
- assert(Math.abs(before-await page.evaluate(()=>scrollY))<2,'picker restores position after native focus scroll'); console.log(JSON.stringify({case:'height',before,after:await page.evaluate(()=>scrollY),focus:await page.evaluate(()=>document.activeElement?.outerHTML.slice(0,200))}));
+ assert(Math.abs(before-await page.evaluate(()=>scrollY))<2,'picker restores position after native focus scroll'); console.log(JSON.stringify({case:'nationality picker',before,after:await page.evaluate(()=>scrollY),focus:await page.evaluate(()=>document.activeElement?.outerHTML.slice(0,200))}));
  const group=page.locator('[data-section="بداية تناسبك"]');await group.locator('summary').click();
  const option=group.locator('.nf-detail-choices button').first();await option.scrollIntoViewIfNeeded();
  const beforeOption=await page.evaluate(()=>scrollY);await option.click();await page.waitForTimeout(300);

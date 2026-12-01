@@ -154,7 +154,8 @@ try {
   await layoutPage.locator('.df-recommendation').first().waitFor({state:'attached'});
   await layoutPage.getByRole('button',{name:/جميع الملفات/}).first().dispatchEvent('click');
   const directoryResponse=await layoutPage.waitForResponse(r=>r.url().endsWith('/__qa/directory-gate'));
-  await directoryResponse.finished();
+  // The gate is an empty 204; some Playwright builds never settle finished() for a fulfilled route.
+  await Promise.race([directoryResponse.finished(),layoutPage.waitForTimeout(1500)]);
   const portrait=layoutPage.locator('.dr-person-row img[src*="/demo/portraits/"]').first();
   try { await portrait.waitFor({state:'attached',timeout:10000}); }
   catch (error) { throw new Error('Missing directory portraits: '+await layoutPage.locator('body').innerText()+' '+await layoutPage.locator('img').evaluateAll(images=>images.map(i=>i.getAttribute('src')).join(', ')),{cause:error}); }

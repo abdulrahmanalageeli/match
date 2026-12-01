@@ -49,7 +49,7 @@ export async function requestInterview(auth,payload){const response=await fetch(
 `;
 const fixture=`
 import React,{useRef,useState}from'react';import{createRoot}from'react-dom/client';
-import'/src/ambient.css';import'/src/home.css';import'/src/design.css';import'/src/flows.css';import'/src/screens.css';import'/src/motion.css';import'/src/onboarding/arrivalJourney.css';import'/src/onboarding/arrivalAssessments.css';import'/src/arrivalSurfaces.css';import'/src/typography.css';
+import'/src/ambient.css';import'/src/home.css';import'/src/design.css';import'/src/flows.css';import'/src/screens.css';import'/src/motion.css';import'/src/onboarding/arrivalJourney.css';import'/src/onboarding/arrivalAssessments.css';import'/src/arrivalSurfaces.css';import'/src/typography.css';import'/src/onboarding/memberRegistrationTheme.css';import'/src/typography.css';
 import{GuidedApplication}from'/src/onboarding/GuidedApplication';import{initializeDevicePreferences}from'/src/settings/preferences';import{describeFit}from'/src/compatibility/model';
 initializeDevicePreferences();
 window.__compareSignup=profile=>{const member={...profile,id:'member'},peer={...profile,id:'peer',gender:'man'},before={...member,surveyAnswers:{},personalityAnswers:{},beena:null};return{before:describeFit(before,peer),after:describeFit(member,peer)}};

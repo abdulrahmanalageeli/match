@@ -35,7 +35,9 @@ const stageId='synthetic-portrait-'+gender;
 const stagePhoto={id:stageId,path:'fixture.jpg',blur:gender==='woman'?100:0,revealPolicy:'never'};
 window.__stage=['verified','recovery','private'].includes(journey)?{id:stageId,status:gender==='man'?'verified':'ready',portrait:stagePhoto}:null;
 window.__state=JSON.parse(sessionStorage.getItem(id)||'null')??{
- user:{id,email:id+'@example.test',applicationStatus:journey==='pending'?'pending':'draft',appAccountToken:'account-'+id,paused:false},
+ user:{id,email:id+'@example.test',applicationStatus:journey==='pending'?'pending':'draft',appAccountToken:'account-'+id,paused:false,
+  // Every account created through the current sign-up carries its agreement receipt.
+  app_metadata:{signupConsent:{version:'2026-11-07-privacy',registrationVersion:'wudayn-entry-2026-11-23-v3',membershipTermsVersion:'wudayn-membership-safety-v1',recordedAt:new Date().toISOString(),adult:true,terms:true,privacy:true,sensitiveProfile:true,assessment:true,sensitivePublication:true,transcript:true,photo:Boolean(window.__stage)}}},
  profile:journey==='pending'?{...demoProfile,gender}:null,membership:{active:false,canStart:false,tier:'free',connectionLimit:1,status:'free',expiresAt:null},introduction:null
 };
 if(journey==='gift'){
@@ -54,7 +56,7 @@ async function start(){
   const draft=initialDraft(id,null);
   draft.step='review';
   draft.permissions={version:'2026-11-07-privacy',assessment:true,sensitiveProfile:true,sensitivePublication:true};
-  Object.assign(draft.answers,{displayName:gender==='man'?'سعود':'سارة',gender,age:'28',birthDate:'1998-05-12',city:'الرياض',
+  Object.assign(draft.answers,{firstName:gender==='man'?'سعود':'سارة',lastName:'الناصر',displayName:gender==='man'?'سعود':'سارة',gender,age:'28',birthDate:'1998-05-12',city:'الرياض',
     profession:'التقنية والبرمجة',education:'بكالوريوس',bio:'نبذة تجريبية عن الحياة والاهتمامات',lookingFor:'شريك متفهم',lifeTogether:'حياة هادئة',marriageIntent:'الزواج',valuesStatement:'الاحترام',contact:id+'@example.test',familyPreference:'من البداية',
     marriageBasics:{maritalStatus:'never_married',polygynyPreference:'not_open',heightCm:165,weightKg:65,skinTone:'tone_4',dressStyle:'hijab',dressFlexibility:'keep',spokenLanguages:['العربية'],preferredLanguage:'العربية',languageOpenness:'flexible',nationality:'سعودي',childrenCount:0,smoking:'never',marriageTimeline:'when_ready',meetingPreference:'discuss_together',tribalBackground:'prefer_not_to_say',religiousAffiliation:'prefer_not_to_say',prayerPractice:'prefer_not_to_say'},
     partnerCriteria:Object.fromEntries(['sharedLanguage','height','weight','nationality','education','profession','maritalStatus','children','smoking'].map(k=>[k,{mode:'any'}])),
@@ -116,6 +118,11 @@ function answer(name,params){
     return [{...window.__peer,...(member.membership.active?{fit:{version:'marriage-v4',percentage:82,covered:32,total:32,assessmentComplete:true,provisional:false,strengths:[],discussion:[],missing:[]}}:{compatibilityLocked:true})}];
   }
   case 'marriage_note_profile_open':return null;
+  // Notification choices: unset until the member saves them on the setup screen.
+  case 'marriage_push_privacy':if(params.preview_mode)window.__pushPreview=params.preview_mode;return {preview:window.__pushPreview??null,configured:Boolean(window.__pushPreview)};
+  case 'marriage_push_controls':return {};
+  case 'marriage_push_updates':return [];
+  case 'marriage_member_conduct':return [];
   default:throw Error('Unimplemented fixture RPC '+name);
  }
 }
@@ -204,6 +211,13 @@ await server.listen();
 let browser;
 async function submitRestoredDraft(page) {
  const review=page.locator('main[data-chapter=review]');
+ // A returning draft passes the tour (first visit on this device) and the notification choice before its form.
+ const tour=page.getByRole('button',{name:'تخطّي الجولة'}),alerts=page.getByRole('heading',{name:'كيف تبي توصلك التنبيهات؟'});
+ for(let step=0;step<40&&!await review.isVisible();step++){
+  if(await tour.isVisible())await tour.tap();
+  else if(await alerts.isVisible()){await page.locator('.ns-previews [role=radio]').first().tap();await page.getByRole('button',{name:'حفظ ومتابعة',exact:true}).tap();}
+  await page.waitForTimeout(250);
+ }
  await review.getByRole('checkbox',{name:/أقرّ بصدق إجاباتي/}).waitFor();
  for(const box of await review.locator('.nf-consent-review > .nf-consent-choice input').all())await box.check();
  await review.getByRole('checkbox',{name:/أقرّ بصدق إجاباتي/}).check();
@@ -281,7 +295,8 @@ async function runChecks(){
    await captureDiscovery(page,gender+'-app-entry.png');
    assert.deepEqual(await page.evaluate(()=>window.__calls.filter(c=>c.action==='apply'||c.action==='finalize').map(c=>c.action)),gender==='man'?['apply','finalize']:['apply']);
    if(gender==='woman')assert(await page.evaluate(()=>window.__calls.find(c=>c.action==='apply').avatar));
-   if(plan==='premium')await directory.getByRole('button',{name:'عرض العضوية لفتح نسبة التوافق'}).tap();
+   // A free member's recommendation offers membership from Luna's reason line.
+   if(plan==='premium')await directory.getByRole('button',{name:/عرض العضوية لقراءة نقاط الاتفاق/}).tap();
    else{
     await directory.getByRole('button',{name:'ابحث مع لونا'}).tap();
     await directory.getByRole('button',{name:'اكتشف وسام الجدية'}).tap();

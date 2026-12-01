@@ -903,7 +903,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     {chooseRecovery && <section className="nf-intake-note" role="group" aria-label="اختيار المسودة"><strong>وجدنا تعديلات محفوظة على هذا الجهاز ونسخة في حسابك.</strong><p>بأي نسخة تود المتابعة؟</p><button type="button" className="f-secondary" onClick={()=>setRecoveryChoice('device')}>متابعة تعديلات هذا الجهاز</button><button type="button" className="f-link" onClick={()=>setRecoveryChoice('account')}>متابعة نسخة الحساب</button></section>}
     {storageState === "restored" && <p role="status" className="nf-intake-note">استعدنا مسودتك الخاصة. راجع موافقات النشر والإقرار قبل الإرسال.</p>}
     {storageState === "loadError" && <div className="nf-intake-error" role="alert">تعذّرت قراءة مسودتك. <button type="button" className="nf-intake-policy" onClick={() => { touched.current=false;setStorageState(null); setRestoreAttempt(n => n + 1); }}>حاول مجددًا</button></div>}
-    {storageState === "saveError" && <p className="nf-intake-error" role="alert">تعذّر حفظ المسودة. اضغط «إكمال لاحقًا» لإعادة المحاولة.</p>}
+    {storageState === "saveError" && <p className="nf-intake-error" role="alert">تعذّر حفظ المسودة. تأكد من اتصالك، ثم اضغط «رجوع» مرة ثانية.</p>}
   </>;
   const validationNotice = error && !(chapter.key === "criteria" && error.criterion) &&
     <p role="alert" id="nf-intake-error" className="nf-intake-error">{error.text}</p>;

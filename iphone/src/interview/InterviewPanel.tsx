@@ -26,6 +26,7 @@ import type { InterviewDocument, InterviewProposal, InterviewSnapshot } from './
 import './interview.css';
 import './luna-journey.css';
 import './luna-premium.css';
+import './luna-night.css';
 
 const number = (value: number) => value.toLocaleString('ar-SA');
 const interviewChapters = [
@@ -158,6 +159,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const [error, setError] = useState('');
   const [errorCode, setErrorCode] = useState('');
   const [consent, setConsent] = useState(false);
+  const [nightExit, setNightExit] = useState(false);
   const [answer, setAnswer] = useState('');
   const [typewriterPrompt, setTypewriterPrompt] = useState<string | null>(null);
   const [pendingReply, setPendingReply] = useState<{ id: string; text: string } | null>(null);
@@ -707,9 +709,18 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
     unavailableCallback.current?.(); onDirectQuestions();
   }
 
+  // Luna's opening night: shown until the member agrees, then it fades into the conversation.
+  const night = registration && !direct && !doc && loaded && !(consentGranted && !nightExit);
+  const startNight = () => {
+    autoStarted.current = true; setNightExit(true); feedback('selection');
+    void call('start', { consentVersion: 'wudayn-interview-v1', ...(hybridEnabled ? { hybrid: true } : {}) }, true);
+    setConsent(true); onConsent?.();
+    window.setTimeout(() => setNightExit(false), 520);
+  };
   const speaker = <span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>;
-  const sheet = <dialog ref={dialog} className="wi-dialog" dir="rtl" aria-labelledby={registration ? 'wi-title' : 'wi-dialog-name'} data-nf-back-scope data-registration={registration || undefined} data-journey={hybridEnabled || undefined} data-chat={isChat || undefined} data-assessment-screen={composedAssessment || undefined} data-luna-motion={!direct || undefined} data-reading={!direct && responding || undefined} onCancel={event => { event.preventDefault(); void close(); }}>
+  const sheet = <dialog ref={dialog} className="wi-dialog" dir="rtl" aria-labelledby={registration ? 'wi-title' : 'wi-dialog-name'} data-nf-back-scope data-registration={registration || undefined} data-journey={hybridEnabled || undefined} data-chat={isChat || undefined} data-assessment-screen={composedAssessment || undefined} data-luna-motion={!direct || undefined} data-night={night || undefined} data-reading={!direct && responding || undefined} onCancel={event => { event.preventDefault(); void close(); }}>
     <div className="wi-shell">
+      {night && <div className="wi-night-sky" data-leaving={nightExit || undefined} aria-hidden="true"><span className="wi-night-stars"/><span className="wi-night-stars wi-night-stars-far"/><span className="wi-night-ground"/></div>}
       {registration && header ? header : <header className="wi-header"><div><img src="/brand/wudayn-emblem-v2.png" width="27" height="31" alt=""/><span id="wi-dialog-name">جلسة التوافق<small>لونا من وُدَين</small></span></div><button type="button" className="wi-icon" onClick={() => void close()} disabled={!!queuedIntent || (!!busy && !['draft','answer','clarify','review','retry'].includes(busy))} aria-label={receiptDraft ? 'إغلاق المراجعة دون اعتماد التغييرات' : 'حفظ وإغلاق الجلسة'}><X size={20}/></button></header>}
       <div className="wi-content" data-chat={isChat || undefined}>
         {direct && consentGranted && !doc && error ? <section>
@@ -721,6 +732,20 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           <HybridAssessment initialField={initialField} memberId={auth.token} direct {...family} unresolvedPartnerIds={hardRequirements.map(id => `preference:${id}:partner`)} choices={savedStructuredChoices} savedChoices={savedStructuredChoices} onChange={changeStructuredChoices} gender={gender}
             completingUnavailable onComplete={()=>{}}/>
         </section> : !loaded ? <div className="wi-loading" data-stopped={Boolean(error) || undefined} role="status"><span className="wi-loading-brand" aria-hidden="true"><img src="/brand/wudayn-heart-v2.png" alt=""/></span><p>{error ? 'تعذّر فتح جلستك' : 'نفتح جلستك…'}</p>{error ? <button type="button" className="wi-link" onClick={() => void call('load', {}, true).then(result => result && setLoaded(true))}>إعادة المحاولة</button> : <TypingDots/>}</div>
+        : night ? <section className="wi-moon" data-leaving={nightExit || undefined} aria-labelledby="wi-title">
+          <div className="wi-moon-art" aria-hidden="true"><span className="wi-moon-halo"/><img src="/brand/sculptures/luna.webp" width="347" height="460" alt="" decoding="async"/></div>
+          <div className="wi-moon-copy">
+            <span className="wi-moon-name">لونا</span>
+            <h1 id="wi-title" ref={heading} tabIndex={-1}>أسمعك قبل ما أقترح.</h1>
+            <p className="wi-moon-lead">احكِ لي عن حياتك واللي تتمناه في شريكك، وأنت تعتمد كل شي.</p>
+            <ul className="wi-moon-terms" aria-label="قبل نبدأ">
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/></svg><span><strong>تقترح لونا، وأنت تعتمد</strong>تُعالَج رسائلك الخاصة إلى لونا عبر OpenAI لاقتراح إجابات للتوافق، وتراجع كل اقتراح قبل اعتماده.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3 3.4M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1"/></svg><span><strong>الحوار لا يظهر لأي عضو</strong>جلسة خاصة بينك وبين لونا.</span></li>
+              <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><strong>تُحفظ ٣٠ يومًا من آخر تحديث</strong>وتقدر تحذفها متى ما حبيت.</span></li>
+            </ul>
+            <MotionPressButton className="wi-button wi-moon-start" disabled={!!busy || nightExit} onClick={startNight}>{busy === 'start' ? 'نجهّز جلستك…' : 'أوافق، يلا نبدأ'}</MotionPressButton>
+          </div>
+        </section>
         : !doc && registration && !direct ? <section className="wi-welcome wi-chat-welcome" aria-label="بداية الحوار مع لونا">
           <p className="wi-private-line"><LockKeyhole size={12} aria-hidden="true"/> جلسة خاصة · لا تظهر للأعضاء</p>
           {speaker}

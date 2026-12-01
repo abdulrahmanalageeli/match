@@ -1,0 +1,114 @@
+/* Luna's opening night. Motion is transform/opacity only, so it stays on the compositor. */
+.wi-dialog.wi-dialog.wi-dialog[data-night] { color: #fff; color-scheme: dark; }
+.wi-dialog.wi-dialog.wi-dialog[data-night]:not(:has(.wi-night-sky[data-leaving])) { background: #24080f; }
+.wi-dialog[data-night] .wi-shell { position: relative; isolation: isolate; }
+.wi-dialog[data-night] .wi-shell > :not(.wi-night-sky) { position: relative; z-index: 1; }
+.wi-night-sky {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(90% 55% at 50% 24%, #5a1729 0%, #33101b 55%, #24080f 100%);
+}
+.wi-night-stars {
+  position: absolute; inset: 0 0 -140px;
+  background-image: radial-gradient(circle, #ffe9f0 1px, transparent 1.4px);
+  background-size: 73px 89px; opacity: .5;
+}
+.wi-night-stars-far {
+  background-image: radial-gradient(circle, #ffd7e3 .8px, transparent 1.2px);
+  background-size: 41px 57px; background-position: 17px 23px; opacity: .32;
+}
+.wi-night-ground {
+  position: absolute; inset: auto 0 0; height: 160px;
+  background-image: linear-gradient(135deg, #ffffff0a 25%, transparent 25%), linear-gradient(225deg, #ffffff0a 25%, transparent 25%);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(#0000, #000); mask-image: linear-gradient(#0000, #000);
+}
+
+/* Header on the night sky */
+.phone-app .wi-dialog.wi-dialog[data-night] .nf-intake-header.nf-intake-header { background: transparent; border-color: transparent; box-shadow: none; color: #fff; }
+.phone-app .wi-dialog.wi-dialog[data-night] .nf-intake-header .f-icon { color: #fff; background: transparent; border-color: transparent; }
+.phone-app .wi-dialog.wi-dialog[data-night] .nf-intake-header .nf-help-link { background: #ffffff12; border-color: #ffffff2e; color: #f6e6ec; }
+.phone-app .wi-dialog.wi-dialog[data-night] .wd-registration-progress :is(.wd-step-caption, .wd-step-caption b, .wd-stage-count) { color: #f6e6ec; }
+.phone-app .wi-dialog.wi-dialog[data-night] .wd-step-line i { background: #ffffff26; }
+.phone-app .wi-dialog.wi-dialog[data-night] .wd-step-line i:first-child { background: #e9b7c6; }
+.wi-dialog[data-night] .wi-content { background: transparent; }
+
+.wi-moon {
+  min-block-size: 100%; box-sizing: border-box; display: flex; flex-direction: column;
+  padding: 0 24px max(20px, calc(env(safe-area-inset-bottom) + 10px)); text-align: center; color: #fff;
+}
+.wi-moon-art { position: relative; flex: 1 1 auto; min-block-size: 120px; display: grid; place-items: center; }
+.wi-moon-art img {
+  position: relative; inline-size: auto; block-size: clamp(104px, 21vh, 176px); aspect-ratio: 347 / 460; object-fit: contain;
+  filter: drop-shadow(0 0 28px #ffb9cc55);
+}
+.wi-moon-halo {
+  position: absolute; left: 50%; top: 50%; inline-size: clamp(170px, 30vh, 220px); aspect-ratio: 1; margin: 0; border-radius: 50%;
+  transform: translate(-50%, -50%); background: radial-gradient(circle, #ffd9e566 0%, #ffd9e500 68%);
+}
+.wi-moon-copy { flex: none; display: grid; justify-items: stretch; }
+.wi-moon-name { font-size: .8125rem; font-weight: 700; letter-spacing: .4px; color: #e9b7c6; }
+.wi-dialog.wi-dialog .wi-moon h1 {
+  margin: 8px 0 6px; color: #fff; font-size: clamp(1.625rem, 7.4vw, 1.875rem); line-height: 1.4; font-weight: 800; letter-spacing: -.3px; text-wrap: balance;
+}
+.wi-moon-lead { margin: 0 0 12px; color: #e2c4cd; font-size: .96875rem; line-height: 1.7; text-wrap: pretty; }
+.wi-moon-terms {
+  margin: 0; padding: 4px 16px; list-style: none; text-align: start;
+  border: 1px solid #ffffff1a; border-radius: 22px; background: #ffffff0f;
+}
+.wi-moon-terms li { display: flex; align-items: flex-start; gap: 13px; padding: 11px 0; }
+.wi-moon-terms li + li { border-top: 1px solid #ffffff17; }
+.wi-moon-terms svg { flex: none; inline-size: 20px; block-size: 20px; margin-top: 2px; fill: none; stroke: #e9b7c6; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.wi-moon-terms span { display: grid; gap: 2px; color: #d9b9c3; font-size: .84375rem; line-height: 1.55; }
+.wi-moon-terms strong { color: #fff; font-size: .96875rem; font-weight: 700; }
+.wi-dialog.wi-dialog .wi-moon .wi-moon-start {
+  inline-size: 100%; min-block-size: 56px; margin-top: 14px; border: 0; border-radius: 28px;
+  background: #f8efe9; color: #46121f; font-size: 1.0625rem; font-weight: 800;
+  box-shadow: 0 10px 26px #0000003d;
+}
+.wi-dialog.wi-dialog .wi-moon .wi-moon-start:disabled { opacity: .85; }
+.wi-moon-start:focus-visible, .wi-dialog[data-night] .nf-intake-header :focus-visible { outline: 2px solid #f8efe9; outline-offset: 3px; }
+
+@media (max-height: 700px) {
+  .wi-moon-art { min-block-size: 92px; }
+  .wi-moon-art img { block-size: clamp(84px, 15vh, 120px); }
+  .wi-dialog.wi-dialog .wi-moon h1 { margin-block: 4px; font-size: 1.5rem; }
+  .wi-moon-lead { margin-bottom: 8px; font-size: .875rem; line-height: 1.6; }
+  .wi-moon-terms { padding-block: 2px; }
+  .wi-moon-terms li { padding: 8px 0; gap: 10px; }
+  .wi-moon-terms strong { font-size: .875rem; }
+  .wi-moon-terms span { font-size: .75rem; line-height: 1.5; }
+  .wi-dialog.wi-dialog .wi-moon .wi-moon-start { min-block-size: 50px; margin-top: 10px; }
+}
+@media (max-height: 600px) {
+  .wi-moon-lead { display: none; }
+  .wi-moon-art { min-block-size: 70px; }
+  .wi-moon-art img { block-size: 70px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-night-stars { animation: wi-night-drift 70s linear infinite, wi-night-twinkle 3.4s ease-in-out infinite; }
+  html:not([data-nf-motion=reduced]) .wi-night-stars-far { animation-delay: 0s, 1.6s; animation-duration: 110s, 4.2s; }
+  html:not([data-nf-motion=reduced]) .wi-night-sky { animation: wi-night-in .7s ease-out both; }
+  html:not([data-nf-motion=reduced]) .wi-moon-art img { animation: wi-moon-arrive 1.2s cubic-bezier(.22,1,.36,1) both, wi-moon-float 10s ease-in-out 1.2s infinite; }
+  html:not([data-nf-motion=reduced]) .wi-moon-halo { animation: wi-moon-halo 5s ease-in-out infinite; }
+  html:not([data-nf-motion=reduced]) .wi-moon-copy > * { animation: wi-moon-rise .8s cubic-bezier(.32,.72,0,1) backwards; }
+  html:not([data-nf-motion=reduced]) .wi-moon-copy > :nth-child(1) { animation-delay: .25s; }
+  html:not([data-nf-motion=reduced]) .wi-moon-copy > :nth-child(2) { animation-delay: .33s; }
+  html:not([data-nf-motion=reduced]) .wi-moon-copy > :nth-child(3) { animation-delay: .41s; }
+  html:not([data-nf-motion=reduced]) .wi-moon-copy > :nth-child(4) { animation-delay: .5s; }
+  html:not([data-nf-motion=reduced]) .wi-moon-copy > :nth-child(5) { animation-delay: .62s; }
+  /* Leaving: the moon rises away, the words settle, the night lifts. */
+  html:not([data-nf-motion=reduced]) .wi-moon[data-leaving] .wi-moon-art img { animation: wi-moon-leave .5s cubic-bezier(.4,0,1,1) forwards; }
+  html:not([data-nf-motion=reduced]) .wi-moon[data-leaving] .wi-moon-copy > * { animation: wi-moon-settle .38s ease-in forwards; }
+  html:not([data-nf-motion=reduced]) .wi-night-sky[data-leaving] { animation: wi-night-out .5s ease-in forwards; }
+}
+@keyframes wi-night-in { from { opacity: 0; } }
+@keyframes wi-night-out { to { opacity: 0; } }
+@keyframes wi-night-drift { to { transform: translate3d(0, -140px, 0); } }
+@keyframes wi-night-twinkle { 50% { opacity: .2; } }
+@keyframes wi-moon-arrive { from { opacity: 0; transform: translate3d(0, -22px, 0) scale(.92); } }
+@keyframes wi-moon-float { 50% { transform: translate3d(0, -10px, 0) rotate(-3deg); } }
+@keyframes wi-moon-halo { 50% { opacity: .55; transform: translate(-50%, -50%) scale(1.08); } }
+@keyframes wi-moon-rise { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+@keyframes wi-moon-leave { to { opacity: 0; transform: translate3d(0, -60px, 0) scale(.9); } }
+@keyframes wi-moon-settle { to { opacity: 0; transform: translate3d(0, 10px, 0); } }

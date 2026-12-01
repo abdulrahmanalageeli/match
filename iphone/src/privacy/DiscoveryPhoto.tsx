@@ -82,8 +82,7 @@ if (typeof window !== 'undefined') window.addEventListener('wudayn:privacy-cover
 
 // Keep at most a short strip on either side of the viewport warm during a flick.
 const preloadDistance = 240;
-// Anything pinned over the page that a scrolling photo can pass beneath.
-const covers = '.mi-tabbar, .wd-tier-change, [role="alertdialog"], .mp-navigation, .mp-sections, .mp-cinema > .mp-primary';
+const covers = '.mi-tabbar, .wd-tier-change, [role="alertdialog"], .mp-navigation, .mp-sections';
 function visibleCoverRects() {
   const root = document.documentElement;
   const scope = root.dataset.captureScope;

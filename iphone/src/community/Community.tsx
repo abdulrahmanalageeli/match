@@ -868,7 +868,10 @@ function Discovery({
       if (down < 6) return;
       if (event.cancelable) event.preventDefault();
       suppressPullClick.current = true;
+      const previous = pullAmount.current;
       pullAmount.current = Math.min(88, down * .48);
+      // The tick marks the moment releasing would refresh, as on iOS.
+      if (previous < 52 && pullAmount.current >= 52) feedback('selection');
       if (!frame) frame = requestAnimationFrame(() => {
         frame = 0;
         if (pullStart.current) updatePullDistance.current?.(pullAmount.current);

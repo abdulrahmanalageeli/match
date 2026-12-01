@@ -29,6 +29,15 @@ import { FitDetails } from "./compatibility/FitDetails";
 import { useDevicePreferences, useSystemReducedMotion } from "./settings/preferences";
 import "./home.css";
 import { useRelationshipCounts } from './community/useRelationshipCounts';
+import { feedback } from './feedback/haptics';
+
+/** iOS tab reselection: scroll the tab to its top, and from the top step back toward its first screen. */
+function reselectTab(reduced: boolean) {
+  if (window.scrollY > 2) { window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' }); return; }
+  const back = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-nf-back]'))
+    .find(button => !button.closest('dialog, [aria-modal="true"], [hidden], [inert]') && !button.disabled && button.getClientRects().length);
+  back?.click();
+}
 import type { CommunitySource } from './community/data';
 
 type HomeProps = {
@@ -251,8 +260,10 @@ export function MemberTabs({
           <span>{text}</span>{unread && <span className="mi-sr-only">{arabicNumber.format(count)} {id === "home" ? "طلبات تعارف بانتظار ردك" : "غير مقروءة"}</span>}
         </>;
         return active === id
-          ? <span className="mi-tab mi-tab-active" key={id} data-tab={id} aria-current="page">{label}</span>
+          ? <button className="mi-tab mi-tab-active" key={id} data-tab={id} type="button" aria-current="page"
+              onClick={() => { feedback('selection'); reselectTab(reduced); }}>{label}</button>
           : <button className="mi-tab" key={id} data-tab={id} type="button" onClick={() => {
+              feedback('selection');
               const box = marker.current?.getBoundingClientRect();
               tabGlide = box && !reduced ? {
                 target: id, center: box.left + box.width / 2, started: performance.now(),

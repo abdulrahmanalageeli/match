@@ -943,3 +943,15 @@ html[data-nf-chat-keyboard] .phone-app .cm-shell .cm-chat[data-conversation-id] 
 .cm-chat[data-conversation-id] .cm-voice-note:has(.cm-reply-moment) .cm-reply-moment { min-height: 30px; position: relative; z-index: 1; }
 .cm-chat[data-conversation-id] .cm-voice-note:has(.cm-reply-moment) .cm-audio-seek { min-height: 27px; }
 .cm-chat[data-conversation-id] .cm-voice-note:has(.cm-reply-moment) .cm-audio-seek input { top: 0; bottom: 0; height: 100%; transform: none; }
+
+/* iOS cell highlight: a row answers the finger at once and fades back on release.
+   A directory row lights as a whole while its profile area is held. */
+.phone-app .cm-shell :is(.dr-person-row, .cm-notification-row, .mo-current-member, .mo-request-profile) { transition: background-color 260ms ease-out; }
+.phone-app .cm-shell :is(.cm-notification-row, .mo-current-member, .mo-request-profile):active:not(:disabled),
+.phone-app .cm-shell .dr-person-row:has(.dr-row-profile:active) {
+  background-color: rgb(84 21 42 / .065); transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-app .cm-shell :is(.dr-person-row, .cm-notification-row, .mo-current-member, .mo-request-profile) { transition: none; }
+}
+html[data-nf-motion=reduced] .phone-app .cm-shell :is(.dr-person-row, .cm-notification-row, .mo-current-member, .mo-request-profile) { transition: none; }

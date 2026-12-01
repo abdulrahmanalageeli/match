@@ -109,3 +109,6 @@ html[data-wd-native-touch] :where(input, textarea, select):-webkit-autofill {
   -webkit-text-fill-color: currentColor;
   transition: background-color 100000s ease-out 0s, color 100000s ease-out 0s;
 }
+
+/* A screen following the back swipe must not widen the page or zoom it out. */
+html[data-nf-swiping] .phone-app { overflow-x: clip; }

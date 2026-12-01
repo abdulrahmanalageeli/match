@@ -289,3 +289,25 @@ html[data-nf-motion=reduced] .wd-row-sheen{display:none}
 .phone-app .wd-discovery-membership .wd-entry-insignia { width: 28px; height: 28px; }
 .phone-app .wd-discovery-membership .wd-entry-copy strong { display: grid; font-size: .875rem; line-height: 1.25; font-weight: 700; }
 .phone-app .wd-discovery-membership .wd-tier-prefix { display: block; font-size: .72rem; font-weight: 400; color: var(--muted); }
+
+/* Free members: a small evening capsule from the membership screen, naming what the plan unlocks */
+.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] {
+  position: relative; overflow: hidden; isolation: isolate;
+  min-height: 44px; padding-inline: 7px 14px; gap: 7px; border-radius: 14px;
+  background: radial-gradient(ellipse at 15% 0%, #b0627f59, transparent 62%), linear-gradient(150deg, #7a2846, #5a1832);
+  color: #fff6ee; box-shadow: inset 0 0 0 1px #f0d3b84d, 0 8px 18px -11px #5a1832b3;
+}
+.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] .wd-entry-insignia { width: 26px; height: 26px; }
+.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] .wd-entry-copy strong { line-height: 1.2; font-size: .86rem; color: #fff6ee; }
+.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] .wd-tier-prefix { font-size: .64rem; font-weight: 500; color: #f0d3b8; }
+.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free]::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 34%, #fff4e63d 45%, #ffe9d080 50%, #fff4e63d 55%, transparent 66%);
+}
+.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free]:active { filter: brightness(.94); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free]::after { animation: wd-free-sheen 5.5s cubic-bezier(.45,0,.25,1) 1.2s infinite; }
+  html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] .wd-membership-mark { animation: wd-free-seal 5.5s ease-in-out 1.2s infinite; }
+}
+@keyframes wd-free-sheen { 0%, 55% { transform: translateX(120%); } 85%, 100% { transform: translateX(-120%); } }
+@keyframes wd-free-seal { 0%, 58%, 100% { transform: rotate(0) scale(1); } 66% { transform: rotate(-8deg) scale(1.08); } 74% { transform: rotate(4deg) scale(1.02); } }

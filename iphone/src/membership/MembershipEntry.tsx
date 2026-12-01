@@ -14,8 +14,8 @@ export function MembershipEntry(){
  const serious=current==='seriousness';
  return <><button type="button" className="wd-membership-entry" data-tier={current} onClick={()=>upgrade(current==='premium'?'seriousness':undefined)}
   aria-label={`${serious?'وسام الجدية':current==='premium'?'عضويتك المميزة':'عضويتك المجانية'} · ${serious?'إدارة العضوية':'اكتشاف الاشتراكات وترقية العضوية'}`}>
-   {current!=='free'&&<span className="wd-entry-insignia"><MembershipMark serious={serious}/></span>}
-  <span className="wd-entry-copy"><strong><span className="wd-tier-prefix">{current==='free'?'المجانية ':'العضوية '}</span>{serious?'وسام الجدية':current==='premium'?'المميزة':'ترقية'}</strong></span>
+   <span className="wd-entry-insignia"><MembershipMark serious={serious}/></span>
+  <span className="wd-entry-copy"><strong><span className="wd-tier-prefix">{current==='free'?'بادِر بطلب التعارف ':'العضوية '}</span>{serious?'وسام الجدية':current==='premium'?'المميزة':'جرّب المميزة'}</strong></span>
   <ChevronLeft size={13}/>
  </button>{gift&&<button type="button" className="wd-directory-gift" onClick={()=>gift()}
   aria-label={giftAttention ? `هدايا العضوية · ${giftAttention.toLocaleString('ar-SA')} بانتظارك` : 'إهداء عضوية'}>

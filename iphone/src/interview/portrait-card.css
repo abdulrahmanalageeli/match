@@ -26,21 +26,19 @@
 }
 .wi-portrait-card:active { transform: scale(.985); }
 .wi-portrait-card:focus-visible { outline: 3px solid #b05a7a; outline-offset: 3px; }
-.wi-portrait-head { display: flex; align-items: center; gap: 10px; min-block-size: 28px; }
-.wi-portrait-head > .wi-portrait-meter { margin-inline-start: 6px; }
+.wi-portrait-head { display: flex; align-items: center; gap: 10px; min-block-size: 22px; }
 .wi-portrait-title { font-size: .875rem; font-weight: 700; letter-spacing: 0; }
-.wi-portrait-meter { flex: 1; block-size: 4px; border-radius: 4px; background: #ffffff1f; overflow: hidden; }
+.wi-portrait-meter { flex: 1; block-size: 2px; border-radius: 2px; background: #ffffff26; overflow: hidden; }
 .wi-portrait-meter > span {
-  display: block; block-size: 100%; border-radius: inherit; background: linear-gradient(270deg, #f3dbe4, #e3c3ce);
-  box-shadow: 0 0 8px #f3dbe480;
+  display: block; block-size: 100%; background: var(--wp-soft);
   transform-origin: right; transition: transform .5s var(--wl-ease, cubic-bezier(.32,.72,0,1));
 }
 /* The count: the number of answers is the figure; «من ٤٦» stays small beside it. */
-.wi-portrait-count { display: inline-flex; align-items: baseline; gap: 4px; padding: 1px 10px 2px; border-radius: 999px; background: #ffffff14; color: var(--wp-ink); font-variant-numeric: tabular-nums; }
-.wi-portrait-number { display: inline-block; overflow: hidden; min-inline-size: 1.2em; block-size: 1.25em; font-size: 1.375rem; font-weight: 800; line-height: 1.25; text-align: center; }
+.wi-portrait-count { display: inline-flex; align-items: baseline; gap: 4px; color: var(--wp-soft); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wi-portrait-number { display: inline-block; overflow: hidden; block-size: 1.5em; line-height: 1.5; }
 .wi-portrait-number > bdi { display: block; }
 .wi-portrait-number > bdi[data-tick] { animation: wi-count-in .42s cubic-bezier(.34,1.4,.64,1) both; }
-.wi-portrait-count small { color: var(--wp-soft); font-size: .75rem; font-weight: 600; }
+.wi-portrait-count small { font-size: inherit; font-weight: 500; opacity: .8; }
 @keyframes wi-count-in { from { transform: translateY(85%); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: none; } }
 .wi-portrait-head > svg { flex: none; color: var(--wp-soft); transform: rotate(180deg); }
 

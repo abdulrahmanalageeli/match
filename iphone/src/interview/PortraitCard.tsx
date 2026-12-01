@@ -27,7 +27,7 @@ function celebrate(card: HTMLElement | null) {
     plus.animate([{ transform: 'translate(8px, 3px) scale(.7)', opacity: 0 }, { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: .3 },
       { transform: 'translate(-2px, -6px)', opacity: 1, offset: .7 }, { transform: 'translate(-4px, -9px)', opacity: 0 }],
       { duration: 900, easing: 'cubic-bezier(.2,.7,.25,1)' }).onfinish = () => plus.remove();
-    count.animate([{ boxShadow: '0 0 0 0 #f3dbe466', background: '#ffffff40' }, { boxShadow: '0 0 0 10px #f3dbe400', background: '#ffffff14' }],
+    count.animate([{ textShadow: '0 0 0 #f3dbe400' }, { textShadow: '0 0 12px #f3dbe4' }, { textShadow: '0 0 0 #f3dbe400' }],
       { duration: 620, easing: 'ease-out' });
   }
 }
@@ -118,11 +118,11 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
       <span ref={sheen} className="wi-portrait-sheen" aria-hidden="true"/>
       <span className="wi-portrait-head">
         <span className="wi-portrait-title">لوحتك</span>
+        <span className="wi-portrait-meter" aria-hidden="true"><span style={{ transform: `scaleX(${total ? shown / total : 0})` }}/></span>
         <span className="wi-portrait-count" aria-hidden="true">
           <span className="wi-portrait-number"><bdi key={shown} data-tick={ticked || undefined}>{number.format(shown)}</bdi></span>
           <small>من {number.format(total)}</small>
         </span>
-        <span className="wi-portrait-meter" aria-hidden="true"><span style={{ transform: `scaleX(${total ? shown / total : 0})` }}/></span>
         <ChevronDown size={16} aria-hidden="true"/>
       </span>
       {lines.length ? <span className="wi-portrait-lines" aria-hidden="true">

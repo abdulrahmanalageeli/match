@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../community/Sheet';
 import { ChevronDown, Pencil } from '../BrandIcons';
@@ -11,48 +11,25 @@ export type PortraitLine = { field: Field; option: Option; kind: 'self' | 'partn
 const number = new Intl.NumberFormat('ar-SA');
 
 const still = () => document.documentElement.dataset.nfMotion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-type Press = { x: number; y: number; w: number; h: number; text: string; at: number };
-const ease = 'cubic-bezier(.32,.72,0,1)';
-/** The new line writes itself in, word by word (whole words keep Arabic letters joined). */
-function land(card: HTMLElement) {
-  card.removeAttribute('data-arriving');
-  card.setAttribute('data-landed', '');
-  window.setTimeout(() => card.removeAttribute('data-landed'), 1400);
-}
 /**
- * The answer itself travels into «لوحتك»: the chosen words lift off the option as a small
- * burgundy label, arc down and set into the card, where the new line then writes itself in.
- * One element, transform and opacity only, started after the tap has been handled.
+ * At the moment an answer is chosen, the portrait's number rolls up and «+١» rises from it,
+ * while the answer itself fills from the touch (its own CSS). Nothing travels between them.
  */
-function fly(from: Press | null, card: HTMLElement | null, host: HTMLElement | null) {
-  if (!card) return;
-  const line = card.querySelector<HTMLElement>('.wi-portrait-lines strong');
-  if (!from || !host || !line || performance.now() - from.at > 1200 || still()) { if (!still()) land(card); return; }
-  const to = line.getBoundingClientRect();
-  const ghost = document.createElement('span');
-  ghost.className = 'wi-portrait-ghost';
-  ghost.textContent = from.text;
-  host.append(ghost);
-  const own = ghost.getBoundingClientRect();
-  // Start centred on the option, end on the line's reading edge (right, in Arabic).
-  const startX = from.x + from.w / 2 - own.width / 2, startY = from.y + from.h / 2 - own.height / 2;
-  ghost.style.left = `${startX}px`; ghost.style.top = `${startY}px`;
-  const endX = to.right - own.width * .8, endY = to.top + to.height / 2 - own.height / 2;
-  const dx = endX - startX, dy = endY - startY;
-  const bow = (innerWidth / 2 - (startX + own.width / 2)) * .35, lift = Math.min(56, Math.abs(dy) * .14);
-  card.setAttribute('data-arriving', '');
-  const flight = ghost.animate([
-    { transform: 'translate(0,0) scale(.94)', opacity: 0, filter: 'blur(2px)' },
-    { transform: 'translate(0,-10px) scale(1.04)', opacity: 1, filter: 'blur(0)', offset: .18 },
-    { transform: `translate(${dx * .45 + bow}px, ${dy * .4 - lift}px) scale(.95) rotate(-2deg)`, opacity: 1, offset: .55 },
-    { transform: `translate(${dx}px, ${dy}px) scale(.8)`, opacity: 1, offset: .9 },
-    { transform: `translate(${dx}px, ${dy}px) scale(.8)`, opacity: 0 },
-  ], { duration: 720, easing: 'cubic-bezier(.45,0,.2,1)' });
-  flight.onfinish = flight.oncancel = () => {
-    ghost.remove();
-    land(card);
-    card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.015)', offset: .3 }, { transform: 'scale(1)' }], { duration: 380, easing: ease });
-  };
+function celebrate(card: HTMLElement | null) {
+  if (!card || still()) return;
+  const count = card.querySelector<HTMLElement>('.wi-portrait-count');
+  if (count) {
+    const plus = document.createElement('span');
+    plus.className = 'wi-portrait-plus';
+    plus.textContent = '+١';
+    plus.dir = 'ltr';
+    count.append(plus);
+    plus.animate([{ transform: 'translate(8px, 3px) scale(.7)', opacity: 0 }, { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: .3 },
+      { transform: 'translate(-2px, -6px)', opacity: 1, offset: .7 }, { transform: 'translate(-4px, -9px)', opacity: 0 }],
+      { duration: 900, easing: 'cubic-bezier(.2,.7,.25,1)' }).onfinish = () => plus.remove();
+    count.animate([{ boxShadow: '0 0 0 0 #f3dbe466', background: '#ffffff40' }, { boxShadow: '0 0 0 10px #f3dbe400', background: '#ffffff14' }],
+      { duration: 620, easing: 'ease-out' });
+  }
 }
 
 /** Only answers the member chose (never Luna's pending proposals or a partner answer inferred from their own). */
@@ -72,9 +49,7 @@ function Line({ line, partnerWord, fresh }: { line: PortraitLine; partnerWord: s
   const context = line.kind === 'partner' ? `في ${partnerWord} · ${line.field.label}` : line.kind === 'trait' ? line.option.label : line.field.label;
   return <span className="wi-portrait-line" data-fresh={fresh || undefined}>
     <small>{context}{fresh && <em>أُضيفت للتو</em>}</small>
-    <strong>{fresh ? (line.kind === 'trait' ? line.field.prompt : line.option.label).split(' ').map((word, index) =>
-      <span key={index} className="wi-portrait-word" style={{ '--i': index } as CSSProperties}>{word} </span>)
-      : line.kind === 'trait' ? line.field.prompt : line.option.label}</strong>
+    <strong>{line.kind === 'trait' ? line.field.prompt : line.option.label}</strong>
   </span>;
 }
 
@@ -92,8 +67,7 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
   const [shown, setShown] = useState(lines.length), [ticked, setTicked] = useState(false);
   useEffect(() => {
     if (lines.length <= shown || still()) { setShown(lines.length); setTicked(false); return; }
-    const timer = window.setTimeout(() => { setShown(lines.length); setTicked(true); }, pressedRecently() ? 640 : 0);
-    return () => window.clearTimeout(timer);
+    setShown(lines.length); setTicked(true);
   }, [lines.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [fresh, setFresh] = useState<string>();
   // Luna runs in a modal dialog (the top layer): the card belongs to that dialog, outside
@@ -102,18 +76,17 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setHost(anchor.current?.closest('dialog') ?? document.body), []);
   const newest = lines[0]?.field.id, count = useRef(lines.length);
-  // Where the member's last answer was pressed, so the answer can travel into the portrait.
-  const pressed = useRef<Press | null>(null);
-  const pressedRecently = () => Boolean(pressed.current && performance.now() - pressed.current.at < 1200);
   const card = useRef<HTMLButtonElement>(null);
+  // The answer fills from where it was touched: the touch point is handed to the option's own style.
   useEffect(() => {
     if (!host) return;
     const remember = (event: Event) => {
-      const option = (event.target as Element | null)?.closest?.('.wi-hybrid-option, .wi-answer-segment');
+      const option = (event.target as Element | null)?.closest?.('.wi-hybrid-option') as HTMLElement | null;
       if (!option) return;
-      const box = option.getBoundingClientRect();
-      const text = (option.querySelector('.wi-answer-short')?.textContent ?? option.textContent ?? '').trim();
-      pressed.current = { x: box.left, y: box.top, w: box.width, h: box.height, text, at: performance.now() };
+      const box = option.getBoundingClientRect(), tap = event as MouseEvent;
+      const inside = tap.clientX >= box.left && tap.clientX <= box.right && tap.clientY >= box.top && tap.clientY <= box.bottom;
+      option.style.setProperty('--tap-x', `${inside ? tap.clientX - box.left : box.width - 28}px`);
+      option.style.setProperty('--tap-y', `${inside ? tap.clientY - box.top : box.height / 2}px`);
     };
     host.addEventListener('click', remember, true);
     return () => host.removeEventListener('click', remember, true);
@@ -123,8 +96,7 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
     count.current = lines.length;
     if (!grew || !newest) return;
     setFresh(newest);
-    fly(pressed.current, card.current, host);
-    pressed.current = null;
+    celebrate(card.current);
     const timer = window.setTimeout(() => setFresh(undefined), 2600);
     return () => window.clearTimeout(timer);
   }, [lines.length, newest]);

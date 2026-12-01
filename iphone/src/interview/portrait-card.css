@@ -118,27 +118,26 @@ html:not([data-nf-motion=reduced]) .wi-portrait-closing > :nth-child(4) { animat
 dialog:has(.wi-assessment-action-region:not(:empty)) > .wi-portrait-card { display: none; }
 dialog:has(.wi-assessment-action-region:not(:empty)):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 0; }
 
-/* An answer on its way into «لوحتك»: the chosen words themselves, as a small label. */
-.wi-portrait-ghost {
-  position: fixed; z-index: 4; padding: 7px 14px; border-radius: 999px;
-  background: linear-gradient(180deg, #7a2a4b, #5c1834); color: #fff7f9;
-  font-family: var(--font-ui, inherit); font-size: .9375rem; font-weight: 700; line-height: 1.4; white-space: nowrap;
-  box-shadow: 0 10px 24px -10px #3b0f22b3, 0 0 0 1px #ffffff1f inset; pointer-events: none; will-change: transform, opacity;
+/* «+١» rises from the portrait's number as it rolls up. */
+.wi-portrait-count { position: relative; }
+.wi-portrait-plus {
+  position: absolute; inset-inline-start: calc(100% + 6px); inset-block-start: 50%; margin-block-start: -.8em; white-space: nowrap;
+  padding: 0 7px; border-radius: 999px; background: #f6e3ea; color: #631c37;
+  font-size: .75rem; font-weight: 800; line-height: 1.6; pointer-events: none; box-shadow: 0 4px 12px -4px #3b0f2299;
 }
-/* While it travels, the line waits; when it lands, the line writes itself in and light passes over it. */
-.wi-portrait-card[data-arriving] .wi-portrait-lines strong { opacity: 0; }
-.wi-portrait-word { display: inline-block; white-space: pre; }
-.wi-portrait-card[data-landed] .wi-portrait-word { animation: wi-word-in .46s cubic-bezier(.2,.7,.25,1) both; animation-delay: calc(var(--i) * 55ms); }
-.wi-portrait-lines strong { position: relative; }
-.wi-portrait-card[data-landed] .wi-portrait-lines strong::after {
-  content: ''; position: absolute; inset: -2px -6px; pointer-events: none;
-  background: linear-gradient(100deg, transparent 35%, #ffffff59 50%, transparent 65%);
-  animation: wi-line-sheen .9s .18s ease-out both;
+/* The chosen answer fills with burgundy from where it was touched. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-hybrid-option { position: relative; isolation: isolate; overflow: hidden; }
+  html:not([data-nf-motion=reduced]) .wi-hybrid-option[aria-pressed="true"]::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(circle at var(--tap-x, 85%) var(--tap-y, 50%), #631c3729, #631c3712 70%);
+    animation: wi-answer-fill .44s cubic-bezier(.32,.72,0,1) both;
+  }
 }
-@keyframes wi-word-in { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes wi-line-sheen { from { transform: translateX(110%); opacity: 1; } to { transform: translateX(-110%); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .wi-portrait-card[data-landed] .wi-portrait-word, .wi-portrait-card[data-landed] .wi-portrait-lines strong::after { animation: none; } }
-html[data-nf-motion="reduced"] .wi-portrait-card[data-landed] .wi-portrait-word, html[data-nf-motion="reduced"] .wi-portrait-card[data-landed] .wi-portrait-lines strong::after { animation: none; }
+@keyframes wi-answer-fill {
+  from { clip-path: circle(0 at var(--tap-x, 85%) var(--tap-y, 50%)); }
+  to { clip-path: circle(140% at var(--tap-x, 85%) var(--tap-y, 50%)); }
+}
 .wi-portrait-card { overflow: hidden; }
 .wi-portrait-sheen {
   position: absolute; inset: 0; opacity: 0; pointer-events: none; transform: translateX(120%);

@@ -532,6 +532,7 @@ export function HybridAssessment({
   });
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const answeredOrder = useRef<string[]>([]);
+  const [holding, setHolding] = useState<{ id: string; code: string }>();
   const questionList = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<Visit[]>([]);
   const [forward, setForward] = useState<Visit[]>([]);
@@ -655,13 +656,13 @@ export function HybridAssessment({
     if (offset < 8 || offset > scroller.clientHeight / 2) scroller.scrollTop += offset - 16;
   }, [screen, topicId, activeField?.id]);
 
-  function choose(id: string, code: string) {
+  function choose(id: string, code: string, quiet = false) {
     answeredOrder.current = [...answeredOrder.current.filter(item => item !== id), id];
     const field = fields.find(item => item.id === id);
     const option = field?.options.find(item => item.code === code);
     if (field && option) setRecorded(`سُجّل · ${field.label} · ${id.endsWith(':partner') ? 'تفضيلي في الشريك' : 'عنّي'} · ${option.label}`);
     onChange({ ...explicit, [id]: [code] }, [id]);
-    if (option && choices[id]?.[0] !== code) feedback('selection');
+    if (option && !quiet && choices[id]?.[0] !== code) feedback('selection');
   }
 
   function advance(nextChoices: Choices = choices, completedId = activeField?.id) {
@@ -713,14 +714,26 @@ export function HybridAssessment({
       choose(field.id, code);
       return;
     }
+    // In registration a chosen answer row holds for a breath, filled from the touch, before the
+    // next question takes the screen; the answer is recorded as the hold ends.
+    const hold = composed && !editField && !field.id.startsWith('personality:')
+      && !document.documentElement.matches('[data-nf-motion=reduced]') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!hold) { recordField(field, code, shared); return; }
+    movingFrom.current = true;
+    setHolding({ id: field.id, code });
+    feedback('selection');
+    window.setTimeout(() => { movingFrom.current = false; setHolding(undefined); recordField(field, code, shared, true); }, 240);
+  }
+
+  function recordField(field: Field, code: string, shared: boolean, quiet = false) {
     const next = { [field.id]: [code] };
     answeredOrder.current = [...answeredOrder.current.filter(item => item !== field.id), field.id];
     if (shared && sharedPrompt && card && field === card.self) {
       next[card.partner.id] = [code];
       setRecorded(`سُجّل تفضيلك للترتيب المشترك · ${field.label}`);
       onChange({...explicit,...next}, Object.keys(next));
-      if (savedChoices[field.id]?.[0] !== code || savedChoices[card.partner.id]?.[0] !== code) feedback('selection');
-    } else choose(field.id, code);
+      if (!quiet && (savedChoices[field.id]?.[0] !== code || savedChoices[card.partner.id]?.[0] !== code)) feedback('selection');
+    } else choose(field.id, code, quiet);
     if (editField) return;
     const resolved = resolvePartnerDefaults({...explicit, ...next}, {...savedChoices, ...next}, blocked);
     advance(resolved.choices, field.id);
@@ -928,7 +941,7 @@ export function HybridAssessment({
             onChoose={code => commitField(field, code)} compact composed={composed}
             help={!composed || field === (openTraits.find(item => !selected(item, choices)) ?? openTraits[0]) ? helpFor(field) : undefined}
             evidence={field === activeField ? questionEvidence : null}/>)}</div>
-          : showChoiceCard && <ChoiceCard key={activeField.id} shared={Boolean(sharedPrompt)} field={displayField} value={selected(activeField, choices)?.code}
+          : showChoiceCard && <ChoiceCard key={activeField.id} shared={Boolean(sharedPrompt)} field={displayField} value={holding?.id === activeField.id ? holding.code : selected(activeField, choices)?.code}
           onChoose={code => commitField(activeField, code, Boolean(sharedPrompt))} disabled={disabled}
           compact={card.personality.includes(activeField)} help={helpFor(activeField)} composed={composed}
           evidence={composed ? questionEvidence : null}/>}

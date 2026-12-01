@@ -146,12 +146,21 @@ function MemberRouteArrival({view, pending}: {view: View; pending: {current: num
     const content = page?.querySelector<HTMLElement>(':scope > .screen-content, :scope > .flow-body, :scope > .cm-view') ?? page;
     if (!content?.animate) return;
     // Animate the live destination. Browser snapshots can retain private profile or chat pixels.
-    const x = direction * -16;
+    // Shared axis: the page glides in from the side it was chosen on, and its first blocks
+    // settle in a short cascade so the screen arrives in layers rather than all at once.
+    const x = direction * -18;
+    const easing = 'cubic-bezier(.22,.78,.28,1)';
     const arrival = content.animate([
-      { opacity: .76, transform: `translate3d(${x}px,0,0)` },
+      { opacity: 0, transform: `translate3d(${x}px,0,0)` },
       { opacity: 1, transform: 'translate3d(0,0,0)' },
-    ], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    return () => arrival.cancel();
+    ], { duration: 280, easing });
+    const layers = Array.from(content.children).filter((child): child is HTMLElement =>
+      child instanceof HTMLElement && child.getClientRects().length > 0).slice(0, 4);
+    const settles = layers.map((layer, index) => layer.animate([
+      { opacity: 0, transform: 'translate3d(0,8px,0)' },
+      { opacity: 1, transform: 'translate3d(0,0,0)' },
+    ], { duration: 300, delay: 40 + index * 38, easing, fill: 'backwards' }));
+    return () => { arrival.cancel(); settles.forEach(animation => animation.cancel()); };
   }, [view, pending]);
   return null;
 }
@@ -517,12 +526,13 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
     const reduced = document.hidden || document.documentElement.dataset.nfMotion === 'reduced' ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (interrupted || fromNotification || !memberAccess || !routeDirection.current || !content?.animate || reduced) { commit(); return; }
-    const x = routeDirection.current * 7;
-    const duration = 80;
+    const x = routeDirection.current * 10;
+    const duration = 95;
     const navigationOwner = tokenRef.current;
+    // The outgoing page leaves toward the opposite side and clears before the next one glides in.
     const animation = content.animate([
-      { opacity: 1, transform: 'translate3d(0,0,0)' },
-      { opacity: .86, transform: `translate3d(${x}px,0,0)` },
+      { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
+      { opacity: 0, transform: `translate3d(${x}px,0,0) scale(.992)` },
     ], { duration, easing: 'cubic-bezier(.4,0,.75,.3)', fill: 'forwards' });
     routeExit.current = animation;
     const finish = () => {

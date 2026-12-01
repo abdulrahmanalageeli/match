@@ -122,3 +122,34 @@ html[data-nf-motion="reduced"] *, html[data-nf-motion="reduced"] *::before, html
 @keyframes nf-sheet-veil-out { from { opacity: var(--nf-sheet-exit-veil, 1); } to { opacity: 0; } }
 /* Reduced motion retains a visible press response without shrinking controls. */
 :where(html:not([data-wd-native-touch])) :where(button,summary):not(:disabled):not([aria-disabled="true"]):active { filter: brightness(.96); }
+
+/* ── Micro-interactions: one signature. Things rise softly and settle on the
+      release curve; presses answer at once; nothing loops or bounces for show. ── */
+
+/* An unread count arrives with a small, confident pop. */
+.mi-tab-count-pop { animation: nf-badge-pop 340ms var(--nf-ease-release) both; transform-origin: center; }
+@keyframes nf-badge-pop {
+  0% { opacity: 0; transform: scale(.4); }
+  60% { opacity: 1; transform: scale(1.14); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* iOS switch: the knob stretches toward its travel while held. */
+.phone-app .st-switch .st-switch-track i { transition: transform 200ms var(--nf-ease-release), width 160ms var(--nf-ease-release); }
+.st-switch:active:enabled .st-switch-track i { width: 23px; }
+.st-switch[aria-checked="true"]:active:enabled .st-switch-track i { transform: translateX(10px); }
+
+/* Folds: the chevron turns with the content, which settles in just below its title. */
+.st-fold > summary::after { transition: transform var(--nf-motion-shift) var(--nf-ease-settle); }
+.st-fold[open] > :not(summary) { animation: nf-fold-in var(--nf-motion-reveal) var(--nf-ease-settle) both; }
+.st-fold[open] > :not(summary):nth-child(3) { animation-delay: 30ms; }
+.st-fold[open] > :not(summary):nth-child(4) { animation-delay: 60ms; }
+@keyframes nf-fold-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Interest: the heart squeezes under the finger and fills softly when it turns on. */
+.dr-row-interest svg { transition: scale 260ms var(--nf-ease-release), fill 220ms ease-out, color 220ms ease-out; }
+.dr-row-interest:active:not(:disabled) svg { scale: .8; transition-duration: 90ms; }
+.dr-row-interest[aria-pressed="true"] svg { fill: currentColor; }

@@ -22,7 +22,7 @@ import {
   WalletCards,
 } from "./BrandIcons";
 import type { Proposal } from "./types";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Brand } from "./Brand";
 import { FitDetails } from "./compatibility/FitDetails";
@@ -179,6 +179,10 @@ type TabsProps = {
 // Each screen owns its tab bar. Hand off only the visible marker position on a tab tap.
 let tabGlide: { target: string; center: number; started: number } | null = null;
 
+// Each screen mounts its own tab bar; remember counts across them so a badge only
+// announces a real change, never a tab switch.
+const seenTabCounts = new Map<string, number>();
+
 export function MemberTabs({
   active,
   onHome,
@@ -191,6 +195,8 @@ export function MemberTabs({
   onAccount,
 }: TabsProps) {
   const relationships = useRelationshipCounts(source);
+  const homeCount = requestUnread ?? relationships.incoming;
+  useEffect(() => { seenTabCounts.set('chats', chatUnread); seenTabCounts.set('home', homeCount); }, [chatUnread, homeCount]);
   const marker = useRef<HTMLSpanElement>(null);
   const dock = useRef<HTMLElement>(null);
   const spacer = useRef<HTMLDivElement>(null);
@@ -236,7 +242,17 @@ export function MemberTabs({
         { color: 'var(--accent-ink)' },
       ], timing),
     ];
-    return () => animations.forEach(animation => animation?.cancel());
+    // The icon's small dip-and-pop starts on the next frame: it begins at rest, so the
+    // delay is invisible, and the tab's first frame stays as light as before.
+    const pop = requestAnimationFrame(() => {
+      animations.push(icon?.animate([
+        { transform: 'scale(1)' },
+        { transform: 'scale(.86)', offset: .42 },
+        { transform: 'scale(1.08)', offset: .68 },
+        { transform: 'scale(1)' },
+      ], { duration: timing.duration - 16, easing: timing.easing }));
+    });
+    return () => { cancelAnimationFrame(pop); animations.forEach(animation => animation?.cancel()); };
   }, [active, reduced]);
   const items = [
     { id: "discover", text: "استكشف", icon: Compass, open: onDiscover },
@@ -256,7 +272,7 @@ export function MemberTabs({
           <span className="mi-tab-icon">
             {active === id && <span ref={marker} className="mi-tab-marker" aria-hidden="true"/>}
             <Icon aria-hidden="true" />{unread &&
-            <b className="mi-tab-count" aria-hidden="true">{count > 99 ? "٩٩+" : arabicNumber.format(count)}</b>}</span>
+            <b key={count} className={"mi-tab-count"+(seenTabCounts.has(id) && seenTabCounts.get(id) !== count ? " mi-tab-count-pop" : "")} aria-hidden="true">{count > 99 ? "٩٩+" : arabicNumber.format(count)}</b>}</span>
           <span>{text}</span>{unread && <span className="mi-sr-only">{arabicNumber.format(count)} {id === "home" ? "طلبات تعارف بانتظار ردك" : "غير مقروءة"}</span>}
         </>;
         return active === id

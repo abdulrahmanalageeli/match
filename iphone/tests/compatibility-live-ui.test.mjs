@@ -73,6 +73,7 @@ function mount(code, component, initialProps, membership={premium:true,upgrade:n
     if (name === '../compatibility/appearance') return {dressStyles};
     if (name === '../compatibility/conversation-insights') return { conversationInsights };
     if (name === './discoveryMemory') return { readBrowseMemory, saveBrowseMemory };
+    if (name === './useDiscoveryAvailability') return { useDiscoveryAvailability: () => ({ loaded: true, acceptedCount: 0, exclusive: false, pendingIncomingCount: 0 }) };
     if (name === './visibilityOrder') return { shuffleWithVisibility };
     if (name === './lunaResultCard.mjs') return {lunaResultCard};
     if (name === './useWeeklyCardTransition') return { useWeeklyCardTransition: () => (_origin, apply) => apply() };
@@ -262,7 +263,9 @@ test('free discovery routes initiation to membership and hides directory scores'
  tree=row.render();assert.equal(named(tree,'ScoreTile'),undefined);
  nodes(tree).find(node=>node.props?.className==='dr-fit-visual wd-fit-locked').props.onClick();assert.equal(upgrades,2);
  const card=mount(communityCode,'PersonCard',{person:{...candidate,recommendationPercentage:72},source,open:noop},access);
- assert.equal(named(card.render(),'ScoreTile').props.percentage,72);
+ const portrait=named(card.render(),'DiscoveryPortrait').props.fit;
+ assert.equal(named(portrait,'LogoCompatibilityMark').props.percentage,72);
+ assert.equal(portrait.props.className,'df-portrait-mark wd-weekly-upgrade');
  m.close();row.close();card.close();
 });
 

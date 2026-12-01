@@ -64,6 +64,8 @@ function mount(initial, intercept = () => null) {
     if (name === 'react/jsx-runtime') return { jsx: (type,props,key) => ({type,props,key}), jsxs: (type,props,key) => ({type,props,key}) };
     if (name === 'react-dom') return { createPortal: tree => tree };
     if (name === '../BrandIcons') return icons;
+    if (name === '../community/Sheet') return { Sheet: 'sheet' };
+    if (name === '../onboarding/LogoHero') return { LogoHero: 'logo-hero' };
     if (name === '../ui/Sculpture') return { Sculpture: 'sculpture' };
     if (name === '../motion/Reanimated') return { MotionReveal: 'motion-section', MotionPressButton: 'motion-button' };
     if (name === '../feedback/haptics') return { feedback: noop };
@@ -72,7 +74,7 @@ function mount(initial, intercept = () => null) {
     } };
     if (name === './assessmentReview') return { assessmentReviewStore: { clear: async () => null } };
     if (name === './api') return { requestInterview, InterviewError: class extends Error {} };
-    if (name === './HybridAssessment') return { HybridAssessment: 'hybrid-assessment', ConfirmedAnswers: 'confirmed-answers' };
+    if (name === './HybridAssessment') return { HybridAssessment: 'hybrid-assessment', ConfirmedAnswers: 'confirmed-answers', LunaSessionSteps: 'luna-session-steps', OpeningInsights: 'opening-insights' };
     if (name === './model') return {
       proposalOptions: item => item.kind==='personality' ? ['A','B','C','D','E'].map((value,index)=>({value,label:['لا يشبهني إطلاقًا','يشبهني قليلًا','يشبهني أحيانًا','يشبهني غالبًا','يشبهني كثيرًا'][index]})) : options,
       proposalSide: () => 'ما يصفني',

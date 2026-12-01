@@ -809,7 +809,21 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             {notesPending && <i className="wi-luna-notes-dot" aria-hidden="true"/>}
             <ChevronDown size={15} aria-hidden="true"/>
           </button>}
+          {/* Outside registration there is no notes sheet: Luna's suggestions and recap stay inline. */}
+          {!lunaNotes && !direct && profileProposals.length > 0 && <button className="wi-profile-summary-link" type="button" onClick={() => setProfileReview(true)} disabled={actionBlocked}>
+            <span><Pencil size={13}/>تفاصيل مقترحة لملفك ({number(profileProposals.length)})</span><span>مراجعة <ArrowLeft size={13}/></span>
+          </button>}
+          {!lunaNotes && !direct && !responding && !clarifying && hybridReady && <PrivateMemory statements={statements}
+            suggestion={structuredReceipt ? undefined : suggestedRefinement} manualSuggestion={structuredReceipt ? undefined : manualRefinement}
+            save={structuredReceipt ? undefined : saveRefinement} correct={structuredReceipt ? undefined : () => setClarifying('correction')}
+            disabled={actionBlocked || Boolean(answer.trim())}/>}
           {refinementNotice && <p className="wi-coverage-note" role="status">{refinementNotice}</p>}
+          {!lunaNotes && nextStepText && !clarifying && <details className="wi-private-notes wi-next-step-review">
+            <summary>خطوتك الجاية من كلامك <ChevronDown size={14}/></summary>
+            <p dir="auto">{nextStepText}</p>
+            {!structuredReceipt && <button className="wi-link" type="button" disabled={actionBlocked || !hybridReady || Boolean(answer.trim())}
+              onClick={() => { setClarifying('nextStep'); changeAnswer(nextStepText); }}>تعديل خطوتي</button>}
+          </details>}
           {lunaNotes && notesOpen && <Sheet title="ملاحظات لونا" className="wi-context-sheet wi-luna-notes-sheet" localBack swipeToDismiss onClose={() => setNotesOpen(false)}>
             <div className="wi-context-sheet-body wi-luna-notes">
               {lunaStarted && reflection}

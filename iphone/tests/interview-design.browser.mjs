@@ -72,10 +72,10 @@ try{
  async function noOverflow(label){const metrics=await page.evaluate(()=>{const node=document.querySelector('dialog[open]')||document.documentElement;return{viewport:innerWidth,document:document.documentElement.scrollWidth,client:node.clientWidth,scroll:node.scrollWidth}});assert(metrics.document<=metrics.viewport+1&&metrics.scroll<=metrics.client+1,`${label}: horizontal overflow ${JSON.stringify(metrics)}`);checks.push(label+' fits')}
  await load('entry');await capture('00-entry');await noOverflow('390 entry');
  await load('welcome');await capture('01-welcome');await noOverflow('390 welcome');
- assert.equal(await page.getByRole('button',{name:'خلّنا نبدأ',exact:true}).isEnabled(),false);checks.push('consent remains required');
+ assert.equal(await page.getByRole('button',{name:'ابدأ الحوار',exact:true}).isEnabled(),false);checks.push('consent remains required');
  await page.locator('.wi-consent input').check();
  await page.evaluate(()=>{window.__interviewMotion=[];const observe=new MutationObserver(()=>{const target=document.querySelector('.wi-question');if(!target)return;observe.disconnect();let remaining=35;const sample=()=>{window.__interviewMotion.push({opacity:Number(getComputedStyle(target).opacity),engine:target.dataset.motionEngine});if(--remaining)requestAnimationFrame(sample)};requestAnimationFrame(sample)});observe.observe(document.querySelector('dialog'),{subtree:true,childList:true})});
- await page.getByRole('button',{name:'خلّنا نبدأ',exact:true}).click();await page.locator('.wi-question').waitFor();await page.waitForTimeout(700);
+ await page.getByRole('button',{name:'ابدأ الحوار',exact:true}).click();await page.locator('.wi-question').waitFor();await page.waitForTimeout(700);
  const motion=await page.evaluate(()=>window.__interviewMotion);
  await writeFile(resolve(artifacts,'motion.json'),JSON.stringify(motion,null,2));
  const settledOpacity=await page.locator('.wi-question').evaluate(node=>Number(getComputedStyle(node).opacity));

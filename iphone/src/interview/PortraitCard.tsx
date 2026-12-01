@@ -88,6 +88,13 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
   onEdit: (fieldId: string) => void; disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // The count moves when the answer arrives in the card, not when the option is tapped.
+  const [shown, setShown] = useState(lines.length), [ticked, setTicked] = useState(false);
+  useEffect(() => {
+    if (lines.length <= shown || still()) { setShown(lines.length); setTicked(false); return; }
+    const timer = window.setTimeout(() => { setShown(lines.length); setTicked(true); }, pressedRecently() ? 640 : 0);
+    return () => window.clearTimeout(timer);
+  }, [lines.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [fresh, setFresh] = useState<string>();
   // Luna runs in a modal dialog (the top layer): the card belongs to that dialog, outside
   // the session's own transformed panes that would otherwise carry a fixed card.
@@ -97,6 +104,7 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
   const newest = lines[0]?.field.id, count = useRef(lines.length);
   // Where the member's last answer was pressed, so the answer can travel into the portrait.
   const pressed = useRef<Press | null>(null);
+  const pressedRecently = () => Boolean(pressed.current && performance.now() - pressed.current.at < 1200);
   const card = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!host) return;
@@ -138,8 +146,11 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
       <span ref={sheen} className="wi-portrait-sheen" aria-hidden="true"/>
       <span className="wi-portrait-head">
         <span className="wi-portrait-title">لوحتك</span>
-        <span className="wi-portrait-meter" aria-hidden="true"><span style={{ transform: `scaleX(${total ? lines.length / total : 0})` }}/></span>
-        <bdi className="wi-portrait-count">{number.format(lines.length)}<small> من {number.format(total)}</small></bdi>
+        <span className="wi-portrait-count" aria-hidden="true">
+          <span className="wi-portrait-number"><bdi key={shown} data-tick={ticked || undefined}>{number.format(shown)}</bdi></span>
+          <small>من {number.format(total)}</small>
+        </span>
+        <span className="wi-portrait-meter" aria-hidden="true"><span style={{ transform: `scaleX(${total ? shown / total : 0})` }}/></span>
         <ChevronDown size={16} aria-hidden="true"/>
       </span>
       {lines.length ? <span className="wi-portrait-lines" aria-hidden="true">

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../community/Sheet';
 import { ChevronDown, Pencil } from '../BrandIcons';
@@ -11,33 +11,47 @@ export type PortraitLine = { field: Field; option: Option; kind: 'self' | 'partn
 const number = new Intl.NumberFormat('ar-SA');
 
 const still = () => document.documentElement.dataset.nfMotion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+type Press = { x: number; y: number; w: number; h: number; text: string; at: number };
+const ease = 'cubic-bezier(.32,.72,0,1)';
+/** The new line writes itself in, word by word (whole words keep Arabic letters joined). */
+function land(card: HTMLElement) {
+  card.removeAttribute('data-arriving');
+  card.setAttribute('data-landed', '');
+  window.setTimeout(() => card.removeAttribute('data-landed'), 1400);
+}
 /**
- * The answer travels into «لوحتك»: a small burgundy light leaves the chosen mark and lands
- * in the card, which takes it with a breath. One element, transform and opacity only,
- * started after the tap has been handled and removed when it lands.
+ * The answer itself travels into «لوحتك»: the chosen words lift off the option as a small
+ * burgundy label, arc down and set into the card, where the new line then writes itself in.
+ * One element, transform and opacity only, started after the tap has been handled.
  */
-function fly(from: { x: number; y: number; at: number } | null, card: HTMLElement | null, host: HTMLElement | null) {
-  if (!from || !card || !host || performance.now() - from.at > 1200 || still()) return;
-  const target = card.querySelector('.wi-portrait-count') ?? card;
-  const to = target.getBoundingClientRect();
-  const dx = to.left + to.width / 2 - from.x, dy = to.top + to.height / 2 - from.y;
-  if (Math.hypot(dx, dy) < 24) return;
-  const spark = document.createElement('span');
-  spark.className = 'wi-portrait-spark';
-  spark.style.left = `${from.x - 7}px`;
-  spark.style.top = `${from.y - 7}px`;
-  host.append(spark);
-  // A gentle arc that bows toward the middle of the screen on its way down into the card.
-  const lift = Math.min(70, Math.abs(dy) * .2), bow = (innerWidth / 2 - from.x) * .45;
-  const flight = spark.animate([
-    { transform: 'translate(0, 0) scale(.6)', opacity: 0 },
-    { transform: 'translate(0, 0) scale(1.15)', opacity: 1, offset: .12 },
-    { transform: `translate(${dx * .4 + bow}px, ${dy * .35 - lift}px) scale(1)`, opacity: 1, offset: .5 },
-    { transform: `translate(${dx}px, ${dy}px) scale(.55)`, opacity: .75 },
-  ], { duration: 620, easing: 'cubic-bezier(.45,0,.2,1)' });
+function fly(from: Press | null, card: HTMLElement | null, host: HTMLElement | null) {
+  if (!card) return;
+  const line = card.querySelector<HTMLElement>('.wi-portrait-lines strong');
+  if (!from || !host || !line || performance.now() - from.at > 1200 || still()) { if (!still()) land(card); return; }
+  const to = line.getBoundingClientRect();
+  const ghost = document.createElement('span');
+  ghost.className = 'wi-portrait-ghost';
+  ghost.textContent = from.text;
+  host.append(ghost);
+  const own = ghost.getBoundingClientRect();
+  // Start centred on the option, end on the line's reading edge (right, in Arabic).
+  const startX = from.x + from.w / 2 - own.width / 2, startY = from.y + from.h / 2 - own.height / 2;
+  ghost.style.left = `${startX}px`; ghost.style.top = `${startY}px`;
+  const endX = to.right - own.width * .8, endY = to.top + to.height / 2 - own.height / 2;
+  const dx = endX - startX, dy = endY - startY;
+  const bow = (innerWidth / 2 - (startX + own.width / 2)) * .35, lift = Math.min(56, Math.abs(dy) * .14);
+  card.setAttribute('data-arriving', '');
+  const flight = ghost.animate([
+    { transform: 'translate(0,0) scale(.94)', opacity: 0, filter: 'blur(2px)' },
+    { transform: 'translate(0,-10px) scale(1.04)', opacity: 1, filter: 'blur(0)', offset: .18 },
+    { transform: `translate(${dx * .45 + bow}px, ${dy * .4 - lift}px) scale(.95) rotate(-2deg)`, opacity: 1, offset: .55 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.8)`, opacity: 1, offset: .9 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.8)`, opacity: 0 },
+  ], { duration: 720, easing: 'cubic-bezier(.45,0,.2,1)' });
   flight.onfinish = flight.oncancel = () => {
-    spark.remove();
-    card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.018)', offset: .35 }, { transform: 'scale(1)' }], { duration: 360, easing: 'cubic-bezier(.32,.72,0,1)' });
+    ghost.remove();
+    land(card);
+    card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.015)', offset: .3 }, { transform: 'scale(1)' }], { duration: 380, easing: ease });
   };
 }
 
@@ -58,7 +72,9 @@ function Line({ line, partnerWord, fresh }: { line: PortraitLine; partnerWord: s
   const context = line.kind === 'partner' ? `في ${partnerWord} · ${line.field.label}` : line.kind === 'trait' ? line.option.label : line.field.label;
   return <span className="wi-portrait-line" data-fresh={fresh || undefined}>
     <small>{context}{fresh && <em>أُضيفت للتو</em>}</small>
-    <strong>{line.kind === 'trait' ? line.field.prompt : line.option.label}</strong>
+    <strong>{fresh ? (line.kind === 'trait' ? line.field.prompt : line.option.label).split(' ').map((word, index) =>
+      <span key={index} className="wi-portrait-word" style={{ '--i': index } as CSSProperties}>{word} </span>)
+      : line.kind === 'trait' ? line.field.prompt : line.option.label}</strong>
   </span>;
 }
 
@@ -80,16 +96,16 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
   useLayoutEffect(() => setHost(anchor.current?.closest('dialog') ?? document.body), []);
   const newest = lines[0]?.field.id, count = useRef(lines.length);
   // Where the member's last answer was pressed, so the answer can travel into the portrait.
-  const pressed = useRef<{ x: number; y: number; at: number } | null>(null);
+  const pressed = useRef<Press | null>(null);
   const card = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!host) return;
     const remember = (event: Event) => {
       const option = (event.target as Element | null)?.closest?.('.wi-hybrid-option, .wi-answer-segment');
       if (!option) return;
-      const mark = option.querySelector('.wi-hybrid-option-mark, .wi-answer-dot') ?? option;
-      const box = mark.getBoundingClientRect();
-      pressed.current = { x: box.left + box.width / 2, y: box.top + box.height / 2, at: performance.now() };
+      const box = option.getBoundingClientRect();
+      const text = (option.querySelector('.wi-answer-short')?.textContent ?? option.textContent ?? '').trim();
+      pressed.current = { x: box.left, y: box.top, w: box.width, h: box.height, text, at: performance.now() };
     };
     host.addEventListener('click', remember, true);
     return () => host.removeEventListener('click', remember, true);

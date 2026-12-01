@@ -25,12 +25,14 @@ export function useSettingsSummary(state: AccountState | null, paused: boolean, 
     const account: string = owner;
     let request: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout>;
+    let lastRead = 0;
     function read() {
       request?.abort();
       clearTimeout(timer);
       if (document.hidden) { setResult(null); return; }
       const controller = new AbortController();
       request = controller;
+      lastRead = Date.now();
       void callRpc<SettingsSummary>('marriage_my_settings',{},account,controller.signal).then(data=>{
         if (controller.signal.aborted) return;
         setResult({owner:account,data,error:false});
@@ -39,7 +41,8 @@ export function useSettingsSummary(state: AccountState | null, paused: boolean, 
       },()=>{ if (!controller.signal.aborted) setResult({owner:account,data:null,error:true}); });
     }
     read();
-    const stop=source?.watch(read);
+    // Chat traffic never changes this summary, and the offline fallback ticks every few seconds.
+    const stop=source?.watch(()=>{ if (Date.now()-lastRead >= 20000) read(); }, 'nonChat');
     document.addEventListener('visibilitychange',read);
     window.addEventListener('online',read);
     return ()=>{request?.abort();clearTimeout(timer);stop?.();document.removeEventListener('visibilitychange',read);window.removeEventListener('online',read);};

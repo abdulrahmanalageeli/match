@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useState } from 'react';
 import { nativeSession as native, type DeviceAppearance, type DeviceLockStatus } from '../session';
-import { LockKeyhole, ShieldCheck } from '../BrandIcons';
+import { Clock3, LockKeyhole, Phone, ShieldCheck } from '../BrandIcons';
 import { pushPrivacy } from '../notifications/push';
 import { feedback } from '../feedback/haptics';
 
@@ -42,13 +42,13 @@ export function NativePrivacy({owner,folded=false}:{owner:string|null;folded?:bo
           <small>{state.available ? <>{state.biometry && state.biometry !== 'none' && <><bdi>{state.biometry}</bdi> أو </>}رمز قفل iPhone. يُطلب التحقق أيضًا لتغيير هذا الإعداد.</> : 'فعّل رمز قفل iPhone أولًا لاستخدام قفل التطبيق.'}</small></span>
         <span className="st-switch-track" aria-hidden="true"><i /></span>
       </button>
-      {state.enabled && <label className="st-row"><span className="st-row-copy"><strong>القفل بعد مغادرة التطبيق</strong></span>
+      {state.enabled && <label className="st-row"><span className="st-icon" aria-hidden="true"><Clock3/></span><span className="st-row-copy"><strong>القفل بعد مغادرة التطبيق</strong></span>
         <select aria-label="مهلة قفل وُدَين" value={state.delay} disabled={busy} onChange={event => void configure(true, Number(event.target.value))}>
           <option value={0}>فورًا</option><option value={60}>بعد دقيقة</option><option value={300}>بعد ٥ دقائق</option>
         </select></label>}
     {appearance && <>
       <button type="button" className="st-row st-switch" role="switch" aria-checked={appearance.callerName} disabled={busy} onClick={()=>void changeAppearance({callerName:!appearance.callerName})}>
-        <span className="st-row-copy"><strong>اسم المتصل على شاشة القفل</strong><small>عند إيقافه تظهر «مكالمة وُدَين» فقط.</small></span><span className="st-switch-track" aria-hidden="true"><i/></span>
+        <span className="st-icon" aria-hidden="true"><Phone/></span><span className="st-row-copy"><strong>اسم المتصل على شاشة القفل</strong><small>عند إيقافه تظهر «مكالمة وُدَين» فقط.</small></span><span className="st-switch-track" aria-hidden="true"><i/></span>
       </button>
       {appearance.supported && <div className="st-row" style={{display:'block'}}><strong>أيقونة هادئة</strong><p className="st-notice">اختيار أيقونة محايدة يخفي محتوى الإشعارات واسم المتصل. يبقى اسم التطبيق وُدَين.</p><div style={{display:'flex',gap:16}}>{[['default','وُدَين'],['Quiet','هدوء'],['Horizon','أفق']].map(([icon,label])=><button type="button" key={icon} disabled={busy} aria-pressed={appearance.icon===icon} onClick={()=>void changeAppearance({icon})} style={{border:appearance.icon===icon?'2px solid var(--accent-fill)':'1px solid var(--border)',borderRadius:14,padding:10,background:'transparent',minWidth:72}}>{icon!=='default'&&<img src={'/'+icon+'-icon.png'} alt="" width={44} height={44} style={{display:'block',borderRadius:10,margin:'0 auto 6px'}}/>}{label}</button>)}</div></div>}
     </>}

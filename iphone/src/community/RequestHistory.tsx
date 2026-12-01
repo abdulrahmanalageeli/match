@@ -1,3 +1,4 @@
+import './requestHistory.css';
 import { useEffect, useState } from 'react';
 import type { CommunitySource, RequestHistoryEntry } from './data';
 import { ChevronLeft, Inbox } from '../BrandIcons';

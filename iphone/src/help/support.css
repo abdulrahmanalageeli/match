@@ -21,4 +21,8 @@
 .nf-support-dialog > header { position:sticky; top:0; z-index:1; padding-block:4px; border-bottom:1px solid var(--line); background:var(--paper); }
 .nf-support-dialog > header > button { padding:4px; min-width:44px; border:0; background:transparent; }
 
-.st-support-hub .nf-support-contact { margin-block: 0; padding-inline: 2px; border-block: 1px solid var(--line); }
+/* Inside Settings the support links read as rows of the same fold. */
+.st-support-hub .nf-support-contact { margin-block: 0; padding-inline: var(--member-row-inset, 8px); border: 0; border-block-start: 1px solid var(--nf-row-divider, var(--line)); }
+.st-support-hub .nf-support-contact .nf-support-route { gap: 14px; min-height: 56px; }
+.st-support-hub .nf-support-route > svg { width: 21px; height: 21px; margin-inline: 4.5px; color: #716b70; }
+.st-support-hub .nf-support-email { border-block-start-color: var(--nf-row-divider, var(--line)); }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { callRpc } from '../cloud';
+import { Flag, MessageSquareText } from '../BrandIcons';
+import { feedback } from '../feedback/haptics';
 import { currentRegistrationReceipt, type SignupAgreements } from '../auth/signupReturn';
 
 export function LunaReviewPermission({owner}:{owner:string}) {
@@ -32,13 +34,22 @@ export function LunaReviewPermission({owner}:{owner:string}) {
     finally {setSaving(null);}
   }
 
+  const safetyAllowed = receipt?.safetyTextReview === true;
   return <>
-    {receipt && <div className="st-row"><div className="st-row-copy"><strong>الفرز الآلي لبلاغات رسائلي</strong>
-      <small>إذا أبلغ المستلم عن إحدى رسائلك المستقبلية وطلب فرزها، يمكن إرسال مقتطف منها إلى OpenAI بعد حجب بيانات التواصل لتحديد أولوية المراجعة. القرار للفريق.</small>
-      <button type="button" className="f-link" disabled={saving!==null} onClick={()=>void toggle('safety')}>{receipt.safetyTextReview?'سحب إذن فرز الرسائل المُبلّغ عنها':'السماح بفرز الرسائل المُبلّغ عنها'}</button></div></div>}
-    {currentRegistrationReceipt(receipt) && <div className="st-row"><div className="st-row-copy"><strong>مراجعة حواري مع لونا</strong>
-      <small>يمكنك السماح لمراجع العضوية بقراءة رسائلك وردود لونا في الجلسات التي تبدأ بعد إذنك. يُسجَّل سبب الاطلاع، ويُحذف الحوار بعد ٣٠ يومًا من آخر تعديل. يمكنك سحب الإذن متى شئت.</small>
-      <button type="button" className="f-link" disabled={saving!==null} onClick={()=>void toggle('transcript')}>{transcriptAllowed?'سحب إذن الاطلاع':'السماح بمراجعة الجلسات الجديدة'}</button></div></div>}
-    {error && <p role="alert">{error} {!receipt && <button className="f-link" type="button" onClick={()=>setRetry(value=>value+1)}>إعادة المحاولة</button>}</p>}
+    {receipt && <button type="button" className="st-row st-switch" role="switch" aria-checked={safetyAllowed} disabled={saving!==null}
+      onClick={()=>{feedback('selection');void toggle('safety');}}>
+      <span className="st-icon" aria-hidden="true"><Flag/></span>
+      <span className="st-row-copy"><strong>الفرز الآلي لبلاغات رسائلي</strong>
+        <small>إذا أبلغ المستلم عن إحدى رسائلك المستقبلية وطلب فرزها، يمكن إرسال مقتطف منها إلى OpenAI بعد حجب بيانات التواصل لتحديد أولوية المراجعة. القرار للفريق.</small></span>
+      <span className="st-switch-track" aria-hidden="true"><i/></span>
+    </button>}
+    {currentRegistrationReceipt(receipt) && <button type="button" className="st-row st-switch" role="switch" aria-checked={transcriptAllowed} disabled={saving!==null}
+      onClick={()=>{feedback('selection');void toggle('transcript');}}>
+      <span className="st-icon" aria-hidden="true"><MessageSquareText/></span>
+      <span className="st-row-copy"><strong>مراجعة حواري مع لونا</strong>
+        <small>يمكنك السماح لمراجع العضوية بقراءة رسائلك وردود لونا في الجلسات التي تبدأ بعد إذنك. يُسجَّل سبب الاطلاع، ويُحذف الحوار بعد ٣٠ يومًا من آخر تعديل. يمكنك سحب الإذن متى شئت.</small></span>
+      <span className="st-switch-track" aria-hidden="true"><i/></span>
+    </button>}
+    {error && <p className="form-error" role="alert">{error} {!receipt && <button className="f-link" type="button" onClick={()=>setRetry(value=>value+1)}>إعادة المحاولة</button>}</p>}
   </>;
 }

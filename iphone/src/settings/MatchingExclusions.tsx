@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ShieldCheck } from '../BrandIcons';
+import { ArrowRight, Ban } from '../BrandIcons';
+import { settingsDate } from './settingsSummary';
 import { Brand } from '../Brand';
 import type { CommunitySource, MatchingExclusion } from '../community/data';
 
@@ -27,12 +28,12 @@ export function MatchingExclusions({ source, onBack }: { source: CommunitySource
     return () => { current = false; };
   }, [source, attempt]);
   return <main className="app-screen st-screen" dir="rtl"><div className="screen-content st-content">
-    <header className="st-top"><Brand compact/><button data-nf-back={!reportId && !sending || undefined} className="st-back" type="button" onClick={onBack}><ArrowRight size={18}/> الإعدادات</button></header>
+    <header className="st-top"><button data-nf-back={!reportId && !sending || undefined} className="st-back" type="button" onClick={onBack}><ArrowRight size={18}/> الإعدادات</button><Brand compact/></header>
     <h1 className="st-title">الحظر وعدم إعادة الترشيح</h1>
     <p className="st-intro">الأشخاص الذين حظرتهم، والتعارفات التي أُغلقت دون إعادة ترشيح.</p>
     {loading ? <p role="status">جارٍ تحميل القائمة…</p> : error ? <div role="alert"><p>تعذّر تحميل القائمة.</p><button className="btn-secondary" onClick={() => setAttempt(value => value + 1)}>إعادة المحاولة</button></div> : rows.length ?
       <section className="st-group" aria-label="الأشخاص المستبعدون">{rows.map(row => <div className="st-row" key={row.id}>
-        <span className="st-icon" aria-hidden="true"><ShieldCheck/></span><span className="st-row-copy"><strong>{row.alias}</strong><small>{row.reason === 'blocked' ? 'حظرته' : 'عدم إعادة الترشيح'}{row.since && <> · <time dateTime={row.since}>{new Date(row.since).toLocaleDateString('ar-SA')}</time></>}</small></span>
+        <span className="st-icon" aria-hidden="true"><Ban/></span><span className="st-row-copy"><strong>{row.alias}</strong><small>{row.reason === 'blocked' ? 'حظرته' : 'عدم إعادة الترشيح'}{row.since && <> · <time dateTime={row.since}>{settingsDate(row.since)}</time></>}</small></span>
         {row.reason==='blocked' && source.reportPerson && <button type="button" disabled={sending} onClick={()=>{setReportId(row.id);setReason('إساءة أو ضغط غير مرغوب');setNote('');setStatus('');}}>الإبلاغ عن واقعة</button>}
         {reportId===row.id && <div><label>سبب البلاغ<select value={reason} onChange={e=>setReason(e.target.value)}>{['إساءة أو ضغط غير مرغوب','تهديد فوري للسلامة','انتهاك الخصوصية','سبب آخر'].map(v=><option key={v}>{v}</option>)}</select></label>
           <label>تفاصيل اختيارية<textarea value={note} maxLength={440} onChange={e=>setNote(e.target.value)}/></label>

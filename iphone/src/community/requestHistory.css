@@ -1,0 +1,16 @@
+/* Shared by Matches and Settings, so it loads with the component itself. */
+.cm-request-history .cm-history-heading, .cm-history-entry > summary { display:flex; align-items:center; gap:9px; min-height:48px; cursor:pointer; list-style:none; }
+.cm-request-history summary::-webkit-details-marker { display:none; }
+.cm-history-heading > span, .cm-history-entry > summary > span { flex:1; }
+.cm-history-heading strong, .cm-history-heading small { display:block; }
+.cm-history-heading small { color:var(--muted); font-size:.76rem; font-weight:400; line-height:1.65; }
+.cm-history-heading > svg:first-child { color:var(--accent); }
+.cm-history-heading > svg:last-child, .cm-history-entry > summary > svg { color:var(--muted); }
+.cm-request-history[open] > summary > svg:last-child, .cm-history-entry[open] > summary > svg { transform:rotate(-90deg); }
+.cm-request-history li:has(.cm-history-entry) { padding-block:0; }
+.cm-history-entry > summary { padding:7px 0; }
+.cm-history-entry > summary strong, .cm-history-entry > summary small { display:block; }
+.cm-history-entry > summary strong { color:var(--ink); font-size:.9rem; }
+.cm-history-entry > summary small, .cm-history-actions > small { color:var(--muted); font-size:.76rem; font-weight:400; line-height:1.7; }
+.cm-history-actions { display:grid; gap:3px; padding-block-end:10px; }
+.cm-history-actions > button { min-height:44px; background:transparent; border:0; padding:0; color:var(--accent); font:inherit; font-size:.86rem; text-align:start; }

@@ -622,3 +622,24 @@ html[data-nf-motion=reduced] :is(.st-row, .st-switch-track, .st-switch-track i) 
   .phone-app .st-screen .st-content .st-membership-summary { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; padding: 12px; }
   .phone-app .st-screen .st-content .st-membership-seal { width: 44px; height: 44px; }
 }
+
+/* Rows contributed by other features (history, permissions, news, support)
+   share the fold's row anatomy and its hairline dividers. */
+.phone-app .st-group > :is(.st-row, div, details):not(:first-child) > .st-row:first-child::before,
+.phone-app .st-group > .st-row:not(:first-child)::before {
+  content: ""; position: absolute; inset: 0 49px auto 12px; border-top: 1px solid var(--nf-row-divider, #e5e2de); opacity: 1;
+}
+.phone-app .st-screen .st-group > .cm-request-history { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.phone-app .st-screen .st-group > .cm-request-history:not(:first-child) { border-block-start: 1px solid var(--nf-row-divider, #e5e2de); }
+.phone-app .st-screen .st-group > .cm-request-history > .cm-history-heading { min-height: 56px; gap: 14px; padding: 6px var(--member-row-inset); }
+.phone-app .st-screen .cm-history-heading > svg:first-child { width: 21px; height: 21px; margin-inline: 4.5px; color: #716b70; }
+.phone-app .st-screen .cm-history-heading strong { color: var(--ink); font-size: .91rem; font-weight: 700; line-height: 1.5; }
+.phone-app .st-screen .cm-history-heading small { color: var(--supporting-ink, #655d63); font-size: .78rem; line-height: 1.5; }
+.phone-app .st-screen .st-group > .cm-request-history[open] > :not(summary) { padding-inline: var(--member-row-inset); }
+.phone-app .st-switch .st-row-copy small { text-wrap: pretty; }
+.phone-app .st-group > .form-error,
+.phone-app .st-group > .st-notice { margin: 0; padding: 6px var(--member-row-inset) 10px; }
+/* The billing line carries the renewal price: never cut it short. */
+.phone-app .st-membership-summary .st-membership-billing { overflow: visible; text-overflow: clip; white-space: normal; }
+.phone-app .st-membership-summary strong { white-space: normal; }
+.phone-app .st-screen .st-edit-window { margin: 4px 4px 12px; color: var(--supporting-ink, #655d63); font-size: .8rem; line-height: 1.7; }

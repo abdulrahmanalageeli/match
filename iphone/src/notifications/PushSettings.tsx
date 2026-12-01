@@ -2,7 +2,7 @@ import { Gift } from "lucide-react";
 import { useEffect, useRef, useState } from 'react';
 import { NativePushAction } from './NativePushAction';
 import { NewsPreference } from '../publishing/NewsPreference';
-import { Bell, MessageCircle, Route, Settings2, ShieldCheck } from "../BrandIcons";
+import { Bell, EyeOff, MessageCircle, Route, Settings2, ShieldCheck } from "../BrandIcons";
 import { disablePush, enablePush, getPushPreference, nativePush, openPushSettings, pushConfigured, pushStatus, pushSupported, pushPrivacy, type PushPreview, pushControls, defaultPushControls, type PushControls } from './push';
 import { needsHomeScreen } from './webPush';
 import { feedback } from '../feedback/haptics';
@@ -74,8 +74,8 @@ export function PushSettings({ owner, demo, testerSession, folded=false }: { own
         <span className="st-row-copy"><strong>إشعارات التعارف والرسائل</strong><small>{demo && !(testerSession && nativePush) ? 'تنبيهات داخل التجربة فقط؛ لا تُرسل إشعارات نظام.' : !nativePush && needsHomeScreen() ? 'على iPhone: من قائمة المشاركة اختر «إضافة إلى الشاشة الرئيسية»، وافتح وُدَين منها لتفعيل الإشعارات.' : !pushConfigured ? 'لم تُفعّل خدمة الإشعارات بعد.' : !pushSupported() ? 'هذا المتصفح لا يدعم الإشعارات. تبقى تنبيهاتك متاحة داخل وُدَين.' : 'هذا الإعداد يشمل كل أجهزتك.'}</small></span>
         <span className="st-switch-track" aria-hidden="true"><i /></span>
       </button>
-      {owner && !demo && <NewsPreference key={owner} owner={owner}/>}
-      {nativePush && available && enabled && owner && <NativePushAction key={owner} owner={owner} settings/>}
+      {owner && !demo && <NewsPreference key={'news:'+owner} owner={owner}/>}
+      {nativePush && available && enabled && owner && <NativePushAction key={'device:'+owner} owner={owner} settings/>}
       {!nativePush && available && enabled && permission==='prompt' && <button type="button" className="st-row" disabled={busy} onClick={async()=>{
         if(!owner)return;
         setBusy(true);setError('');
@@ -83,7 +83,7 @@ export function PushSettings({ owner, demo, testerSession, folded=false }: { own
         catch { setPermission((await pushStatus()).permission);setError('تحقق من إذن الإشعارات لهذا الجهاز.'); }
         finally { setBusy(false); }
       }}>تفعيل التنبيهات على هذا الجهاز</button>}
-      {nativePush&&available&&enabled&&<><label className="st-row"><span className="st-row-copy"><strong>المعاينة على شاشة القفل</strong></span>
+      {nativePush&&available&&enabled&&<><label className="st-row"><span className="st-icon" aria-hidden="true"><EyeOff/></span><span className="st-row-copy"><strong>المعاينة على شاشة القفل</strong></span>
         <select aria-label="معاينة الإشعارات" value={preview??''} disabled={busy} onChange={async event=>{
           const next=event.target.value as PushPreview;if(!owner)return;setBusy(true);setError('');
           try{setPreview((await pushPrivacy(owner,next)).preview);}catch{setError('لم يُحفظ إعداد المعاينة. حاول مجددًا.');}finally{setBusy(false);}

@@ -1,8 +1,8 @@
 import {MemberBadge} from '../membership/MemberBadge';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowRight, BookOpen, ChevronLeft, CirclePause, CirclePlay, Copy, CreditCard, Download, Eye, Feather,
-  LogOut, MapPin, Pencil, Route, ShieldCheck, Trash2, Type, UserRound, Volume2, Vibrate, Image, UsersRound,
+  ArrowRight, BadgeCheck, Ban, BookOpen, ChevronLeft, CirclePause, CirclePlay, Copy, CreditCard, Download, Eye, Feather, FileCheck2,
+  HeartHandshake, LogOut, MapPin, Pencil, Route, ShieldCheck, Trash2, Type, UserRound, Volume2, Vibrate, Image, UsersRound,
 } from "../BrandIcons";
 import { Brand } from "../Brand";
 import { AvatarPortrait } from "../avatars/AvatarPortrait";
@@ -137,7 +137,8 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
   const systemReduced = useSystemReducedMotion();
   const [confirm, setConfirm] = useState<"pause" | "exit" | null>(null);
   const [dataSheet, setDataSheet] = useState<{ mode: "export" | "visibility"; owner: string } | null>(null);
-  const [memberIdCopied,setMemberIdCopied] = useState(false);
+  const [memberIdCopied,setMemberIdCopied] = useState<'idle'|'copied'|'failed'>('idle');
+  useEffect(()=>{ if(memberIdCopied==='idle') return; const timer=setTimeout(()=>setMemberIdCopied('idle'),2500); return ()=>clearTimeout(timer); },[memberIdCopied]);
   const [showHelp,setShowHelp]=useState(false);
   const [showCompletion,setShowCompletion]=useState(false);
   useEffect(() => { if (completionEntry) setShowCompletion(true); }, [completionEntry]);
@@ -194,7 +195,8 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
   const canManageMatching = Boolean(demo || state?.user.applicationStatus === "approved" || state?.user.profileReviewPending);
   const canSeeMembership = canManageMatching || state?.membership.active;
   const tier = state?.membership.tier ?? (state?.membership.active ? 'premium' : 'free');
-  const membershipDetail = state?.membership.status==='expired'?'انتهت صلاحية العضوية': state?.membership.status==='trial'?'تجربتك المجانية مفعّلة': {free:'العضوية المجانية · استكشف مزايا الترقية', premium:'العضوية المميزة', seriousness:'وسام الجدية'}[tier];
+  const membershipDetail = state?.membership.status==='expired'?'انتهت صلاحية العضوية': state?.membership.status==='trial'?'تجربتك المجانية مفعّلة': {free:'العضوية المجانية', premium:'العضوية المميزة', seriousness:'وسام الجدية'}[tier];
+  const membershipHint = tier==='free' && state?.membership.status!=='expired' && state?.membership.status!=='trial' ? 'استكشف مزايا الترقية' : null;
   const membershipBillingDetail = demo ? null : summary.data?.subscriptions[0] ? applePeriodText(summary.data.subscriptions[0]) :
     state?.membership.expiresAt && state.membership.active ? (state.membership.status==='trial'?'تنتهي تجربتك في ':'وصولك سارٍ حتى ') + settingsDate(state.membership.expiresAt) + '.' : null;
   const location = member?.city || state?.user.email;
@@ -208,9 +210,9 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
     if (!state?.user.id) return;
     try {
       await navigator.clipboard.writeText(state.user.id);
-      setMemberIdCopied(true);
+      setMemberIdCopied('copied');
     } catch {
-      setMemberIdCopied(false);
+      setMemberIdCopied('failed');
     }
   }
   if(showCompletion)return <JourneyCompletion paused={paused} busy={busy} demo={demo} canPause={canManageMatching}
@@ -222,7 +224,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
   if(profilePanel==='verification'&&source&&member)return <VerificationCenter source={source} profile={member} onBack={closePanel} focusRequest={verificationTarget}/>;
   if(profilePanel==='readiness'&&source)return <ReadinessPassportPanel source={source} onBack={closePanel}/>;
   if(profilePanel==='family'&&source)return <FamilyBridgePanel source={source} onBack={closePanel} focusLink={verificationTarget} initialRoom={familyRoomTarget}/>;
-  if(profilePanel==='history'&&source)return <section className="screen-content"><button type="button" className="btn-text" data-nf-back onClick={closePanel}>العودة إلى الإعدادات</button><RequestHistory source={source} targetId={verificationTarget}/></section>;
+  if(profilePanel==='history'&&source)return <main className="app-screen st-screen" dir="rtl"><div className="screen-content st-content"><header className="st-top"><button type="button" className="st-back" data-nf-back onClick={closePanel}><ArrowRight size={18}/> الإعدادات</button><Brand compact/></header><RequestHistory source={source} targetId={verificationTarget}/></div></main>;
   if(profilePanel==='preview'&&member){
     const preview = state?.user.profileReviewPending ? summary.data?.approvedPreview : publicProfile(member,owner??'self',previewPhoto);
     return <main className="app-screen st-profile-view" dir="rtl">{preview ?
@@ -250,9 +252,9 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
             <button type="button" disabled={!member||busy} onClick={()=>openPanel('preview')} aria-label="عرض ملفي كما يراه الآخرون"><Eye size={17}/><span>معاينة</span></button>
             {source?.gallery&&<button type="button" className="st-member-photos" onClick={()=>openPanel('photos')}><Image size={17}/><span>الصور</span></button>}
           </div>
-          {canSeeMembership&&<button type="button" className="st-membership-summary" onClick={onMembership} disabled={busy} aria-label={'عضويتي · '+membershipDetail}>
+          {canSeeMembership&&<button type="button" className="st-membership-summary" onClick={onMembership} disabled={busy} aria-label={'عضويتي · '+membershipDetail+(membershipHint?' · '+membershipHint:'')}>
             <img className="st-membership-seal" src={state?.membership.tier==='seriousness'?'/brand/wudayn-seriousness-seal.png':'/brand/wudayn-member-seal.png'} alt="" width="52" height="52" decoding="async"/>
-            <span><small>عضويتك</small><strong>{membershipDetail}</strong>{membershipBillingDetail&&<small className="st-membership-billing">{membershipBillingDetail}</small>}</span><ChevronLeft size={16}/>
+            <span><small>عضويتك</small><strong>{membershipDetail}</strong>{(membershipBillingDetail??membershipHint)&&<small className="st-membership-billing">{membershipBillingDetail??membershipHint}</small>}</span><ChevronLeft size={16}/>
           </button>}
           <div className="st-discovery-state" data-visibility={visibility}><span role="status">{visibilityText ?? (summary.error?'تعذّر التحقق من ظهور ملفك.':'جارٍ التحقق من ظهور ملفك…')}</span>
             {summary.error && !visibilityText && <button className="btn-text" onClick={summary.refresh}>إعادة المحاولة</button>}
@@ -262,20 +264,20 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
         {Boolean(hasPreviousVerification || onBeena || source?.readiness || source?.family || member) && <details className="st-section st-fold st-hub">
           <summary><span className="st-hub-icon" aria-hidden="true"><Route size={17}/></span><span><strong>رحلتي وأدوات الزواج</strong><small>بيننا، الجاهزية، الأهل والخطوة الرسمية</small></span></summary>
           <div className="st-group st-marriage-group">
-            {hasPreviousVerification&&<div className="st-verification-entry"><SettingRow icon={<ShieldCheck/>} title="طلبات التوثيق السابقة" action={()=>openPanel('verification')} disabled={busy||!member}/></div>}
+            {hasPreviousVerification&&<div className="st-verification-entry"><SettingRow icon={<BadgeCheck/>} title="طلبات التوثيق السابقة" action={()=>openPanel('verification')} disabled={busy||!member}/></div>}
             {onBeena&&<div className="st-beena-entry"><SettingRow icon={<BookOpen/>} title="بيننا · سؤال وجواب" detail={member?.beena?.story?.text.trim() ? member.beena.story.share ? "إجابتك ظاهرة في ملفك" : "إجابتك خاصة" : "أضف إجابتك"} action={onBeena} disabled={busy}/></div>}
-            {source?.readiness&&<div className="st-readiness-entry"><SettingRow icon={<ShieldCheck/>} title="جواز الجاهزية للزواج" detail="استعدادك للزواج وخيارات مشاركته" action={()=>openPanel('readiness')} disabled={busy}/></div>}
+            {source?.readiness&&<div className="st-readiness-entry"><SettingRow icon={<FileCheck2/>} title="جواز الجاهزية للزواج" detail="استعدادك للزواج وخيارات مشاركته" action={()=>openPanel('readiness')} disabled={busy}/></div>}
             {source?.family&&<div className="st-family-entry"><SettingRow icon={<UsersRound/>} title="جسر الأهل" detail="دعوات الأسرة ومحادثاتها" action={()=>openPanel('family')} disabled={busy}/></div>}
-            {member&&<div className="st-completion-entry"><SettingRow icon={<UsersRound/>} title="الخطوة الرسمية" detail="التقدّم أو الخطوبة أو الزواج" action={()=>setShowCompletion(true)} disabled={busy}/></div>}
+            {member&&<div className="st-completion-entry"><SettingRow icon={<HeartHandshake/>} title="الخطوة الرسمية" detail="التقدّم أو الخطوبة أو الزواج" action={()=>setShowCompletion(true)} disabled={busy}/></div>}
           </div>
         </details>}
-        {!state?.user.profileReviewPending && state?.user.nextPublicProfileEditAt && new Date(state.user.nextPublicProfileEditAt).getTime() > Date.now() && <p>التعديل التالي لبيانات ملفك العامة متاح في {new Date(state.user.nextPublicProfileEditAt).toLocaleDateString('ar-SA')}. يمكنك مراجعة التفضيلات وإيقاف مشاركة صورك من أدواتها.</p>}
+        {!state?.user.profileReviewPending && state?.user.nextPublicProfileEditAt && new Date(state.user.nextPublicProfileEditAt).getTime() > Date.now() && <p className="st-note st-edit-window">التعديل التالي لبيانات ملفك العامة متاح في {settingsDate(state.user.nextPublicProfileEditAt)}. يمكنك مراجعة التفضيلات وإيقاف مشاركة صورك من أدواتها.</p>}
         <details className="st-section st-fold st-hub">
           <summary><span className="st-hub-icon" aria-hidden="true"><ShieldCheck size={17}/></span><span><strong>الخصوصية والبيانات</strong><small>الحظر، الأذونات ونسخة بياناتك</small></span></summary>
           <div className="st-group">
             {source?.requestHistory && <RequestHistory source={source} title="السجل والإبلاغ عن تعارف سابق"/>}
             {source?.directoryWork && <DirectoryWork source={source}/>}
-            {source?.matchingExclusions && <div className="st-exclusions-entry"><SettingRow icon={<ShieldCheck/>} title="الحظر وعدم إعادة الترشيح" detail="الأشخاص المحظورون والتعارفات المستبعدة" action={()=>openPanel('exclusions')} /></div>}
+            {source?.matchingExclusions && <div className="st-exclusions-entry"><SettingRow icon={<Ban/>} title="الحظر وعدم إعادة الترشيح" detail="الأشخاص المحظورون والتعارفات المستبعدة" action={()=>openPanel('exclusions')} /></div>}
             <SettingRow icon={<ShieldCheck />} title="الخصوصية وشروط العضوية" action={onPrivacy} />
             {!demo && owner && <LunaReviewPermission key={owner} owner={owner}/>}
             {owner && <SettingRow icon={<Eye />} title="خصوصية بيانات الملف" action={() => setDataSheet({ mode: "visibility", owner })} />}
@@ -301,7 +303,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
         </details>
         <details className="st-section st-fold st-hub st-access"><summary><span className="st-hub-icon" aria-hidden="true"><UserRound size={17}/></span><span><strong>الحساب</strong><small>المعرّف، تسجيل الخروج وحذف الحساب</small></span></summary>
           <div className="st-group">
-            {state?.user.id&&<button type="button" className="st-row st-member-id-row" onClick={()=>void copyMemberId()}><span className="st-icon"><Copy size={18}/></span><span className="st-row-copy"><strong>معرّف العضو</strong><small dir="ltr">{state.user.id}</small></span><span aria-live="polite">{memberIdCopied?'تم النسخ':'نسخ'}</span></button>}
+            {state?.user.id&&<button type="button" className="st-row st-member-id-row" onClick={()=>void copyMemberId()}><span className="st-icon"><Copy size={18}/></span><span className="st-row-copy"><strong>معرّف العضو</strong><small dir="ltr">{state.user.id}</small></span><span aria-live="polite">{memberIdCopied==='copied'?'تم النسخ':memberIdCopied==='failed'?'تعذّر النسخ':'نسخ'}</span></button>}
             <SettingRow icon={<LogOut />} title="تسجيل الخروج" action={() => setConfirm("exit")} disabled={busy} />
             {!demo && <SettingRow icon={<Trash2 />} title="حذف حسابي" action={onDelete} disabled={busy} danger />}
           </div>

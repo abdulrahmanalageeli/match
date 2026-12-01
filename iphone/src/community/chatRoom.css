@@ -1,0 +1,82 @@
+/* ── Chat, 2026-12 ─────────────────────────────────────────────────────────
+   List: a large title, each face ringed by the stage the two of you agreed on.
+   Prefix .cm-conversations-view[data-conversations] keeps notifications untouched. */
+.phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-page-title {
+  margin: 4px 2px 10px; color: var(--ink); font-size: 30px; font-weight: 700; line-height: 1.2; outline: none;
+}
+.phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-list > .cm-request {
+  min-height: 92px; padding: 12px 2px; gap: 13px; align-items: center; border-bottom: 1px solid #f3eef0;
+}
+.phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-request-copy { gap: 2px; min-width: 0; }
+.phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-request-copy > strong { font-size: 17px; font-weight: 700; }
+.phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-request-copy .cm-inbox-preview {
+  overflow: hidden; color: var(--supporting-ink, #655d63); font-size: 14.5px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap;
+}
+.phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-request[aria-describedby] .cm-inbox-preview { color: var(--ink); font-weight: 600; }
+.phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-request[aria-describedby] .cm-inbox-meta time { color: var(--accent-fill); font-weight: 700; }
+.phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-unread { background: #b3263f; min-width: 22px; height: 22px; font-size: 12px; }
+.cm-inbox-stage { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; color: #8a8388; font-size: 12px; }
+.cm-inbox-stage svg { color: var(--accent-fill); flex: none; }
+.cm-conversations-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 22px 8px 0; color: #8a8388; font-size: 12.5px; text-align: center; }
+
+/* The ring: a hairline track and the agreed share of it */
+.cm-stage-ring { position: relative; flex: none; display: grid; place-items: center; width: 66px; height: 66px; }
+.cm-stage-ring > .cm-avatar { width: 56px !important; height: 56px !important; }
+.cm-stage-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.cm-stage-ring circle { fill: none; stroke: #efe4e8; stroke-width: 2.6; }
+.cm-stage-ring .cm-stage-ring-fill { stroke: var(--accent-fill); stroke-linecap: round; stroke-dasharray: var(--stage) 1; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .cm-stage-ring .cm-stage-ring-fill { animation: cm-stage-draw .9s cubic-bezier(.32,.72,0,1) .15s backwards; }
+  @keyframes cm-stage-draw { from { stroke-dasharray: 0 1; } }
+}
+
+/* Conversation: who and where you are in the header, the beginning at the top,
+   your words in burgundy, theirs on soft paper. */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-stage-name { color: var(--accent-fill); font-weight: 600; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-journey-chip {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 34px; min-width: 44px; padding: 0 12px; margin-inline-start: 2px;
+  border: 0; border-radius: 17px; background: #f6eef1; color: var(--accent-fill); font: inherit; font-size: 13px; font-weight: 700;
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-journey-chip[data-yours]::after {
+  content: ""; position: absolute; top: 3px; inset-inline-end: 4px; width: 8px; height: 8px; border-radius: 50%; background: #b3263f; box-shadow: 0 0 0 2px var(--paper, #fff);
+}
+@media (max-width: 360px) { .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-journey-chip > span { display: none; } .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-journey-chip { padding: 0 10px; } }
+
+.cm-chat-opening { display: grid; justify-items: center; gap: 2px; margin: 18px 12px 16px; text-align: center; }
+.cm-chat-opening-faces { display: flex; align-items: center; margin-bottom: 8px; }
+.cm-chat-opening-faces > * { width: 60px !important; height: 60px !important; border-radius: 50%; overflow: hidden; border: 3px solid var(--paper, #fff); box-shadow: 0 0 0 1px #ece3e7; }
+.cm-chat-opening-faces > :first-child { position: relative; z-index: 1; margin-inline-end: -12px; }
+.cm-chat-opening-me { display: grid; place-items: center; background: #f4e8ec; color: var(--accent-fill); }
+.cm-chat-opening-me > :is(img, svg, .nf-avatar-portrait) { width: 100%; height: 100%; object-fit: cover; }
+.cm-chat-opening-me > b { font-size: 18px; }
+.cm-chat-opening h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+.cm-chat-opening > p { margin: 0; color: #8a8388; font-size: 12.5px; line-height: 1.6; }
+.cm-chat-opening > .cm-chat-opening-luna { display: flex; align-items: center; gap: 7px; margin-top: 10px; color: var(--ink); font-size: 14px; }
+.cm-chat-opening-luna b { color: var(--accent-fill); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .cm-chat-opening { animation: cm-opening-in .6s cubic-bezier(.32,.72,0,1) backwards; }
+  @keyframes cm-opening-in { from { opacity: 0; transform: translateY(8px); } }
+}
+
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble {
+  --bubble-paper: #f6f1f3; --bubble-line: transparent; border-color: transparent; border-radius: 20px 20px 20px 6px; background: var(--bubble-paper);
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self {
+  --bubble-paper: var(--accent-fill); border-radius: 20px 20px 6px 20px; background: var(--accent-fill); color: #fff;
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-message-meta,
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-message-meta [data-receipt] { color: #f2d6df; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-message-meta [data-receipt="read"] { color: #fff; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-reply-quote { background: #ffffff1f; color: #fff; border-color: #ffffff4d; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self a { color: #fff; }
+
+/* The message field: one quiet pill; the send button fills only when there is something to send */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-composer-surface:not(:has(.cm-media-composer:is([data-draft], [data-capturing]))) {
+  border-color: #ece3e7; background: var(--surface, #fff); box-shadow: 0 6px 18px -14px #3a0d1b66;
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-media-tools button { color: #8a7f85; }
+
+/* The relationship line under the field stays, quieter */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-plan[data-ready] { min-height: 40px; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-plan[data-ready] .cm-journey-summary { font-size: 13px; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-head .cm-chat-person-copy small { white-space: nowrap; }

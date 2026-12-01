@@ -56,6 +56,7 @@ import {
   BriefcaseBusiness,
   BookOpen,
   Check,
+  Route,
   CheckCheck,
   CircleMinus,
   Clock3,
@@ -90,7 +91,10 @@ import { Brand } from "../Brand";
 import { MemberTabs } from "../Home";
 import { interests } from "../compatibility/model";
 import "./recommendationSpotlight.css";
+import "./chatRoom.css";
 import { spotlightReason } from "./spotlightReason";
+import { readAlertProgress } from '../notifications/alertProgress';
+import { useMemberIdentity } from '../ui/memberIdentity';
 import { LogoCompatibilityMark } from "../compatibility/LogoCompatibilityMark";
 import { marriageTimelineLabels } from "../compatibility/marriage";
 import { cityOptions, nationalityChoices, canonicalCity, canonicalNationality, educationOptions, professionOptions, numericOptions } from '../profile/profileOptions';
@@ -1396,6 +1400,24 @@ function useChatJourney(source: CommunitySource, id: string, enabled: boolean) {
   return [progress, setProgress] as const;
 }
 
+/** The top of a conversation: the two of you, since when, and what Luna knows you share. */
+function ChatOpening({ person, source, since }: { person: PublicPerson; source: CommunitySource; since: string }) {
+  const { premium } = useMembershipAccess();
+  const me = useMemberIdentity();
+  const shared = premium && !person.compatibilityLocked && person.fit ? spotlightReason(person.fit).shared.slice(0, 2).map(item => item.label) : [];
+  const day = Number.isFinite(Date.parse(since)) ? dateLabel.format(new Date(since)) : null;
+  const initial = me.name?.trim().charAt(0);
+  return <section className="cm-chat-opening" aria-label="بداية تعارفكما">
+    <span className="cm-chat-opening-faces" aria-hidden="true">
+      <PersonAvatar person={person} source={source} className="cm-avatar"/>
+      <span className="cm-chat-opening-me">{me.avatar ? <AvatarPortrait avatar={me.avatar} decorative/> : me.photo ? <img src={me.photo} alt="" decoding="async"/> : <b>{initial || 'أنت'}</b>}</span>
+    </span>
+    <h2>بداية تعارفكما</h2>
+    <p>محادثة خاصة بينكما{day ? ` · أول رسالة ${day}` : ''}</p>
+    {shared.length > 0 && <p className="cm-chat-opening-luna"><img src="/brand/wudayn-emblem-v2.png" width="18" height="20" alt="" decoding="async"/><span><b>لونا:</b> تتفقان في {shared.join(' و')}.</span></p>}
+  </section>;
+}
+
 function JourneySummary({ progress, name, detail, open }: { progress: StepProgress | null; name: string; detail?: string; open: () => void }) {
   const next = journeyNext(progress, name);
   const rewind = progress?.rewindMine || progress?.rewindPeer;
@@ -1949,10 +1971,12 @@ export function Chat({
             ? <><span className="wd-family-chat-name">{chatName}</span><span className="wd-family-chat-compact"><bdi>{connection.person.alias}</bdi><span>بإدارة {connection.person.familyManager}</span></span></>
             : chatName} <VerifiedBadge claims={connection.person.manualVerifications} compact interactive={false}/> {exclusive && <ExclusiveBadge/>}</strong>
             <small>{connection.person.familyManager && <span className="wd-family-chat-contact"><UsersRound size={13} aria-hidden="true"/>التواصل مع {connection.person.familyManager}</span>}
-              {typing.peerTyping ? <span className="cm-typing" role="status">{connection.person.familyManager ? 'جارٍ الكتابة' : 'يكتب الآن'}<span className="cm-typing-dots" aria-hidden="true"><i/><i/><i/></span></span> : !connection.person.familyManager && <>عرض الملف<ChevronLeft size={11} aria-hidden="true"/></>}</small>
+              {typing.peerTyping ? <span className="cm-typing" role="status">{connection.person.familyManager ? 'جارٍ الكتابة' : 'يكتب الآن'}<span className="cm-typing-dots" aria-hidden="true"><i/><i/><i/></span></span> : !connection.person.familyManager && <>{journey && source.progress ? <span className="cm-chat-stage-name">{journeyStages[Math.min(2,Math.max(0,journey.stage))]}</span> : 'عرض الملف'}<ChevronLeft size={11} aria-hidden="true"/></>}</small>
           </span>
         </button>
         {voice && <CallPermissionButton source={source} connection={connection} disabled={voice.occupied || !canSend || recording} onCall={() => voice.start(connection)}/>}
+        {source.progress && conversationAllowed && !thread.accessDenied && <button type="button" className="cm-journey-chip" aria-haspopup="dialog" data-yours={journeyNext(journey, connection.person.alias).yours || undefined}
+          aria-label={`مسار التعارف${journeyNext(journey, connection.person.alias).yours ? '، بانتظار ردّك' : ''}`} onClick={() => setGuide(true)}><Route size={15} aria-hidden="true"/><span>المسار</span></button>}
         <button className="cm-guide-button" aria-label="خيارات المحادثة" aria-haspopup="dialog" onClick={() => setToolsOpen(true)}><MoreHorizontal size={21}/></button>
       </header>
 
@@ -1992,6 +2016,7 @@ export function Chat({
             <p>{connection.person.familyManager ? `ابدأ الحديث مع العائلة بسؤال عن ${connection.person.alias}.` : `مساحة لك ولـ${connection.person.alias}. ابدأ بتحية، أو بسؤال يفتح باب المعرفة.`}</p>
             <button type="button" className="cm-first-starter" disabled={!canSend} onClick={() => setInsightsOpen(true)}><Sparkles size={14}/> فكرة لبداية الحديث <ChevronLeft size={13}/></button></>}
           </div>}
+          {thread.ready && !thread.hasOlder && thread.rows.length > 0 && <ChatOpening person={connection.person} source={source} since={thread.rows[0].createdAt}/>}
           {thread.rows.map((msg, i) => {
             const day = messageDay(msg.createdAt);
             const newDay = day && (i === 0 || day !== messageDay(thread.rows[i - 1].createdAt));
@@ -2451,6 +2476,17 @@ function Requests({
       setBusy(false);
     }
   }
+  // Chat list: the agreed stage of each open conversation, one batched read.
+  const acceptedKey = conversations ? list.filter(row => row.status === "accepted").map(row => row.id).join(",") : "";
+  const manyConversations = conversations && list.filter(row => row.status === "accepted").length > 2;
+  const [stages, setStages] = useState<Map<string, StepProgress>>(() => new Map());
+  useEffect(() => {
+    if (!acceptedKey) return;
+    let live = true;
+    readAlertProgress(source, list.filter(row => row.status === "accepted")).then(next => { if (live) setStages(next); }, () => {});
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, acceptedKey]);
   if (inChat && item)
     return (
       <Chat
@@ -2638,17 +2674,17 @@ function Requests({
     return included && (!search || c.person.alias.normalize("NFKC").includes(search));
   });
   return (
-    <section className="screen-content cm-view cm-conversations-view">
+    <section className="screen-content cm-view cm-conversations-view" data-conversations={conversations || undefined}>
       {exitFeedback}
       <ScenePaths className="df-arrival-paths" parallax renderer="svg" />
       <header className="cm-header">
         <Brand />
       </header>
-      <h1 className="mi-sr-only" tabIndex={-1}>{conversations ? "المحادثات" : "الإشعارات"}</h1>
+      <h1 className={conversations ? "cm-page-title" : "mi-sr-only"} tabIndex={-1}>{conversations ? "المحادثات" : "الإشعارات"}</h1>
       {pushOwner && <NativePushAction key={pushOwner} owner={pushOwner}/>}
       {reportSent && <ReportReceipt demo={reportSent==='local'} close={()=>setReportSent(null)}/>}
 
-      {conversations ? <div className="cm-segments wd-paired-tabs" role="group" aria-label="عرض المحادثات">
+      {conversations ? manyConversations && <div className="cm-segments wd-paired-tabs" role="group" aria-label="عرض المحادثات">
         <button aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>الكل</button>
         <button aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>غير المقروءة</button>
       </div> : <div className="cm-segments" role="group" aria-label="عرض الطلبات">
@@ -2662,7 +2698,7 @@ function Requests({
           </button>
         ))}
       </div>}
-      {(loading || list.length > 0 || query) && <label className="cm-inbox-search">
+      {(conversations ? manyConversations || Boolean(query) : loading || list.length > 0 || query) && <label className="cm-inbox-search">
         <Search size={17} aria-hidden="true" />
         <input aria-label="البحث بالاسم" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="البحث بالاسم" />
       </label>}
@@ -2715,7 +2751,8 @@ function Requests({
             aria-label={`${row.status === "accepted" ? "فتح محادثة" : "عرض طلب"} ${row.person.alias}${row.person.familyManager ? '، حساب عائلي بإدارة ' + row.person.familyManager : ''}`}
             aria-describedby={row.unreadCount ? "unread-" + row.id : undefined}
           >
-            <PersonAvatar person={row.person} source={source} className="cm-avatar" />
+            {conversations && row.status === "accepted" ? <StageRing progress={stages.get(row.id)}><PersonAvatar person={row.person} source={source} className="cm-avatar" /></StageRing>
+              : <PersonAvatar person={row.person} source={source} className="cm-avatar" />}
             <div className="cm-request-copy">
               <strong>{row.person.alias} <VerifiedBadge claims={row.person.manualVerifications} compact interactive={false}/> {row.person.exclusive && <ExclusiveBadge/>}</strong>
               <FamilyManagedIdentity manager={row.person.familyManager}/>
@@ -2726,6 +2763,7 @@ function Requests({
                     ? "طلب تعارف وارد"
                     : "بانتظار الرد"}
               </span>
+              {conversations && stages.get(row.id) && <span className="cm-inbox-stage"><Route size={13} aria-hidden="true"/>{journeyStages[Math.min(2, Math.max(0, stages.get(row.id)!.stage))]}{stages.get(row.id)!.exclusive ? ' · تعارف حصري' : ''}</span>}
             </div>
             {row.status === "accepted" ? (
               <div className="cm-inbox-meta">
@@ -2739,8 +2777,18 @@ function Requests({
           </button>
         ))}
       </div>
+      {conversations && rows.length > 0 && <p className="cm-conversations-note"><LockKeyhole size={13} aria-hidden="true"/>محادثاتك خاصة، والحلقة حول الصورة تبيّن مرحلة تعارفكما.</p>}
     </section>
   );
+}
+
+/** The stage two members agreed on, drawn as a ring around the face. Three stages, three thirds. */
+function StageRing({ progress, children }: { progress?: StepProgress; children: ReactNode }) {
+  const stage = progress ? Math.min(2, Math.max(0, progress.stage)) : -1;
+  return <span className="cm-stage-ring" data-stage={stage < 0 ? undefined : stage} style={{ ['--stage' as string]: String((stage + 1) / 3) }}>
+    {children}
+    {stage >= 0 && <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" pathLength="1"/><circle className="cm-stage-ring-fill" cx="32" cy="32" r="30" pathLength="1"/></svg>}
+  </span>;
 }
 
 export function Community(props: CommunityProps) {

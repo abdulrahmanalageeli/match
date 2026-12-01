@@ -6,6 +6,7 @@ import { demoCommunity, demoProfile } from '../../src/community/data';
 import { initializeDevicePreferences } from '../../src/settings/preferences';
 import { Settings } from '../../src/settings/Settings';
 import { MemberTabs } from '../../src/Home';
+import { setMemberIdentity } from '../../src/ui/memberIdentity';
 import '../../src/design.css';
 import '../../src/flows.css';
 import '../../src/screens.css';
@@ -14,9 +15,11 @@ import '../../src/community/arrivalDiscovery.css';
 import '../../src/community/arrivalChat.css';
 import '../../src/arrivalSurfaces.css';
 import '../../src/typography.css';
+import '../../src/accessibility.css';
 
 // The real Explore components with fictional local data; no login or hosted writes.
 const source = demoCommunity(() => ({ ...demoProfile, gender: 'man' }));
+setMemberIdentity({ name: 'عبدالله' });
 const relationshipCase = new URLSearchParams(location.search).get('delayedRelationship');
 if (relationshipCase === 'invitation' || relationshipCase === 'none') {
   const inbox = source.inbox;

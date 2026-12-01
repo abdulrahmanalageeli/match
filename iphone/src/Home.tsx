@@ -30,6 +30,8 @@ import { useDevicePreferences, useSystemReducedMotion } from "./settings/prefere
 import "./home.css";
 import { useRelationshipCounts } from './community/useRelationshipCounts';
 import type { CommunitySource } from './community/data';
+import { useMemberIdentity } from './ui/memberIdentity';
+import { AvatarPortrait } from './avatars/AvatarPortrait';
 
 type HomeProps = {
   source?: CommunitySource | null;
@@ -234,8 +236,13 @@ export function MemberTabs({
     { id: "home", text: "التوافقات", icon: relationships.accepted >= 2 ? InterlockedRings : Ring, open: onHome },
     { id: "inbox", text: "الإشعارات", icon: Bell, open: onInbox },
     { id: "chats", text: "المحادثات", icon: MessageCircle, open: onChats },
-    { id: "settings", text: "الإعدادات", icon: Settings2, open: onAccount },
+    { id: "settings", text: "حسابي", icon: Settings2, open: onAccount },
   ];
+  const me = useMemberIdentity();
+  const initial = me.name?.trim().charAt(0);
+  const accountMark = me.avatar || me.photo || initial
+    ? <span className="mi-tab-me" aria-hidden="true">{me.avatar ? <AvatarPortrait avatar={me.avatar} decorative/> : me.photo ? <img src={me.photo} alt="" width="26" height="26" decoding="async"/> : <b>{initial}</b>}</span>
+    : null;
   return (
     <><div ref={spacer} className="mi-tabbar-space" aria-hidden="true" />
     <nav ref={dock} className="mi-tabbar" aria-label="التنقل الرئيسي">
@@ -246,7 +253,7 @@ export function MemberTabs({
         const label = <>
           <span className="mi-tab-icon">
             {active === id && <span ref={marker} className="mi-tab-marker" aria-hidden="true"/>}
-            <Icon aria-hidden="true" />{unread &&
+            {id === "settings" && accountMark ? accountMark : <Icon aria-hidden="true" />}{unread &&
             <b className="mi-tab-count" aria-hidden="true">{count > 99 ? "٩٩+" : arabicNumber.format(count)}</b>}</span>
           <span>{text}</span>{unread && <span className="mi-sr-only">{arabicNumber.format(count)} {id === "home" ? "طلبات تعارف بانتظار ردك" : "غير مقروءة"}</span>}
         </>;

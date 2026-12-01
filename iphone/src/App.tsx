@@ -93,6 +93,7 @@ import {
 import { demoProposals } from "./demo";
 import './testing/simulation-panel.css';
 import { generateDemoReading } from './community/deepCompatibilityClient';
+import { setMemberIdentity } from './ui/memberIdentity';
 import {
   toProposal,
   type AccountState,
@@ -350,6 +351,12 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   const active = tier !== 'free';
   const waitingForLaunch = !demo && live?.prelaunch?.locked === true;
   const memberAccess = demo || Boolean(!waitingForLaunch && live && (live.user.applicationStatus === "approved" || live.user.profileReviewPending));
+  // The tab bar shows the member to themselves from local data only (no private photo fetch).
+  const identityProfile = demo ? sampleProfile : live?.profile;
+  const identityPhoto = tester?.actor === 'abdulrahman' && sampleProfile.gender === 'man' ? '/demo/portraits/tester-shemagh.webp' : undefined;
+  useEffect(() => {
+    setMemberIdentity({ name: identityProfile?.displayName, avatar: identityProfile?.publicAvatar ?? undefined, photo: identityPhoto });
+  }, [identityProfile?.displayName, identityProfile?.publicAvatar, identityPhoto]);
   const paused = demo ? samplePaused : Boolean(live?.user.paused);
   useEffect(() => {
     if (!demo || paused || onboardingPreview || !source?.simulation) return;

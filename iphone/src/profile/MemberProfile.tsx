@@ -7,8 +7,8 @@ import {MemberBadge} from '../membership/MemberBadge';
 import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
 import {useMembershipAccess} from '../membership/access';
 import { languageOpennessLabels } from "../compatibility/marriage";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { MoreHorizontal, Flag, ArrowRight, BookOpen, BookOpenCheck, BriefcaseBusiness, CalendarDays, Clock3, GraduationCap, Home, Landmark, MapPin, Check, Eye, Feather, Heart, ListFilter, LockKeyhole, Sparkles, UserRound } from "../BrandIcons";
+import { Children, Fragment, cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { MoreHorizontal, Flag, ArrowRight, ChevronLeft, BookOpen, BookOpenCheck, BriefcaseBusiness, CalendarDays, Clock3, GraduationCap, Home, Landmark, MapPin, Check, Eye, Feather, Heart, ListFilter, LockKeyhole, Sparkles, UserRound } from "../BrandIcons";
 import type { CommunitySource, PublicPerson } from '../community/data';
 import { denied } from '../community/chatOutbox';
 import { AvatarPortrait } from '../avatars/AvatarPortrait';
@@ -30,9 +30,28 @@ import { canonicalCity } from './profileOptions';
 import { marriagePlanQuestions, marriagePlanLabel } from '../compatibility/marriagePlans';
 import type { PublicStarterKey } from './profilePrompts';
 import { PersonalPrompts, ProfileStarterAction } from './PersonalPrompts';
+import { LogoCompatibilityMark } from '../compatibility/LogoCompatibilityMark';
+import { personalityPercentage, preferencePercentage } from '../compatibility/model';
+import { spotlightReason } from '../community/spotlightReason';
+import './profile-cinema.css';
 
 const ar = new Intl.NumberFormat('ar-SA');
 const profileTabs = ['about','details','fit'] as const;
+/** The next step stays pinned within reach; whatever explains it reads at the top of the page.
+ * Buttons and alerts about them are the step, everything else is its explanation. */
+function splitPrimary(node:ReactNode){
+  const actions:ReactNode[]=[],notes:ReactNode[]=[];
+  const walk=(part:ReactNode,prefix:string)=>Children.toArray(part).forEach((child,index)=>{
+    const key=prefix+index;
+    if(!isValidElement(child)){if(String(child).trim())notes.push(<Fragment key={key}>{child}</Fragment>);return;}
+    const element=child as ReactElement<{children?:ReactNode;alert?:boolean}>;
+    if(element.type===Fragment){walk(element.props.children,key+'.');return;}
+    (element.type==='button'||element.props.alert?actions:notes).push(cloneElement(element,{key}));
+  });
+  walk(node,'p');
+  return {actions,notes};
+}
+const still=()=>document.documentElement.dataset.nfMotion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Engines without intrinsic-size transitions can still animate a native disclosure.
 function unfoldReading(event:MouseEvent<HTMLDivElement>){
@@ -99,6 +118,21 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
   const check = !preview && !person.isDemo && source?.profileVisible;
   const access = !check ? 'allowed' : visible?.id === person.id && visible.source === source ? visible.status : 'loading';
   useLayoutEffect(()=>{if (access === 'allowed') heading.current?.focus({preventScroll:true});},[access,person.id]);
+  // The bar gains its hairline once the page moves under it.
+  const article=useRef<HTMLElement|null>(null);
+  const mergeArticle=(node:HTMLElement|null)=>{article.current=node;if(identity)(identity as {current:HTMLElement|null}).current=node;};
+  useEffect(()=>{
+    const node=article.current;
+    if(!node)return;
+    let scrolled=false;
+    const measure=()=>{
+      const next=node.getBoundingClientRect().top<-6;
+      if(next!==scrolled){scrolled=next;node.toggleAttribute('data-condensed',next);}
+    };
+    measure();
+    document.addEventListener('scroll',measure,{passive:true,capture:true});
+    return ()=>document.removeEventListener('scroll',measure,{capture:true});
+  },[access]);
   useEffect(()=>{
     if (!check || !source) return;
     let active=true, checking=false, queued=false, generation=0;
@@ -158,10 +192,10 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     {area:'education', label:'التعليم', value:person.education, icon:GraduationCap},
   ];
   // The one thing a reader wants next to the name: when, and how the family comes in.
-  const intent=[
-    b?.marriageTimeline&&marriageTimelineLabels[b.marriageTimeline]&&`الزواج ${marriageTimelineLabels[b.marriageTimeline]}`,
-    person.familyPreference&&`إشراك الأهل ${person.familyPreference}`,
-  ].filter((item):item is string=>Boolean(item));
+  type Intent=[string,string,typeof Clock3];
+  const intent:Intent[]=[];
+  if(b?.marriageTimeline&&marriageTimelineLabels[b.marriageTimeline])intent.push(['الزواج',marriageTimelineLabels[b.marriageTimeline],Clock3]);
+  if(person.familyPreference)intent.push(['إشراك الأهل',person.familyPreference,Home]);
   function selectSection(next:typeof section){
     if(next===visibleSection)return;
     setBackward(profileTabs.indexOf(next)<profileTabs.indexOf(visibleSection));
@@ -171,13 +205,25 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     setSection(next);
   }
   if(passportOpen&&canOpenPassport)return <SharedReadinessPassportPanel key={passportConnection} source={source} connectionId={passportConnection} name={person.alias} onBack={()=>{setPassportOpen(false);requestAnimationFrame(()=>passportButton.current?.focus());}}/>;
-  return <article ref={identity} className="mp-profile screen-content" dir="rtl" data-self-preview={preview||undefined}>
+  const media=person.portrait||photo?'photo':person.publicAvatar?'avatar':'private';
+  // What the two of you share leads the page. A score shows only where the member may read it
+  // and both assessments support one; it never appears for a locked reading.
+  const preference=hasFit?preferencePercentage(person.fit):null;
+  const likeness=hasFit&&preference===null?personalityPercentage(person.fit):null;
+  const markScore=preference??likeness;
+  const reason=hasFit&&person.fit?spotlightReason(person.fit):null;
+  const step=preview?{actions:[],notes:[]}:splitPrimary(primary);
+  function openFit(){
+    selectSection('fit');
+    requestAnimationFrame(()=>sections.current?.scrollIntoView({block:'start',behavior:still()?'instant':'smooth'}));
+  }
+  return <article ref={mergeArticle} className="mp-profile mp-cinema screen-content" dir="rtl" data-media={media} data-self-preview={preview||undefined}>
     <header className="mp-navigation">
-      <button type="button" data-nf-back className="mp-back" onClick={back}><ArrowRight size={18}/>{backText}</button>
-      <span>{preview?<><Eye size={14}/> معاينة ملفي</>:'ملف التعارف'}</span>
+      <button type="button" data-nf-back className="mp-back" onClick={back}><ArrowRight size={20}/><span>{backText}</span></button>
+      <span className="mpc-title">{preview?<><Eye size={14}/> معاينة ملفي</>:'ملف التعارف'}</span>
       {(interestAction||onReport||canGift)&&<div className="mp-navigation-actions">
         {interestAction&&!preview&&<button type="button" className="mp-interest" aria-label={`الاهتمام بـ ${person.alias}`} aria-pressed={Boolean(person.interested)} disabled={interestAction.busy} onClick={interestAction.toggle}>
-          <Heart size={17} fill={person.interested?'currentColor':'none'} aria-hidden="true"/>اهتمام
+          <Heart size={18} fill={person.interested?'currentColor':'none'} aria-hidden="true"/><span>اهتمام</span>
         </button>}
         {(onReport||canGift)&&<details className="mp-profile-menu"><summary aria-label="خيارات الملف"><MoreHorizontal size={20}/></summary><div className="mp-menu-items">
           {canGift&&<button type="button" onClick={()=>gift?.({id:person.id,name:person.alias})}>إهداء عضوية</button>}
@@ -186,9 +232,7 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
         </div></details>}
       </div>}
     </header>
-    {interestAction?.error?<p className="mp-interest-feedback" role="alert">{interestAction.error}</p>:interestAction?.notice?<p className="mp-interest-feedback" role="status">{interestAction.notice}</p>:null}
-    {preview&&<p className="mp-preview-note"><Eye size={15}/><span>هكذا يظهر ملفك للأعضاء المؤهلين.</span></p>}
-    <div className="mp-portrait-header" data-layout="introduction">
+    <div className="mpc-stage mp-portrait-header" data-layout="introduction">
       <div className="mp-portrait-column">
         {person.portrait
           ? <PortraitPhoto portrait={person.portrait} source={source} frameClassName="mp-portrait" captionClassName={person.isDemo?undefined:'mp-portrait-caption'} alt={`الصورة الشخصية لـ ${person.alias}`} discovery={protectIdentity ? {name:person.alias} : undefined}/>
@@ -200,25 +244,43 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
           </div>}
         {(!person.portrait||person.isDemo)&&!privateDemo&&<div className="mp-portrait-caption">{person.isDemo?'ملف للمعاينة':person.publicAvatar?'صورة رمزية اختيارية':photo?'شخصية توضيحية · صورة مولّدة':<><LockKeyhole size={12}/> الصور تُشارك بخصوصية</>}</div>}
       </div>
-      <div className="mp-identity">
+      <div className="mpc-identity mp-identity">
+        {markScore!==null&&<button type="button" className="mpc-mark" onClick={openFit}
+          aria-label={preference!==null?`توافق التفضيلات مع ${person.alias}، ${ar.format(markScore)}٪. عرض التفاصيل`:`تشابه الإجابات الشخصية مع ${person.alias}، ${ar.format(markScore)}٪. عرض التفاصيل`}>
+          <LogoCompatibilityMark percentage={markScore} personality={preference===null&&likeness!==null} prominent/>
+        </button>}
         <section className="mp-hero" data-weekly-featured={featured||undefined} aria-label={`ملف ${person.alias}`}>
           <div className="mp-hero-copy">
             <div className="mp-name-row">
               <h1 ref={heading} tabIndex={-1}>{displayName}</h1>
+              {hasAge&&<span className="mpc-age"><span className="mp-fact-label">العمر</span><bdi>{ar.format(person.age)} عامًا</bdi></span>}
               <FamilyManagedIdentity manager={person.familyManager} variant="profile" protectedName={protectIdentity}/>
               <MemberBadge tier={person.membershipTier} active={person.premium} labeled/>
             </div>
           </div>
         </section>
         <div className="mp-identity-lines">
-          {corners.map(({area,label,value,icon:Icon})=>value && <div key={area} className="mp-portrait-fact" data-fact={area}>
-            <Icon size={15} strokeWidth={1.6} aria-hidden="true"/><span className="mp-fact-label">{label}</span><bdi>{value}</bdi>
+          {corners.map(({area,label,value,icon:Icon})=>value && area!=='age' && <div key={area} className="mp-portrait-fact" data-fact={area}>
+            <Icon size={14} strokeWidth={1.7} aria-hidden="true"/><span className="mp-fact-label">{label}</span><bdi>{value}</bdi>
           </div>)}
         </div>
       </div>
     </div>
-    {intent.length>0&&<p className="mp-intent-line"><Clock3 size={15} strokeWidth={1.6} aria-hidden="true"/><span>{intent.join(' · ')}</span></p>}
-    {!preview&&primary&&<div className="mp-primary">{primary}</div>}
+    <div className="mpc-sheet">
+    {interestAction?.error?<p className="mp-interest-feedback" role="alert">{interestAction.error}</p>:interestAction?.notice?<p className="mp-interest-feedback" role="status">{interestAction.notice}</p>:null}
+    {preview&&<p className="mp-preview-note"><Eye size={15}/><span>هكذا يظهر ملفك للأعضاء المؤهلين.</span></p>}
+    {intent.length>0&&<dl className="mpc-intent mp-intent-line">
+      {intent.map(([label,value,Icon])=><div key={label}><dt><Icon size={15} strokeWidth={1.7} aria-hidden="true"/>{label}</dt><dd>{value}</dd></div>)}
+    </dl>}
+    {step.notes.length>0&&<div className="mpc-notes">{step.notes}</div>}
+    {reason&&reason.shared.length>0&&<button type="button" className="mpc-reason" onClick={openFit}>
+      <img src="/brand/wudayn-emblem-v2.png" width="26" height="29" alt="" decoding="async"/>
+      <span className="mpc-reason-copy">
+        <span className="mpc-reason-line">{reason.line.replace(/[،,]?\s*أبرزها:$|:$/,'')}</span>
+        <span className="mpc-reason-shared">{reason.shared.map(item=><span key={item.id}><Check size={12} strokeWidth={2.6} aria-hidden="true"/>{item.label}</span>)}</span>
+      </span>
+      <ChevronLeft size={18} aria-hidden="true"/>
+    </button>}
     {acceptedConnection && readingSource && (demoReading || liveReading) && <>
       <MotionPressButton className="mp-passport-link" onClick={()=>setReadingId(acceptedConnection)}><BookOpenCheck size={22} aria-hidden="true"/><span><strong>تحليل وُدَين المعمّق</strong><small>قراءة التوافق مع {displayName}</small></span><ArrowRight size={16} aria-hidden="true"/></MotionPressButton>
       {readingId===acceptedConnection && (demoReading
@@ -297,5 +359,7 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     </div>
     {preview&&<p className="mp-preview-footnote">إجابات التقييم وتفضيلات الشريك خاصة بك.</p>}
     {!preview&&children&&<footer className="mp-secondary">{children}</footer>}
+    </div>
+    {step.actions.length>0&&<div className="mp-primary">{step.actions}</div>}
   </article>;
 }

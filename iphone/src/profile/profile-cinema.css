@@ -1,0 +1,239 @@
+/* The member profile: a large framed portrait, the member's masthead beneath it, then their page.
+   On iPhone the photo and the name are drawn by a capture-protected native layer that sits above
+   the page and scrolls with it, so nothing here is drawn over the photo, the photo is never pinned
+   or transformed, and the name always rests on paper.
+   Scoped to .mp-cinema and layered after member-profile.css. */
+:root .mp-profile.mp-cinema {
+  --mpc-bar: calc(var(--nf-safe-top, 0px) + 56px);
+  --mpc-paper: var(--page-background, #fdfdfd);
+  --mpc-ease: cubic-bezier(.32, .72, 0, 1);
+  --mpc-gutter-start: var(--nf-page-right, 16px);
+  --mpc-gutter-end: var(--nf-page-left, 16px);
+  --mpc-dock: 0px;
+  position: relative;
+  padding: 0;
+}
+:root:has(.mi-tabbar) .mp-profile.mp-cinema { --mpc-tabbar: calc(51px + var(--nf-safe-bottom, 0px)); }
+:root .mp-profile.mp-cinema:has(> .mp-primary) { --mpc-dock: 92px; }
+
+/* ── Bar ── */
+:root .mp-profile.mp-cinema > .mp-navigation {
+  position: sticky; top: 0; z-index: 6;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  box-sizing: border-box; height: var(--mpc-bar); min-height: 0; margin: 0;
+  padding: var(--nf-safe-top, 0px) 12px 0; border: 0; background: var(--mpc-paper);
+  box-shadow: 0 1px 0 transparent;
+}
+:root .mp-profile.mp-cinema[data-condensed] > .mp-navigation { box-shadow: 0 1px 0 var(--line), 0 10px 24px -22px #1d121766; }
+:root .mp-profile.mp-cinema .mp-navigation :is(.mp-back, .mp-interest, .mp-profile-menu > summary) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+  min-width: 44px; min-height: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 999px;
+  background: #54152a0d; color: var(--accent-fill); font: inherit; font-size: 14px; font-weight: 700; line-height: 1;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+:root .mp-profile.mp-cinema .mp-navigation .mp-back > span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+:root .mp-profile.mp-cinema .mp-navigation .mp-back > svg { width: 20px; height: 20px; }
+:root .mp-profile.mp-cinema .mp-navigation .mp-interest { padding-inline: 13px 15px; }
+:root .mp-profile.mp-cinema .mp-navigation .mp-interest[aria-pressed="true"] { background: var(--accent-fill); color: #fff; }
+:root .mp-profile.mp-cinema .mp-navigation-actions { display: flex; align-items: center; gap: 8px; }
+:root .mp-profile.mp-cinema .mp-profile-menu > summary { list-style: none; }
+:root .mp-profile.mp-cinema .mp-profile-menu > summary::-webkit-details-marker { display: none; }
+:root .mp-profile.mp-cinema .mp-navigation > .mpc-title {
+  position: absolute; inset-inline: 118px; inset-block-end: 0; height: 56px;
+  display: flex; align-items: center; justify-content: center; gap: 6px; pointer-events: none;
+  color: var(--muted); font-size: 13.5px; font-weight: 500; white-space: nowrap;
+}
+
+/* ── Portrait: one large frame, nothing over it ── */
+:root .mp-profile.mp-cinema > .mpc-stage {
+  display: block; margin: 0; padding: 6px var(--mpc-gutter-start) 0 var(--mpc-gutter-end);
+}
+:root .mp-profile.mp-cinema > .mpc-stage::before,
+:root .mp-profile.mp-cinema > .mpc-stage::after { content: none; }
+:root .mp-profile.mp-cinema .mpc-stage > .mp-portrait-column { display: block; }
+:root .mp-profile.mp-cinema .mpc-stage .mp-portrait-column .mp-portrait {
+  position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; height: auto;
+  /* The masthead and the next step stay on the first screen with the portrait. */
+  max-height: max(250px, calc(100svh - var(--mpc-bar) - var(--mpc-tabbar, var(--nf-safe-bottom, 0px)) - var(--mpc-dock) - 132px));
+  border: 0; border-radius: 30px; overflow: hidden;
+  background: linear-gradient(160deg, #efe6e9, #e3d6db);
+  box-shadow: 0 22px 44px -26px #3b0f2280, 0 2px 6px -2px #3b0f221f;
+}
+:root .mp-profile.mp-cinema .mpc-stage .mp-portrait-column .mp-portrait > :is(img, svg, [data-access-checked-portrait], .wd-private-portrait, .nf-avatar-art) {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0;
+  object-fit: cover; object-position: center 22%; border-radius: inherit;
+}
+:root .mp-profile.mp-cinema[data-media="private"] .mpc-stage .mp-portrait-column .mp-portrait { aspect-ratio: 16 / 10; }
+:root .mp-profile.mp-cinema .mpc-stage .mp-portrait-column > .mp-portrait-caption {
+  display: flex; align-items: center; justify-content: center; gap: 5px; margin: 8px 0 0;
+  color: var(--muted); font-size: 11.5px; line-height: 1.5; text-align: center;
+}
+
+/* ── Masthead: the name, large, on paper; the compatibility mark beside it ── */
+:root .mp-profile.mp-cinema .mpc-identity {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
+  margin: 0; padding: 16px 4px 0;
+}
+:root .mp-profile.mp-cinema .mpc-identity > * { grid-column: 1; min-width: 0; }
+:root .mp-profile.mp-cinema .mpc-identity .mp-hero {
+  display: block; max-block-size: none; overflow: visible; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: none; box-shadow: none; text-align: start;
+}
+:root .mp-profile.mp-cinema .mpc-identity .mp-hero::before { content: none; }
+:root .mp-profile.mp-cinema .mpc-identity .mp-hero-copy { display: block; }
+:root .mp-profile.mp-cinema .mpc-identity .mp-name-row {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: 2px 12px; width: auto;
+}
+:root .mp-profile.mp-cinema .mpc-identity .mp-name-row h1 {
+  margin: 0; padding: 0; background: none; color: var(--ink); outline: none;
+  font-size: clamp(34px, 10.2vw, 42px); font-weight: 800; line-height: 1.25; letter-spacing: 0;
+  overflow-wrap: anywhere; justify-content: flex-start;
+}
+:root .mp-profile.mp-cinema .mpc-age { color: var(--supporting-ink, #575158); font-size: 19px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
+:root .mp-profile.mp-cinema .mpc-identity .mp-name-row > .wd-member-badge-labeled {
+  order: 0; align-self: center; width: auto; gap: 5px; margin: 0; padding: 0; border: 0; background: none;
+  color: var(--accent-fill); font-size: 12.5px; font-weight: 700;
+}
+:root .mp-profile.mp-cinema .mpc-identity .mp-name-row > [data-tier=seriousness] { color: #315e58; }
+:root .mp-profile.mp-cinema .mpc-identity .mp-name-row > .wd-member-badge-labeled > .wd-membership-mark { width: 20px; height: 20px; }
+:root .mp-profile.mp-cinema .mpc-identity .mp-name-row > .wd-family-identity {
+  flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 2px 0 0; font-size: 13.5px;
+}
+:root .mp-profile.mp-cinema .mpc-identity .wd-family-identity :is(.wd-family-label-prefix, .wd-family-contact-prefix) { display: inline; }
+/* City, work, study: one quiet line that wraps by whole facts. */
+:root .mp-profile.mp-cinema .mpc-identity .mp-identity-lines { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; }
+:root .mp-profile.mp-cinema .mpc-identity .mp-identity-lines .mp-portrait-fact {
+  display: inline-flex; align-items: flex-start; gap: 5px; max-width: 100%; margin: 0; padding: 0;
+  color: var(--supporting-ink, #575158); font-size: 14.5px; font-weight: 500; line-height: 1.6; text-align: start; grid-column: auto;
+}
+:root .mp-profile.mp-cinema .mpc-identity .mp-identity-lines .mp-portrait-fact svg { flex: none; margin-top: 4px; color: var(--rose, #ae7786); }
+:root .mp-profile.mp-cinema .mpc-identity .mp-identity-lines [data-fact="city"] { color: var(--ink); font-weight: 700; }
+/* The compatibility mark, in its own colours */
+:root .mp-profile.mp-cinema .mpc-mark {
+  grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: end;
+  display: grid; place-items: center; width: 84px; height: 84px; margin: 0 -4px 0 0; padding: 0; border: 0; background: none;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+:root .mp-profile.mp-cinema .mpc-mark .nf-score-logo { width: 78px !important; height: 73px !important; filter: drop-shadow(0 8px 12px #3b0f2233); }
+:root .mp-profile.mp-cinema .mpc-mark:focus-visible { outline: 2px solid #9b526a; outline-offset: 2px; border-radius: 20px; }
+
+/* ── The member's page ── */
+:root .mp-profile.mp-cinema > .mpc-sheet {
+  box-sizing: border-box; margin: 0; padding: 18px var(--mpc-gutter-start) 12px var(--mpc-gutter-end);
+  min-height: calc(100svh - var(--mpc-bar) - var(--mpc-tabbar, 0px) - var(--mpc-dock));
+}
+:root .mp-profile.mp-cinema .mpc-intent {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; margin: 0; padding: 16px 0;
+  border: 0; border-block: 1px solid var(--line);
+}
+:root .mp-profile.mp-cinema .mpc-intent > div { min-width: 0; padding-inline: 4px 14px; }
+:root .mp-profile.mp-cinema .mpc-intent > div + div { padding-inline: 16px 4px; border-inline-start: 1px solid var(--line); }
+:root .mp-profile.mp-cinema .mpc-intent dt { display: flex; align-items: center; gap: 6px; margin: 0 0 3px; color: var(--muted); font-size: 12.5px; font-weight: 500; line-height: 1.5; }
+:root .mp-profile.mp-cinema .mpc-intent dt svg { flex: none; color: var(--rose, #ae7786); }
+:root .mp-profile.mp-cinema .mpc-intent dd { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1.5; }
+:root .mp-profile.mp-cinema .mpc-notes { display: grid; gap: 10px; margin: 0; padding: 16px 4px; border-bottom: 1px solid var(--line); }
+:root .mp-profile.mp-cinema .mpc-notes .cm-help { display: flex; align-items: flex-start; justify-content: flex-start; gap: 7px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; text-align: start; }
+:root .mp-profile.mp-cinema .mpc-notes .cm-help svg { flex: none; margin-top: 4px; }
+:root .mp-profile.mp-cinema .mpc-notes .cm-request-waiting { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+/* The explanation already says what happens after accepting; the short repeat steps aside. */
+:root .mp-profile.mp-cinema .mpc-notes .cm-request-waiting ~ .cm-help { display: none; }
+:root .mp-profile.mp-cinema .mpc-reason {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 15px 4px 16px;
+  border: 0; border-bottom: 1px solid var(--line);
+  background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+:root .mp-profile.mp-cinema .mpc-reason > img { width: 24px; height: 27px; object-fit: contain; }
+:root .mp-profile.mp-cinema .mpc-reason > svg { grid-area: 1 / 3; color: var(--rose, #ae7786); }
+:root .mp-profile.mp-cinema .mpc-reason-copy { display: contents; }
+:root .mp-profile.mp-cinema .mpc-reason-line { grid-area: 1 / 2; font-size: 16px; font-weight: 700; line-height: 1.5; }
+:root .mp-profile.mp-cinema .mpc-reason-shared { grid-area: 2 / 1 / 3 / -1; display: flex; flex-wrap: wrap; gap: 7px; }
+:root .mp-profile.mp-cinema .mpc-reason-shared > span {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px; border: 1px solid #54152a2e; border-radius: 999px;
+  color: var(--accent-fill); font-size: 13px; font-weight: 600; line-height: 1.6;
+}
+:root .mp-profile.mp-cinema .mp-sections {
+  position: sticky; top: var(--mpc-bar); z-index: 4; margin: 0 calc(-1 * var(--mpc-gutter-start)) 20px calc(-1 * var(--mpc-gutter-end));
+  padding: 6px var(--mpc-gutter-start) 0 var(--mpc-gutter-end); background: var(--mpc-paper); scroll-margin-top: var(--mpc-bar);
+}
+:root .mp-profile.mp-cinema .mp-sections button { background: none; box-shadow: none; font-size: 14.5px; min-height: 48px; }
+:root .mp-profile.mp-cinema .mp-sections button[aria-pressed="true"] { font-weight: 700; }
+:root .mp-profile.mp-cinema .mp-content { scroll-margin-top: calc(var(--mpc-bar) + 62px); }
+:root .mp-profile.mp-cinema .mp-content[data-pinned] { min-block-size: calc(100svh - var(--mpc-bar) - 62px); }
+
+/* ── The next step stays within reach ── */
+:root .mp-profile.mp-cinema > .mp-primary {
+  position: sticky; bottom: var(--mpc-tabbar, var(--nf-safe-bottom, 0px)); z-index: 5;
+  display: flex; flex-wrap: wrap; flex-direction: row-reverse; align-items: center; gap: 6px 8px;
+  margin: 0; padding: 12px var(--mpc-gutter-start) 12px var(--mpc-gutter-end);
+  background: var(--mpc-paper);
+}
+/* Content slips under the action softly, without a second rule beside the page's own. */
+:root .mp-profile.mp-cinema > .mp-primary::before {
+  content: ''; position: absolute; inset: -18px 0 100%; pointer-events: none;
+  background: linear-gradient(to top, var(--mpc-paper), color-mix(in srgb, var(--mpc-paper) 0%, transparent));
+}
+:root .mp-profile.mp-cinema > .mp-primary > * { flex: 1 1 100%; }
+:root .mp-profile.mp-cinema > .mp-primary > .btn-primary { flex: 1 1 0; min-width: 0; width: auto; white-space: nowrap; }
+:root .mp-profile.mp-cinema > .mp-primary > .btn-primary ~ :is(.btn-text, .btn-secondary) > svg,
+:root .mp-profile.mp-cinema > .mp-primary:has(> :is(.btn-text, .btn-secondary)) > .btn-primary > svg { display: none; }
+:root .mp-profile.mp-cinema > .mp-primary > :is(.btn-text, .btn-secondary) {
+  flex: 0 0 auto; width: auto; min-height: 44px; padding-inline: 12px; border: 0; border-radius: 14px; background: none;
+  color: var(--accent-fill); font-size: 14.5px; font-weight: 600; white-space: nowrap; box-shadow: none;
+}
+@media (max-width: 350px) { :root .mp-profile.mp-cinema > .mp-primary > :is(.btn-text, .btn-secondary) { flex: 1 1 100%; } }
+:root .mp-profile.mp-cinema > .mp-primary > .btn-primary {
+  justify-content: center; min-height: 56px; padding: 8px 18px; gap: 10px; border: 0; border-radius: 19px;
+  background: linear-gradient(180deg, #6d2443, #54152a); color: #fff; text-align: center;
+  font-size: 16.5px; font-weight: 700;
+  box-shadow: 0 1px 0 #ffffff29 inset, 0 12px 22px -12px #3b0f22cc;
+}
+:root .mp-profile.mp-cinema > .mp-primary > .mp-action-main .mp-action-copy { flex: none; }
+:root .mp-profile.mp-cinema > .mp-primary > .mp-action-main strong { font-size: 16.5px; font-weight: 700; line-height: 1.4; }
+:root .mp-profile.mp-cinema > .mp-primary > .mp-action-main .mp-action-symbol { width: 28px; height: 28px; background: none; }
+
+/* ── Motion: the page arrives in order; nothing moves the photo ── */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema > .mp-navigation { transition: box-shadow .26s ease; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mp-navigation :is(.mp-back, .mp-interest, .mp-profile-menu > summary) {
+    transition: background-color .2s ease, color .2s ease, transform .16s ease;
+  }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mp-navigation :is(.mp-back, .mp-interest, .mp-profile-menu > summary):active { transform: scale(.92); }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-identity > :not(.mpc-mark),
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-sheet > :is(.mpc-intent, .mpc-notes, .mpc-reason) { animation: mpc-rise .62s var(--mpc-ease) both; }
+  /* The name is a protected native layer on iPhone: it fades in place and is never moved. */
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-identity > .mp-hero { animation-name: mpc-fade; animation-delay: .06s; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-identity > .mp-identity-lines { animation-delay: .13s; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-sheet > .mpc-intent { animation-delay: .2s; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-sheet > .mpc-notes { animation-delay: .26s; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-sheet > .mpc-reason { animation-delay: .3s; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-reason-shared > span { animation: mpc-chip .46s cubic-bezier(.34, 1.4, .64, 1) both; animation-delay: calc(.5s + var(--i, 0) * 70ms); }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-reason-shared > span:nth-child(2) { --i: 1; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-reason-shared > span:nth-child(3) { --i: 2; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-identity > .mpc-mark { animation: mpc-mark-in .7s .16s var(--mpc-ease) both; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema > .mp-primary { animation: mpc-dock-in .56s .22s var(--mpc-ease) both; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema > .mp-primary > .btn-primary { transition: transform .16s ease, filter .16s ease; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema > .mp-primary > .btn-primary:active:enabled { transform: scale(.975); filter: brightness(.94); }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-mark .nf-score-logo { transition: transform .18s ease; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-mark:active .nf-score-logo { transform: scale(.94); }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mp-interest[aria-pressed="true"] > svg { animation: mpc-heart .5s cubic-bezier(.34, 1.56, .64, 1); }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-reason > svg { transition: transform .2s ease; }
+  html:not([data-nf-motion=reduced]) .mp-profile.mp-cinema .mpc-reason:active > svg { transform: translateX(-4px); }
+}
+@keyframes mpc-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes mpc-chip { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes mpc-mark-in { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: none; } }
+@keyframes mpc-dock-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes mpc-heart { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: none; } }
+@keyframes mpc-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 360px) { :root .mp-profile.mp-cinema .mp-navigation:has(.mp-interest) > .mpc-title { display: none; } }
+/* Short screens: a slimmer action and a tighter masthead keep the name on the first screen. */
+@media (max-height: 620px) {
+  :root .mp-profile.mp-cinema:has(> .mp-primary) { --mpc-dock: 78px; }
+  :root .mp-profile.mp-cinema > .mp-primary { padding-block: 8px; }
+  :root .mp-profile.mp-cinema > .mp-primary > .btn-primary { min-height: 50px; }
+  :root .mp-profile.mp-cinema .mpc-identity { padding-top: 12px; }
+  :root .mp-profile.mp-cinema .mpc-stage .mp-portrait-column .mp-portrait { border-radius: 26px; max-height: max(210px, calc(100svh - var(--mpc-bar) - var(--mpc-tabbar, var(--nf-safe-bottom, 0px)) - var(--mpc-dock) - 124px)); }
+}
+@media (max-width: 350px) { :root .mp-profile.mp-cinema:has(> .mp-primary > :is(.btn-text, .btn-secondary)) { --mpc-dock: 124px; } }

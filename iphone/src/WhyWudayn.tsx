@@ -1,11 +1,13 @@
 import {useId,useRef} from 'react';
-import {ArrowLeft,X} from './BrandIcons';
+import {ArrowLeft,CircleHelp,X} from './BrandIcons';
 import './whyWudayn.css';
 
-export function WhyWudayn({label='ما الذي يختلف في وُدَين؟'}:{label?:string}) {
+export function WhyWudayn({label='ما الذي يختلف في وُدَين؟',compact=false}:{label?:string;compact?:boolean}) {
  const dialog=useRef<HTMLDialogElement>(null),id=useId();
  return <>
-  <button type="button" className="wd-why-link" onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog">{label}<ArrowLeft size={14}/></button>
+  {compact
+    ? <button type="button" className="wd-why-link wd-why-icon" onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog" aria-label={label} title={label}><CircleHelp size={18} aria-hidden="true"/></button>
+    : <button type="button" className="wd-why-link" onClick={()=>dialog.current?.showModal()} aria-haspopup="dialog">{label}<ArrowLeft size={14}/></button>}
   <dialog ref={dialog} className="wd-why-dialog" dir="rtl" aria-labelledby={id} onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close();}}>
    <div className="wd-why-content">
     <header><span>منهج وُدَين</span><button type="button" className="f-icon" autoFocus aria-label="إغلاق" onClick={()=>dialog.current?.close()}><X size={20}/></button></header>

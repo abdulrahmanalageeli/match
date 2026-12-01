@@ -1,4 +1,4 @@
-import {useEffect, useId, useRef, useState} from 'react';
+import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
 import {Sparkles, ChevronDown, ChevronLeft, LockKeyhole} from '../BrandIcons';
 import {useMembershipAccess} from '../membership/access';
 import type {LunaResults} from './lunaSearchClient';
@@ -15,7 +15,7 @@ async function readPage(source:CommunitySource, options:LunaResults['options']):
   return {options,people:people.map(person=>lunaResultCard(person,options)),nextOffset};
 }
 
-export function LunaSearch({source,filters,open}:{source:CommunitySource;filters:Filters;open:(person:PublicPerson,options:LunaResults['options'])=>void}) {
+export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;filters:Filters;open:(person:PublicPerson,options:LunaResults['options'])=>void;/** Discovery's own controls, sharing Luna's bar. */tools?:ReactNode}) {
   const {tier,upgrade}=useMembershipAccess();
   const accessId=useId();
   const [expanded,setExpanded]=useState(false),[query,setQuery]=useState('');
@@ -108,17 +108,20 @@ export function LunaSearch({source,filters,open}:{source:CommunitySource;filters
       if(ticket===sequence.current){setOpening(null);lock.current=false;}
     }
   }
-  return <section className="luna-search" aria-label="البحث مع لونا">
+  return <section className="luna-search" aria-label="البحث مع لونا" data-with-tools={tools ? true : undefined}>
+    <div className="luna-search-bar">
     <button className="luna-search-entry" data-locked={tier!=='seriousness'||undefined} type="button" aria-label="ابحث مع لونا" aria-expanded={expanded} aria-describedby={tier!=='seriousness'?accessId:undefined} onClick={()=>{if(expanded){sequence.current++;lock.current=false;setOpening(null);setBusy(false);setResult(null);setError('');}setExpanded(value=>!value);}}>
       <span className="luna-search-signature">
         <img src="/brand/wudayn-emblem-v2.png" width="24" height="24" alt=""/>
         <strong>لونا</strong>
       </span>
-      <span className="luna-search-prompt">وش يهمّك في شريك حياتك؟</span>
+      <span className="luna-search-prompt">{tools ? 'وش تبي في شريكك؟' : 'وش يهمّك في شريك حياتك؟'}</span>
       {tier!=='seriousness'
         ? <span id={accessId} className="luna-search-access"><LockKeyhole size={12}/><span><span className="mi-sr-only">يتطلب </span>وسام الجدية</span></span>
         : <ChevronDown size={15} className="luna-search-chevron"/>}
     </button>
+    {tools}
+    </div>
     {expanded&&<div className="luna-search-conversation">
       {tier!=='seriousness'?<div className="luna-search-upgrade"><p>البحث حسب الوصف متاح مع وسام الجدية.</p><button className="f-primary" onClick={()=>upgrade("seriousness")}>اكتشف وسام الجدية</button></div>:!source.lunaSearch?<p role="status">البحث متاح عند تسجيل الدخول بحساب عضوية حقيقي.</p>:<>
         <form onSubmit={event=>{event.preventDefault();void search();}}>

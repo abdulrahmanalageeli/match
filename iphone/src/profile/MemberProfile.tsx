@@ -8,7 +8,7 @@ import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
 import {useMembershipAccess} from '../membership/access';
 import { languageOpennessLabels } from "../compatibility/marriage";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { MoreHorizontal, Flag, ArrowRight, BookOpen, BookOpenCheck, BriefcaseBusiness, CalendarDays, Clock3, GraduationCap, Home, Landmark, MapPin, Check, Eye, Feather, Heart, ListFilter, LockKeyhole, Sparkles, UserRound } from "../BrandIcons";
+import { MoreHorizontal, Flag, ArrowRight, BookOpen, BookOpenCheck, BriefcaseBusiness, CalendarDays, CalendarHeart, Clock3, Compass, Footprints, GraduationCap, HeartHandshake, Home, Landmark, Leaf, MapPin, MessageCircle, MessageSquareText, Check, Eye, Feather, Heart, ListFilter, LockKeyhole, Ring, InterlockedRings, ShieldCheck, Sparkles, UserRound, Users, UsersRound, WalletCards, type LucideIcon } from "../BrandIcons";
 import type { CommunitySource, PublicPerson } from '../community/data';
 import { denied } from '../community/chatOutbox';
 import { AvatarPortrait } from '../avatars/AvatarPortrait';
@@ -55,16 +55,21 @@ function unfoldReading(event:MouseEvent<HTMLDivElement>){
     {id:opening?'mp-fold-open':'mp-fold-close',duration:300,easing:'cubic-bezier(.22,.78,.28,1)'});
   motion.onfinish=()=>{details.open=opening;};
 }
-type Fact = [string, string];
-type FactVisual = 'facts'|'statements';
+type Fact = [string, string, LucideIcon?];
+/* tiles: a bento of short facts · timeline: the steps toward the wedding · rows: icon rows ·
+   metrics: numbers in a row · statements: sentences under their label */
+type FactVisual = 'facts'|'statements'|'tiles'|'timeline'|'rows'|'metrics';
+const chipFacts = new Set(['اللغات']);
 function Facts({ title, icon, visual='facts', items }: {title: string; icon: ReactNode; visual?:FactVisual; items: (Fact | false | undefined | '')[]}) {
   const visible = items.filter((item): item is Fact => Array.isArray(item) && typeof item[1] === 'string' && !!item[1].trim());
   return visible.length ? <section className="mp-fact-group" data-visual={visual}>
     <h2 className="mp-fact-heading">{icon}<span>{title}</span></h2>
-    <dl>{visible.map(([label,value])=>{
+    <dl>{visible.map(([label,value,Glyph])=>{
       const tone=label==='لون البشرة'?skinTones.find(option=>option.label===value):undefined;
-      return <div key={label}>
-        <dt>{label}</dt><dd dir="auto">{tone&&<span className="mp-tone-swatch" style={{backgroundColor:tone.color}} aria-hidden="true"/>}{value}</dd>
+      const chips=chipFacts.has(label)?value.split(' · ').filter(Boolean):null;
+      return <div key={label} data-short={value.length<=14||undefined} data-glyph={Glyph?'':undefined}>
+        <dt>{Glyph&&<span className="mp-fact-glyph" aria-hidden="true"><Glyph size={16} strokeWidth={1.7}/></span>}{label}</dt>
+        <dd dir="auto">{tone&&<span className="mp-tone-swatch" style={{backgroundColor:tone.color}} aria-hidden="true"/>}{chips&&chips.length>1?<span className="mp-fact-chips">{chips.map(chip=><span key={chip}>{chip}</span>)}</span>:value}</dd>
       </div>;
     })}</dl>
   </section> : null;
@@ -254,43 +259,43 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
       </>}
       {visibleSection==='details'&&<>
         <VerifiedBadge claims={person.manualVerifications}/>
-        <Facts title="وضعي اليوم" icon={<UserRound aria-hidden="true"/>} items={[
-          b?.maritalStatus&&['الحالة الاجتماعية',{never_married:'لم يسبق الزواج',divorced:'مطلّق / مطلّقة',widowed:'أرمل / أرملة',married:'متزوج'}[b.maritalStatus]],
-          b?.maritalStatus==='married'&&validCount(b.currentWives,1,4)&&['عدد الزوجات حاليًا',ar.format(b.currentWives)],
-          validCount(b?.childrenCount,0,20)&&['الأبناء',b.childrenCount===0?'ليس لدي أبناء':ar.format(b.childrenCount)],
-          b?.nationality&&['الجنسية',b.nationality],
-          b?.originCity&&['مدينة الأصل',b.originCity],
-          b?.smoking&&['التدخين',{never:'لا أدخّن',cigarettes:'سجائر',vape:'فيب',shisha:'شيشة',sometimes:'أحيانًا',yes:'أدخّن'}[b.smoking]],
+        <Facts title="وضعي اليوم" icon={<UserRound aria-hidden="true"/>} visual="tiles" items={[
+          b?.maritalStatus&&['الحالة الاجتماعية',{never_married:'لم يسبق الزواج',divorced:'مطلّق / مطلّقة',widowed:'أرمل / أرملة',married:'متزوج'}[b.maritalStatus],Ring],
+          b?.maritalStatus==='married'&&validCount(b.currentWives,1,4)&&['عدد الزوجات حاليًا',ar.format(b.currentWives),InterlockedRings],
+          validCount(b?.childrenCount,0,20)&&['الأبناء',b.childrenCount===0?'ليس لدي أبناء':ar.format(b.childrenCount),UsersRound],
+          b?.nationality&&['الجنسية',b.nationality,Flag],
+          b?.originCity&&['مدينة الأصل',b.originCity,MapPin],
+          b?.smoking&&['التدخين',{never:'لا أدخّن',cigarettes:'سجائر',vape:'فيب',shisha:'شيشة',sometimes:'أحيانًا',yes:'أدخّن'}[b.smoking],Leaf],
         ]}/>
-        <Facts title="الخطوة الرسمية" icon={<Clock3 aria-hidden="true"/>} visual="statements" items={[
-          b?.marriageTimeline&&marriageTimelineLabels[b.marriageTimeline]&&['توقيت الزواج',marriageTimelineLabels[b.marriageTimeline]],
-          person.exclusive&&['نوع التعارف','تعارف حصري'],
-          person.familyPreference&&['إشراك الأهل',person.familyPreference],
-          b?.meetingPreference&&meetingPreferenceLabels[b.meetingPreference]&&['اللقاء',meetingPreferenceLabels[b.meetingPreference]],
-          b?.polygynyPreference&&b.polygynyPreference!=='prefer_not_to_say'&&['الموقف من التعدد',polygynyLabels[b.polygynyPreference]],
-          b?.mahrRange && ['المهر', mahrRanges[b.mahrRange]],
-          marriagePlanLabel('weddingStyle',b?.weddingStyle)&&[marriagePlanQuestions.weddingStyle.label,marriagePlanLabel('weddingStyle',b?.weddingStyle)!],
+        <Facts title="الخطوة الرسمية" icon={<Clock3 aria-hidden="true"/>} visual="timeline" items={[
+          b?.marriageTimeline&&marriageTimelineLabels[b.marriageTimeline]&&['توقيت الزواج',marriageTimelineLabels[b.marriageTimeline],CalendarHeart],
+          person.exclusive&&['نوع التعارف','تعارف حصري',ShieldCheck],
+          person.familyPreference&&['إشراك الأهل',person.familyPreference,Users],
+          b?.meetingPreference&&meetingPreferenceLabels[b.meetingPreference]&&['اللقاء',meetingPreferenceLabels[b.meetingPreference],MessageCircle],
+          b?.polygynyPreference&&b.polygynyPreference!=='prefer_not_to_say'&&['الموقف من التعدد',polygynyLabels[b.polygynyPreference],HeartHandshake],
+          b?.mahrRange && ['المهر', mahrRanges[b.mahrRange],WalletCards],
+          marriagePlanLabel('weddingStyle',b?.weddingStyle)&&[marriagePlanQuestions.weddingStyle.label,marriagePlanLabel('weddingStyle',b?.weddingStyle)!,Sparkles],
         ]}/>
-        <Facts title="الحياة المشتركة" icon={<Home aria-hidden="true"/>} visual="statements" items={[
-          marriagePlanLabel('childrenTiming',b?.childrenTiming)&&[marriagePlanQuestions.childrenTiming.label,marriagePlanLabel('childrenTiming',b?.childrenTiming)!],
-          marriagePlanLabel('housingPlan',b?.housingPlan)&&[marriagePlanQuestions.housingPlan.label,marriagePlanLabel('housingPlan',b?.housingPlan)!],
-          marriagePlanLabel('expenseSharing',b?.expenseSharing)&&[marriagePlanQuestions.expenseSharing.label,marriagePlanLabel('expenseSharing',b?.expenseSharing)!],
+        <Facts title="الحياة المشتركة" icon={<Home aria-hidden="true"/>} visual="rows" items={[
+          marriagePlanLabel('childrenTiming',b?.childrenTiming)&&[marriagePlanQuestions.childrenTiming.label,marriagePlanLabel('childrenTiming',b?.childrenTiming)!,Footprints],
+          marriagePlanLabel('housingPlan',b?.housingPlan)&&[marriagePlanQuestions.housingPlan.label,marriagePlanLabel('housingPlan',b?.housingPlan)!,Home],
+          marriagePlanLabel('expenseSharing',b?.expenseSharing)&&[marriagePlanQuestions.expenseSharing.label,marriagePlanLabel('expenseSharing',b?.expenseSharing)!,WalletCards],
         ]}/>
-        <Facts title="اللغات والتواصل" icon={<BookOpen aria-hidden="true"/>} items={[
-          Boolean(b?.spokenLanguages?.length)&&['اللغات',b!.spokenLanguages!.join(' · ')],
-          (b?.preferredLanguage||b?.languageOpenness)&&['التواصل',[b?.preferredLanguage&&`أفضل ${b.preferredLanguage}`,b?.languageOpenness&&languageOpennessLabels[b.languageOpenness]].filter(Boolean).join(' · ')],
+        <Facts title="اللغات والتواصل" icon={<BookOpen aria-hidden="true"/>} visual="rows" items={[
+          Boolean(b?.spokenLanguages?.length)&&['اللغات',b!.spokenLanguages!.join(' · '),MessageSquareText],
+          (b?.preferredLanguage||b?.languageOpenness)&&['التواصل',[b?.preferredLanguage&&`أفضل ${b.preferredLanguage}`,b?.languageOpenness&&languageOpennessLabels[b.languageOpenness]].filter(Boolean).join(' · '),MessageCircle],
         ]}/>
-        <Facts title="المظهر واللباس" icon={<Eye aria-hidden="true"/>} items={[
+        <Facts title="المظهر واللباس" icon={<Eye aria-hidden="true"/>} visual="metrics" items={[
           validCount(b?.heightCm,120,230)&&['الطول',ar.format(b.heightCm)+' سم'],validCount(b?.weightKg,35,250)&&['الوزن',ar.format(b.weightKg)+' كجم'],
           b?.skinTone&&['لون البشرة',skinTones.find(t=>t.value===b.skinTone)?.label??''],
-          b?.dressStyle&&['غطاء الرأس',dressStyles.find(t=>t.value===b.dressStyle)?.label??''],
-          b?.dressFlexibility&&b.dressFlexibility!=='prefer_not_to_say'&&['مناقشة غطاء الرأس',dressFlexibilities.find(t=>t.value===b.dressFlexibility)?.label??''],
+          b?.dressStyle&&['غطاء الرأس',dressStyles.find(t=>t.value===b.dressStyle)?.label??'',Sparkles],
+          b?.dressFlexibility&&b.dressFlexibility!=='prefer_not_to_say'&&['مناقشة غطاء الرأس',dressFlexibilities.find(t=>t.value===b.dressFlexibility)?.label??'',MessageCircle],
         ]}/>
-        <Facts title="الخلفية المعلنة" icon={<Landmark aria-hidden="true"/>} items={[
-          b?.tribalBackground&&b.tribalBackground!=='prefer_not_to_say'&&['الخلفية القبلية',b.tribalBackground==='tribal'?'قبلي':'غير قبلي'],
-          b?.tribalBackground==='tribal'&&b.tribeName&&['القبيلة',b.tribeName],
-          b?.religiousAffiliation&&b.religiousAffiliation!=='prefer_not_to_say'&&['المذهب',religiousAffiliationLabels[b.religiousAffiliation]],
-          b?.prayerPractice&&b.prayerPractice!=='prefer_not_to_say'&&['الصلاة',prayerPracticeLabels[b.prayerPractice]],
+        <Facts title="الخلفية المعلنة" icon={<Landmark aria-hidden="true"/>} visual="tiles" items={[
+          b?.tribalBackground&&b.tribalBackground!=='prefer_not_to_say'&&['الخلفية القبلية',b.tribalBackground==='tribal'?'قبلي':'غير قبلي',Landmark],
+          b?.tribalBackground==='tribal'&&b.tribeName&&['القبيلة',b.tribeName,Users],
+          b?.religiousAffiliation&&b.religiousAffiliation!=='prefer_not_to_say'&&['المذهب',religiousAffiliationLabels[b.religiousAffiliation],BookOpen],
+          b?.prayerPractice&&b.prayerPractice!=='prefer_not_to_say'&&['الصلاة',prayerPracticeLabels[b.prayerPractice],Compass],
         ]}/>
         {canOpenPassport&&<MotionPressButton ref={passportButton} className="mp-passport-link" onClick={()=>setPassportOpen(true)}><BookOpenCheck size={22} aria-hidden="true"/><span><strong>جواز الجاهزية للزواج</strong><small>الأقسام التي اختار مشاركتها معك</small></span><ArrowRight size={16} aria-hidden="true"/></MotionPressButton>}
       </>}

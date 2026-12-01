@@ -414,7 +414,7 @@ try {
   await difference.waitFor();
   const openDifference = difference.getByRole('button');
   const resolution = page.getByRole('dialog',{name:'نراجع اختيارين عن الإنجاب؟',exact:true});
-  const confirmation = page.getByRole('button', { name: 'اعتماد إجاباتي', exact: true });
+  const confirmation = page.getByRole('button', { name: 'هذا يمثّلني', exact: true });
   const initialAction = await confirmation.boundingBox();
   assert.ok(await confirmation.evaluate(button => button.closest('.wi-assessment-action-region')));
   await page.locator('.wi-content').evaluate(el => { el.scrollTop = el.scrollHeight; });

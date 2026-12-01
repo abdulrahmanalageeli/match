@@ -5,6 +5,7 @@ import { statementContext } from './statementContext';
 import { OpeningWords } from './OpeningWords';
 import { resolvePartnerDefaults } from './partnerDefaults';
 import { portraitLines } from './personalPortrait';
+import { PortraitCard, PortraitClosing, portraitOf } from './PortraitCard';
 import { assessmentReviewPairs } from './assessmentReview';
 import { AssessmentReview, useAssessmentReviews } from './AssessmentReviewPanel';
 import { AnswerScale } from './AnswerScale';
@@ -528,6 +529,7 @@ export function HybridAssessment({
     return {fieldId: savedId};
   });
   const [navigatorOpen, setNavigatorOpen] = useState(false);
+  const answeredOrder = useRef<string[]>([]);
   const questionList = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<Visit[]>([]);
   const [forward, setForward] = useState<Visit[]>([]);
@@ -652,6 +654,7 @@ export function HybridAssessment({
   }, [screen, topicId, activeField?.id]);
 
   function choose(id: string, code: string) {
+    answeredOrder.current = [...answeredOrder.current.filter(item => item !== id), id];
     const field = fields.find(item => item.id === id);
     const option = field?.options.find(item => item.code === code);
     if (field && option) setRecorded(`سُجّل · ${field.label} · ${id.endsWith(':partner') ? 'تفضيلي في الشريك' : 'عنّي'} · ${option.label}`);
@@ -709,6 +712,7 @@ export function HybridAssessment({
       return;
     }
     const next = { [field.id]: [code] };
+    answeredOrder.current = [...answeredOrder.current.filter(item => item !== field.id), field.id];
     if (shared && sharedPrompt && card && field === card.self) {
       next[card.partner.id] = [code];
       setRecorded(`سُجّل تفضيلك للترتيب المشترك · ${field.label}`);
@@ -800,7 +804,7 @@ export function HybridAssessment({
     <MotionPressButton type="button" className="wi-button wi-button-primary wi-wide"
       disabled={disabled || (!card && (available > 0 || completingUnavailable))}
       onClick={card ? () => advance() : () => onComplete(allSelected, [...inferred])}>
-      {card ? 'متابعة' : 'اعتماد إجاباتي'}{card ? <ArrowLeft size={17} aria-hidden="true"/> : <Check size={17} aria-hidden="true"/>}
+      {card ? 'متابعة' : composed ? 'هذا يمثّلني' : 'اعتماد إجاباتي'}{card ? <ArrowLeft size={17} aria-hidden="true"/> : <Check size={17} aria-hidden="true"/>}
     </MotionPressButton>
     {!composed && reviewHelp}
   </div>;
@@ -857,7 +861,7 @@ export function HybridAssessment({
         <button type="button" className="wi-link" data-nf-back="local" onClick={goBack} disabled={disabled}><ArrowRight size={15} aria-hidden="true"/> السابق</button>
         {editField && <span>تعديل إجابتك</span>}
       </div>}
-      {!(headerBack && card) && <h1 id={headingId} ref={heading} tabIndex={-1}>{card ? topic?.title ?? activeField?.label ?? card.self.label : 'راجع إجاباتك'}</h1>}
+      {!(headerBack && card) && <h1 id={headingId} ref={heading} tabIndex={-1}>{card ? topic?.title ?? activeField?.label ?? card.self.label : composed ? 'هذي صورتك كما رسمتها' : 'راجع إجاباتك'}</h1>}
       {card && <small role="status" className="wi-hybrid-recorded" data-echo>{recorded}</small>}
       {summarized.some(field => !(confirmOwn && field === card?.partner)) && <div className="wi-topic-answers" aria-label="اختياراتك في هذا الموضوع">
         {summarized.filter(field => !(confirmOwn && field === card?.partner)).map(field => <button type="button" className="wi-topic-answer" key={field.id} disabled={disabled}
@@ -914,7 +918,9 @@ export function HybridAssessment({
           evidence={composed ? questionEvidence : null}/>}
         {savedArrangement && splitChoice && <div className="wi-question-tools">{splitChoice}</div>}
       </div> : <>
-        <p className="wi-lead">تقدر تراجع أي إجابة وتعدّلها قبل الاعتماد.</p>
+        {composed && <PortraitClosing gender={gender} total={fields.length}
+          lines={portraitOf(fields, choices, new Set([...pendingIds, ...implicitPartner]), [])}/>}
+        <p className="wi-lead">{composed ? 'أي سطر ما يمثّلك، عدّله من إجاباتك تحت.' : 'تقدر تراجع أي إجابة وتعدّلها قبل الاعتماد.'}</p>
         <AssessmentReview review={assessmentReview} disabled={disabled} onKept={() => heading.current?.focus({preventScroll:true})} edit={id => {
           const field = fields.find(item => item.id === id);
           if (field) pickQuestion(field);
@@ -931,6 +937,9 @@ export function HybridAssessment({
       </>}
     </div>
     {previous && (!card || previous.themeIndex === card.themeIndex) && !previous.selfOnly && inferred.has(previous.partner.id) && suggestionRow(previous)}
+    {card && composed && <PortraitCard gender={gender} total={fields.length} disabled={disabled}
+      lines={portraitOf(fields, choices, new Set([...pendingIds, ...implicitPartner]), answeredOrder.current)}
+      onEdit={id => { const field = fields.find(item => item.id === id); if (field) pickQuestion(field); }}/>}
     {composed && reviewHelp}
     {actionRegion ? createPortal(actions, actionRegion) : !composed && actions}
     {card && (notesRegion === undefined ? suggestionsReview : notesRegion ? createPortal(suggestionsReview, notesRegion) : null)}

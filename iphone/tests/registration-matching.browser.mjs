@@ -154,7 +154,7 @@ async function register(browser, gender) {
     assert.equal(await carryProfile.isChecked(),false);
     const carry = gender==='woman';
     if(carry) await carryProfile.check();
-    await button('اعتماد إجاباتي').click();
+    await button(/^(هذا يمثّلني|اعتماد إجاباتي)$/).click();
     // Luna's closing message hands straight on to the next registration step.
     await page.locator('dialog[open][data-registration]').getByRole('button',{name:'متابعة إلى تفاصيلك',exact:true}).click();
     await chapter('details');

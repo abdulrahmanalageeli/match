@@ -1,0 +1,126 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Sheet } from '../community/Sheet';
+import { ChevronDown, Pencil } from '../BrandIcons';
+import './portrait-card.css';
+
+type Option = { code: string; label: string };
+type Field = { id: string; label: string; prompt: string; options: Option[] };
+export type PortraitLine = { field: Field; option: Option; kind: 'self' | 'partner' | 'trait' };
+
+const number = new Intl.NumberFormat('ar-SA');
+
+/** Only answers the member chose (never Luna's pending proposals or a partner answer inferred from their own). */
+export function portraitOf(fields: readonly Field[], choices: Readonly<Record<string, string[] | undefined>>, excluded: ReadonlySet<string>, recent: readonly string[]) {
+  const lines = fields.flatMap((field): PortraitLine[] => {
+    const values = choices[field.id];
+    const option = values?.length === 1 && !excluded.has(field.id) ? field.options.find(item => item.code === values[0]) : undefined;
+    if (!option) return [];
+    return [{ field, option, kind: field.id.startsWith('personality:') ? 'trait' : field.id.endsWith(':partner') ? 'partner' : 'self' }];
+  });
+  // The newest answers lead; the rest keep the questionnaire's order.
+  const rank = (line: PortraitLine) => { const at = recent.lastIndexOf(line.field.id); return at < 0 ? -1 : at; };
+  return [...lines].sort((a, b) => rank(b) - rank(a));
+}
+
+function Line({ line, partnerWord, fresh }: { line: PortraitLine; partnerWord: string; fresh?: boolean }) {
+  const context = line.kind === 'partner' ? `في ${partnerWord} · ${line.field.label}` : line.kind === 'trait' ? line.option.label : line.field.label;
+  return <span className="wi-portrait-line" data-fresh={fresh || undefined}>
+    <small>{context}{fresh && <em>أُضيفت للتو</em>}</small>
+    <strong>{line.kind === 'trait' ? line.field.prompt : line.option.label}</strong>
+  </span>;
+}
+
+/**
+ * «لوحتك»: what the member has said about themselves, written as they answer.
+ * A burgundy card that peeks from the bottom of the session, a single line while the
+ * keyboard is open, and the full list in a sheet where any line can be changed.
+ */
+export function PortraitCard({ lines, total, gender, onEdit, disabled = false }: {
+  lines: readonly PortraitLine[]; total: number; gender?: string;
+  onEdit: (fieldId: string) => void; disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [fresh, setFresh] = useState<string>();
+  const newest = lines[0]?.field.id, count = useRef(lines.length);
+  useEffect(() => {
+    const grew = lines.length > count.current;
+    count.current = lines.length;
+    if (!grew || !newest) return;
+    setFresh(newest);
+    const timer = window.setTimeout(() => setFresh(undefined), 2600);
+    return () => window.clearTimeout(timer);
+  }, [lines.length, newest]);
+  const partnerWord = gender === 'woman' ? 'شريكك' : gender === 'man' ? 'شريكتك' : 'الشريك';
+  const groups: [PortraitLine['kind'], string][] = [['self', 'عنّي'], ['partner', `ما أتمناه في ${partnerWord}`], ['trait', 'كيف أرى نفسي']];
+  // On the page itself: the session's own entrance transforms would otherwise carry a fixed card.
+  return <>
+    {createPortal(<button type="button" className="wi-portrait-card" data-empty={!lines.length || undefined} disabled={disabled}
+      aria-label={`لوحتك، ${number.format(lines.length)} من ${number.format(total)}. افتحها لتراجعها`} onClick={() => setOpen(true)}>
+      <span className="wi-portrait-head">
+        <span className="wi-portrait-title">لوحتك</span>
+        <span className="wi-portrait-meter" aria-hidden="true"><span style={{ transform: `scaleX(${total ? lines.length / total : 0})` }}/></span>
+        <bdi className="wi-portrait-count">{number.format(lines.length)}<small> من {number.format(total)}</small></bdi>
+        <ChevronDown size={16} aria-hidden="true"/>
+      </span>
+      {lines.length ? <span className="wi-portrait-lines" aria-hidden="true">
+        {lines.slice(0, 2).map(line => <Line key={line.field.id} line={line} partnerWord={partnerWord} fresh={line.field.id === fresh}/>)}
+      </span> : <span className="wi-portrait-empty" aria-hidden="true">هنا تتشكّل صورتك، من إجاباتك أنت.</span>}
+    </button>, document.body)}
+    {open && <Sheet title="لوحتك" className="wi-context-sheet wi-portrait-sheet" localBack swipeToDismiss onClose={() => setOpen(false)}>
+      <p className="wi-portrait-sheet-lead">من {number.format(lines.length)} إجابة اخترتها. اضغط أي سطر لتعدّله.</p>
+      <div className="wi-context-sheet-body">
+        {groups.map(([kind, title]) => {
+          const items = lines.filter(line => line.kind === kind);
+          return items.length ? <section key={kind} aria-label={title}>
+            <h3>{title}</h3>
+            <ul>{items.map(line => <li key={line.field.id}><button type="button" disabled={disabled}
+              onClick={() => { setOpen(false); onEdit(line.field.id); }}>
+              <Line line={line} partnerWord={partnerWord}/><Pencil size={14} aria-hidden="true"/>
+            </button></li>)}</ul>
+          </section> : null;
+        })}
+      </div>
+    </Sheet>}
+  </>;
+}
+
+const topicOf = (line: PortraitLine) => line.field.id.split(':')[1];
+const essentials = ['children_plan', 'marriage_timeline', 'residence_plan', 'housing_arrangement', 'wife_work', 'financial_provision'];
+/** The essentials read as a sentence about the member, not as a list of answers. */
+function phrase(line: PortraitLine) {
+  const { code, label } = line.option;
+  switch (topicOf(line)) {
+    case 'children_plan': return code === 'C' ? 'لم أحسم قراري في الإنجاب بعد' : label;
+    case 'marriage_timeline': return ['A','B','C'].includes(code) ? `أتمنى الخطوة الرسمية ${label}` : code === 'D' ? 'لم أحدد موعد الخطوة الرسمية بعد' : 'مرن في موعد الخطوة الرسمية';
+    case 'housing_arrangement': return `وفي السكن: ${label}`;
+    case 'financial_provision': return `وفي مصاريف البيت: ${label}`;
+    default: return label;
+  }
+}
+const arabicList = (items: readonly string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join('، ')}، ${items.at(-1)}`;
+
+/** The closing: the portrait as a few sentences, the moment before the member confirms it. */
+export function PortraitClosing({ lines, total, gender }: { lines: readonly PortraitLine[]; total: number; gender?: string }) {
+  if (!lines.length) return null;
+  const own = lines.filter(line => line.kind === 'self');
+  const core = essentials.flatMap(id => own.filter(line => topicOf(line) === id));
+  const everyday = own.length - core.length;
+  const ownCode = new Map(own.map(line => [topicOf(line), line.option.code]));
+  // Only where the wish for a partner differs from the member's own answer is it news.
+  const differs = lines.filter(line => line.kind === 'partner' && ownCode.get(topicOf(line)) !== line.option.code);
+  const shared = lines.some(line => line.kind === 'partner') && !differs.length;
+  const traits = lines.filter(line => line.kind === 'trait').length;
+  const partnerWord = gender === 'woman' ? 'شريكي' : gender === 'man' ? 'شريكتي' : 'الشريك';
+  const someone = gender === 'man' ? 'شريكة تشاركني' : 'شريكًا يشاركني';
+  return <section className="wi-portrait-closing" aria-label="لوحتك">
+    <span className="wi-portrait-title">لوحتك<small>من {number.format(lines.length)} إجابة{total > lines.length ? ` من ${number.format(total)}` : ''}</small></span>
+    {core.length > 0 && <p>{arabicList(core.map(phrase))}.</p>}
+    {differs.length > 0 && <p><b>وفي {partnerWord}</b> {arabicList(differs.slice(0, 4).map(line => `${line.field.label}: ${line.option.label}`))}.</p>}
+    {shared && <p>وأتمنى {someone} هذه الاختيارات.</p>}
+    {(everyday > 0 || traits > 0) && <p className="wi-portrait-traits">{[
+      everyday > 0 && `${number.format(everyday)} إجابات عن يومنا وطريقة الخلاف`,
+      traits > 0 && `${number.format(traits)} ${traits > 10 ? 'ملمحًا' : 'ملامح'} من شخصيتي كما أراها`,
+    ].filter(Boolean).join('، و')}.</p>}
+  </section>;
+}

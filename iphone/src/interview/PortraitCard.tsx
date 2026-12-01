@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../community/Sheet';
 import { ChevronDown, Pencil } from '../BrandIcons';
@@ -42,6 +42,11 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false }:
 }) {
   const [open, setOpen] = useState(false);
   const [fresh, setFresh] = useState<string>();
+  // Luna runs in a modal dialog (the top layer): the card belongs to that dialog, outside
+  // the session's own transformed panes that would otherwise carry a fixed card.
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setHost(anchor.current?.closest('dialog') ?? document.body), []);
   const newest = lines[0]?.field.id, count = useRef(lines.length);
   useEffect(() => {
     const grew = lines.length > count.current;
@@ -53,9 +58,9 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false }:
   }, [lines.length, newest]);
   const partnerWord = gender === 'woman' ? 'شريكك' : gender === 'man' ? 'شريكتك' : 'الشريك';
   const groups: [PortraitLine['kind'], string][] = [['self', 'عنّي'], ['partner', `ما أتمناه في ${partnerWord}`], ['trait', 'كيف أرى نفسي']];
-  // On the page itself: the session's own entrance transforms would otherwise carry a fixed card.
   return <>
-    {createPortal(<button type="button" className="wi-portrait-card" data-empty={!lines.length || undefined} disabled={disabled}
+    <span ref={anchor} hidden/>
+    {host && createPortal(<button type="button" className="wi-portrait-card" data-empty={!lines.length || undefined} disabled={disabled}
       aria-label={`لوحتك، ${number.format(lines.length)} من ${number.format(total)}. افتحها لتراجعها`} onClick={() => setOpen(true)}>
       <span className="wi-portrait-head">
         <span className="wi-portrait-title">لوحتك</span>
@@ -64,9 +69,9 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false }:
         <ChevronDown size={16} aria-hidden="true"/>
       </span>
       {lines.length ? <span className="wi-portrait-lines" aria-hidden="true">
-        {lines.slice(0, 2).map(line => <Line key={line.field.id} line={line} partnerWord={partnerWord} fresh={line.field.id === fresh}/>)}
+        {lines.slice(0, 1).map(line => <Line key={line.field.id} line={line} partnerWord={partnerWord} fresh={line.field.id === fresh}/>)}
       </span> : <span className="wi-portrait-empty" aria-hidden="true">هنا تتشكّل صورتك، من إجاباتك أنت.</span>}
-    </button>, document.body)}
+    </button>, host)}
     {open && <Sheet title="لوحتك" className="wi-context-sheet wi-portrait-sheet" localBack swipeToDismiss onClose={() => setOpen(false)}>
       <p className="wi-portrait-sheet-lead">من {number.format(lines.length)} إجابة اخترتها. اضغط أي سطر لتعدّله.</p>
       <div className="wi-context-sheet-body">

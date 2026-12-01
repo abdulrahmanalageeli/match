@@ -10,7 +10,7 @@
   margin-inline: auto;
   display: grid;
   gap: 10px;
-  padding: 14px 18px 16px;
+  padding: 12px 18px 14px;
   border: 0;
   border-radius: 22px;
   background: linear-gradient(180deg, #6a2140 0%, #571832 100%);
@@ -51,9 +51,6 @@
   color: var(--wp-ink); font-size: 1rem; font-weight: 600; line-height: 1.55;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
-/* Older lines recede, so the newest reads first. */
-.wi-portrait-lines > .wi-portrait-line + .wi-portrait-line { opacity: .62; }
-.wi-portrait-lines > .wi-portrait-line + .wi-portrait-line strong { font-size: .9375rem; -webkit-line-clamp: 1; }
 .wi-portrait-line[data-fresh] { animation: wi-portrait-land .62s var(--wl-ease, cubic-bezier(.32,.72,0,1)) both; }
 @keyframes wi-portrait-land {
   from { opacity: 0; transform: translateY(10px); filter: blur(3px); }
@@ -62,15 +59,12 @@
 .wi-portrait-empty { color: var(--wp-soft); font-size: .9375rem; line-height: 1.6; }
 
 /* The questions scroll clear of the card. */
-body:has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 176px; }
-/* Short screens keep only the newest line. */
-@media (max-height: 700px) {
-  .wi-portrait-lines > .wi-portrait-line + .wi-portrait-line { display: none; }
-  body:has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 128px; }
-}
+:is(dialog, body):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 132px; }
+/* Anything scrolled into view (focus, an edited answer) stops above the card. */
+html:has(.wi-portrait-card), :is(dialog, body):has(> .wi-portrait-card) :is(.wi-content, .wi-shell) { scroll-padding-block-end: 140px; }
 /* While typing, the card steps aside and leaves the space to the words. */
 html[data-nf-keyboard] .wi-portrait-card { visibility: hidden; opacity: 0; }
-html[data-nf-keyboard] body:has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 0; }
+html[data-nf-keyboard] :is(dialog, body):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 0; }
 
 /* The full portrait, in a sheet. */
 .wi-portrait-sheet-lead { margin: 0; padding: 4px 18px 0; color: #705b65; font-size: .875rem; line-height: 1.6; }
@@ -111,3 +105,6 @@ html:not([data-nf-motion=reduced]) .wi-portrait-closing > :nth-child(3) { animat
 html:not([data-nf-motion=reduced]) .wi-portrait-closing > :nth-child(4) { animation-delay: .32s; }
 @keyframes wi-portrait-rise { from { opacity: 0; transform: translateY(40px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .wi-portrait-closing, .wi-portrait-closing > * { animation: none !important; } }
+/* When the page has its own bottom action (continuing after an edit), that action owns the bottom edge. */
+dialog:has(.wi-assessment-action-region:not(:empty)) > .wi-portrait-card { display: none; }
+dialog:has(.wi-assessment-action-region:not(:empty)):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 0; }

@@ -482,7 +482,7 @@ export function OpeningInsights({openingTurnId, openingText, proposals, choices,
 export function HybridAssessment({
   memberId, measurementOwner, initialField,
   portraitPartnerSourceKnown = true, statements = [],
-  choices: explicit, childrenCount, partnerChildren, direct=false, historical=false, manualCatalog, onChange, onComplete, disabled = false, completingUnavailable = false, gender, aiProposals = [], savedChoices = {}, openingTurnId, openingText = '', onClarify, onChoiceHelp, reviewOptions, reviewExtras, unresolvedPartnerIds = [], receiptInferredPartnerIds = [], actionRegion, notesRegion, headerBack = false,
+  choices: explicit, childrenCount, partnerChildren, direct=false, historical=false, manualCatalog, onChange, onComplete, disabled = false, completingUnavailable = false, gender, aiProposals = [], savedChoices = {}, openingTurnId, openingText = '', onClarify, onChoiceHelp, reviewOptions, reviewExtras, unresolvedPartnerIds = [], receiptInferredPartnerIds = [], actionRegion, notesRegion, headerBack = false, lunaNotes,
 }: {
   memberId?: string; measurementOwner?: string; initialField?:string;
   choices: Choices;
@@ -513,6 +513,8 @@ export function HybridAssessment({
   notesRegion?: HTMLDivElement | null;
   /** Registration: the page header's back arrow steps back through questions. */
   headerBack?: boolean;
+  /** Registration: Luna's notes open from the topic line instead of a row of their own. */
+  lunaNotes?: { pending: boolean; summary: string; open: () => void };
 }) {
   const composed = actionRegion !== undefined;
   const { choices, inferred, cards, fields, relevant, blocked, currentPractical } = assessmentLayout(explicit, savedChoices, { gender, historical, manualCatalog, direct, childrenCount, partnerChildren, unresolvedPartnerIds });
@@ -792,8 +794,10 @@ export function HybridAssessment({
   const openTraits = topic && personalityTopic && !editField
     ? topic.fields.filter(field => !selected(field, choices) || history.some(point => point.fieldId === field.id))
     : [];
-  const summarized = topic && !personalityTopic ? topic.fields.filter(field =>
-    field !== activeField && fields.includes(field) && selected(field, choices)) : [];
+  const summarized = composed
+    ? (card && activeField === card.partner && !card.selfOnly && selected(card.self, choices) ? [card.self] : [])
+    : topic && !personalityTopic ? topic.fields.filter(field =>
+      field !== activeField && fields.includes(field) && selected(field, choices)) : [];
   const reviewHelp = !card && <>
     {completingUnavailable && <p className="wi-small" role="status">يمكنك مراجعة الإجابات ريثما يكتمل تحليل كلامك.</p>}
     {onClarify && <div className="wi-hybrid-secondary">
@@ -810,8 +814,19 @@ export function HybridAssessment({
   </div>;
   return <section className="wi-hybrid" data-composed={composed || undefined} data-registration={headerBack || undefined} aria-labelledby={headingId}>
     {!direct && (!composed || !card) && <LunaSessionSteps current={card ? 'اختياراتك' : 'المراجعة'}/>}
+    {lunaNotes && !card && <button type="button" className="wi-luna-notes-row" aria-haspopup="dialog" onClick={lunaNotes.open}>
+      <img src="/brand/wudayn-emblem-v2.png" width="16" height="19" alt=""/>
+      <span><strong>ملاحظات لونا</strong><small>{lunaNotes.summary}{lunaNotes.pending ? ' · تحتاج مراجعتك' : ''}</small></span>
+      {lunaNotes.pending && <i className="wi-luna-notes-dot" aria-hidden="true"/>}
+      <ChevronDown size={15} aria-hidden="true"/>
+    </button>}
     {activeField && <div className="wi-question-route" data-active-field={activeField.id}>
       {headerBack && card && <h1 id={headingId} ref={heading} tabIndex={-1} className="wi-route-title">{topic?.title ?? activeField.label}</h1>}
+      <span className="wi-route-actions">
+      {lunaNotes && <button type="button" className="wi-route-notes" aria-haspopup="dialog"
+        aria-label={`ملاحظات لونا، ${lunaNotes.summary}${lunaNotes.pending ? '، تحتاج مراجعتك' : ''}`} onClick={lunaNotes.open}>
+        <img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>{lunaNotes.pending && <i aria-hidden="true"/>}
+      </button>}
       <button type="button" className="wi-question-route-trigger" aria-haspopup="dialog" aria-expanded={navigatorOpen}
         onClick={event => {
           event.currentTarget.focus({preventScroll: true});
@@ -822,8 +837,8 @@ export function HybridAssessment({
         </span>
         <span className="wi-question-count">كل الأسئلة<ChevronDown size={15} aria-hidden="true"/></span>
       </button>
-      {composed && <progress className="wi-assessment-progress" value={fields.length - available}
-        max={fields.length} aria-label="الأسئلة التي لها إجابة"/>}
+      </span>
+
       {navigatorOpen && <Sheet title="كل الأسئلة" className="wi-context-sheet wi-question-sheet" localBack swipeToDismiss
         onClose={() => setNavigatorOpen(false)}>
         <p className="wi-route-overview">
@@ -910,7 +925,8 @@ export function HybridAssessment({
         </div>}
         {openTraits.length > 0 ? <div className="wi-topic-traits">{openTraits.map(field =>
           <ChoiceCard key={field.id} field={field} value={selected(field, choices)?.code} disabled={disabled}
-            onChoose={code => commitField(field, code)} compact composed={composed} help={helpFor(field)}
+            onChoose={code => commitField(field, code)} compact composed={composed}
+            help={!composed || field === (openTraits.find(item => !selected(item, choices)) ?? openTraits[0]) ? helpFor(field) : undefined}
             evidence={field === activeField ? questionEvidence : null}/>)}</div>
           : showChoiceCard && <ChoiceCard key={activeField.id} shared={Boolean(sharedPrompt)} field={displayField} value={selected(activeField, choices)?.code}
           onChoose={code => commitField(activeField, code, Boolean(sharedPrompt))} disabled={disabled}

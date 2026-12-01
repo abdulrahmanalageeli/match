@@ -570,3 +570,22 @@ html[data-nf-keyboard] .cm-sheet.wi-context-sheet {
   display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; margin-block: 2px -2px; padding: 4px 0;
   border: 0; background: none; color: var(--muted); font: inherit; font-size: .8125rem; text-decoration: underline; text-underline-offset: 3px;
 }
+
+/* Registration: one quiet line above each question — the topic, Luna's notes, and «كل الأسئلة».
+   Progress lives in the page header and in «لوحتك», so the line carries no bar of its own. */
+.wi-hybrid[data-registration] .wi-question-route { padding-block: 2px 6px; }
+.wi-route-actions { display: inline-flex; align-items: center; gap: 4px; }
+.wi-route-notes {
+  position: relative; display: grid; place-items: center; inline-size: 40px; block-size: 40px;
+  border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.wi-route-notes img { inline-size: 18px; block-size: 21px; object-fit: contain; }
+.wi-route-notes i { position: absolute; inset-block-start: 8px; inset-inline-end: 7px; inline-size: 7px; block-size: 7px; border-radius: 50%; background: #68213c; box-shadow: 0 0 0 2px #fff; }
+.wi-route-notes:active { background: #f5eef1; }
+.wi-route-notes:focus-visible { outline: 2px solid #68213c; outline-offset: 1px; }
+/* Your own answer beside its partner question: a single quiet line, editable. */
+.wi-hybrid[data-composed] .wi-topic-answers { margin: 0 0 4px; border: 0; }
+.wi-hybrid[data-composed] .wi-topic-answer { min-height: 40px; padding: 2px 0; border: 0; justify-content: flex-start; gap: 8px; color: #7a5d6b; }
+.wi-hybrid[data-composed] .wi-topic-answer > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.wi-hybrid[data-composed] .wi-topic-answer strong { color: var(--hybrid-ink, #432f3a); font-weight: 600; }
+.wi-hybrid[data-composed] .wi-topic-answer svg { color: #a08c96; }

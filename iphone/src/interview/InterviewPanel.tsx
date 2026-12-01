@@ -803,7 +803,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           </div>}
           {!direct && !responding && !clarifying && (!lunaNotes || !lunaStarted) && reflection}
           {responding && <p className="wi-coverage-note" role="status"><TypingDots/> لونا تقرأ رسالتك. تقدر تكمل الاختيارات الآن.</p>}
-          {lunaNotes && !clarifying && <button type="button" className="wi-luna-notes-row" aria-haspopup="dialog" onClick={() => setNotesOpen(true)}>
+          {lunaNotes && !clarifying && !composedAssessment && <button type="button" className="wi-luna-notes-row" aria-haspopup="dialog" onClick={() => setNotesOpen(true)}>
             <img src="/brand/wudayn-emblem-v2.png" width="16" height="19" alt=""/>
             <span><strong>ملاحظات لونا</strong><small>{statements.length ? `${number(statements.length)} من كلامك` : 'من حوارك'}{notesPending ? ' · تحتاج مراجعتك' : ''}</small></span>
             {notesPending && <i className="wi-luna-notes-dot" aria-hidden="true"/>}
@@ -840,7 +840,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             <small id="wi-clarification-count">{number(answer.length)} من {number(answerLimit)} حرف</small>
             <button className="wi-link" type="button" disabled={actionBlocked} onClick={() => { changeAnswer(''); setClarifying(false); }}>إلغاء التوضيح</button>
           </form>}
-          <HybridAssessment statements={direct ? undefined : statements} initialField={initialField} measurementOwner={measurementOwner} memberId={auth.token} direct={direct} historical={doc.promptVersion==='wudayn-interview-4'} {...family} choices={structuredChoices} savedChoices={savedStructuredChoices} aiProposals={aiProposals} openingTurnId={openingTurnId} openingText={openingTurnId ? doc.turns[0].answer : undefined} onChange={(next, changedIds) => { setLunaStarted(true); changeStructuredChoices(next, changedIds); }} notesRegion={lunaNotes ? notesRegion : undefined} headerBack={Boolean(registration && header)}
+          <HybridAssessment lunaNotes={lunaNotes && !clarifying && composedAssessment ? { pending: notesPending, summary: statements.length ? `${number(statements.length)} من كلامك` : 'من حوارك', open: () => setNotesOpen(true) } : undefined} statements={direct ? undefined : statements} initialField={initialField} measurementOwner={measurementOwner} memberId={auth.token} direct={direct} historical={doc.promptVersion==='wudayn-interview-4'} {...family} choices={structuredChoices} savedChoices={savedStructuredChoices} aiProposals={aiProposals} openingTurnId={openingTurnId} openingText={openingTurnId ? doc.turns[0].answer : undefined} onChange={(next, changedIds) => { setLunaStarted(true); changeStructuredChoices(next, changedIds); }} notesRegion={lunaNotes ? notesRegion : undefined} headerBack={Boolean(registration && header)}
             actionRegion={composedAssessment ? assessmentActions : undefined}
             onChoiceHelp={hybridReady && !structuredReceipt ? async (fieldId, description, priorAnswer) => {
               const result = await requestInterview(auth, {

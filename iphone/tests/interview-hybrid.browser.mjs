@@ -229,7 +229,8 @@ try {
   const activeGroup = async () => card.locator(`.wi-hybrid-field[data-field-id="${await activeId()}"]`);
   const topic = page.locator('.wi-hybrid-stage');
   assert.equal(await page.locator('.wi-living-portrait, .wi-draft-review').count(), 0);
-  assert.equal(await page.locator('.wi-assessment-progress').count(), 1);
+  assert.equal(await page.locator('.wi-assessment-progress').count(), 0, 'progress lives in the header and «لوحتك»');
+  assert.equal(await page.locator('.wi-portrait-card').count(), 1);
   assert.equal(await page.locator('.wi-luna-steps').count(), 0, 'active questions show one progress indicator');
   assert.equal(await routeToggle.getAttribute('aria-haspopup'), 'dialog');
   assert.equal(await page.locator('.wi-question-topic').count(), 0);

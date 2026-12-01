@@ -22,6 +22,7 @@ import { parentingApplicable } from '../compatibility/parenting.mjs';
 import type { PartnerCriteria } from '../compatibility/marriage';
 import { dimensionsForVersion, hasPartnerQuestion } from '../compatibility/model';
 import { personalityQuestionsFor } from '../compatibility/personality';
+import { optionLabel, questionPrompt } from '../compatibility/question-voice.mjs';
 import { MotionPressButton } from '../motion/Reanimated';
 import type { InterviewSelection } from './model';
 import type { InterviewChoiceHelp, InterviewProposal, InterviewStatement } from './types';
@@ -88,7 +89,6 @@ const historicalTraitsByDimension: Record<string, string[]> = {
   repair_after_conflict: ['support'],
 };
 
-const workLabels: Record<string, string> = memberAr.womanWork;
 const helpScenarios: Record<string, string> = {
   'preference:shared_budget:self': 'لو زادت مصاريف البيت هذا الشهر، كيف تحبّ أن ترتّبا الميزانية؟',
   'preference:family_boundaries:self': 'لو اقترح أحد الأهل تغيير قرار يخصّ بيتكما، كيف تحبّ أن تتعاملا معه؟',
@@ -114,23 +114,19 @@ function makeThemeCards(gender?: Gender, historical = false, manualCatalog?: Cat
   return ordered.map(theme => ({
     cards: theme.dimensions.map((id): Card => {
       const dimension = topics.find(item => item.id === id)!;
-      const femaleWork = gender === 'woman' && id === 'wife_work';
       return {
         selfOnly: !hasPartnerQuestion(id, practicalVersion),
         self: {
           id: `preference:${id}:self`,
           label: dimension.title,
-          prompt: femaleWork ? 'هل ترغبين في العمل بعد الزواج؟' : dimension.selfPrompt,
-          options: dimension.options.map(option => ({
-            code: option.code,
-            label: femaleWork ? (workLabels[option.code] ?? option.self) : option.self,
-          })),
+          prompt: questionPrompt(id, 'self', gender, dimension.selfPrompt),
+          options: dimension.options.map(option => ({ code: option.code, label: optionLabel(id, 'self', option.code, gender, option.self) })),
         },
         partner: {
           id: `preference:${id}:partner`,
           label: dimension.title,
-          prompt: dimension.partnerPrompt,
-          options: dimension.options.map(option => ({ code: option.code, label: option.partner })),
+          prompt: questionPrompt(id, 'partner', gender, dimension.partnerPrompt),
+          options: dimension.options.map(option => ({ code: option.code, label: optionLabel(id, 'partner', option.code, gender, option.partner) })),
         },
         personality: [...(layout[id] ?? []), ...(id === lastId ? remaining : [])].map(questionId => {
           const question = questions.find(item => item.id === questionId)!;

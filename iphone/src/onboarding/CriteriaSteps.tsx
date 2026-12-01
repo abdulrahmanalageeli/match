@@ -15,23 +15,28 @@ const sensitiveCriteria: Criterion[] = ['skinTone','tribalBackground'];
 const dressCriteria: Criterion[] = ['dressStyle','dressFlexibility'];
 
 function criterionTitle(key: Criterion, gender?: string) {
-  const partner = gender === 'man' ? 'شريكتك' : 'شريكك';
+  // Said to the member in their own gender, about a partner of the other.
+  const man = gender !== 'woman';
+  const partner = man ? 'شريكتك' : 'شريكك';
+  const accept = man ? 'تقبل' : 'تقبلين';
   return ({
-    sharedLanguage: 'هل تشترط لغة مشتركة؟',
-    education: `وش المؤهل اللي تفضّله في ${partner}؟`,
+    sharedLanguage: man ? 'هل تشترط لغة مشتركة؟' : 'هل تشترطين لغة مشتركة؟',
+    education: `وش المؤهل اللي ${man ? 'تفضّله' : 'تفضّلينه'} في ${partner}؟`,
     profession: `وش مجال العمل اللي يناسبك في ${partner}؟`,
     height: `كم الطول المناسب ل${partner}؟`,
     weight: `كم الوزن المناسب ل${partner}؟`,
     skinTone: 'وش لون البشرة اللي يناسبك؟',
     dressStyle: 'لباس شريكتك الحالي',
     dressFlexibility: 'انفتاحها على تغيير اللباس',
-    tribalBackground: 'هل تقبل شريكًا قبليًا أو غير قبلي؟',
-    nationality: 'وش الجنسيات اللي تقبلها؟',
-    maritalStatus: 'وش الحالات الاجتماعية اللي تقبلها؟',
-    children: `هل تقبل ${gender === 'man' ? 'شريكة عندها' : 'شريكًا عنده'} أبناء؟`,
-    smoking: `هل تقبل ${gender === 'man' ? 'شريكة تدخّن' : 'شريكًا يدخّن'}؟`,
+    tribalBackground: man ? 'هل تقبل شريكة قبلية أو غير قبلية؟' : 'هل تقبلين شريكًا قبليًا أو غير قبلي؟',
+    nationality: `وش الجنسيات اللي ${man ? 'تقبلها' : 'تقبلينها'}؟`,
+    maritalStatus: `وش الحالات الاجتماعية اللي ${man ? 'تقبلها' : 'تقبلينها'}؟`,
+    children: `هل ${accept} ${man ? 'شريكة عندها' : 'شريكًا عنده'} أبناء؟`,
+    smoking: `هل ${accept} ${man ? 'شريكة تدخّن' : 'شريكًا يدخّن'}؟`,
   } satisfies Record<Criterion, string>)[key];
 }
+/** Notes address women in the feminine. */
+const womanNote = (text: string) => text.replace(/اختر(?=\s|،|$)/g, 'اختاري').replace(/حدّد(?=\s)/g, 'حدّدي');
 const criterionNotes: Partial<Record<Criterion, string>> = {
   sharedLanguage: 'لغة واحدة على الأقل من اللغات التي تتحدثها.',
   education: 'اختر الأهمية، ثم المؤهلات التي تناسبك.',
@@ -137,7 +142,7 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
   }
 
   const title = step === 'extra' ? extra!.title : step === 'done' ? 'معاييرك محفوظة' : criterionTitle(step, gender);
-  const note = step === 'extra' ? extra!.note : step === 'done' ? 'تقدر تكمّل، أو تراجع معاييرك وتعدّلها.' : criterionNotes[step];
+  const note = step === 'extra' ? extra!.note : step === 'done' ? (gender === 'woman' ? 'تقدرين تكمّلين، أو تراجعين معاييرك وتعدّلينها.' : 'تقدر تكمّل، أو تراجع معاييرك وتعدّلها.') : (gender === 'woman' && criterionNotes[step] ? womanNote(criterionNotes[step]!) : criterionNotes[step]);
   return <section ref={container} className="wd-signup-slides wd-criteria-steps" aria-label="معايير الشريك" data-chapter="criteria" data-question={step}>
     <div className="wd-slide-content">
       <div className="wd-slide-heading">

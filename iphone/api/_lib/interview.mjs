@@ -1,5 +1,4 @@
 import { completeLuna, LunaContentError } from './luna-safety.mjs';
-import memberAr from '../../src/member-ar.json' with { type: 'json' };
 import OpenAI from 'openai';
 import { checkCatalogAnswers, directCarryForward, eligibleCarryForward, explicitPartnerChildren, explicitSelfChildren, genericEvidence, groundHybridChoices } from './interview-grounding.mjs';
 import { randomUUID } from 'node:crypto';
@@ -11,6 +10,7 @@ import topics from '../../src/interview/catalog.json' with { type: 'json' };
 import partnerDefaults from '../../src/interview/partner-defaults.json' with { type: 'json' };
 import { assessment, assessmentScope, historicalAssessment, currentAssessment } from './interview-assessment.mjs';
 import { parentingApplicable, parentingContext } from '../../src/compatibility/parenting.mjs';
+import { optionLabel, questionPrompt } from '../../src/compatibility/question-voice.mjs';
 import scenarios from '../../src/beena/catalog.json' with { type: 'json' };
 
 import profileCatalog from '../../src/interview/profile-catalog.json' with { type: 'json' };
@@ -522,13 +522,11 @@ export function redactSensitiveInterviewText(value) {
 function choiceHelpRequest(input, memberGender) {
   const field = assessment().requiredFields.find(item => item.id === input.fieldId);
   const preference = assessment().preferenceById.get(field.fieldId);
-  const femaleWork = field.id === 'preference:wife_work:self' && (memberGender ?? input.gender) === 'woman';
-  const womanWorkLabels = memberAr.womanWork;
+  const gender = memberGender ?? input.gender;
   const question = field.kind === 'personality' ? assessment().personalityById.get(field.fieldId).prompt
-    : femaleWork ? 'هل ترغبين في العمل بعد الزواج؟'
-      : field.side === 'self' ? preference.selfPrompt : preference.partnerPrompt;
+    : questionPrompt(preference.id, field.side, gender, field.side === 'self' ? preference.selfPrompt : preference.partnerPrompt);
   const options = field.kind === 'personality' ? assessment().options : preference.options.map(option => ({
-    code: option.code, label: femaleWork ? womanWorkLabels[option.code] ?? option.self : option[field.side],
+    code: option.code, label: optionLabel(preference.id, field.side, option.code, gender, option[field.side]),
   }));
   const codes = options.map(option => option.code);
   const clean = value => redactSensitiveInterviewText(value.replace(/[٠-٩۰-۹]/g, digit => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10))).text;

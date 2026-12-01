@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import {applicableDimensions,hasPartnerQuestion,practicalAnswerKeys} from '../src/compatibility/practical-catalog.ts';
 import * as sharedDecisions from '../src/compatibility/sharedDecisions.ts';
+import * as voice from '../src/compatibility/question-voice.mjs';
 import catalog from '../src/compatibility/catalog.json' with { type: 'json' };
 import scenarios from '../src/beena/catalog.json' with { type: 'json' };
 import { hasPreferenceAnswer, hasScenarioAnswer } from '../src/onboarding/remainingAssessments.ts';
@@ -26,6 +27,7 @@ function mount(name, initial) {
     if (name === '../member-copy.ts') return { default: memberAr };
     if(name==='react')return react;
     if(name==='./sharedDecisions')return sharedDecisions;
+    if(name==='./question-voice.mjs')return voice;
     if(name==='react/jsx-runtime')return{jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({type,props,key})};
     if(name==='../BrandIcons')return icons;
     if(name==='../onboarding/remainingAssessments')return{hasPreferenceAnswer,hasScenarioAnswer};

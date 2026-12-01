@@ -254,7 +254,7 @@ async function register(browser, gender) {
         await page.waitForFunction(previous=>document.querySelector('.wd-signup-slides[data-chapter=details]')?.dataset.question!==previous,before);
       }
       assert.deepEqual(topics,[1,2,3,4,5,6,7]);
-      await page.getByRole('heading',{name:'كيف تتخيّل حياتكم الزوجية؟',exact:true}).waitFor();
+      await page.getByRole('heading',{name:/^كيف تتخيّل(ين)? حياتكم الزوجية؟$/}).waitFor();
       await next(); await chapter('review');
       assert.equal(await integrity.isChecked(),false,'returning from corrections requires a fresh acknowledgment');
     }

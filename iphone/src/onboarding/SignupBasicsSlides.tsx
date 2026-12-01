@@ -49,24 +49,27 @@ function detailTitle(key: DetailQuestion, gender?: string) {
   const woman = gender === 'woman';
   return ({
     body: 'كم طولك ووزنك؟', skinTone: 'وش أقرب درجة للون بشرتك؟', dress: 'وش لباسك الحالي؟',
-    languages: 'وش اللغات اللي تتحدثها؟', languageOpenness: 'إذا اختلفت لغتكما، وش يناسبك؟',
+    languages: woman ? 'وش اللغات اللي تتحدثينها؟' : 'وش اللغات اللي تتحدثها؟', languageOpenness: 'إذا اختلفت لغتكما، وش يناسبك؟',
     nationality: 'جنسيتك وأصلك', tribal: 'خلفيتك القبلية',
-    marriageTimeline: 'متى تود إتمام الزواج؟', meetingPreference: 'كيف تفضّل ترتيب اللقاء؟',
+    marriageTimeline: woman ? 'متى تتمنين يتم الزواج نفسه؟' : 'متى تتمنى يتم الزواج نفسه؟',
+    meetingPreference: woman ? 'كيف تفضّلين ترتيب اللقاء؟' : 'كيف تفضّل ترتيب اللقاء؟',
     maritalStatus: 'حالتك الاجتماعية', polygynyPreference: woman ? 'وش موقفك من التعدد؟' : 'وش موقفك من التعدد مستقبلًا؟',
-    childrenCount: 'كم عدد أبنائك؟', smoking: 'هل تدخّن؟',
-    religiousAffiliation: 'مذهبك', prayerPractice: 'الصلاة في حياتك', plans: 'كيف تتخيّل حياتكم الزوجية؟',
+    childrenCount: 'كم عدد أبنائك؟', smoking: woman ? 'هل تدخّنين؟' : 'هل تدخّن؟',
+    religiousAffiliation: 'مذهبك', prayerPractice: 'الصلاة في حياتك', plans: woman ? 'كيف تتخيّلين حياتكم الزوجية؟' : 'كيف تتخيّل حياتكم الزوجية؟',
   } satisfies Record<DetailQuestion, string>)[key];
 }
 function detailSubtitle(key: DetailQuestion, gender?: string) {
+  const woman = gender === 'woman';
+  const choose = woman ? 'اختاري' : 'اختر';
   return ({
-    body: 'يظهر في ملفك بالأرقام التي تكتبها.', skinTone: 'اختر الدرجة الأقرب لك.',
-    dress: 'اختياري. تقدرين تتركينه دون إجابة.', languages: 'اختر كل لغة تتحدثها.',
+    body: 'يظهر في ملفك بالأرقام التي تكتبها.', skinTone: `${choose} الدرجة الأقرب لك.`,
+    dress: 'اختياري. تقدرين تتركينه دون إجابة.', languages: woman ? 'اختاري كل لغة تتحدثينها.' : 'اختر كل لغة تتحدثها.',
     nationality: 'مدينة الأصل اختيارية.', tribal: 'اختياري. يظهر في ملفك بموافقتك.',
-    marriageTimeline: 'إذا وجدت الشخص المناسب.', meetingPreference: 'واللقاء قبل الخطوة الرسمية.',
-    polygynyPreference: gender === 'woman' ? 'الزواج برجل متزوج، أو التعدد لاحقًا.' : undefined,
-    childrenCount: 'اختر «دون أبناء» إن لم يكن لديك أبناء.', smoking: 'اختر ما تستخدمه غالبًا.',
+    marriageTimeline: 'الزواج نفسه، بعد الخطوة الرسمية. يظهر في ملفك.', meetingPreference: 'واللقاء قبل الخطوة الرسمية.',
+    polygynyPreference: woman ? 'الزواج برجل متزوج، أو التعدد لاحقًا.' : undefined,
+    childrenCount: `${choose} «دون أبناء» إن لم يكن لديك أبناء.`, smoking: woman ? 'اختاري ما تستخدمينه غالبًا.' : 'اختر ما تستخدمه غالبًا.',
     religiousAffiliation: 'اختياري. يظهر في ملفك بموافقتك.', prayerPractice: 'اختياري. يظهر في ملفك بموافقتك.',
-    plans: 'اختياري. اختر اللي تحب يظهر في ملفك، وإجابات التوافق تبقى خاصة.',
+    plans: woman ? 'اختياري. اختاري اللي تحبين يظهر في ملفك، وإجابات التوافق تبقى خاصة.' : 'اختياري. اختر اللي تحب يظهر في ملفك، وإجابات التوافق تبقى خاصة.',
   } as Partial<Record<DetailQuestion, string>>)[key];
 }
 const storyTitles = ['عملك ودراستك','خلّنا نسمع منك','ثلاث لمحات عنك','وش يعبّر عن استعدادك للزواج؟'];
@@ -179,7 +182,7 @@ function detailStepError(id: number, p: Answers, required: boolean, sensitive: b
       return !b.preferredLanguage||!b.spokenLanguages.includes(b.preferredLanguage)?'اختر لغة التواصل المفضّلة من اللغات التي تتحدثها.':null;
     case 21: return required&&!b.languageOpenness?'حدّد ما يناسبك إذا اختلفت لغتكما.':null;
     case 30: return required&&!b.nationality?'اختر جنسيتك.':null;
-    case 40: return required&&!b.marriageTimeline?'حدّد متى تود إتمام الزواج.':null;
+    case 40: return required&&!b.marriageTimeline?(p.gender==='woman'?'حدّدي متى تتمنين يتم الزواج.':'حدّد متى تتمنى يتم الزواج.'):null;
     case 41: return required&&!b.meetingPreference?'حدّد كيف تفضّل ترتيب اللقاء.':null;
     case 50:
       if(b.maritalStatus==='married'&&p.gender!=='man')return 'هذا المسار لا يتيح البحث عن زواج لحساب امرأة متزوجة حاليًا.';
@@ -335,7 +338,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
     ? (optionalPublication ? 'المعالجة مطلوبة للتسجيل، وعرض التفاصيل للأعضاء باختيارك.' : 'التسجيل يتطلب موافقتين منفصلتين للمعالجة والعرض.') : undefined;
   const subtitle = genderScreen ? 'حتى نخاطبك بصيغتك، ونعرض ملفك للطرف المناسب.'
     : chapter === 'identity' && visibleIndex === 3 ? 'نسأل لنعرّفك على من يناسب وضعك.'
-    : formalTiming ? `أول خطوة رسمية: ${formalTiming}. بقي توقيت الزواج نفسه.`
+    : formalTiming ? `قلت للونا عن أول خطوة رسمية: «${formalTiming}». هنا الزواج نفسه، ويظهر في ملفك.`
     : detailsComplete ? 'تقدر تكمّل، أو تراجع اختياراتك وتضيف تفاصيل اختيارية.'
     : question && !showingPrivacy ? detailSubtitle(question.key,p.gender)
     : chapter === 'story' && shows(1) && !draftReady ? 'وش تحب يعرف عنك الطرف الآخر؟' : consentHint;
@@ -442,7 +445,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       </>}
       {question?.key === 'meetingPreference' && !basics.meetingPreference && nextStep && /(?:مقابل|نتقابل|أقابل|اقابل|لقاء|نلتقي|ألتقي|التقي|الشوفة|النظرة الشرعية)/u.test(nextStep) &&
         <details className="nf-intake-draft-help"><summary>عن اللقاء، قلت للونا</summary><p dir="auto">{nextStep}</p></details>}
-      {chapter==='details'&&!showingPrivacy&&question&&<MarriageBasicsFields question={question.key} fields={remaining?.filter(item=>item.slide===topicIndex).map(item=>item.field)} activeSection={details[topicIndex-1]} required={required} skinRequired={consents.sensitiveProfile} value={basics} gender={p.gender} sensitiveAllowed={consents.sensitiveProfile} onChange={marriageBasics=>answer({marriageBasics})}/>}
+      {chapter==='details'&&!showingPrivacy&&question&&<MarriageBasicsFields lunaAnswers={p.surveyAnswers} question={question.key} fields={remaining?.filter(item=>item.slide===topicIndex).map(item=>item.field)} activeSection={details[topicIndex-1]} required={required} skinRequired={consents.sensitiveProfile} value={basics} gender={p.gender} sensitiveAllowed={consents.sensitiveProfile} onChange={marriageBasics=>answer({marriageBasics})}/>}
               {chapter==='details' && index===0 && question && !showingPrivacy && required && (!reviewing || Boolean(missingDetails?.length)) && consents.sensitiveProfile && <details className="nf-intake-draft-help"><summary>تعديل التفاصيل المحفوظة وإضافة الاختياري</summary>
           <p>{reviewing ? 'تقدر تعدّل أي إجابة قبل الإرسال.' : 'تقدر ترجع لها في المراجعة الأخيرة.'}</p>
           <button type="button" className="nf-intake-policy" aria-pressed={allDetails} onClick={()=>setAllDetails(!allDetails)}>{allDetails?'عرض الأسئلة المتبقية فقط':'عرض كل تفاصيل الملف'}</button>

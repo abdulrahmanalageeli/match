@@ -1,6 +1,6 @@
 import { completeLuna } from './luna-safety.mjs';
 import { assessment } from './interview-assessment.mjs';
-import member from '../../src/member-ar.json' with { type: 'json' };
+import { optionLabel, questionPrompt } from '../../src/compatibility/question-voice.mjs';
 
 const normalize = text => text.normalize('NFKC').replace(/[\u064B-\u065F\u0670ـ]/gu, '').replace(/[إأآ]/gu, 'ا').replace(/[.،,!؟\s]+$/u, '').trim();
 const emptyIntent = /^(?:(?:انا )?(?:ارغب (?:في |ب)|اريد |ابغى |ابي |اتمنى ))?(?:الزواج(?: وبناء اسرة)?|بناء اسرة|تكوين اسرة)$/u;
@@ -152,9 +152,8 @@ export async function groundHybridChoices(proposals, turns, gender, verify, prev
       const trait = assessment().traits.find(item => item.id === p.fieldId);
       if (trait) return { id:p.id, question:trait.prompt, options:assessment().options };
       const field = assessment().dimensions.find(item => item.id === p.fieldId);
-      const femaleWork = gender === 'woman' && p.id === 'preference:wife_work:self';
-      return { id:p.id, question:femaleWork ? 'هل ترغبين في العمل بعد الزواج؟' : field[p.side + 'Prompt'],
-        options:field.options.map(o => ({code:o.code, label:femaleWork ? member.womanWork[o.code] : o[p.side]})) };
+      return { id:p.id, question:questionPrompt(field.id, p.side, gender, field[p.side + 'Prompt']),
+        options:field.options.map(o => ({code:o.code, label:optionLabel(field.id, p.side, o.code, gender, o[p.side])})) };
     });
     // Blind recoding: the second reader sees all options and the transcript,
     // never the first reader's proposed code, rationale or selected substring.

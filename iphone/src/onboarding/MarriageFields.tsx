@@ -120,7 +120,7 @@ function LanguageFields({ value, fields, ask = () => true, inline = false, requi
 /** One question of the personal details, shown on its own screen during registration. */
 export type DetailQuestion = 'body'|'skinTone'|'dress'|'languages'|'languageOpenness'|'nationality'|'tribal'|'marriageTimeline'|'meetingPreference'|'maritalStatus'|'polygynyPreference'|'childrenCount'|'smoking'|'religiousAffiliation'|'prayerPractice'|'plans';
 
-export function MarriageBasicsFields({ value = {}, gender, onChange, sensitiveAllowed = true, required = false, activeSection, skinRequired = false, eligibilityOnly = false, fields, question }: { question?: DetailQuestion; fields?: (keyof MarriageBasics)[]; eligibilityOnly?: boolean; activeSection?: string; skinRequired?: boolean; required?: boolean; value?: MarriageBasics; gender?: string; onChange: (value: MarriageBasics) => void; sensitiveAllowed?: boolean }) {
+export function MarriageBasicsFields({ lunaAnswers, value = {}, gender, onChange, sensitiveAllowed = true, required = false, activeSection, skinRequired = false, eligibilityOnly = false, fields, question }: { lunaAnswers?: Readonly<Record<string, string>>; question?: DetailQuestion; fields?: (keyof MarriageBasics)[]; eligibilityOnly?: boolean; activeSection?: string; skinRequired?: boolean; required?: boolean; value?: MarriageBasics; gender?: string; onChange: (value: MarriageBasics) => void; sensitiveAllowed?: boolean }) {
   const [reveal, setReveal] = useState<string | null>(null);
   function revealMissing(event: FocusEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return;
@@ -137,6 +137,16 @@ export function MarriageBasicsFields({ value = {}, gender, onChange, sensitiveAl
     requestAnimationFrame(() => root.querySelector<HTMLElement>(`[data-section="${title}"] > summary`)?.focus());
   }
   const change = (patch: Partial<MarriageBasics>) => onChange({ ...value, ...patch });
+  // Luna already asked about housing, household expenses and whether to have children:
+  // those rows stay out of the plans, and their public form is offered from Luna's answers.
+  const planRows = (['housingPlan','weddingStyle','expenseSharing','childrenTiming'] as const).filter(key =>
+    !(key === 'housingPlan' && lunaAnswers?.housing_arrangement) && !(key === 'expenseSharing' && lunaAnswers?.financial_provision)
+    && !(key === 'childrenTiming' && lunaAnswers?.children_plan === 'B'));
+  // The wedding itself cannot come before the first formal step the member gave Luna.
+  const formalStep = lunaAnswers?.marriage_timeline;
+  const timelineChoices = Object.fromEntries(Object.entries(marriageTimelineLabels).filter(([key]) =>
+    formalStep === 'C' ? !['within_3_months','three_to_six_months','six_to_twelve_months'].includes(key)
+      : formalStep === 'B' ? !['within_3_months','three_to_six_months'].includes(key) : true)) as typeof marriageTimelineLabels;
   const family = familyContext(gender, value);
   const show = (field: keyof MarriageBasics) => !fields || fields.includes(field);
   // On a one-question screen the question itself is the page title.
@@ -148,7 +158,7 @@ export function MarriageBasicsFields({ value = {}, gender, onChange, sensitiveAl
     <Group activeSection={activeSection} title="خطط الحياة الزوجية" note="السكن، والمصاريف، وحفل الزواج، وتوقيت الإنجاب" icon={Home}>
       {activeSection ? <>
         {!question && <p className="wd-plan-intro">تقدر تضيف اللي تبي يظهر في ملفك. إجابات التوافق تبقى خاصة.</p>}
-        {(['housingPlan','weddingStyle','expenseSharing','childrenTiming'] as const).map(key => {
+        {planRows.map(key => {
           const question = marriagePlanQuestions[key];
           const selected = marriagePlanLabel(key, value[key]) ? value[key] : undefined;
           return <ChoiceSelect key={key} label={question.label} sheetTitle={question.question} value={selected ?? ''}
@@ -157,7 +167,7 @@ export function MarriageBasicsFields({ value = {}, gender, onChange, sensitiveAl
             onChange={answer => change({ [key]: answer || undefined })}/>;
         })}
       </> : <>
-        {marriagePlanKeys.map(key => <Choices key={key} title={marriagePlanQuestions[key].question} value={value[key]} labels={marriagePlanQuestions[key].options} onChange={answer => change({[key]:answer})}/>)}
+        {planRows.map(key => <Choices key={key} title={marriagePlanQuestions[key].question} value={value[key]} labels={marriagePlanQuestions[key].options} onChange={answer => change({[key]:answer})}/>)}
         <small>سؤال توقيت الإنجاب لمن يرغب فيه؛ اتركه دون إجابة إن لم يكن مناسبًا لك.</small>
       </>}
     </Group>
@@ -181,7 +191,7 @@ export function MarriageBasicsFields({ value = {}, gender, onChange, sensitiveAl
       {ask('tribal') && !fields && sensitiveAllowed && value.tribalBackground === "tribal" && <label>اسم القبيلة — اختياري<input value={value.tribeName ?? ""} maxLength={80} onChange={e => change({ tribeName: e.target.value })} placeholder="أضفه فقط إن رغبت بإظهاره" /></label>}
     </Group>
     <Group activeSection={activeSection} title="بداية تناسبك" note="توقيت الزواج وطريقة اللقاء" icon={Clock3} open={reveal === "بداية تناسبك"} summary={value.marriageTimeline ? `الزواج ${marriageTimelineLabels[value.marriageTimeline]}` : value.meetingPreference ? 'تفضيل اللقاء محدد' : undefined}>
-      {ask('marriageTimeline') && show('marriageTimeline') && <Choices title="متى تود إتمام الزواج إذا وجدت الشخص المناسب؟" required={required} value={value.marriageTimeline} labels={marriageTimelineLabels} onChange={marriageTimeline => change({ marriageTimeline })} />}
+      {ask('marriageTimeline') && show('marriageTimeline') && <Choices title={gender === 'woman' ? 'متى تتمنين يتم الزواج نفسه إذا وجدتِ الشخص المناسب؟' : 'متى تتمنى يتم الزواج نفسه إذا وجدت الشخص المناسب؟'} required={required} value={value.marriageTimeline} labels={timelineChoices} onChange={marriageTimeline => change({ marriageTimeline })} />}
       {ask('meetingPreference') && show('meetingPreference') && <Choices title="كيف تفضّل ترتيب اللقاء والخطوة الرسمية؟" required={required} value={value.meetingPreference} labels={meetingPreferenceLabels} onChange={meetingPreference => change({ meetingPreference })} />}
     </Group>
     <Group activeSection={activeSection} title="الزواج والتعدد" note="وضعك الحالي وما تقبله مستقبلًا" icon={Heart} open={reveal === "الزواج والتعدد"} summary={[value.maritalStatus && maritalLabels[value.maritalStatus], value.currentWives && (value.currentWives === 1 ? 'زوجة واحدة' : value.currentWives === 2 ? 'زوجتان' : `${arabicNumber(value.currentWives)} زوجات`)].filter(Boolean).join(' · ')}>

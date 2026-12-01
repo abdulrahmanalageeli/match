@@ -165,9 +165,9 @@ try{
  await next();await page.getByRole('heading',{name:'كم طولك ووزنك؟',exact:true}).waitFor();assert.equal(await page.locator('.nf-marriage-group').count(),1);
  await page.getByRole('spinbutton',{name:/^الطول/}).fill('165');await page.getByRole('spinbutton',{name:/^الوزن/}).fill('60');assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.heightCm),165);assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.weightKg),60);await next();await page.getByRole('heading',{name:'وش أقرب درجة للون بشرتك؟',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'أفضل عدم الإفصاح',exact:true}).count(),0);
  await next();await page.getByText('اختر درجة البشرة الأقرب لك.',{exact:true}).waitFor();await capture('04-appearance');
- await page.locator('.nf-tone-choices button').nth(2).click();await next();await page.getByRole('heading',{name:'وش اللغات اللي تتحدثها؟',exact:true}).waitFor();assert.equal(await page.locator('.nf-marriage-group').count(),1);checks.push('one details question per screen, required skin after consent, publication remains separate');
+ await page.locator('.nf-tone-choices button').nth(2).click();await next();await page.getByRole('heading',{name:/^وش اللغات اللي تتحدث(ها|ينها)؟$/}).waitFor();assert.equal(await page.locator('.nf-marriage-group').count(),1);checks.push('one details question per screen, required skin after consent, publication remains separate');
  await page.locator('.nf-intake-header').getByRole('button',{name:'رجوع',exact:true}).click();await page.locator('.nf-tone-choices button[aria-pressed=true]').waitFor();assert.equal(await page.locator('.nf-tone-choices button[aria-pressed=true]').count(),1);assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.permissions.sensitiveProfile),true);
- await next();await page.getByRole('heading',{name:'وش اللغات اللي تتحدثها؟',exact:true}).waitFor();await next();await page.getByText('اختر لغة واحدة على الأقل تتحدثها.',{exact:true}).waitFor();
+ await next();await page.getByRole('heading',{name:/^وش اللغات اللي تتحدث(ها|ينها)؟$/}).waitFor();await next();await page.getByText('اختر لغة واحدة على الأقل تتحدثها.',{exact:true}).waitFor();
  const languageChips=page.locator('.nf-language-chips');
  await languageChips.getByText('العربية',{exact:true}).click();
  assert.equal(await page.locator('.nf-language-value strong').innerText(),'العربية');
@@ -217,7 +217,7 @@ try{
  };
  const requiredCriteria=['sharedLanguage','education','profession','height','weight','nationality','maritalStatus','children','smoking'];
  await onStep('sharedLanguage');
- assert.equal(await page.getByRole('heading',{name:'هل تشترط لغة مشتركة؟',exact:true}).count(),1);
+ assert.equal(await page.getByRole('heading',{name:/^هل تشترط(ين)? لغة مشتركة؟$/}).count(),1);
  for(let i=0;await steps.getAttribute('data-question')!=='maritalStatus';i++){
    assert(i<12);
    const key=await steps.getAttribute('data-question');
@@ -407,7 +407,7 @@ try{
    await page.waitForFunction(before=>document.querySelector('.wd-signup-slides[data-chapter=details]')?.dataset.question!==before,before);
  }
  assert.deepEqual(detailTopics,[1,2,3,4,5,6,7]);
- await page.getByRole('heading',{name:'كيف تتخيّل حياتكم الزوجية؟',exact:true}).waitFor();
+ await page.getByRole('heading',{name:/^كيف تتخيّل(ين)? حياتكم الزوجية؟$/}).waitFor();
  const housing=page.getByRole('button',{name:/^ترتيب السكن/});
  const housingSheet=page.getByRole('dialog',{name:'ما ترتيب السكن الذي يناسبك بعد الزواج؟',exact:true});
  const homeChoice=housingSheet.getByRole('option',{name:'منزل مستقل عن الأهل',exact:true});

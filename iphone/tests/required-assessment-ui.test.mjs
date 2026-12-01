@@ -7,6 +7,7 @@ import ts from 'typescript';
 import * as compatibility from '../src/compatibility/model.ts';
 import * as personality from '../src/compatibility/personality.ts';
 import { hasPreferenceAnswer } from '../src/onboarding/remainingAssessments.ts';
+import * as voice from '../src/compatibility/question-voice.mjs';
 
 const compile = source => ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
 const compatibilityCode = compile(await readFile(new URL('../src/compatibility/CompatibilityFields.tsx', import.meta.url), 'utf8'));
@@ -28,6 +29,7 @@ function mount(code, component, initial) {
   const placeholders = new Proxy({}, { get: (_, key) => key });
   const exports = {}, require = name => {
     if (name === './sharedDecisions') return shared;
+    if (name === './question-voice.mjs') return voice;
     if (name === 'react') return react;
     if (name === 'react/jsx-runtime') return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: 'fragment' };
     if (name === './model' || name === '../compatibility/model') return compatibility;

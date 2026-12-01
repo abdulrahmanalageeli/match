@@ -160,6 +160,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const [errorCode, setErrorCode] = useState('');
   const [consent, setConsent] = useState(false);
   const [nightExit, setNightExit] = useState(false);
+  const [nightDone, setNightDone] = useState(false);
   const [answer, setAnswer] = useState('');
   const [typewriterPrompt, setTypewriterPrompt] = useState<string | null>(null);
   const [pendingReply, setPendingReply] = useState<{ id: string; text: string } | null>(null);
@@ -363,9 +364,10 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
 
   useEffect(() => {
     if (!open || !loaded || doc || !consentGranted || autoStarted.current) return;
+    if (registration && !direct && !nightDone) return; // the member starts from Luna's opening
     autoStarted.current = true;
     void call('start', { consentVersion: 'wudayn-interview-v1', ...(hybridEnabled ? { hybrid: true } : {}) }, true);
-  }, [open, loaded, doc, consentGranted, call, hybridEnabled]);
+  }, [open, loaded, doc, consentGranted, call, hybridEnabled, registration, direct, nightDone]);
   useLayoutEffect(() => {
     const viewport = thread.current;
     if (open && viewport && (firstConversation.current || followConversation.current)) {
@@ -710,12 +712,12 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   }
 
   // Luna's opening night: shown until the member agrees, then it fades into the conversation.
-  const night = registration && !direct && !doc && loaded && !(consentGranted && !nightExit);
+  const night = registration && !direct && !doc && loaded && (!nightDone || nightExit);
   const startNight = () => {
     autoStarted.current = true; setNightExit(true); feedback('selection');
     void call('start', { consentVersion: 'wudayn-interview-v1', ...(hybridEnabled ? { hybrid: true } : {}) }, true);
-    setConsent(true); onConsent?.();
-    window.setTimeout(() => setNightExit(false), 520);
+    if (!consentGranted) { setConsent(true); onConsent?.(); }
+    window.setTimeout(() => { setNightDone(true); setNightExit(false); }, 520);
   };
   const speaker = <span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>;
   const sheet = <dialog ref={dialog} className="wi-dialog" dir="rtl" aria-labelledby={registration ? 'wi-title' : 'wi-dialog-name'} data-nf-back-scope data-registration={registration || undefined} data-journey={hybridEnabled || undefined} data-chat={isChat || undefined} data-assessment-screen={composedAssessment || undefined} data-luna-motion={!direct || undefined} data-night={night || undefined} data-reading={!direct && responding || undefined} onCancel={event => { event.preventDefault(); void close(); }}>
@@ -743,7 +745,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-3 3.4M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1"/></svg><span><strong>الحوار لا يظهر لأي عضو</strong>جلسة خاصة بينك وبين لونا.</span></li>
               <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><strong>تُحفظ ٣٠ يومًا من آخر تحديث</strong>وتقدر تحذفها متى ما حبيت.</span></li>
             </ul>
-            <MotionPressButton className="wi-button wi-moon-start" disabled={!!busy || nightExit} onClick={startNight}>{busy === 'start' ? 'نجهّز جلستك…' : 'أوافق، يلا نبدأ'}</MotionPressButton>
+            <MotionPressButton className="wi-button wi-moon-start" disabled={!!busy || nightExit} onClick={startNight}>{busy === 'start' ? 'نجهّز جلستك…' : consentGranted ? 'يلا نبدأ' : 'أوافق، يلا نبدأ'}</MotionPressButton>
           </div>
         </section>
         : !doc && registration && !direct ? <section className="wi-welcome wi-chat-welcome" aria-label="بداية الحوار مع لونا">

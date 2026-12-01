@@ -1,4 +1,4 @@
-import { HeartHandshake, Home, MessageCircle, UsersRound } from '../BrandIcons';
+import { HeartHandshake, Home, MessageCircle, Sparkles, UsersRound } from '../BrandIcons';
 import { answeredProfilePrompts, type ProfilePromptAnswers, type PublicStarterKey } from './profilePrompts';
 import './profile-prompts.css';
 
@@ -16,7 +16,7 @@ export function PersonalPrompts({ answers, onAsk, askLabelShown, familyManaged =
   if (!prompts.length) return null;
   const heading = familyManaged ? 'تطلعات وقيم' : 'ملامح من حكايتي';
   return <section className="mp-personal-prompts" aria-label={heading}>
-    <div className="mp-prompts-heading"><h2>{heading}</h2></div>
+    <div className="mp-prompts-heading"><Sparkles size={15} aria-hidden="true"/><h2>{heading}</h2></div>
     <ul className="mp-prompt-list" role="list">
       {prompts.map((prompt, index) => {
         const Icon = promptIcons[prompt.key];

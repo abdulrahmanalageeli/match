@@ -56,7 +56,8 @@ export function FitDetails({ fit, profile = false }: { fit: MatchFit; profile?: 
         <SlidersHorizontal className="nf-score-icon" size={20} strokeWidth={1.5} aria-hidden="true"/>
         <h3>درجة توافق التفضيلات</h3>
         {profile && preference !== null
-          ? <span className="nf-fit-score-mark" role="img" aria-label={`${arabic.format(preference)} بالمئة`}><LogoCompatibilityMark percentage={preference} prominent/><bdi dir="ltr" aria-hidden="true">{preference}%</bdi></span>
+          ? <span className="nf-fit-score-mark" role="img" aria-label={`${arabic.format(preference)} بالمئة`}><LogoCompatibilityMark percentage={preference} prominent/><bdi aria-hidden="true">{arabic.format(preference)}٪</bdi></span>
+          : profile ? <span className="nf-fit-score-mark" data-pending="" role="img" aria-label="بانتظار التقييمين"><LogoCompatibilityMark percentage={0} prominent/></span>
           : <strong aria-label={preference === null ? 'بانتظار التقييمين' : `${arabic.format(preference)} بالمئة`}>{preference === null ? <span className="nf-score-pending" aria-hidden="true">—</span> : <bdi dir="ltr">{preference}%</bdi>}</strong>}
         <div className="nf-score-track" aria-hidden="true"><span style={{width:`${preference ?? 0}%`}}/></div>
         <p>{preference !== null ? 'بحسب ما يهمّ كل طرف في شريك الحياة' : coverage
@@ -74,7 +75,7 @@ export function FitDetails({ fit, profile = false }: { fit: MatchFit; profile?: 
         <Fingerprint className="nf-score-icon" size={20} strokeWidth={1.5} aria-hidden="true"/>
         <h3>تشابه الإجابات الشخصية</h3>
         {profile && personality !== null
-          ? <span className="nf-fit-score-mark" role="img" aria-label={`${arabic.format(personality)} بالمئة`}><LogoCompatibilityMark percentage={personality} personality prominent/><bdi dir="ltr" aria-hidden="true">{personality}%</bdi></span>
+          ? <span className="nf-fit-score-mark" role="img" aria-label={`${arabic.format(personality)} بالمئة`}><LogoCompatibilityMark percentage={personality} personality prominent/><bdi aria-hidden="true">{arabic.format(personality)}٪</bdi></span>
           : <strong aria-label={personality === null ? personalityUnavailable?'تعذّر التحقق من النتيجة':'بانتظار التقييمين' : `${arabic.format(personality)} بالمئة`}>{personality === null ? <span className="nf-score-pending" aria-hidden="true">—</span> : <bdi dir="ltr">{personality}%</bdi>}</strong>}
         <div className="nf-score-track" aria-hidden="true"><span style={{width:`${personality ?? 0}%`}}/></div>
         <p>{personality === null ? personalityUnavailable?'تعذّر التحقق من النتيجة':'بانتظار اكتمال التقييمين' : 'تشابه أسلوبكما وطباعكما'}</p>

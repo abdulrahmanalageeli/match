@@ -23,6 +23,7 @@ import { DiscoveryPhoto, ProtectedProfileName } from '../privacy/DiscoveryPhoto'
 import { nativePrivatePhoto } from '../community/privatePhoto';
 import { marriageTimelineLabels, meetingPreferenceLabels, polygynyLabels, prayerPracticeLabels, religiousAffiliationLabels } from '../compatibility/marriage';
 import './member-profile.css';
+import './profile-tabs.css';
 import { VerifiedBadge } from '../verification/VerifiedBadge';
 import { MotionPressButton } from '../motion/Reanimated';
 import { SharedReadinessPassportPanel } from '../readiness/ReadinessPassport';

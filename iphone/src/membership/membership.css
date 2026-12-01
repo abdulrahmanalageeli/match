@@ -283,34 +283,36 @@ html[data-nf-motion=reduced] .wd-row-sheen{display:none}
  @keyframes wd-plan-reveal{from{opacity:.65}to{opacity:1}}
 }
 
-/* Discovery header, 2026-12: "العضوية" as a quiet eyebrow over the tier name, the seal beside them */
-.phone-app .wd-discovery-membership .wd-membership-entry { gap: 8px; padding: 2px 6px; }
-.phone-app .wd-discovery-membership .wd-membership-entry > svg { display: none; }
-.phone-app .wd-discovery-membership .wd-entry-insignia { width: 28px; height: 28px; }
-.phone-app .wd-discovery-membership .wd-entry-copy strong { display: grid; font-size: .875rem; line-height: 1.25; font-weight: 700; }
-.phone-app .wd-discovery-membership .wd-tier-prefix { display: block; font-size: .72rem; font-weight: 400; color: var(--muted); }
-
-/* Free members: a small evening capsule from the membership screen, naming what the plan unlocks */
-.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] {
+/* Discovery header, 2026-12: every tier wears the same slim capsule, as tall as the wordmark.
+   Free members see an invitation in wine; members see their tier in its own colour. */
+.phone-app .wd-discovery-membership .wd-membership-entry {
+  --cap-a: #7a2846; --cap-b: #5a1832; --cap-glow: #b0627f59; --cap-rim: #f0d3b866; --cap-ink: #fff6ee; --cap-eyebrow: #f0d3b8; --cap-shadow: #5a1832b3;
   position: relative; isolation: isolate;
   min-height: 34px; height: 34px; top: 2.5px; padding-inline: 5px 13px; gap: 6px; border-radius: 17px;
-  background: radial-gradient(ellipse at 15% 0%, #b0627f59, transparent 62%), linear-gradient(150deg, #7a2846, #5a1832);
-  color: #fff6ee; box-shadow: inset 0 0 0 .75px #f0d3b866, 0 5px 12px -8px #5a1832b3;
+  background: radial-gradient(ellipse at 15% 0%, var(--cap-glow), transparent 62%), linear-gradient(150deg, var(--cap-a), var(--cap-b));
+  color: var(--cap-ink); box-shadow: inset 0 0 0 .75px var(--cap-rim), 0 5px 12px -8px var(--cap-shadow);
 }
-.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] .wd-entry-insignia { width: 24px; height: 24px; }
-.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] .wd-entry-copy strong { line-height: 1.12; font-size: .8rem; color: #fff6ee; }
-.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] .wd-tier-prefix { font-size: .6rem; font-weight: 500; color: #f0d3b8; }
+.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=seriousness] {
+  --cap-a: #22625f; --cap-b: #154645; --cap-glow: #6fb2a659; --cap-rim: #bfe3d866; --cap-ink: #f3fbf7; --cap-eyebrow: #bfe3d8; --cap-shadow: #154645b3;
+  color: var(--cap-ink);
+}
+.phone-app .wd-discovery-membership .wd-membership-entry > svg { display: none; }
+.phone-app .wd-discovery-membership .wd-entry-insignia { width: 24px; height: 24px; }
+.phone-app .wd-discovery-membership .wd-entry-copy strong { display: grid; line-height: 1.12; font-size: .8rem; font-weight: 700; color: var(--cap-ink); }
+.phone-app .wd-discovery-membership .wd-tier-prefix { display: block; font-size: .6rem; font-weight: 500; color: var(--cap-eyebrow); }
 /* the capsule matches the wordmark's height; the touch area stays 44pt */
-.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free]::before { content: ""; position: absolute; inset: -5px 0; }
-.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free]::after {
+.phone-app .wd-discovery-membership .wd-membership-entry::before { content: ""; position: absolute; inset: -5px 0; }
+.phone-app .wd-discovery-membership .wd-membership-entry::after {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(105deg, transparent 42%, #fff4e63d 47%, #ffe9d080 50%, #fff4e63d 53%, transparent 58%) no-repeat;
+  background: linear-gradient(105deg, transparent 42%, #ffffff30 47%, #fff6e870 50%, #ffffff30 53%, transparent 58%) no-repeat;
   background-size: 300% 100%; background-position: 100% 0; opacity: 0;
 }
-.phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free]:active { filter: brightness(.94); }
+.phone-app .wd-discovery-membership .wd-membership-entry:active { filter: brightness(.94); background-color: transparent; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free]::after { animation: wd-free-sheen 5.5s cubic-bezier(.45,0,.25,1) 1.2s infinite; }
+  html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry::after { animation: wd-free-sheen 5.5s cubic-bezier(.45,0,.25,1) 1.2s infinite; }
   html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry[data-tier=free] .wd-membership-mark { animation: wd-free-seal 5.5s ease-in-out 1.2s infinite; }
+  /* members: the same light, unhurried, without the seal's nudge */
+  html:not([data-nf-motion=reduced]) .phone-app .wd-discovery-membership .wd-membership-entry:not([data-tier=free])::after { animation-duration: 9s; }
 }
 @keyframes wd-free-sheen { 0%, 55% { background-position: 0% 0; opacity: 1; } 85% { background-position: 100% 0; opacity: 1; } 86%, 100% { opacity: 0; } }
 @keyframes wd-free-seal { 0%, 58%, 100% { transform: rotate(0) scale(1); } 66% { transform: rotate(-8deg) scale(1.08); } 74% { transform: rotate(4deg) scale(1.02); } }

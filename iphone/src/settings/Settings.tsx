@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { callRpc } from "../cloud";
 import {
   ArrowRight, BadgeCheck, Ban, BookOpen, ChevronLeft, CirclePause, CirclePlay, Copy, CreditCard, Download, Eye, Feather, FileCheck2,
-  HeartHandshake, LogOut, MapPin, Pencil, Route, ShieldCheck, Trash2, Type, UserRound, Volume2, Vibrate, Image, UsersRound, PenLine,
+  HeartHandshake, LogOut, MapPin, Pencil, Route, ShieldCheck, Trash2, Type, UserRound, Volume2, Vibrate, Image, UsersRound,
 } from "../BrandIcons";
 import { Brand } from "../Brand";
 import { AvatarPortrait } from "../avatars/AvatarPortrait";
@@ -132,32 +132,6 @@ function ConfirmPreference({ action, demo, onCancel, onConfirm }: {
       </form>
     </dialog>
   );
-}
-
-// An account preference, unlike the device switches beside it: people the member is introduced to can tell.
-function WritingPreference({ source }: { source?: CommunitySource | null }) {
-  const [on, setOn] = useState<boolean>();
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (!source?.textFirst) return;
-    let current = true;
-    source.textFirst().then(value => { if (current) setOn(value); }, () => { if (current) setOn(false); });
-    return () => { current = false; };
-  }, [source]);
-  if (!source?.textFirst || on === undefined) return null;
-  async function toggle() {
-    if (saving || !source?.textFirst) return;
-    const next = !on;
-    setSaving(true); setError(''); setOn(next);
-    try { setOn(await source.textFirst(next)); }
-    catch { setOn(!next); setError('تعذّر حفظ اختيارك الآن. حاول لاحقًا.'); }
-    finally { setSaving(false); }
-  }
-  return <>
-    <PreferenceSwitch icon={<PenLine />} title="أفضّل التواصل كتابةً" detail="يعرف من تتعارف معه أنك تفضّل الكتابة، وتتوقف المكالمات والرسائل الصوتية إليك" checked={on} disabled={saving} onChange={() => void toggle()} />
-    {error && <p role="alert" className="form-error st-inline-error">{error}</p>}
-  </>;
 }
 
 export function Settings({ testerSession, state, demoMember, demo, paused, busy, onEdit, onMembership, onBeena,
@@ -326,13 +300,12 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
           </div>
         </details>
         {!demo&&state?.membershipTesting&&onTestMembership&&<section className="st-section" aria-label="معاينة العضويات"><h2>معاينة العضويات</h2><div className="st-group">{([['actual','العضوية الفعلية'],['free','المجانية'],['premium','المميزة'],['seriousness','وسام الجدية']] as const).map(([tier,label])=><PreferenceSwitch key={tier} icon={<CreditCard/>} title={label} checked={state.membershipTesting?.selected===tier} disabled={busy} onChange={()=>onTestMembership(tier)}/>)}</div><p className="flow-note">لحسابك فقط، لمدة ٢٤ ساعة. لا يغيّر فواتير Apple أو يلغي الاشتراك.</p></section>}
-        <details className="st-section st-fold st-hub"><summary><span className="st-hub-icon" aria-hidden="true"><Type size={17}/></span><span><strong>العرض والصوت</strong><small>حجم النص، الحركة، اللمس والتواصل كتابةً</small></span></summary>
+        <details className="st-section st-fold st-hub"><summary><span className="st-hub-icon" aria-hidden="true"><Type size={17}/></span><span><strong>العرض والصوت</strong><small>حجم النص، الحركة والتنبيهات الحسية</small></span></summary>
           <div className="st-group">
             <PreferenceSwitch icon={<Type />} title="تكبير النص" checked={value.largeText} onChange={() => setPreference("largeText", !value.largeText)} />
             <PreferenceSwitch icon={<Feather />} title="تقليل الحركة" detail={systemReduced ? "مفعّل من إعدادات جهازك" : undefined} checked={systemReduced || value.reducedMotion} disabled={systemReduced} onChange={() => setPreference("reducedMotion", !value.reducedMotion)} />
             <PreferenceSwitch icon={<Volume2 />} title="صوت التوافق" detail="نغمة قصيرة للتوافق والخطوات المتبادلة" checked={value.matchSound} onChange={() => setPreference("matchSound", !value.matchSound)} />
             {hasHaptics() && <PreferenceSwitch icon={<Vibrate />} title="تأكيد باللمس" detail="لمسة خفيفة عند تأكيد الاختيار" checked={value.haptics} onChange={() => setPreference('haptics', !value.haptics)} />}
-            {!testerSession && <WritingPreference source={source} />}
           </div>
         </details>
         <PushSettings owner={owner ?? null} demo={demo} testerSession={testerSession} folded />

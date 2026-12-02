@@ -82,8 +82,3 @@
 .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-head .cm-chat-person-copy small { white-space: nowrap; }
 /* The slim journey chip keeps a full 44pt touch area */
 .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-journey-chip::before { content: ""; position: absolute; inset: -5px 0; }
-
-/* "Prefers writing": one quiet line above the composer, and a plain text action under a received voice note. */
-.cm-text-first { margin: 0; padding: 6px var(--page-inset, 16px) 2px; color: var(--muted); font-size: .78rem; line-height: 1.6; text-align: center; }
-/* The voice note's parts sit in the bubble's own grid; this goes on a row after its four. */
-.cm-voice-note .cm-voice-write { grid-column: 1 / -1; grid-row: 5; justify-self: start; min-height: 44px; margin-block: 2px -6px; padding-inline: 8px; padding: 0 2px; border: 0; background: none; color: var(--accent-fill); font: inherit; font-size: .82rem; font-weight: 600; }

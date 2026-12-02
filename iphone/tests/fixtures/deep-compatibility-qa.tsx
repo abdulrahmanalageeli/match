@@ -88,20 +88,7 @@ function Fixture() {
     void source.inbox().then(rows => {
       const row = rows.find(item => item.status === 'accepted');
       // Exercise the real report entry point with the in-memory test adapter.
-      if (row) {
-        // ?writing=peer|mine: the "prefers writing" states, with a received voice note to answer in words.
-        const writing = params.get('writing');
-        if (writing === 'peer') source.demoTextFirstPeer(row.person.id);
-        if (writing === 'mine') {
-          void source.textFirst!(true);
-          const thread = source.thread.bind(source), silent = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
-          source.thread = async (id, before) => { const rows = await thread(id, before);
-            return before || id !== row.id ? rows : [...rows, { id: 'fixture-voice', body: '', senderIsMe: false, createdAt: new Date().toISOString(), readAt: null,
-              attachment: { id: 'fixture-voice-file', kind: 'audio', mime: 'audio/wav', size: 44, duration: 7 } } as (typeof rows)[number]]; };
-          source.mediaUrl = async () => silent;
-        }
-        setConnection({ ...row, person: { ...row.person, isDemo: false } });
-      }
+      if (row) setConnection({ ...row, person: { ...row.person, isDemo: false } });
     });
   }, []);
   return <div className="phone-app"><div className="cm-shell">{connection ? <Chat source={source} connection={connection} back={() => {}} close={() => {}} backLabel="العودة"/> : <p>جارٍ إعداد المعاينة المحلية…</p>}</div></div>;

@@ -48,7 +48,6 @@ import { useReadRecovery } from './useReadRecovery';
 import { ThreadConnection } from './ThreadConnection';
 import { DeepCompatibility } from './DeepCompatibility';
 import { AskInChat } from './chatBridge';
-import { TextFirst, useTextFirst } from './textFirst';
 import { deepTimelineIndex } from './deepCompatibilityModel';
 import './everyday.css';
 import {
@@ -2020,7 +2019,6 @@ export function Chat({
       setSafetyBusy(false);
     }
   }
-  const writing = useTextFirst(source, connection.id);
   const askInChat = canSend && !recording ? (text: string) => { typing.stop(); setDeepOpen(false); setPendingPrompt(text); if (profileOpen) returnToChat(); } : undefined;
   function returnToChat() {
     const origin = profileIdentity.current?.querySelector<HTMLElement>('.mp-portrait');
@@ -2063,13 +2061,12 @@ export function Chat({
               {typing.peerTyping ? <span className="cm-typing" role="status">{connection.person.familyManager ? 'جارٍ الكتابة' : 'يكتب الآن'}<span className="cm-typing-dots" aria-hidden="true"><i/><i/><i/></span></span> : !connection.person.familyManager && <>{journey && source.progress ? <span className="cm-chat-stage-name">{journeyStages[Math.min(2,Math.max(0,journey.stage))]}</span> : 'عرض الملف'}<ChevronLeft size={11} aria-hidden="true"/></>}</small>
           </span>
         </button>
-        {voice && !writing.mine && !writing.peer && <CallPermissionButton source={source} connection={connection} disabled={voice.occupied || !canSend || recording} onCall={() => voice.start(connection)}/>}
+        {voice && <CallPermissionButton source={source} connection={connection} disabled={voice.occupied || !canSend || recording} onCall={() => voice.start(connection)}/>}
         {source.progress && conversationAllowed && !thread.accessDenied && <button type="button" className="cm-journey-chip" aria-haspopup="dialog" data-yours={journeyNext(journey, connection.person.alias).yours || undefined}
           aria-label={`مسار التعارف${journeyNext(journey, connection.person.alias).yours ? '، بانتظار ردّك' : ''}`} onClick={() => setGuide(true)}><Route size={15} aria-hidden="true"/><span>المسار</span></button>}
         <button className="cm-guide-button" aria-label="خيارات المحادثة" aria-haspopup="dialog" onClick={() => setToolsOpen(true)}><MoreHorizontal size={21}/></button>
       </header>
 
-      <TextFirst.Provider value={writing}><AskInChat.Provider value={askInChat}>
       <div className="cm-chat-stage">
         {conversationAllowed && !thread.accessDenied && (exclusive || journey?.exclusiveId) && <button type="button" className="cm-chat-exclusive-status" aria-haspopup="dialog" onClick={() => setGuide(true)}>
           {exclusive ? <CheckCheck size={15} aria-hidden="true"/> : <Clock3 size={14} aria-hidden="true"/>}
@@ -2184,8 +2181,6 @@ export function Chat({
         <button type="button" onClick={() => addProfileQuote(offeredStarter, true)}><MessageCircle size={15}/>أضف الاقتباس لمسودتي</button>
         <button type="button" aria-label="تجاهل الاقتباس" onClick={() => setOfferedStarter(undefined)}><X size={15}/></button>
       </div>}
-      {writing.peer && canDraft && <p className="cm-text-first" role="note">التواصل مع <bdi>{connection.person.alias}</bdi> كتابةً. الرسائل الصوتية والمكالمات متوقفة بينكما.</p>}
-      {writing.mine && !writing.peer && canDraft && <p className="cm-text-first" role="note">اخترت التواصل كتابةً: المكالمات والرسائل الصوتية إليك متوقفة.</p>}
       {canDraft && <ChatComposer outbox={thread.outbox} composer={composer} canSend={canSend} conversationAllowed={conversationAllowed}
         typing={typing} onSubmit={submit} name={chatName}>
         <ChatMediaComposer source={source} disabled={!canSend} callActive={Boolean(voice?.occupied)} onRecording={setRecording} onSend={draft => {
@@ -2194,7 +2189,6 @@ export function Chat({
           thread.outbox.enqueueMedia(draft.blob, draft.kind, draft.clientId, draft.duration, draft.viewOnce);
         }}/>
       </ChatComposer>}
-      </AskInChat.Provider></TextFirst.Provider>
       <div className="cm-chat-plan" data-ready>
         {conversationAllowed && source.progress && !source.agreement && <JourneySummary progress={journey} name={connection.person.alias} open={() => setGuide(true)}/>}
         {agreementSlot && !thread.accessDenied && <ConversationAgreement peerAlias={connection.person.alias} noticeSlot={agreementSlot} hasHistory={thread.rows.length > 0} journeyStage={source.progress ? journey?.stage ?? null : undefined} openDetails={pactRequest} journeyLine={source.progress ? detail => <JourneySummary progress={journey} name={connection.person.alias} detail={detail} open={() => setGuide(!journey?.exclusive && (journey?.consentMine || journey?.consentPeer) ? 'exclusive' : true)}/> : undefined} onEnd={()=>setEndMatch('pact')} onJourney={()=>setGuide('exclusive')} onFamilyContact={source.shareFamilyContact && source.familyContactAvailable?.(connection.id)!==false?()=>setEndMatch('share'):undefined} source={source} requestId={connection.id} onAllowed={setConversationAllowed}/>}

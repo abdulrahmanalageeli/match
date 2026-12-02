@@ -1,6 +1,4 @@
-import { useContext, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { AskInChat } from './chatBridge';
-import { TextFirst, writeItRequest } from './textFirst';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Image as PhotoIcon, Reply, AudioLines, Pause, Play, RotateCcw, Send, Square, Trash2, LoaderCircle, CircleDashed, Eye, CheckCheck, LockKeyhole, X, ArrowUp, ArrowRight } from "../BrandIcons";
 import type { ChatAttachment, CommunitySource } from './data';
 import { useDevicePreferences, useSystemReducedMotion } from '../settings/preferences';
@@ -75,15 +73,12 @@ function AudioTimeline({ url, fraction }: { url: string; fraction: number }) {
   </span>;
 }
 
-function VoicePlayer({ url, duration, failed, memory, onReplyAt, seekTo, received = false }: VoiceActions & { url: string; duration?: number; failed?: () => void; memory?: {source: CommunitySource; key: string}; received?: boolean }) {
+function VoicePlayer({ url, duration, failed, memory, onReplyAt, seekTo }: VoiceActions & { url: string; duration?: number; failed?: () => void; memory?: {source: CommunitySource; key: string} }) {
   const remember = (value: number) => { if (!memory) return; let positions = voicePositions.get(memory.source); if (!positions) { positions = new Map(); voicePositions.set(memory.source,positions); } positions.set(memory.key,value); if(positions.size>200) positions.delete(positions.keys().next().value!); };
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false), [position, setPosition] = useState(0), [length, setLength] = useState(duration || 0), [error, setError] = useState('');
   const [rate, setRate] = useState(1);
   const [buffering, setBuffering] = useState(false);
-  // A member who prefers writing can answer a received voice note by asking for it in words.
-  const prefersWriting = useContext(TextFirst)?.mine === true, ask = useContext(AskInChat);
-  const askToWrite = received && prefersWriting ? ask : undefined;
   useEffect(() => {
     const node = audio.current;
     return () => { if(node) remember(node.ended ? 0 : node.currentTime); node?.pause(); if (playingVoice === node) playingVoice = null; };
@@ -135,7 +130,6 @@ function VoicePlayer({ url, duration, failed, memory, onReplyAt, seekTo, receive
       setRate(next); feedback('selection');
     }}><span dir="ltr">{rate}×</span></MotionPressButton>
     {error && <small role="status">{error}</small>}
-    {askToWrite && <button type="button" className="cm-voice-write" onClick={() => { feedback('selection'); askToWrite(writeItRequest); }}>اطلب كتابتها</button>}
   </div>;
 }
 
@@ -309,14 +303,12 @@ export function MessageMedia({ source, requestId, attachment, senderIsMe = false
   if (error) return <button type="button" className="cm-media-retry" onClick={() => setRetry(n => n + 1)}><RotateCcw size={16}/> إعادة تحميل المرفق</button>;
   if (!url) return <div className="cm-media-loading" role="status"><LoaderCircle size={19}/> تحميل المرفق…</div>;
   return attachment.kind === 'photo' ? <><button type="button" className="cm-message-photo" onClick={() => void openPhoto()} onContextMenu={nativePrivatePhoto() ? event => event.preventDefault() : undefined} aria-label="فتح الصورة بحجمها الكامل"><img src={url} alt="صورة أُرسلت في المحادثة" draggable={nativePrivatePhoto() ? false : undefined} onError={() => setError('تعذّر تحميل الصورة.')}/></button>{viewer && <PhotoViewer url={viewer} close={closeViewer}/>}</>
-    : <VoicePlayer received={!senderIsMe} onReplyAt={onReplyAt} seekTo={seekTo} memory={{source,key:requestId+":"+attachment.id}} url={url} duration={attachment.duration} failed={() => setError('تعذّر تحميل التسجيل.')}/>;
+    : <VoicePlayer onReplyAt={onReplyAt} seekTo={seekTo} memory={{source,key:requestId+":"+attachment.id}} url={url} duration={attachment.duration} failed={() => setError('تعذّر تحميل التسجيل.')}/>;
 }
 
 export function ChatMediaComposer({ source, disabled, callActive, onRecording, onSend }: {
   source: CommunitySource; disabled: boolean; callActive: boolean; onRecording: (active: boolean) => void; onSend: (draft: Draft) => void;
 }) {
-  // The other person prefers writing: photos stay, the microphone is not offered.
-  const writingOnly = useContext(TextFirst)?.peer === true;
   const [draft, setDraft] = useState<Draft | null>(null), [busy, setBusy] = useState(false), [recording, setRecording] = useState(false), [elapsed, setElapsed] = useState(0), [error, setError] = useState('');
   const [locked, setLocked] = useState(false), [drag, setDrag] = useState({ x: 0, y: 0 }), [micStream, setMicStream] = useState<MediaStream | null>(null);
   const picker = useRef<HTMLInputElement>(null), recorder = useRef<MediaRecorder | null>(null), stream = useRef<MediaStream | null>(null);
@@ -424,7 +416,7 @@ export function ChatMediaComposer({ source, disabled, callActive, onRecording, o
           <MotionPressButton type="button" className="cm-media-send" disabled={busy || disabled} aria-label="إرسال المرفق" onClick={send}><Send size={18}/></MotionPressButton>
         </div>
       </div>
-        : <div className="cm-media-tools"><button type="button" aria-label="إرفاق صورة" title="إرفاق صورة" disabled={disabled || busy} onClick={() => picker.current?.click()}><PhotoIcon size={23}/></button>{!writingOnly && <button type="button" className="cm-record-trigger" aria-label="رسالة صوتية" title="اضغط مطولًا للتسجيل، أو اضغط مرة للتسجيل الحر" disabled={disabled || busy || callActive} onPointerDown={startHold} onContextMenu={event => event.preventDefault()} onClick={event => { if (event.detail > 0 && suppressClick.current) { suppressClick.current = false; return; } void record(true); }}><AudioLines size={23}/></button>}{busy && <span role="status">جارٍ التجهيز…</span>}</div>}
+        : <div className="cm-media-tools"><button type="button" aria-label="إرفاق صورة" title="إرفاق صورة" disabled={disabled || busy} onClick={() => picker.current?.click()}><PhotoIcon size={23}/></button><button type="button" className="cm-record-trigger" aria-label="رسالة صوتية" title="اضغط مطولًا للتسجيل، أو اضغط مرة للتسجيل الحر" disabled={disabled || busy || callActive} onPointerDown={startHold} onContextMenu={event => event.preventDefault()} onClick={event => { if (event.detail > 0 && suppressClick.current) { suppressClick.current = false; return; } void record(true); }}><AudioLines size={23}/></button>{busy && <span role="status">جارٍ التجهيز…</span>}</div>}
     {error && <p className="cm-media-error" role="alert">{error}</p>}
   </div>;
 }

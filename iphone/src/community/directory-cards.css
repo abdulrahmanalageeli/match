@@ -57,9 +57,12 @@
 
 /* The percentage stands on its own: the tracker and the number, no caption. */
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { flex: none; align-self: center; width: auto; min-width: 44px; min-height: 44px; margin: -6px 0; padding: 0; border: 0; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { gap: 1px; }
+/* The logo keeps its true shape (the old row stretched it 118% × 132%), with the percentage centred beneath it. */
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { transform: none; width: 34px; height: 32px; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { flex-direction: column; gap: 0; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy { align-items: center; margin-top: -1px; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong { font-size: 14px; font-weight: 700; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong { font-size: 13px; font-weight: 700; line-height: 1.15; }
 
 /* Luna, across the full width */
 .phone-app .cm-shell .df-discovery .dr-rows .dr-luna-line {

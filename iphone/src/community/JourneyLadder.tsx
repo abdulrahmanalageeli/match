@@ -216,7 +216,7 @@ function Ladder({ ladder, name, g, busy, open, onCompletion }: Part & { open: (v
               ? <div className="jl-ask">
                   <b>{both === total ? 'أكملتما مواضيع هذه المرحلة' : 'مرّ أسبوع على هذه المرحلة'}</b>
                   <span>{g('هل أنتِ مستعدّة', 'هل أنت مستعدّ')} لـ«{stageNames[ladder.stage + 1]}»؟ إجابتك خاصة.</span>
-                  <MotionPressButton className="btn-primary" disabled={busy} onClick={() => open('ready')}>{g('أجيبي بسرية', 'أجب بسرية')}</MotionPressButton>
+                  <button type="button" className="jl-link" disabled={busy} onClick={() => open('ready')}>{g('أجيبي بسرية', 'أجب بسرية')}<ChevronLeft size={14} aria-hidden="true"/></button>
                 </div>
               : <p className="jl-private"><LockKeyhole size={14} aria-hidden="true"/>
                   <span>{answer?.answer === 'ready' ? `إجابتك: ${g('مستعدّة', 'مستعدّ')}. تبدأ المرحلة حين يختارها ${name} أيضًا.`
@@ -298,7 +298,7 @@ function Readiness({ ladder, name, g, busy, answer, choose, save, end, back }: P
     <p className="jl-private"><LockKeyhole size={14} aria-hidden="true"/><span>إجابتك خاصة. لا يعرفها {name} إلا إذا أجاب مثلك.</span></p>
     <div className="jl-options" role="radiogroup" aria-label={`استعدادك لـ${next}`}>
       {options.map(([value, label, note]) => <button key={value} type="button" role="radio" aria-checked={answer === value} disabled={busy} onClick={() => choose(value)}>
-        <b>{label}</b><small>{note}</small>
+        <i aria-hidden="true">{answer === value && <Check size={11}/>}</i><span><b>{label}</b><small>{note}</small></span>
       </button>)}
     </div>
     {saved === 'not_fit' && answer === 'not_fit'
@@ -330,21 +330,23 @@ function Exclusive({ ladder, name, g, busy, others, wish, back }: Part & { other
   </>;
 }
 
-/** The moment a step or exclusivity opens, shown once in the conversation. */
+/** The moment a step or exclusivity opens, shown once in the conversation, in the same quiet form as the pact notices. */
 export function JourneyMilestone({ ladder, seen, onOpen, onDone }: { ladder: JourneyLadder; seen: { stage: number; exclusive: boolean }; onOpen: () => void; onDone: () => void }) {
   const stageOpened = ladder.stage > seen.stage;
   const exclusiveOpened = !stageOpened && Boolean(ladder.exclusive) && !seen.exclusive;
   if (!stageOpened && !exclusiveOpened) return null;
   const { total } = stepCounts(ladder);
-  return <article className="jl-milestone" role="status" aria-label={stageOpened ? `كلاكما مستعدّ: بدأت ${stageNames[ladder.stage]}` : 'بدأ التعارف الحصري'}>
-    <header><span className="jl-milestone-mark" aria-hidden="true"><Check size={16}/></span>
-      <span><b>{stageOpened ? 'كلاكما مستعدّ' : 'اخترتما التعارف الحصري'}</b><small>{stageOpened ? `بدأت مرحلة ${stageNames[ladder.stage]}` : 'توقفت الترشيحات والطلبات الأخرى'}</small></span></header>
-    <p>{stageOpened ? `اختارها كلٌّ منكما بنفسه، وظهرت لكما ${ar.format(total)} مواضيع تتناقشان فيها على راحتكما.` : 'اختاره كلٌّ منكما بنفسه، بسرية، ثم بدأ لكما معًا.'}</p>
-    <div className="jl-milestone-actions">
-      {stageOpened && <button type="button" className="btn-primary" onClick={onOpen}>مواضيع المرحلة</button>}
-      <button type="button" className="btn-secondary" onClick={onDone}>تم</button>
+  return <aside className="cm-agreement-notice jl-milestone" aria-label="مسار التعارف">
+    <span className="cm-agreement-seal jl-milestone-seal" aria-hidden="true"><img src="/brand/wudayn-emblem-v2.png" width="22" height="24" alt=""/></span>
+    <div className="cm-agreement-notice-copy" role="status">
+      <h3>{stageOpened ? `كلاكما مستعدّ · بدأت ${stageNames[ladder.stage]}` : 'اخترتما التعارف الحصري'}</h3>
+      <p>{stageOpened ? `اختارها كلٌّ منكما بنفسه. أمامكما ${ar.format(total)} مواضيع تتناقشان فيها على راحتكما.` : 'اختاره كلٌّ منكما بنفسه، وتوقفت الترشيحات والطلبات الأخرى.'}</p>
     </div>
-  </article>;
+    <div className="jl-milestone-actions">
+      {stageOpened && <button type="button" onClick={onOpen}>مواضيع المرحلة<ChevronLeft size={15} aria-hidden="true"/></button>}
+      <button type="button" className="jl-milestone-dismiss" onClick={onDone}>إخفاء</button>
+    </div>
+  </aside>;
 }
 
 function messageFor(error: unknown) {

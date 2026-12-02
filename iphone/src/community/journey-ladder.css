@@ -5,7 +5,7 @@
 .jl-head p b { color: var(--ink); }
 .jl-head .jl-seg { margin-top: 10px; }
 .jl-eyebrow { margin: 0 0 2px !important; font-size: 12px !important; font-weight: 700; color: #9a6b45 !important; }
-.jl-exclusive-chip { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 3px 10px 1px; border-radius: 12px; background: #f1f7f5; color: #245d58; font-size: 12px; font-weight: 700; }
+.jl-exclusive-chip { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; color: #245d58; font-size: 12px; font-weight: 700; }
 
 .jl-ladder { list-style: none; margin: 0; padding: 0; }
 .jl-ladder > li { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
@@ -20,7 +20,7 @@ li[data-state=now] .jl-dot { border-color: var(--accent-fill); color: var(--acce
 .jl-rung > p { margin: 1px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
 li[data-state=next] .jl-rung h3 { color: #8d8489; }
 li[data-state=next] .jl-rung > p { color: #a39aa0; }
-li[data-state=now] .jl-rung { padding: 12px 12px 10px; margin-top: -4px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px #efe4e8, 0 14px 28px -24px #54152a99; }
+li[data-state=now] .jl-rung h3 { color: var(--accent-fill); }
 
 .jl-seg { display: grid; gap: 3px; flex: 1; }
 .jl-seg i { height: 5px; border-radius: 3px; background: #efe7ea; transition: background-color .35s ease; }
@@ -37,15 +37,15 @@ li[data-state=now] .jl-rung { padding: 12px 12px 10px; margin-top: -4px; border-
 .jl-private .jl-link-inline { grid-column: 2; justify-self: start; }
 .jl > .jl-private { border-top: 0; padding-top: 0; margin: 0; }
 
-.jl-ask { display: grid; gap: 4px; margin-top: 8px; padding-top: 10px; border-top: 1px solid #f3edf0; }
-.jl-ask b { font-size: 12px; font-weight: 700; color: #9a6b45; }
-.jl-ask span { font-size: 14px; line-height: 1.6; font-weight: 700; }
-.jl-ask .btn-primary { margin-top: 6px; min-height: 44px; }
+.jl-ask { display: grid; gap: 1px; margin-top: 6px; padding-top: 8px; border-top: 1px solid #f3edf0; }
+.jl-ask b { font-size: 12px; font-weight: 700; color: var(--accent-fill); }
+.jl-ask span { font-size: 13px; line-height: 1.6; color: var(--ink); }
+.jl-ask .jl-link { justify-self: start; }
 
-.jl-exclusive { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: 10px; padding: 9px 12px 4px; border-radius: 12px; box-shadow: inset 0 0 0 1px #dcece6; }
-.jl-exclusive b { font-size: 13.5px; color: #245d58; }
-.jl-exclusive small { flex-basis: 100%; font-size: 12px; line-height: 1.55; color: #4f6b66; }
-.jl-exclusive .jl-link-inline { color: #245d58; }
+.jl-exclusive { display: grid; gap: 1px; margin-top: 6px; padding-top: 8px; border-top: 1px solid #f3edf0; }
+.jl-exclusive b { font-size: 13px; color: var(--ink); }
+.jl-exclusive small { font-size: 12px; line-height: 1.6; color: var(--muted); }
+.jl-exclusive .jl-link-inline { justify-self: start; }
 
 .jl-topics { list-style: none; margin: -4px 0 0; padding: 0; }
 .jl-topics li { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #f3eef0; }
@@ -64,14 +64,18 @@ button.jl-tick > svg { position: relative; }
 button.jl-tick[aria-pressed=true]::before { border-color: var(--accent-fill); background: var(--accent-fill); }
 span.jl-tick[data-on] { border: 0; background: #ae7786; }
 
-.jl-change { padding: 12px 14px; border-radius: 14px; box-shadow: inset 0 0 0 1px #f0e6ea; }
+.jl-change { padding: 10px 0; border-block: 1px solid var(--line); }
 .jl-change b { font-size: 13.5px; color: var(--accent-fill); }
 .jl-change p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.65; color: #4b4549; }
-.jl-options { display: flex; flex-direction: column; gap: 8px; }
-.jl-options button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 11px 14px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 1px #ece4e8; color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: box-shadow .2s ease; }
-.jl-options button[aria-checked=true] { box-shadow: 0 0 0 2px var(--accent-fill), 0 12px 24px -20px #54152a99; }
-.jl-options b { font-size: 15px; font-weight: 800; }
-.jl-options small { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.jl-options { display: flex; flex-direction: column; }
+.jl-options button { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 56px; padding: 11px 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.jl-options button:first-child { border-top: 1px solid var(--line); }
+.jl-options i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 3px; box-sizing: border-box; border: 1.5px solid #cdbfc5; border-radius: 50%; color: #fff; transition: background-color .2s ease, border-color .2s ease; }
+.jl-options button[aria-checked=true] i { border-color: var(--accent-fill); background: var(--accent-fill); }
+.jl-options span { display: grid; gap: 1px; }
+.jl-options b { font-size: 14.5px; font-weight: 700; }
+.jl-options button[aria-checked=true] b { color: var(--accent-fill); }
+.jl-options small { font-size: 12px; line-height: 1.55; color: var(--muted); }
 .jl-save { width: 100%; }
 .jl-saved { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: #245d58; }
 .jl-closing { font-size: 13px; color: var(--muted); }
@@ -83,17 +87,12 @@ span.jl-tick[data-on] { border: 0; background: #ae7786; }
 .jl-loading { display: grid; gap: 10px; }
 .jl-loading span { height: 54px; border-radius: 14px; background: linear-gradient(90deg, #f5f0f2, #faf7f8, #f5f0f2) 0 0 / 200% 100%; animation: jl-shimmer 1.4s linear infinite; }
 
-/* The moment a step opens, once, inside the conversation. */
-.jl-milestone { margin: 6px 0; padding: 14px; border-radius: 18px; background: linear-gradient(160deg, var(--surface), #fdf8f3); border: 1px solid #efe4e8; box-shadow: 0 12px 26px -22px #54152a80; text-align: start; animation: jl-rise .5s cubic-bezier(.2, .8, .2, 1) both; }
-.jl-milestone header { display: flex; align-items: center; gap: 10px; }
-.jl-milestone-mark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-fill); color: #fff; }
-.jl-milestone header > span:last-child { display: flex; flex-direction: column; }
-.jl-milestone b { font-size: 15.5px; color: var(--accent-fill); }
-.jl-milestone small { font-size: 12.5px; color: var(--muted); }
-.jl-milestone p { margin: 8px 0 10px; font-size: 13px; line-height: 1.6; color: #4b4549; }
-.jl-milestone-actions { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
-.jl-milestone-actions .btn-primary, .jl-milestone-actions .btn-secondary { min-height: 40px; font-size: 13.5px; }
-.jl-milestone-actions .btn-secondary:only-child { grid-column: 1 / -1; }
+/* The moment a step opens, once, inside the conversation: the same quiet notice as the pact's. */
+.cm-agreement-notice.jl-milestone { animation: jl-rise .45s cubic-bezier(.2, .8, .2, 1) both; }
+.jl-milestone-seal img { display: block; width: 22px; height: 24px; object-fit: contain; }
+.jl-milestone-actions { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin-block: -4px -12px; }
+.jl-milestone-actions button { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--accent-fill); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.jl-milestone-actions .jl-milestone-dismiss { color: var(--muted); font-weight: 500; }
 
 /* The compact ladder inside the chat's journey line. */
 .cm-journey-rungs { display: inline-grid; grid-template-columns: repeat(4, 14px); gap: 3px; flex: none; }
@@ -103,10 +102,10 @@ span.jl-tick[data-on] { border: 0; background: #ae7786; }
 [dir=rtl] .cm-journey-rungs i[data-part] { background: linear-gradient(-90deg, #efe7ea var(--jl-left, 50%), #ae7786 var(--jl-left, 50%)); }
 
 @keyframes jl-shimmer { to { background-position: -200% 0; } }
-@keyframes jl-rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes jl-rise { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) {
   .jl-milestone, .jl-loading span { animation: none; }
-  .jl-seg i, .jl-options button, button.jl-tick::before { transition: none; }
+  .jl-seg i, .jl-options i, button.jl-tick::before { transition: none; }
 }
 html[data-nf-motion="reduced"] .jl-milestone, html[data-nf-motion="reduced"] .jl-loading span { animation: none; }
 

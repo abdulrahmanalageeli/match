@@ -926,7 +926,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
       <header className="nf-intake-header">
         <button className="f-icon" type="button" data-nf-back onClick={goBack} disabled={busy || leaving || photoBusy} aria-label={editing&&editorHome?'العودة إلى الإعدادات':'رجوع'}><ArrowRight size={19} aria-hidden="true" />{editing&&<span>{editorHome?'الإعدادات':'رجوع'}</span>}</button>
         {stepNavigation ? <RegistrationProgress stages={milestones} index={milestoneIdx} step={headerStep}/> : editing ? (editorHome ? <h1 className="pe-nav-title">تعديل الملف</h1> : <strong className="pe-nav-title">تعديل الملف</strong>) : <div className="nf-intake-brand"><Brand /></div>}
-        <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة"/>{exitPreview && <button type="button" className="f-icon" onClick={exitPreview} aria-label="العودة للبداية"><X size={19} aria-hidden="true"/></button>}</div>
+        <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة" logo/>{exitPreview && <button type="button" className="f-icon" onClick={exitPreview} aria-label="العودة للبداية"><X size={19} aria-hidden="true"/></button>}</div>
       </header>
       <div className="nf-intake-main">
        {editing && draftNotices}
@@ -1127,7 +1127,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
             setInterviewOpen(false); goBack();
           }} disabled={busy || leaving} aria-label="رجوع"><ArrowRight size={19} aria-hidden="true" /></button>
           <RegistrationProgress stages={milestones} index={milestoneIdx} step={{ index: 0, total: 1 }}/>
-          <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة"/></div>
+          <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة" logo/></div>
         </header>}
         onConsent={() => { void chooseConsent('assessment', true); }}
         onContinue={() => { setInterviewOpen(false); void saveProgressNow(); window.setTimeout(() => form.current?.requestSubmit(), 0); }}

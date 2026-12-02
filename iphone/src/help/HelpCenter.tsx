@@ -6,9 +6,14 @@ import './help.css';
 import { FeatureOverview, GuideAnswerPreview } from './FeatureOverview';
 import { SupportContact } from './SupportContact';
 
-export function HelpButton({topic='all',label='دليلك في وُدَين'}:{topic?:HelpTopic;label?:string}){
+export function HelpButton({topic='all',label='دليلك في وُدَين',logo=false}:{topic?:HelpTopic;label?:string;
+ /** Show the Wudayn emblem in a glowing ring instead of the text link; the label stays as its accessible name. */
+ logo?:boolean}){
  const [open,setOpen]=useState(false);
- return <><button className="nf-help-link" type="button" onClick={()=>setOpen(true)} aria-haspopup="dialog"><CircleHelp size={15} aria-hidden="true"/>{label}</button>{open&&<HelpCenter initialTopic={topic} close={()=>setOpen(false)}/>}</>;
+ return <>{logo
+  ? <button className="nf-help-logo" type="button" onClick={()=>setOpen(true)} aria-haspopup="dialog" aria-label={label}><i aria-hidden="true"/><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/></button>
+  : <button className="nf-help-link" type="button" onClick={()=>setOpen(true)} aria-haspopup="dialog"><CircleHelp size={15} aria-hidden="true"/>{label}</button>}
+  {open&&<HelpCenter initialTopic={topic} close={()=>setOpen(false)}/>}</>;
 }
 export function HelpCenter({initialTopic='all',close}:{initialTopic?:HelpTopic;close:()=>void}){
  const [tour,setTour]=useState(false);

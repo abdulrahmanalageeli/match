@@ -18,3 +18,30 @@ html[data-nf-motion="reduced"] .nf-help .nf-help-answers details[open] p { anima
 .nf-help .nf-guide-heading { position: sticky; top: -1px; z-index: 2; gap: 10px; padding-block: 4px; background: var(--page-background); border-bottom: 1px solid var(--line); }
 .nf-guide-heading > svg { color: var(--accent); flex: none; }
 .nf-help .nf-guide-heading h2 { flex: 1; margin: 0; font-size: 1.2rem; }
+
+/* The help button as the Wudayn emblem in a slowly turning ring of light. Rotation only, on the compositor. */
+.nf-help-logo {
+  position: relative; isolation: isolate; display: grid; place-items: center; flex: none;
+  inline-size: 40px; block-size: 40px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms cubic-bezier(.22,.78,.28,1);
+}
+.nf-help-logo > i {
+  position: absolute; inset: 2px; z-index: -1; border-radius: 50%; overflow: hidden;
+  background: #fff; box-shadow: 0 6px 16px -8px #5d183266, 0 0 0 1px #eadde3;
+}
+.nf-help-logo > i::before {
+  content: ""; position: absolute; inset: -40%;
+  background: conic-gradient(from 0deg, #eaa0b8, #fff1e4 18%, #dca77a 32%, #f8dbe4 50%, #a9476b 66%, #fff1e4 82%, #eaa0b8);
+}
+.nf-help-logo > i::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #fff 0%, #fdf8fa 70%); }
+.nf-help-logo img { inline-size: 18px; block-size: 21px; object-fit: contain; }
+.nf-help-logo:active { transform: scale(.92); }
+.nf-help-logo:focus-visible { outline: 2px solid #5d1832; outline-offset: 2px; }
+.wi-dialog[data-night] .nf-help-logo > i { background: #ffffff14; box-shadow: none; }
+.wi-dialog[data-night] .nf-help-logo > i::after { background: #3a1220; }
+.wi-dialog[data-night] .nf-help-logo img { filter: brightness(0) invert(1); opacity: .92; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .nf-help-logo > i::before { animation: nf-logo-orbit 7s linear infinite; }
+}
+@keyframes nf-logo-orbit { to { transform: rotate(1turn); } }

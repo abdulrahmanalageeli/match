@@ -600,7 +600,7 @@ html[data-nf-keyboard] .cm-sheet.wi-context-sheet {
   grid-row: 1; grid-column: 1; display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%;
   background: radial-gradient(circle at 50% 35%, #fff 0%, #f8eef2 70%); box-shadow: 0 0 0 1px #ecdde3, 0 4px 10px -6px #6a21404d;
 }
-.wi-luna-avatar img { inline-size: 15px; block-size: 18px; object-fit: contain; }
+.wi-luna-avatar img { inline-size: 16px; block-size: 19px; object-fit: contain; }
 .wi-luna-says-name { grid-row: 1; grid-column: 2; color: #2a1a21; font-size: .875rem; font-weight: 750; }
 .wi-luna-says p, .wi-luna-says-reply { grid-column: 2; }
 .wi-luna-says p { margin: 0; }

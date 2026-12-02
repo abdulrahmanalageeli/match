@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CircleAlert, Download, HeartHandshake, ListFilter, LockKeyhole, MessageCircle, Sparkles, X, type LucideIcon } from '../BrandIcons';
 import { deepSections, type DeepSnapshot, type DeepSection } from './deepCompatibilityModel';
+import { feedback } from '../feedback/haptics';
 import { CoupleScene, NamedText, PromptCard } from './DeepScene';
 import { reportReadings, deepMethodCopy, deepResearchCopy, deepResearchUrl } from './deepReportDocument';
 
@@ -76,6 +77,7 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
   }, [active?.id, view]);
   function go(next: number) {
     if (!findings[next]) return;
+    feedback('selection');
     setDirection(next < index ? 'back' : 'forward');
     moved.current = true;
     setSelected(findings[next].id);
@@ -85,7 +87,7 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
     moved.current = true;
     setView(target);
   }
-  return <div className="wd-deep-experience" data-section={active?.section} data-view={view}>
+  return <div className="wd-deep-experience" data-section={active?.section} data-view={view} data-saving={saving || undefined}>
     <div className="wd-deep-toolbar">
       {view==='reading' && active
         ? <div className="wd-deep-progress" role="progressbar" aria-label="تقدّم القراءة" aria-valuemin={1} aria-valuemax={sequence.length} aria-valuenow={position + 1}>{sequence.map((item, i) => <span key={item.id} data-done={i < position || undefined} data-current={i === position || undefined}/>)}</div>
@@ -121,7 +123,12 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
           if (event.touches.length || event.changedTouches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1) return settle();
           const t=event.changedTouches[0], dx=t.clientX-start.x, dy=t.clientY-start.y;
           const target = sequence[position+(dx>0?1:-1)];
-          if(start.axis==='x' && Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.2 && target) go(findings.indexOf(target)); else settle();
+          if(start.axis==='x' && Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.2 && target) {
+            // Fling the card off in the direction of the swipe, then bring in the next one.
+            const reduced = document.documentElement.dataset.nfMotion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (card && !reduced) { card.style.transition = 'transform .2s cubic-bezier(.4,0,1,1), opacity .2s ease'; card.style.transform = `translateX(${dx > 0 ? 130 : -130}%) rotate(${dx > 0 ? 8 : -8}deg)`; card.style.opacity = '0'; }
+            window.setTimeout(() => { if (card) { card.style.transition=''; card.style.transform=''; card.style.opacity=''; } go(findings.indexOf(target)); }, reduced ? 0 : 190);
+          } else settle();
         }} onTouchCancel={event => { pointer.current=null; const card = event.currentTarget.querySelector<HTMLElement>('.wd-deep-hero'); if (card) { card.style.transition=''; card.style.transform=''; } }}>
           <header className="wd-deep-hero" data-opens={opensChapter || undefined}>
             <div className="wd-deep-finding-meta">

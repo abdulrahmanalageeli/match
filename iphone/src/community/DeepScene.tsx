@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Check, MessageCircle } from '../BrandIcons';
+import { feedback } from '../feedback/haptics';
 import type { DeepSnapshot } from './deepCompatibilityModel';
 
 type Kind = DeepSnapshot['findings'][number]['kind'];
@@ -67,7 +68,7 @@ export function PromptCard({ children, label = 'سؤال بينكما' }: { chil
   return <div className="wd-deep-discussion-prompt dx-prompt" data-done={done || undefined}>
     <span className="wd-deep-prompt-icon" aria-hidden="true"><MessageCircle size={16}/></span>
     <span className="dx-prompt-copy"><small>{label}</small>{children}</span>
-    <button type="button" className="dx-prompt-done" aria-pressed={done} onClick={() => setDone(value => !value)}>
+    <button type="button" className="dx-prompt-done" aria-pressed={done} onClick={() => { if (!done) feedback('success'); setDone(!done); }}>
       <span className="dx-check" aria-hidden="true"><Check size={14}/></span>{done ? 'تحدثنا عنه' : 'تحدثنا عنه؟'}
     </button>
   </div>;

@@ -418,3 +418,52 @@ html[data-nf-motion=reduced] .wd-deep-intro, html[data-nf-motion=reduced] .wd-de
 }
 html[data-nf-motion=reduced] .dx-scene *, html[data-nf-motion=reduced] .dx-name, html[data-nf-motion=reduced] .wd-deep-hero h3, html[data-nf-motion=reduced] .wd-deep-progress span::after { animation:none !important; }
 html[data-nf-motion=reduced] .dx-thread { stroke-dashoffset:0; }
+
+/* Motion pass: arrival, a light sweep across each card, chapter openings, staggered lists, living controls */
+.wd-deep-shared .wd-deep-toolbar { animation:dx-drop .5s cubic-bezier(.2,.9,.25,1) both; }
+.wd-deep-shared .wd-deep-navigation { animation:dx-lift .55s .15s cubic-bezier(.2,.9,.25,1) both; }
+.wd-deep .wd-deep-story-copy .wd-deep-hero { overflow:hidden; }
+.wd-deep .wd-deep-story-copy .wd-deep-hero::after {
+  content:''; position:absolute; z-index:3; inset:-20% auto -20% 0; width:45%; pointer-events:none;
+  background:linear-gradient(100deg, transparent, rgb(255 255 255 / .13) 45%, rgb(255 255 255 / .22) 50%, rgb(255 255 255 / .13) 55%, transparent);
+  transform:translateX(-140%) skewX(-12deg); animation:dx-sweep 1.4s .35s cubic-bezier(.4,.1,.2,1) both;
+}
+/* a new chapter: the chapter tag lands with a glow and the scene arrives from further away */
+.wd-deep-hero[data-opens] .wd-deep-chapter { animation:dx-stamp .7s .15s cubic-bezier(.34,1.56,.64,1) both; }
+.wd-deep-hero[data-opens] .dx-orb-own { animation-duration:1.2s, 5.2s; }
+.wd-deep-hero[data-opens] .dx-orb-peer { animation-duration:1.2s, 5.2s; }
+.wd-deep-hero .wd-deep-kind-chip { animation:dx-chip .5s .45s cubic-bezier(.34,1.56,.64,1) both; }
+.dx-person { animation:dx-chip .45s .35s cubic-bezier(.34,1.56,.64,1) both; }
+.dx-prompt { animation:dx-lift .6s .3s cubic-bezier(.2,.9,.25,1) both; }
+/* topics and method arrive one row at a time */
+.wd-deep-index h3,.wd-deep-method h3 { animation:dx-title .5s cubic-bezier(.2,.9,.25,1) both; }
+.wd-deep-index-grid>button,.wd-deep-method>section { animation:dx-row .45s cubic-bezier(.2,.9,.25,1) both; }
+.wd-deep-index-grid>button:nth-child(1),.wd-deep-method>section:nth-of-type(1){animation-delay:.05s}
+.wd-deep-index-grid>button:nth-child(2),.wd-deep-method>section:nth-of-type(2){animation-delay:.09s}
+.wd-deep-index-grid>button:nth-child(3),.wd-deep-method>section:nth-of-type(3){animation-delay:.13s}
+.wd-deep-index-grid>button:nth-child(4){animation-delay:.17s}.wd-deep-index-grid>button:nth-child(5){animation-delay:.21s}
+.wd-deep-index-grid>button:nth-child(6){animation-delay:.25s}.wd-deep-index-grid>button:nth-child(7){animation-delay:.29s}
+.wd-deep-index-grid>button:nth-child(n+8){animation-delay:.33s}
+.wd-deep-index-icon { transition:transform .3s cubic-bezier(.34,1.56,.64,1); }
+.wd-deep-index-grid>button:active .wd-deep-index-icon { transform:scale(.86); }
+/* the next button breathes its arrow; the tools press in */
+.wd-deep-next-row .wd-deep-next svg { animation:dx-nudge 2.6s 1.6s ease-in-out infinite; }
+.wd-deep-next-row .wd-deep-next:active { transform:scale(.97); }
+.wd-deep-shared .wd-deep-toolbar .wd-deep-tools button { transition:transform .2s cubic-bezier(.34,1.56,.64,1), background .25s ease, color .25s ease; }
+.wd-deep-shared .wd-deep-toolbar .wd-deep-tools button:active { transform:scale(.88); }
+.wd-deep-experience[data-saving] .wd-deep-tools button:last-child svg { animation:dx-save 1s ease-in-out infinite; }
+
+@keyframes dx-drop { from { opacity:0; transform:translateY(-8px); } }
+@keyframes dx-lift { from { opacity:0; transform:translateY(14px); } }
+@keyframes dx-sweep { to { transform:translateX(330%) skewX(-12deg); } }
+@keyframes dx-stamp { 0% { opacity:0; transform:scale(.6); box-shadow:0 0 0 0 rgb(255 255 255 / .5); } 60% { opacity:1; transform:scale(1.06); box-shadow:0 0 0 10px rgb(255 255 255 / 0); } 100% { transform:none; } }
+@keyframes dx-chip { from { opacity:0; transform:scale(.7); } }
+@keyframes dx-row { from { opacity:0; transform:translateX(18px); } }
+@keyframes dx-nudge { 0%,70%,100% { transform:none; } 80% { transform:translateX(-5px); } 90% { transform:translateX(1px); } }
+@keyframes dx-save { 50% { transform:translateY(3px); opacity:.5; } }
+@media(prefers-reduced-motion:reduce) {
+  .wd-deep-shared .wd-deep-toolbar,.wd-deep-shared .wd-deep-navigation,.wd-deep-hero::after,.wd-deep-chapter,.wd-deep-kind-chip,.dx-person,.dx-prompt,.wd-deep-index h3,.wd-deep-method h3,.wd-deep-index-grid>button,.wd-deep-method>section,.wd-deep-next svg,.wd-deep-tools svg { animation:none !important; }
+  .wd-deep .wd-deep-story-copy .wd-deep-hero::after { display:none; }
+}
+html[data-nf-motion=reduced] .wd-deep-experience *, html[data-nf-motion=reduced] .wd-deep-experience *::after { animation:none !important; }
+html[data-nf-motion=reduced] .wd-deep .wd-deep-story-copy .wd-deep-hero::after { display:none; }

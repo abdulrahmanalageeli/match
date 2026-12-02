@@ -30,7 +30,7 @@ import {
   type RefObject,
   type TouchEvent,
 } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { lockChatViewport } from "./chatViewport";
 import { SwipeReply } from "./SwipeReply";
 import { MessageReactions, ReactionPicker } from './MessageReactions';
@@ -39,6 +39,7 @@ import { ChatLibrary } from './ChatLibrary';
 import { useChatReading } from './useChatReading';
 import { useTyping } from './useTyping';
 import { journeyNext } from './journeyNext';
+import { JourneyLadderSheet, JourneyMilestone, isLadder, readinessDue, stepCounts } from './JourneyLadder';
 import { useDiscoveryAvailability } from './useDiscoveryAvailability';
 import './next-step.css';
 import { readBrowseMemory, saveBrowseMemory } from './discoveryMemory';
@@ -107,7 +108,7 @@ import { AvatarPortrait } from "../avatars/AvatarPortrait";
 import { PersonAvatar } from "../avatars/PersonAvatar";
 import { MatchesOverview } from './MatchesOverview';
 import { dressStyles, type PublicAvatar } from "../compatibility/appearance";
-import type { StepProgress } from "./data";
+import type { JourneyLadder, StepProgress } from "./data";
 import { declineReasons, type DeclineReason } from "./data";
 import { journeyStages, type CompatibilityUpdate } from '../notifications/ActivityAlerts';
 import { NativePushAction } from '../notifications/NativePushAction';
@@ -1434,7 +1435,7 @@ function useChatJourney(source: CommunitySource, id: string, enabled: boolean) {
       if (!source.progress || document.hidden) return;
       if (fetching) { dirty = true; return; }
       fetching = true;
-      try { const next = await source.progress(id); if (active) setProgress(next); }
+      try { const next = await (source.journey ? source.journey(id) : source.progress(id)); if (active) setProgress(next); }
       catch { /* The guide provides an explicit retry action. */ }
       finally { fetching = false; if (active && dirty) { dirty = false; void refresh(); } }
     }
@@ -1443,6 +1444,29 @@ function useChatJourney(source: CommunitySource, id: string, enabled: boolean) {
     return () => { active = false; stop(); document.removeEventListener('visibilitychange', refresh); };
   }, [source, id, enabled]);
   return [progress, setProgress] as const;
+}
+
+/** Remembers on this device which step the member has already seen open, so «كلاكما مستعدّ» appears once. */
+function useJourneyMilestone(id: string, journey: StepProgress | null) {
+  const key = 'wd-journey-seen:' + id;
+  const [seen, setSeen] = useState<{ stage: number; exclusive: boolean } | null>(null);
+  const stage = isLadder(journey) ? journey.stage : null, exclusive = Boolean(journey?.exclusive);
+  useEffect(() => {
+    if (stage === null) return;
+    let stored: { stage: number; exclusive: boolean } | null = null;
+    try { stored = JSON.parse(localStorage.getItem(key) || 'null'); } catch { /* Private browsing keeps the milestone in memory. */ }
+    // The first visit records where a couple already is; a step back lowers the mark so a later step up shows again.
+    const next = stored && Number.isInteger(stored.stage) ? { stage: Math.min(stored.stage, stage), exclusive: Boolean(stored.exclusive) && exclusive } : { stage, exclusive };
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* ignore */ }
+    setSeen(next);
+  }, [key, stage, exclusive]);
+  const done = useCallback(() => {
+    if (stage === null) return;
+    const next = { stage, exclusive };
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* ignore */ }
+    setSeen(next);
+  }, [key, stage, exclusive]);
+  return { seen, done };
 }
 
 /** The top of a conversation: the two of you, since when, and what Luna knows you share. */
@@ -1464,6 +1488,7 @@ function ChatOpening({ person, source, since }: { person: PublicPerson; source: 
 }
 
 function JourneySummary({ progress, name, detail, open }: { progress: StepProgress | null; name: string; detail?: string; open: () => void }) {
+  if (isLadder(progress)) return <LadderSummary ladder={progress} detail={detail} open={open}/>;
   const next = journeyNext(progress, name);
   const rewind = progress?.rewindMine || progress?.rewindPeer;
   const exclusiveRequest = !progress?.exclusive && (progress?.consentMine || progress?.consentPeer);
@@ -1479,6 +1504,24 @@ function JourneySummary({ progress, name, detail, open }: { progress: StepProgre
   </MotionPressButton>;
 }
 
+/** The journey line under the chat header: where the two of you are on the ladder, and whether a private question waits. */
+function LadderSummary({ ladder, detail, open }: { ladder: JourneyLadder; detail?: string; open: () => void }) {
+  const { both, total } = stepCounts(ladder);
+  const due = readinessDue(ladder);
+  const stage = ['التعارف الأول', 'أساسيات الزواج', 'الأهل'][Math.min(ladder.stage, 2)];
+  const status = due ? 'سؤال الاستعداد' : ladder.rewindPeer ? 'طلب الرجوع خطوة' : `${ar.format(both)} من ${ar.format(total)} مواضيع`;
+  const left = 100 - Math.round(both / total * 100);
+  return <MotionPressButton className="cm-journey-summary nf-next-step" data-pending={due || ladder.rewindPeer || undefined} onClick={open} aria-haspopup="dialog"
+    aria-label={`مسار التعارف: ${stage}، ${status}${detail && !due ? '، ' + detail : ''}`}>
+    <span className="cm-journey-rungs" aria-hidden="true">{[0, 1, 2, 3].map(rung => {
+      const current = ladder.pactSigned ? ladder.stage + 1 : 0;
+      return <i key={rung} data-on={rung < current || undefined} data-part={rung === current || undefined} style={rung === current ? { ['--jl-left' as string]: left + '%' } : undefined}/>;
+    })}</span>
+    <span>{stage}</span>
+    <small>{due || !detail ? status : detail}</small><ChevronLeft size={13} aria-hidden="true"/>
+  </MotionPressButton>;
+}
+
 function groupedTexts(previous: Message | undefined, current: Message | undefined, unread: string | null | undefined, deleted: Set<string>) {
   if (!previous || !current || current.id === unread || previous.senderIsMe !== current.senderIsMe) return false;
   for (const row of [previous, current]) {
@@ -1491,6 +1534,11 @@ function groupedTexts(previous: Message | undefined, current: Message | undefine
   const before = new Date(previous.createdAt), after = new Date(current.createdAt);
   const gap = after.getTime() - before.getTime();
   return gap >= 0 && gap <= 3 * 60_000 && before.toDateString() === after.toDateString();
+}
+
+/** مسار التعارف: the ladder when the server offers it, otherwise the earlier propose-and-accept guide. */
+function GuideFor(props: Parameters<typeof ConversationGuide>[0]) {
+  return props.source.journey ? <JourneyLadderSheet {...props}/> : <ConversationGuide {...props}/>;
 }
 
 function ConversationGuide({ source, connection, close, onEnd, reviewExclusive, choose, hasDraft, openInsights, openFamily, onCompletion, onProgress }: {
@@ -1726,6 +1774,7 @@ export function Chat({
   const [agreementSlot, setAgreementSlot] = useState<HTMLDivElement | null>(null);
   const [conversationAllowed, setConversationAllowed] = useState(!source.agreement);
   const [journey, setJourney] = useChatJourney(source, connection.id, !thread.accessDenied);
+  const milestone = useJourneyMilestone(connection.id, journey);
   const exclusive = journey?.exclusive ?? connection.person.exclusive;
   const canDraft = thread.ready && !thread.accessDenied;
   const canSend = canDraft && conversationAllowed && thread.connectionState === 'online';
@@ -2191,6 +2240,7 @@ export function Chat({
       </ChatComposer>}
       <div className="cm-chat-plan" data-ready>
         {conversationAllowed && source.progress && !source.agreement && <JourneySummary progress={journey} name={connection.person.alias} open={() => setGuide(true)}/>}
+        {agreementSlot && !thread.accessDenied && isLadder(journey) && milestone.seen && createPortal(<JourneyMilestone ladder={journey} seen={milestone.seen} onDone={milestone.done} onOpen={() => { milestone.done(); setGuide(true); }}/>, agreementSlot)}
         {agreementSlot && !thread.accessDenied && <ConversationAgreement peerAlias={connection.person.alias} noticeSlot={agreementSlot} hasHistory={thread.rows.length > 0} journeyStage={source.progress ? journey?.stage ?? null : undefined} openDetails={pactRequest} journeyLine={source.progress ? detail => <JourneySummary progress={journey} name={connection.person.alias} detail={detail} open={() => setGuide(!journey?.exclusive && (journey?.consentMine || journey?.consentPeer) ? 'exclusive' : true)}/> : undefined} onEnd={()=>setEndMatch('pact')} onJourney={()=>setGuide('exclusive')} onFamilyContact={source.shareFamilyContact && source.familyContactAvailable?.(connection.id)!==false?()=>setEndMatch('share'):undefined} source={source} requestId={connection.id} onAllowed={setConversationAllowed}/>}
         <button className="cm-end-visible" type="button" aria-label="إنهاء التعارف" onClick={()=>setEndMatch('general')}><LogOut size={14} aria-hidden="true"/><span>إنهاء<span className="cm-end-context"> التعارف</span></span></button>
       </div>
@@ -2236,7 +2286,7 @@ export function Chat({
       {chatHelp&&<HelpCenter initialTopic="chat" close={()=>setChatHelp(false)}/>}
       {safety && <SafetySheet evidence={!!evidence} contextRows={evidenceContext} action={safety} apply={moderate} busy={safetyBusy} error={safetyError}
         close={() => { if (!safetyBusy) { setSafety(null); setEvidence(null); setSafetyError(""); } }}/>}
-      {guide && <ConversationGuide source={source} connection={connection} onProgress={setJourney} hasDraft={thread.hasDraft || Boolean(replyDraft) || !canSend || recording} onCompletion={onCompletion}
+      {guide && <GuideFor source={source} connection={connection} onProgress={setJourney} hasDraft={thread.hasDraft || Boolean(replyDraft) || !canSend || recording} onCompletion={onCompletion}
         openInsights={() => { setGuide(false); setInsightsOpen(true); }}
         openFamily={source.family?()=>{setGuide(false);openFamily();}:undefined}
         close={() => setGuide(false)} reviewExclusive={guide==='exclusive'} onEnd={()=>{setGuide(false);setEndMatch(guide==='exclusive'?'pact':'general');}}

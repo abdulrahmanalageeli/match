@@ -80,6 +80,8 @@ export const source:CommunitySource = {...base,
  requestCallPermission:async()=>{await new Promise(resolve=>setTimeout(resolve,600));permission={status:'pending',direction:'outgoing'};return permission;},
  setTyping:async()=>{},typingState:async()=>false,
  reactToMessage:async(_room,id,emoji)=>{const rows=read(),row=rows.find(item=>item.id===id);if(!row||row.deletedAt)throw Error('غير متاحة');row.reactions=emoji?[{emoji,count:1,mine:true}]:[];write(rows);return row.reactions;},
+ // These pact scenarios set the stage through progress; the ladder has its own browser coverage.
+ journey:undefined,
  progress:async()=>({stage:params.has('familyStage')?2:0,mine:false,peer:false,exclusive:params.has('exclusive'),
    ...(params.has('exclusiveRequest') && {consentMine: actor==='reham', consentPeer: actor!=='reham'}),
  }),agreement:async()=>params.has('stalledAgreement')?new Promise<SeriousnessAgreement>(()=>{}):({...agreement}),

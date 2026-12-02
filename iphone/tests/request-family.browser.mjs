@@ -14,6 +14,13 @@ try {
  page.setDefaultTimeout(60000);
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const url=new URL(r.request().url());if(url.hostname==='127.0.0.1'||['blob:','data:'].includes(url.protocol))return r.continue();external.push(url.origin);return r.abort();});
+ // Signing is a deliberate drag of the knob across the line.
+ async function slideToSign(page,name){
+  const knob=page.getByRole('button',{name}),box=await knob.boundingBox(),track=await page.locator('.cm-slide').boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+  await page.mouse.move(box.x-40,box.y+box.height/2,{steps:4});
+  await page.mouse.move(track.x+6,box.y+box.height/2,{steps:6});await page.mouse.up();
+ }
  const go=async path=>{console.log('Checking',path);await page.goto('http://127.0.0.1:5285/tests/fixtures/'+path,{waitUntil:'domcontentloaded',timeout:60000});};
  await page.addInitScript(()=>{if(location.search.includes('resuming'))Object.defineProperty(document,'hidden',{configurable:true,value:true});});
  await go('agreement-qa.html?unsent&resuming');
@@ -36,8 +43,9 @@ try {
   await page.locator('.cm-timeline-choices button[aria-pressed=true]').waitFor();
   assert.match(await page.locator('.cm-timeline-choices button[aria-pressed=true]').innerText(),/30|٣٠/);
   const sign=page.getByRole('button',{name:'التوقيع واقتراح المدة'});
-  assert(await sign.isDisabled());
-  await page.getByRole('checkbox').check();await sign.click();
+  await sign.click();
+  assert.equal(await page.getByRole('heading',{name:'اختاري مدة التعارف'}).count(),1,'a tap alone does not sign');
+  await sign.press('Enter');
   await page.getByRole('heading',{name:'أرسلتِ ميثاق التعارف'}).waitFor();
   await page.getByRole('button',{name:'مراجعة اقتراحك'}).click();
   await page.getByRole('status').filter({hasText:'بانتظار توقيع عبدالله لبدء المحادثة'}).waitFor();
@@ -49,8 +57,7 @@ try {
   assert.equal(await page.getByRole('checkbox').count(),0);
   await go('agreement-qa.html?man');
   await page.getByRole('heading',{name:'أرسلت نورة ميثاق التعارف'}).waitFor();
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button',{name:'التوقيع والموافقة وبدء الحديث'}).click();
+  await slideToSign(page,'التوقيع والموافقة وبدء الحديث');
   await page.getByText('المحادثة متاحة',{exact:true}).waitFor();
   await go('agreement-qa.html?expired');
   await page.getByText('خيارات التمديد والتواصل العائلي',{exact:true}).click();
@@ -95,8 +102,7 @@ try {
  assert.equal(await page.getByRole('button',{name:'مشاركة رقم الأهل'}).count(),0);
  await go('agreement-qa.html?expired');await page.getByRole('button',{name:'مشاركة رقم الأهل'}).click();
  await page.getByText('مشاركة الرقم',{exact:true}).waitFor();
- await go('agreement-qa.html?man&signatureFailure');await page.getByRole('checkbox').check();
- await page.getByRole('button',{name:'التوقيع والموافقة وبدء الحديث'}).click();
+ await go('agreement-qa.html?man&signatureFailure');await page.getByRole('button',{name:'التوقيع والموافقة وبدء الحديث'}).press('Enter');
  await page.getByRole('alert').filter({hasText:'تعذّر حفظ التوقيع.'}).waitFor();
  assert.equal(await page.locator('.cm-ink-receipt').count(),0);
  for(const mode of ['os','app']) {
@@ -104,7 +110,7 @@ try {
   await page.emulateMedia({reducedMotion:mode==='os'?'reduce':'no-preference'});
   if(mode==='app')await page.evaluate(()=>document.documentElement.dataset.nfMotion='reduced');
   assert.equal(await page.locator('.cm-agreement').evaluate(e=>getComputedStyle(e).animationName),'none');
-  await page.getByRole('checkbox').check();await page.getByRole('button',{name:'التوقيع والموافقة وبدء الحديث'}).click();
+  await page.getByRole('button',{name:'التوقيع والموافقة وبدء الحديث'}).press('Enter');
   const signature=page.locator('.cm-ink-receipt');
   assert.equal(await signature.locator('bdi').innerText(),'عبدالله');
   assert.ok(await signature.evaluate(el=>!el.getAnimations({subtree:true}).length));

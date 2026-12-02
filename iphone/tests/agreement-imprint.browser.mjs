@@ -32,8 +32,6 @@ try {
   await open(actor);
   const imprint=page.locator('.cm-agreement-slot .cm-agreement');
   await imprint.waitFor();
-  assert.match(await imprint.locator('.cm-agreement-next').innerText(),/التعارف الحصري[\s\S]*أنتم الاثنين[\s\S]*تُغلق المحادثات والطلبات الأخرى/);
-  assert.equal(await page.getByRole('dialog').count(),0);
   assert(await page.getByRole('button',{name:'إرسال الرسالة',exact:true}).isDisabled());
   await page.screenshot({path:resolve(output,actor+'-390.png'),animations:'disabled'});
   await page.setViewportSize({width:320,height:667});
@@ -41,16 +39,18 @@ try {
   await page.screenshot({path:resolve(output,actor+'-320.png'),animations:'disabled'});
   assert.equal(await page.locator('.cm-agreement').count(),1);
   assert.equal(await page.locator('.cm-chat-log').isVisible(),false);
-  const checkbox=imprint.getByRole('checkbox');
-  await checkbox.tap();
+  // A tap does not sign; the full document opens on request and closes back to the card.
+  const knob=imprint.getByRole('button',{name:actor==='reham'?'التوقيع واقتراح المدة':'التوقيع والموافقة وبدء الحديث'});
+  await knob.tap();
   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
-  assert(await checkbox.isChecked());
   assert.equal(await page.locator('.cm-agreement').count(),1);
-  await imprint.locator('.cm-agreement-sign span').tap();
-  assert.equal(await checkbox.isChecked(),false);
-  await imprint.locator('.cm-agreement-sign span').tap();
-  assert(await checkbox.isChecked());
-  await imprint.getByRole('button',{name:actor==='reham'?'التوقيع واقتراح المدة':'التوقيع والموافقة وبدء الحديث'}).click();
+  await imprint.getByRole('button',{name:'قراءة الميثاق كاملًا'}).tap();
+  const documentDialog=page.getByRole('dialog',{name:'ميثاق التعارف'});
+  await documentDialog.waitFor();
+  assert.match(await documentDialog.locator('.cm-agreement-next').innerText(),/التعارف الحصري[\s\S]*شرط قبل التواصل مع الأهل[\s\S]*تُغلق المحادثات والطلبات الأخرى/);
+  await page.screenshot({path:resolve(output,actor+'-document-'+(await page.evaluate(()=>innerWidth))+'.png'),animations:'disabled'});
+  await documentDialog.getByRole('button',{name:'إغلاق الميثاق'}).click();
+  await knob.press('Enter');
   const signature=page.locator('.cm-agreement-slot .cm-ink-receipt');
   await signature.waitFor();
   assert.equal(await signature.locator('bdi').textContent(),actor==='reham'?'نورة':'عبدالله');

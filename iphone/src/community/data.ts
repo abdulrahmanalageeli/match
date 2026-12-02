@@ -204,6 +204,27 @@ export type ActivityNotification = { id: string; kind: 'profile_visit' | 'exclus
 export type JourneyTopic = 'exclusive' | 'step';
 export type JourneyDecision = 'propose' | 'accept' | 'clear';
 export type StepProgress = { exclusiveId?:string; stepId?:string; rewindMine?: boolean; rewindPeer?: boolean; updatedAt?: string; stage: number; mine: boolean; peer: boolean; exclusive?: boolean; consentMine?: boolean; consentPeer?: boolean };
+/** The topics of each step in مسار التعارف, by stage: التعارف الأول, أساسيات الزواج, الأهل. Keep in step with the server list. */
+export const journeyTopics = [
+  ['first:values','first:daily','first:work','first:family','first:interests'],
+  ['basics:home','basics:work','basics:children','basics:money','basics:mahr','basics:family','basics:date'],
+  ['family:who','family:first-call','family:visit','family:expectations'],
+] as const;
+export type JourneyTopicKey = (typeof journeyTopics)[number][number];
+export type JourneyReadinessAnswer = 'ready' | 'later' | 'not_fit';
+/** The caller's view of the ladder. A member's readiness answer and exclusivity wish are only ever their own. */
+export type JourneyLadder = StepProgress & {
+  topics: { mine: string[]; peer: string[] };
+  readiness: { target: number; answer: JourneyReadinessAnswer; answeredAt: string } | null;
+  exclusiveWish: boolean;
+  pactSigned: boolean;
+  opened?: 'stage' | 'exclusive' | null;
+};
+export type JourneyLadderAction =
+  | { action: 'read' }
+  | { action: 'topic'; topic: JourneyTopicKey; done: boolean }
+  | { action: 'ready'; target: 1 | 2; answer: JourneyReadinessAnswer; exclusive?: boolean }
+  | { action: 'exclusive_wish'; wish: boolean };
 export interface CommunitySource extends ManualVerificationSource {
   drafts?: import('./chatDrafts').ChatDrafts;
   pendingSends?: PendingChatSends;
@@ -291,6 +312,8 @@ export interface CommunitySource extends ManualVerificationSource {
   alertProgress?(requestIds: string[]): Promise<Record<string, StepProgress>>;
   journeyChoice?(id:string,topic:JourneyTopic,action:JourneyDecision,expectedId?:string,stage?:number):Promise<StepProgress>;
   nextStep?(requestId: string, stage: number, agree: boolean, exclusiveConsent?: boolean): Promise<StepProgress>;
+  /** The ladder: shared topic ticks, and private readiness and exclusivity wishes that open a step only when both match. */
+  journey?(requestId: string, action?: JourneyLadderAction): Promise<JourneyLadder>;
   watch: WatchUpdates;
 }
 
@@ -511,6 +534,7 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
     alertProgress: requestIds => timedRpc("marriage_alert_progress", { request_ids: requestIds }),
     journeyChoice: (id,topic,action,expectedId,stage) => timedRpc("marriage_journey_choice",{request_id:id,topic,action,expected_id:expectedId??null,stage_number:stage??null}),
     nextStep: (id, stage, agree, consent = false) => timedRpc("marriage_next_step", { request_id: id, stage_number: stage, agree, exclusive_consent: consent }),
+    journey: (id, { action, ...payload } = { action: 'read' }) => timedRpc('marriage_journey', { request_id: id, action, payload }),
     async markRead(requestId, throughId) {
       await timedRpc("marriage_mark_thread_read", { request_id: requestId, through_id: throughId });
     },
@@ -756,6 +780,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
   const celebrationsSeen = new Set<string>();
   const readThrough = new Map<string, string>();
   const steps = new Map<string, StepProgress>();
+  const ladders = new Map<string, { mine: Set<string>; peer: Set<string>; readiness: JourneyLadder['readiness']; wish: boolean }>();
   const agreements = new Map<string, SeriousnessAgreement>();
   // Fictional connections keep contact details in memory, outside the saved demo snapshot.
   const familyPhones = new Map<string, string>();
@@ -1021,7 +1046,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       if(activityRows.length>40)activityRows.splice(0,activityRows.length-40);
     },
     changed:notify,
-    reset(){records.splice(0);messages.clear();missedCalls.clear();readThrough.clear();steps.clear();agreements.clear();familyPhones.clear();callPermissions.clear();typingPeople.clear();hiddenPeople.clear();blockedPeople.clear();interestedPeople.clear();activityRows.splice(0);celebrationsSeen.clear();exclusiveId=null;mediaFiles.clear();},
+    reset(){records.splice(0);messages.clear();missedCalls.clear();readThrough.clear();steps.clear();ladders.clear();agreements.clear();familyPhones.clear();callPermissions.clear();typingPeople.clear();hiddenPeople.clear();blockedPeople.clear();interestedPeople.clear();activityRows.splice(0);celebrationsSeen.clear();exclusiveId=null;mediaFiles.clear();},
   },simulationOptions,persistedSimulation);
   const profileReading = createProfileReading(id => {
     const member = viewer();
@@ -1195,6 +1220,51 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
         next.stepId=action==='propose'?crypto.randomUUID():next.stage===2?expectedId:undefined;
       }
       steps.set(id,next);notify();simulation.wake();return next;
+    },
+    async journey(id, request = { action: 'read' }) {
+      const current = progress(id), pact = agreement(id);
+      const state = ladders.get(id) ?? { mine: new Set<string>(), peer: new Set<string>(), readiness: null, wish: false };
+      ladders.set(id, state);
+      const signed = Boolean(pact.womanSignedAt && pact.manSignedAt) || pact.status === 'accepted' || pact.status === 'family';
+      const view = (opened: JourneyLadder['opened'] = null): JourneyLadder => {
+        const now = progress(id);
+        return { ...now, topics: { mine: [...state.mine].sort(), peer: [...state.peer].sort() },
+          readiness: state.readiness && state.readiness.target === now.stage + 1 ? state.readiness : null,
+          exclusiveWish: state.wish && !now.exclusive, pactSigned: signed, opened };
+      };
+      // The demo partner answers like the member, a moment later, so both sides of the ceremony can be seen.
+      const later = (apply: () => void) => setTimeout(() => { if (records.some(r => r.id === id && r.status === 'accepted')) { apply(); notify(); simulation.wake(); } }, 1600);
+      const openExclusive = () => {
+        const updatedAt = new Date().toISOString();
+        steps.set(id, { ...progress(id), exclusive: true, consentMine: true, consentPeer: true, exclusiveId: crypto.randomUUID(), updatedAt });
+        closeOtherConnections(id, updatedAt); state.wish = false;
+      };
+      const openStage = (target: number) => {
+        if (target === 2 && !progress(id).exclusive) openExclusive();
+        steps.set(id, { ...progress(id), stage: target, mine: false, peer: false, stepId: undefined, rewindMine: false, rewindPeer: false, updatedAt: new Date().toISOString() });
+        state.readiness = null;
+      };
+      if (request.action === 'read') return view();
+      if (request.action === 'topic') {
+        const stage = journeyTopics.findIndex(list => (list as readonly string[]).includes(request.topic));
+        if (stage < 0 || stage > current.stage) throw Error('هذا الموضوع غير متاح في مرحلتكما.');
+        if (request.done) { state.mine.add(request.topic); later(() => state.peer.add(request.topic)); } else state.mine.delete(request.topic);
+        notify(); return view();
+      }
+      if (!signed) throw Error('وقّعا ميثاق التعارف أولًا.');
+      if (request.action === 'exclusive_wish') {
+        state.wish = request.wish && !current.exclusive;
+        if (state.wish) later(() => { if (state.wish) openExclusive(); });
+        notify(); return view();
+      }
+      if (request.target !== current.stage + 1) throw Error('تغيّرت المرحلة. حدّث المسار وحاول مجددًا.');
+      if (request.target === 2 && request.answer === 'ready' && !current.exclusive) {
+        if (!request.exclusive) throw Error('التعارف الحصري شرط قبل التواصل مع الأهل.');
+        state.wish = true;
+      }
+      state.readiness = { target: request.target, answer: request.answer, answeredAt: new Date().toISOString() };
+      if (request.answer === 'ready') later(() => { if (state.readiness?.answer === 'ready' && state.readiness.target === progress(id).stage + 1) openStage(state.readiness.target); });
+      notify(); return view();
     },
     async nextStep(id, stage, agree, consent = false) {
       const current = progress(id);

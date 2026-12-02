@@ -69,11 +69,21 @@ test('real member communication requires mutual agreement; history and cleanup r
    assert.equal(await voiceAllowed(),true);
   }
   for(const stage of [1,2]){
+   if(stage===2){
+    // The family step needs exclusivity first.
+    await assert.rejects(choice(a,'step','propose',null,2),/الحصري شرط/);
+    const offer=await choice(a,'exclusive','propose');
+    assert.equal((await choice(b,'exclusive','accept',offer.exclusiveId)).exclusive,true);
+   }
    const p=await choice(a,'step','propose',null,stage);
    assert.equal((await call(b,'public.marriage_progress($1)',[id])).peer,true);
    const next=await choice(b,'step','accept',p.stepId,stage);
-   assert.equal(next.stage,stage);assert.equal(next.exclusive,false);
-   if(stage===2)assert.equal((await choice(b,'step','clear',next.stepId,2)).stage,1);
+   assert.equal(next.stage,stage);assert.equal(next.exclusive,stage===2);
+   if(stage===2){
+    assert.equal((await choice(b,'step','clear',next.stepId,2)).stage,1);
+    const state=await call(a,'public.marriage_progress($1)',[id]);
+    assert.equal((await choice(a,'exclusive','clear',state.exclusiveId)).exclusive,false);
+   }
   }
   await assert.rejects(choice(outsider,'exclusive','propose'));
   const deadline=(await agreement(a)).deadline;

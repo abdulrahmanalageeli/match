@@ -2,7 +2,7 @@ import memberAr, { durationLabel } from '../member-copy.ts';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Sculpture } from '../ui/Sculpture';
-import { CalendarDays, CalendarHeart, Check, ChevronDown, ChevronLeft, Clock3, Feather, HeartHandshake, LockKeyhole, LogOut, Phone, ShieldCheck, Users, X } from "../BrandIcons";
+import { CalendarDays, ChevronDown, ChevronLeft, Feather, LockKeyhole, LogOut, Phone, Users, X } from "../BrandIcons";
 import type { CommunitySource, SeriousnessAgreement } from './data';
 import './conversation-agreement.css';
 import { HelpButton } from '../help/HelpCenter';
@@ -14,8 +14,8 @@ const daysFormat=new Intl.NumberFormat('ar-SA',{numberingSystem:'arab'});
 const signedExclusive=(pact:SeriousnessAgreement)=>Boolean(pact.exclusive && pact.womanSignedAt && pact.manSignedAt);
 
 export function ConversationAgreement({source,requestId,onAllowed,onEnd,onJourney,onFamilyContact,openDetails,hasHistory,noticeSlot,peerAlias,journeyStage,journeyLine}:{source:CommunitySource;requestId:string;onAllowed:(allowed:boolean)=>void;onEnd?:()=>void;onJourney?:()=>void;onFamilyContact?:()=>void;openDetails?:boolean|number;hasHistory?:boolean;noticeSlot?:HTMLElement|null;peerAlias?:string;journeyStage?:number|null;journeyLine?:(detail?:string)=>ReactNode}){
- const [agreement,setAgreement]=useState<SeriousnessAgreement|null>(null),[days,setDays]=useState(14),[signed,setSigned]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[expanded,setExpanded]=useState(false);
- const [loadError,setLoadError]=useState(false),[retry,setRetry]=useState(0);
+ const [agreement,setAgreement]=useState<SeriousnessAgreement|null>(null),[days,setDays]=useState(14),[busy,setBusy]=useState(false),[error,setError]=useState(''),[expanded,setExpanded]=useState(false);
+ const [loadError,setLoadError]=useState(false),[retry,setRetry]=useState(0),[reading,setReading]=useState(false);
  const [signature,setSignature]=useState<{requestId:string;name?:string;revision:number}|null>(null);
  useEffect(()=>{
    if(!signature)return;
@@ -75,7 +75,7 @@ export function ConversationAgreement({source,requestId,onAllowed,onEnd,onJourne
    };
  },[source,requestId,onAllowed,applyAgreement,retry]);
  useEffect(()=>{if(openDetails)setExpanded(true);},[openDetails]);
- useEffect(()=>{setSigned(false);if(agreement?.days)setDays(agreement.days);},[agreement?.proposalId,agreement?.days]);
+ useEffect(()=>{if(agreement?.days)setDays(agreement.days);},[agreement?.proposalId,agreement?.days]);
  useEffect(()=>{
    if(agreement?.status!=='accepted'||signedExclusive(agreement)||!agreement.deadline)return;
    const deadline=Date.parse(agreement.deadline);
@@ -90,13 +90,13 @@ export function ConversationAgreement({source,requestId,onAllowed,onEnd,onJourne
    check();document.addEventListener('visibilitychange',check);
    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',check);};
  },[agreement?.deadline,agreement?.status,agreement?.exclusive,onAllowed]);
- async function submit(action:'propose'|'accept'|'family_propose'|'family_accept'|'family_clear'|'extend'|'extension_accept'){
+ async function submit(action:'propose'|'accept'|'family_propose'|'family_accept'|'family_clear'|'extend'|'extension_accept',confirmed=false){
   if(!source.agree||saving.current)return;
   saving.current=true;
   const version=++revision.current;
   setBusy(true);setError('');
   try{
-    const payload=action==='extend'?{days:7}:action==='extension_accept'?{proposalId:agreement?.extension?.id}:action==='propose'?{days,signed}:action==='accept'?{proposalId:agreement?.proposalId,signed}:{confirmed:true,proposalId:agreement?.familyProposalId};
+    const payload=action==='extend'?{days:7}:action==='extension_accept'?{proposalId:agreement?.extension?.id}:action==='propose'?{days,signed:confirmed}:action==='accept'?{proposalId:agreement?.proposalId,signed:confirmed}:{confirmed:true,proposalId:agreement?.familyProposalId};
     const next=await source.agree(requestId,action,payload);
     if(version===revision.current){
       applyAgreement(next);
@@ -178,8 +178,8 @@ export function ConversationAgreement({source,requestId,onAllowed,onEnd,onJourne
  }
  const nextStep=<div className="cm-agreement-next">
    <LockKeyhole size={17} aria-hidden="true"/>
-   <div><h3>بعد المدة · التعارف الحصري</h3>
-     <p>إذا وافقتوا عليها أنتم الاثنين، يختفي ملف كل واحد منكم من الاكتشاف وتتوقف الترشيحات والطلبات الجديدة. تُغلق المحادثات والطلبات الأخرى وتظهر شارة «تعارف حصري» بجانب اسميكم.</p>
+   <div><h3>بعد التوقيع · التعارف الحصري</h3>
+     <p>متاح لكما متى رغبتما فيه أنتما الاثنين، وهو شرط قبل التواصل مع الأهل. يختفي ملفّ كلٍّ منكما من الاكتشاف، وتتوقف الترشيحات والطلبات الجديدة، وتُغلق المحادثات والطلبات الأخرى.</p>
    </div>
  </div>;
  if(allowed&&!agreement.womanSignedAt&&!agreement.deadline && !expanded)return withUpdates(journeyLine?.());
@@ -223,7 +223,6 @@ export function ConversationAgreement({source,requestId,onAllowed,onEnd,onJourne
      <p className="cm-agreement-intro">{description}</p></div>
    <Sculpture scene="agreement" className="cm-agreement-sculpture"/>
   </header>}
-  {!expired&&nextStep}
   {expired ? <div className="cm-agreement-decisions">
    {reachedFamily && <>{familyStatus}{expanded && sharedNumber}</>}
    <div className="cm-expiry-next">
@@ -246,25 +245,21 @@ export function ConversationAgreement({source,requestId,onAllowed,onEnd,onJourne
     {familyActions}
    </details>
   </div> : <>
-   <div className="cm-agreement-terms" aria-label="أسس ميثاق التعارف">
-    <p><span className="cm-agreement-term-mark"><HeartHandshake size={17}/></span><span><strong>تعارف جاد بهدف الزواج</strong></span></p>
-    <p><span className="cm-agreement-term-mark"><ShieldCheck size={17}/></span><span><strong>الاحترام والوضوح وحفظ الخصوصية</strong></span></p>
-   </div>
-   {woman?<><div className="cm-timeline-heading"><span><CalendarDays size={16}/> مدة التعارف</span><small>تبدأ بعد توقيعكما</small></div><div className="cm-timeline-choices">{[7,14,30].map(n=><button key={n} aria-pressed={days===n} onClick={()=>{setDays(n);setSigned(false);}} disabled={busy}><b>{daysFormat.format(n)}</b><span>{n===7?'أيام':'يومًا'}</span></button>)}</div></>:<div className="cm-timeline-offer"><span><CalendarHeart size={22}/></span><strong>{proposed?`${peerName} تقترح ${durationLabel(agreement.days)}`:`${peerName} تختار مدة التعارف`}</strong><p>{proposed?'تبدأ المدة عند موافقتك. التوقيع يعني قبول الميثاق والمدة معًا.':'تظهر المدة هنا بعد أن تختارها وتوقّع الميثاق.'}</p></div>}
-   {(woman||agreement.status==='proposed')&&<><label className="cm-agreement-sign"><input type="checkbox" checked={signed} onChange={e=>{
-     setSigned(e.target.checked);
-     if(e.target.checked && myName)void document.fonts?.load("32px 'Aref Ruqaa'",myName).catch(()=>{});
-   }} disabled={busy}/><span>{myName ? `أنا ${myName}، ` : ''}قرأت شروط الميثاق وأوافق عليها وعلى مدة التعارف المحددة.</span></label><button className="btn-primary cm-agreement-submit" disabled={!signed||busy} onClick={()=>void submit(woman?'propose':'accept')}>{busy?'جارٍ حفظ التوقيع…':woman?agreement.status==='proposed'?'تحديث اقتراح المدة':'التوقيع واقتراح المدة':'التوقيع والموافقة وبدء الحديث'}</button></>}
-   <footer className="cm-agreement-signoff">
-    <div className="cm-agreement-signatures" role="group" aria-label="حالة التوقيع">
-     <span className={agreement.womanSignedAt?'signed':''}><i aria-hidden="true">{agreement.womanSignedAt?<Check size={14}/>:<Clock3 size={14}/>}</i><span><b>{womanName}</b><small>{agreement.womanSignedAt?'تم التوقيع':'بانتظار التوقيع'}</small></span></span>
-     <span><i aria-hidden="true"><Clock3 size={14}/></i><span><b>{manName}</b><small>بانتظار التوقيع</small></span></span>
+   <article className="cm-pact-card" aria-label="نص الميثاق">
+    <p className="cm-pact-sentence">نتعارف <b>بنيّة جادّة للزواج</b>، باحترام ووضوح وحفظ للخصوصية، لمدة <span className="cm-pact-days">{durationLabel(woman&&!proposed?days:agreement.days??days)}</span> تبدأ حين نوقّع كلانا.</p>
+    {woman&&!proposed ? <div className="cm-timeline-choices" role="group" aria-label="مدة التعارف">{[7,14,30].map(n=><button key={n} type="button" aria-pressed={days===n} onClick={()=>setDays(n)} disabled={busy}><b>{daysFormat.format(n)}</b><span>{n===7?'أيام':'يومًا'}</span></button>)}</div>
+     : !woman && !proposed ? <p className="cm-pact-wait">{`تختار ${peerName} المدة وتوقّع أولًا، ثم يصلك الميثاق هنا.`}</p> : null}
+    <button type="button" className="cm-pact-more" onClick={()=>setReading(true)}>قراءة الميثاق كاملًا<ChevronLeft size={14} aria-hidden="true"/></button>
+    {(woman ? !proposed : proposed) && <SlideToSign label={woman?'التوقيع واقتراح المدة':'التوقيع والموافقة وبدء الحديث'} hint={woman?'اسحبي للتوقيع':'اسحب للتوقيع'} busy={busy} name={myName}
+      onSign={()=>void submit(woman?'propose':'accept',true)}/>}
+    <div className="cm-pact-who" role="group" aria-label="حالة التوقيع">
+     <span data-signed={Boolean(agreement.womanSignedAt)||undefined}><i aria-hidden="true"/><b>{womanName}</b><small className="mi-sr-only">{agreement.womanSignedAt?'تم التوقيع':'بانتظار التوقيع'}</small></span>
+     <span><i aria-hidden="true"/><b>{manName}</b><small className="mi-sr-only">بانتظار التوقيع</small></span>
     </div>
-    <p className="cm-agreement-chat-status" role="status">
-     <LockKeyhole size={15}/>
-     <span>{proposed && woman ? `بانتظار توقيع ${peerName} لبدء المحادثة` : 'تُفتح المحادثة بعد توقيع الطرفين'}</span>
-    </p>
-   </footer>
+   </article>
+   <p className="cm-agreement-chat-status" role="status"><LockKeyhole size={15}/><span>{proposed && woman ? `بانتظار توقيع ${peerName} لبدء المحادثة` : 'تُفتح المحادثة بعد توقيع الطرفين'}</span></p>
+   {reading && <PactDocument close={()=>setReading(false)} womanName={womanName} manName={manName} days={woman&&!proposed?days:agreement.days??days}
+     womanSigned={Boolean(agreement.womanSignedAt)} manSigned={Boolean(agreement.manSignedAt)} next={nextStep}/>}
   </>}{error&&<p role="alert" className="form-error">{error}</p>}
  </section>;
  if (!hasHistory && !(proposed && woman)) return withUpdates(noticeSlot?createPortal(form,noticeSlot):form);
@@ -287,4 +282,87 @@ function AgreementDetails({close,children,host,focusDecision}:{close:()=>void;ch
   <button className="icon-btn cm-agreement-close" aria-label="إغلاق تفاصيل الاتفاق" onClick={close}><X size={19}/></button>{children}
  </section>;
  return host?createPortal(details,host):details;
+}
+
+/** Signing is a deliberate slide across the line, not a tap. Keyboard and VoiceOver activate the knob as a button. */
+function SlideToSign({label,hint,busy,name,onSign}:{label:string;hint:string;busy:boolean;name?:string;onSign:()=>void}) {
+ const track=useRef<HTMLDivElement>(null),knob=useRef<HTMLButtonElement>(null);
+ const drag=useRef<{start:number;max:number;id:number;moved:boolean}|null>(null),wasBusy=useRef(busy);
+ const [x,setX]=useState(0),[dragging,setDragging]=useState(false),[done,setDone]=useState(false),[nudge,setNudge]=useState(0);
+ useEffect(()=>{
+   // A failed save returns the knob to the start; a successful one replaces this control.
+   if(wasBusy.current&&!busy){setDone(false);setX(0);}
+   wasBusy.current=busy;
+ },[busy]);
+ const max=()=>Math.max(0,(track.current?.clientWidth??0)-(knob.current?.offsetWidth??0)-8);
+ function complete(){
+   if(done||busy)return;
+   setX(max());setDone(true);
+   if(name)void document.fonts?.load("32px 'Aref Ruqaa'",name).catch(()=>{});
+   onSign();
+ }
+ const progress=done?1:Math.min(1,x/(max()||1));
+ return <div ref={track} className="cm-slide" data-done={done||undefined} data-dragging={dragging||undefined} style={{['--cm-slide-x' as string]:x+'px',['--cm-slide-p' as string]:progress}}>
+  <span className="cm-slide-fill" aria-hidden="true"/>
+  <span className="cm-slide-label" aria-hidden="true">{done?(busy?'جارٍ التوقيع…':'وُقّع'):<>{hint}<ChevronLeft size={15}/></>}</span>
+  {done&&name&&<bdi className="cm-slide-ink" dir="auto" aria-hidden="true">{name}</bdi>}
+  <button ref={knob} type="button" className="cm-slide-knob" key={nudge} data-nudge={nudge>0||undefined} aria-label={label} disabled={busy||done}
+   onPointerDown={event=>{
+     if(event.button!==0)return;
+     event.currentTarget.setPointerCapture(event.pointerId);
+     drag.current={start:event.clientX,max:max(),id:event.pointerId,moved:false};setDragging(true);
+   }}
+   onPointerMove={event=>{
+     const d=drag.current;if(!d||d.id!==event.pointerId)return;
+     // The knob starts at the reading edge and travels toward the end of the line.
+     const rtl=getComputedStyle(event.currentTarget).direction==='rtl';
+     const delta=rtl?d.start-event.clientX:event.clientX-d.start;
+     if(Math.abs(delta)>4)d.moved=true;
+     setX(Math.max(0,Math.min(d.max,delta)));
+   }}
+   onPointerUp={event=>{
+     const d=drag.current;drag.current=null;setDragging(false);
+     if(!d||d.id!==event.pointerId)return;
+     const rtl=getComputedStyle(event.currentTarget).direction==='rtl';
+     const delta=rtl?d.start-event.clientX:event.clientX-d.start;
+     if(d.max>0&&delta>=d.max*.82)complete();else setX(0);
+     if(!d.moved)setNudge(n=>n+1);
+   }}
+   onPointerCancel={()=>{drag.current=null;setDragging(false);setX(0);}}
+   onClick={event=>{if(event.detail===0)complete();}}>
+   <img src="/brand/wudayn-emblem-v2.png" width="24" height="26" alt="" draggable={false}/>
+  </button>
+ </div>;
+}
+
+/** The whole agreement as a document, with both signature lines. */
+function PactDocument({close,womanName,manName,days,womanSigned,manSigned,next}:{close:()=>void;womanName:string;manName:string;days:number;womanSigned:boolean;manSigned:boolean;next:ReactNode}) {
+ const ref=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+   ref.current?.focus({preventScroll:true});
+   // Escape closes only the document, not the conversation behind it.
+   const key=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();close();}};
+   window.addEventListener('keydown',key,true);return ()=>window.removeEventListener('keydown',key,true);
+ },[close]);
+ return createPortal(<div className="cm-pact-doc-layer" dir="rtl" onClick={event=>{if(event.target===event.currentTarget)close();}}>
+  <div ref={ref} className="cm-pact-doc" role="dialog" aria-modal="true" aria-labelledby="pact-doc-title" tabIndex={-1}>
+   <button type="button" className="icon-btn cm-pact-doc-close" aria-label="إغلاق الميثاق" onClick={close}><X size={19}/></button>
+   <div className="cm-pact-paper"><div className="cm-pact-rule">
+    <img className="cm-pact-emblem" src="/brand/wudayn-emblem-v2.png" width="34" height="37" alt=""/>
+    <h2 id="pact-doc-title">ميثاق التعارف</h2>
+    <p className="cm-pact-between">بين <bdi>{womanName}</bdi> و<bdi>{manName}</bdi></p>
+    <ol className="cm-pact-articles">
+     <li><span>أولًا</span><p>نتعارف بنيّة جادّة، هدفها الزواج.</p></li>
+     <li><span>ثانيًا</span><p>نلتزم بالاحترام والوضوح، ونحفظ خصوصية ما بيننا.</p></li>
+     <li><span>ثالثًا</span><p>مدة تعارفنا <b>{durationLabel(days)}</b>، تبدأ بتوقيعنا، ويمكن تمديدها بموافقتنا معًا.</p></li>
+     <li><span>رابعًا</span><p>لكلٍّ منا أن يُنهي التعارف في أي وقت، برسالة ختام كريمة.</p></li>
+    </ol>
+    <div className="cm-pact-sigs">
+     <div data-signed={womanSigned||undefined}>{womanSigned?<bdi className="cm-pact-ink">{womanName}</bdi>:<span>بانتظار التوقيع</span>}<i/><small>{womanName}</small></div>
+     <div data-signed={manSigned||undefined}>{manSigned?<bdi className="cm-pact-ink">{manName}</bdi>:<span>بانتظار التوقيع</span>}<i/><small>{manName}</small></div>
+    </div>
+   </div></div>
+   {next}
+  </div>
+ </div>,document.body);
 }

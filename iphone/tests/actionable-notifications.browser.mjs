@@ -47,8 +47,8 @@ try {
     await page.locator('.cm-chat-head').getByRole('heading',{name:peer}).waitFor();
     const act=page.getByRole('button',{name:actor==='reham'?'الموافقة على التمديد':'التوقيع والموافقة وبدء الحديث'});
     await act.waitFor();
-    if(actor==='abdulrahman')await page.getByRole('checkbox',{name:/قرأت شروط الميثاق/}).check();
-    await act.click();
+    // Signing is a slide; the knob is a button that keyboards and VoiceOver activate.
+    if(actor==='reham')await act.click();else await act.press('Enter');
     await page.locator('.cm-agreement-summary').waitFor();
     await page.waitForFunction(id=>window.qaAlerts.read(id),id);
     assert.deepEqual(errors,[]);

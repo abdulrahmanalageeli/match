@@ -62,6 +62,9 @@ test("pilot expiry, two-party progression, capacity and private access work thro
     await assert.rejects(choose(member,'propose',2));
     await choose(member,'clear',1);
     await choose(member,'propose',1);await choose(peers[0],'accept',1);
+    // The family step comes after exclusivity, which both choose first.
+    await assert.rejects(choose(peers[0],'propose',2),/الحصري شرط/);
+    await decideJourney(call,peers[0],ids[0],'exclusive','propose');await decideJourney(call,member,ids[0],'exclusive','accept');
     await choose(peers[0],'propose',2);await choose(member,'accept',2);
     const cohorts = (await asService(db, () => db.query("select * from public.marriage_fit_cohorts()"))).rows;
     assert.equal(cohorts.length, 1);

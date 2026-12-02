@@ -154,6 +154,8 @@ export function pairSource(account:TestSession,viewer:()=>Profile,onProfile?:(pr
    const blob=await response.blob();if(blob.type!=='image/jpeg')throw Error('تعذّر تحميل الصورة.');return URL.createObjectURL(blob);
  }
  const source:CommunitySource={...local,
+  // The tester pair keeps the earlier propose-and-accept journey; its shared room has no ladder yet.
+  journey:undefined,
   ...manualVerificationSource(account.session),
   suggestOpener:()=>requestAi({mode:'opener'},account.session),
   familyTestMode: true,

@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
-import { Camera, ChevronLeft, ChevronRight, ImagePlus, LoaderCircle, Trash2, X } from "../BrandIcons";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Camera, ImagePlus, LoaderCircle, Trash2 } from "../BrandIcons";
 import type { CommunitySource, GalleryPhoto } from '../community/data';
 import { preparePhoto } from './photoData';
-import { usePhotoSwipe } from './usePhotoSwipe';
+import { PhotoViewer, type ViewerPhoto } from './PhotoViewer';
 import './gallery.css';
 import { SuccessNotice } from '../community/SuccessNotice';
+import { feedback } from '../feedback/haptics';
 import { HelpButton } from '../help/HelpCenter';
-import { useCapturePrivacy } from '../privacy/CapturePrivacy';
 import { DiscoveryPhoto, ProtectedProfileName } from '../privacy/DiscoveryPhoto';
 
 type ImageItem = GalleryPhoto & { url: string };
-export function ProfileGallery({ source, subject, name, editable = false, protectProfile = false, onChanged }: { source: CommunitySource; subject?: string; name?: string; editable?: boolean; protectProfile?: boolean; onChanged?:()=>void }) {
+/** Lets a profile show gallery photos in its own viewer, alongside the portrait. */
+export type GalleryViewerLink = { photos(items: ViewerPhoto[]): void; open(id: string): void; tile(id: string, el: HTMLElement | null): void };
+export function ProfileGallery({ source, subject, name, editable = false, protectProfile = false, onChanged, viewer }: { source: CommunitySource; subject?: string; name?: string; editable?: boolean; protectProfile?: boolean; onChanged?:()=>void; viewer?: GalleryViewerLink }) {
   const [album, setAlbum] = useState<{source: CommunitySource; subject?: string; items: ImageItem[]} | null>(null);
   const photos = album?.source === source && album.subject === subject ? album.items : [];
   const [refresh, setRefresh] = useState(0);
@@ -19,15 +21,24 @@ export function ProfileGallery({ source, subject, name, editable = false, protec
   const [error, setError] = useState('');
   const [saved,setSaved]=useState<'added'|'removed'|null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = photos.findIndex(photo => photo.id === selectedId);
-  useCapturePrivacy(protectProfile && selected >= 0 ? 'profile' : null);
-  const photoSwipe = usePhotoSwipe(() => setSelectedId(null), offset => {
-    const next = photos[selected + offset];
-    if (selected >= 0 && next) setSelectedId(next.id);
-  });
+  const tiles = useRef(new Map<string, HTMLElement>());
+  // Mark the section once it first scrolls into view, so its photos can rise in then and not off-screen.
+  const seen = useRef<IntersectionObserver | null>(null);
+  const reveal = useCallback((el: HTMLElement | null) => {
+    seen.current?.disconnect(); seen.current = null;
+    if (!el || el.dataset.inView !== undefined) return;
+    if (typeof IntersectionObserver === 'undefined') { el.dataset.inView = ''; return; }
+    seen.current = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) { el.dataset.inView = ''; seen.current?.disconnect(); seen.current = null; }
+    }, { rootMargin: '0px 0px -12% 0px' });
+    seen.current.observe(el);
+  }, []);
+  const viewerPhotos: ViewerPhoto[] = photos.map((p, i) => ({ id: p.id, src: p.url, alt: 'صورة من الملف ' + (i + 1) }));
+  const shared = viewerPhotos.map(p => p.id + p.src).join('|');
+  useEffect(() => { viewer?.photos(viewerPhotos); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shared, viewer]);
   const [remove, setRemove] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!source.gallery || !source.galleryUrl) return;
     const listGallery = source.gallery, download = source.galleryUrl;
@@ -94,7 +105,6 @@ export function ProfileGallery({ source, subject, name, editable = false, protec
       document.removeEventListener('visibilitychange', visibility);
     };
   }, [source, subject, refresh]);
-  useEffect(()=>{if(selected>=0)dialog.current?.showModal();else dialog.current?.close();},[selected]);
   async function upload(file?: File) {
     if(!file||busy||!source.addGallery)return;setBusy(true);setError('');
     try {await source.addGallery(await preparePhoto(file));setRefresh(n=>n+1);setSaved('added');if(editable)onChanged?.();}catch(e){setError(e instanceof Error?e.message:'تعذّر رفع الصورة.');}finally{setBusy(false);if(input.current)input.current.value='';}
@@ -104,13 +114,14 @@ export function ProfileGallery({ source, subject, name, editable = false, protec
     try{await source.removeGallery(photo);setRemove(null);setRefresh(n=>n+1);setSaved('removed');if(editable)onChanged?.();}catch(e){setError(e instanceof Error?e.message:'تعذّر حذف الصورة.');}finally{setBusy(false);}
   }
   if(!source.gallery||!source.galleryUrl||(!editable&&!photos.length&&!loading&&!error))return null;
-  return <section className="pg-section" aria-label={editable?'معرض ملفي':'معرض الصور'} data-nf-back-block={busy || Boolean(remove) || undefined}>
+  return <section ref={reveal} className="pg-section" aria-label={editable?'معرض ملفي':'معرض الصور'} data-nf-back-block={busy || Boolean(remove) || undefined}>
     <header className="pg-heading"><div><span className="df-section-eyebrow">{editable ? 'لمحات تعبّر عنك' : <>من عالم {protectProfile && name ? <ProtectedProfileName name={name}/> : name || 'الشخص'}</>}</span><h2>{editable?'معرض ملفي':'حياة وراء الكلمات'}</h2></div>{(editable||photos.length>0)&&<span><Camera size={16}/>{editable?`${photos.length} / 3`:['','صورة واحدة','صورتان','٣ صور'][photos.length]}</span>}</header>
     {editable&&<p className="pg-caption">يمكنك عرض ثلاث صور إضافية لمن يحق له رؤية ملفك. بعد اعتماد الملف، تخضع الإضافة للمراجعة وتُحسب ضمن تعديله المتاح كل ٣٠ يومًا. يمكنك الحذف في أي وقت.</p>}
     {saved&&<SuccessNotice key={saved+refresh} title={saved==='added'?'لمحة جديدة في ملفك':'أُزيلت الصورة من المعرض'} detail={saved==='added'?'حُفظت صورتك، وتظهر للأعضاء المؤهلين بعد اعتماد مراجعة الملف.':'الصور المرسلة سابقًا داخل المحادثات لا تتأثر.'} quiet={saved==='removed'} close={()=>setSaved(null)}/>}
     {loading&&!photos.length?<div className="pg-loading" role="status"><LoaderCircle size={20}/> تحميل المعرض</div>:<div className="pg-strip">
       {photos.map((p,i)=><div className="pg-tile" key={p.id}>
-        <button type="button" className="pg-open" onClick={()=>setSelectedId(p.id)} aria-label={'تكبير الصورة '+(i+1)}>
+        <button type="button" className="pg-open" ref={el=>{if(el)tiles.current.set(p.id,el);else tiles.current.delete(p.id);viewer?.tile(p.id,el);}}
+          onClick={()=>{feedback('selection');if(viewer)viewer.open(p.id);else setSelectedId(p.id);}} aria-label={'تكبير الصورة '+(i+1)}>
           {protectProfile ? <DiscoveryPhoto src={p.url} name={name || 'الملف'}/> : <img src={p.url} alt={'صورة من الملف '+(i+1)} loading="lazy"/>}
           <span className="pg-photo-number">0{i+1}</span>
         </button>
@@ -121,10 +132,7 @@ export function ProfileGallery({ source, subject, name, editable = false, protec
     {editable&&<input ref={input} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>void upload(e.target.files?.[0])}/>}
     {editable&&<><small className="pg-format-note">JPG، PNG، WebP · حتى ١٢ ميغابايت · يُزال موقع التصوير.</small><HelpButton topic="profile" label="من يستطيع رؤية صوري؟"/></>}
     {error&&<p className="pg-error" role="alert">{error}<button className="btn-text" onClick={()=>setRefresh(n=>n+1)}>إعادة المحاولة</button></p>}
-    <dialog ref={dialog} className="pg-lightbox" aria-label="عرض الصورة" onCancel={e=>{e.preventDefault();setSelectedId(null);}}>
-      <button className="pg-close" onClick={()=>setSelectedId(null)} aria-label="إغلاق الصورة"><X/></button>
-      {selected>=0&&<div key={photos[selected].id} className="pg-lightbox-photo" data-profile-capture-guard={protectProfile||undefined} {...photoSwipe}><img src={photos[selected].url} draggable={false} alt={'صورة الملف '+(selected+1)}/></div>}
-      <div className="pg-lightbox-controls"><button disabled={selected<=0} aria-label="الصورة السابقة" onClick={()=>setSelectedId(photos[selected-1].id)}><ChevronRight/></button><span>{selected+1} / {photos.length}</span><button disabled={selected<0||selected===photos.length-1} aria-label="الصورة التالية" onClick={()=>setSelectedId(photos[selected+1].id)}><ChevronLeft/></button></div>
-    </dialog>
+    {!viewer&&selectedId&&viewerPhotos.some(p=>p.id===selectedId)&&<PhotoViewer photos={viewerPhotos} startId={selectedId} protect={protectProfile}
+      title={editable?'معرض ملفي':name&&!protectProfile?name:undefined} origin={id=>tiles.current.get(id)??null} onClose={()=>setSelectedId(null)}/>}
   </section>;
 }

@@ -219,7 +219,7 @@ try {
   await snapshot('profile-redacted');
   await gallery.click();
   await scope('profile');
-  await page.locator('.pg-lightbox-photo img').waitFor();
+  await page.locator('.pv-viewer .pv-slide:not([aria-hidden]) img').waitFor();
   await page.keyboard.press('PrintScreen');
   await coversViewport();
   await page.locator('.wd-capture-resume:visible').click();

@@ -7,8 +7,9 @@ import {MemberBadge} from '../membership/MemberBadge';
 import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
 import {useMembershipAccess} from '../membership/access';
 import { languageOpennessLabels } from "../compatibility/marriage";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { MoreHorizontal, Flag, ArrowRight, BookOpen, BookOpenCheck, BriefcaseBusiness, CalendarDays, CalendarHeart, Clock3, Compass, Footprints, GraduationCap, HeartHandshake, Home, Landmark, Leaf, MapPin, MessageCircle, MessageSquareText, Check, Eye, Feather, Heart, ListFilter, LockKeyhole, Ring, InterlockedRings, ShieldCheck, Sparkles, UserRound, Users, UsersRound, WalletCards, type LucideIcon } from "../BrandIcons";
+import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { MoreHorizontal, Flag, ArrowRight, BookOpen, BookOpenCheck, BriefcaseBusiness, CalendarDays, CalendarHeart, Clock3, Compass, Footprints, GraduationCap, HeartHandshake, Home, Landmark, Leaf, MapPin, MessageCircle, MessageSquareText, Check, Expand, Eye, Feather, Heart, ListFilter, LockKeyhole, Ring, InterlockedRings, ShieldCheck, Sparkles, UserRound, Users, UsersRound, WalletCards, type LucideIcon } from "../BrandIcons";
+import { feedback } from '../feedback/haptics';
 import type { CommunitySource, PublicPerson } from '../community/data';
 import { denied } from '../community/chatOutbox';
 import { AvatarPortrait } from '../avatars/AvatarPortrait';
@@ -16,7 +17,8 @@ import { dressStyles, dressFlexibilities, skinTones } from '../compatibility/app
 import { interests } from '../compatibility/model';
 import { FitDetails } from '../compatibility/FitDetails';
 import { BeenaSummary } from '../beena/BeenaSummary';
-import { ProfileGallery } from '../photos/ProfileGallery';
+import { ProfileGallery, type GalleryViewerLink } from '../photos/ProfileGallery';
+import { PhotoViewer, type ViewerPhoto } from '../photos/PhotoViewer';
 import { PortraitPhoto } from '../photos/PortraitPhoto';
 import { useCapturePrivacy } from '../privacy/CapturePrivacy';
 import { DiscoveryPhoto, ProtectedProfileName } from '../privacy/DiscoveryPhoto';
@@ -74,6 +76,14 @@ function Facts({ title, icon, visual='facts', items }: {title: string; icon: Rea
     })}</dl>
   </section> : null;
 }
+// Holds only whether the viewer is open, so opening it re-renders the viewer and not the whole profile.
+const ProfilePhotoViewer = forwardRef<{open(id:string):void},{photos:ViewerPhoto[];protect:boolean;title:ReactNode;origin:(id:string)=>HTMLElement|null}>(
+  function ProfilePhotoViewer({photos,protect,title,origin},ref){
+    const [viewing,setViewing]=useState<string|null>(null);
+    useImperativeHandle(ref,()=>({open:setViewing}),[]);
+    const close=useCallback(()=>setViewing(null),[]);
+    return viewing&&photos.some(p=>p.id===viewing)?<PhotoViewer photos={photos} startId={viewing} protect={protect} title={title} origin={origin} onClose={close}/>:null;
+  });
 const validCount = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 export function MemberProfile({person,source,back,backText,primary,children,identity,featured,preview=false,connectionId,onReport,onBlock,interestAction,onAsk}: {
   person: PublicPerson; source?: CommunitySource | null; back:()=>void; backText:string;
@@ -96,6 +106,18 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     return()=>{live=false;};
   },[person.id,person.isDemo,preview,connectionId,source]);
   const [passportOpen,setPassportOpen]=useState(false);
+  // One viewer for the portrait and the gallery: what's on screen is what opens, nothing more.
+  const [portraitUrl,setPortraitUrl]=useState<string|null>(null);
+  const [galleryPhotos,setGalleryPhotos]=useState<ViewerPhoto[]>([]);
+  const photoViewer=useRef<{open(id:string):void}>(null);
+  const portraitColumn=useRef<HTMLDivElement>(null);
+  const galleryTiles=useRef(new Map<string,HTMLElement>());
+  const galleryLink=useMemo<GalleryViewerLink>(()=>({
+    photos:items=>setGalleryPhotos(previous=>previous.length===items.length&&previous.every((p,i)=>p.id===items[i].id&&p.src===items[i].src)?previous:items),
+    open:id=>photoViewer.current?.open(id),
+    tile:(id,el)=>{if(el)galleryTiles.current.set(id,el);else galleryTiles.current.delete(id);},
+  }),[]);
+  useEffect(()=>{setPortraitUrl(null);setGalleryPhotos([]);},[person.id]);
   useCapturePrivacy(readingId || passportOpen ? 'profile' : 'member-profile');
   const protectIdentity = nativePrivatePhoto();
   const displayName = protectIdentity ? <ProtectedProfileName name={person.alias}/> : person.alias;
@@ -160,6 +182,9 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
   const liveReading = !preview && acceptedConnection && !person.isDemo ? readingSource?.deepAnalysis : undefined;
   const photo=!person.publicAvatar&&!failed&&person.demoPhoto?.startsWith('/demo/portraits/')?person.demoPhoto:undefined;
   const hasFit=premium&&!person.compatibilityLocked&&!preview&&Boolean(person.fit||person.reasons.length);
+  const portraitSrc=person.portrait?portraitUrl:photo??null;
+  const viewerPhotos:ViewerPhoto[]=[...(portraitSrc?[{id:'portrait',src:portraitSrc,alt:`الصورة الشخصية لـ ${person.alias}`}]:[]),...galleryPhotos];
+  const openPortrait=portraitSrc?()=>{feedback('selection');photoViewer.current?.open('portrait');}:undefined;
   const visibleSection=section==='fit'&&!hasFit?'about':section;
   const hasAge=Number.isInteger(person.age)&&person.age>=18&&person.age<=110;
   const hasDetails=Boolean(person.exclusive||person.manualVerifications?.length||person.familyPreference||person.marriageIntent||b&&Object.values(b).some(v=>v!==undefined&&v!==null&&v!==''));
@@ -203,9 +228,10 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     {interestAction?.error?<p className="mp-interest-feedback" role="alert">{interestAction.error}</p>:interestAction?.notice?<p className="mp-interest-feedback" role="status">{interestAction.notice}</p>:null}
     {preview&&<p className="mp-preview-note"><Eye size={15}/><span>هكذا يظهر ملفك للأعضاء المؤهلين.</span></p>}
     <div className="mp-portrait-header" data-layout="introduction">
-      <div className="mp-portrait-column">
+      <div className="mp-portrait-column" ref={portraitColumn} data-openable={openPortrait?'':undefined}>
+        {openPortrait&&<button type="button" className="mp-portrait-open" onClick={openPortrait} aria-label={`تكبير صورة ${person.alias}`}><span className="mp-portrait-expand" aria-hidden="true"><Expand size={13} strokeWidth={2}/></span></button>}
         {person.portrait
-          ? <PortraitPhoto portrait={person.portrait} source={source} frameClassName="mp-portrait" captionClassName={person.isDemo?undefined:'mp-portrait-caption'} alt={`الصورة الشخصية لـ ${person.alias}`} discovery={protectIdentity ? {name:person.alias} : undefined}/>
+          ? <PortraitPhoto portrait={person.portrait} source={source} frameClassName="mp-portrait" captionClassName={person.isDemo?undefined:'mp-portrait-caption'} alt={`الصورة الشخصية لـ ${person.alias}`} discovery={protectIdentity ? {name:person.alias} : undefined} onShown={setPortraitUrl}/>
           : <div className={'mp-portrait'+(!person.publicAvatar&&!photo?' mp-portrait-private':'')}>
             {person.publicAvatar ? <AvatarPortrait avatar={person.publicAvatar} discovery={protectIdentity ? {name:person.alias} : undefined}/>
               : photo && protectIdentity ? <DiscoveryPhoto src={photo} name={person.alias}/>
@@ -263,7 +289,7 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
           </div>
         </section>
         <PersonalPrompts key={person.id} answers={person} familyManaged={Boolean(person.familyManager)} onAsk={ask} askLabelShown={Boolean(person.bio?.trim())}/>
-        {source&&<ProfileGallery source={source} subject={preview?undefined:person.id} name={person.alias} protectProfile={protectIdentity}/>}
+        {source&&<ProfileGallery source={source} subject={preview?undefined:person.id} name={person.alias} protectProfile={protectIdentity} viewer={galleryLink}/>}
         {person.beenaStory&&<BeenaSummary story={person.beenaStory} name={displayName}/>}
       </>}
       {visibleSection==='details'&&<>
@@ -310,6 +336,8 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
       </>}
       {hasFit&&section==='fit'&&<section className="mp-fit">{person.fit?<FitDetails fit={person.fit} profile/>:<><h2>ما يجمعكما</h2><ul>{person.reasons.map(reason=><li key={reason}><Check size={15}/>{reason}</li>)}</ul></>}</section>}
     </div>
+    <ProfilePhotoViewer key={person.id} ref={photoViewer} photos={viewerPhotos} protect={protectIdentity} title={displayName}
+      origin={id=>id==='portrait'?portraitColumn.current?.querySelector<HTMLElement>('.mp-portrait')??null:galleryTiles.current.get(id)??null}/>
     {preview&&<p className="mp-preview-footnote">إجابات التقييم وتفضيلات الشريك خاصة بك.</p>}
     {!preview&&children&&<footer className="mp-secondary">{children}</footer>}
   </article>;

@@ -43,6 +43,7 @@ export const Copy = /* @__PURE__ */ icon("Copy", "M8 8h11v13H8ZM16 8V3H3v13h5");
 export const CreditCard = /* @__PURE__ */ icon("CreditCard", "M6 4h12q3 0 3 3v11q0 2-3 2H6q-3 0-3-2V7q0-3 3-3ZM3 9h18M7 15h4");
 export const Dice5 = /* @__PURE__ */ icon("Dice5", "M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM7 7h.1M17 7h.1M12 12h.1M7 17h.1M17 17h.1");
 export const Download = /* @__PURE__ */ icon("Download", "M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4");
+export const Expand = /* @__PURE__ */ icon("Expand", "M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5");
 export const Eye = /* @__PURE__ */ icon("Eye", "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z");
 export const EyeOff = /* @__PURE__ */ icon("EyeOff", "M3 3l18 18M8 5.5q8-3 14 6.5-1 3-4 5M5 7q-2 2-3 5 6 9 14 6.5M10 10a3 3 0 0 0 4 4");
 export const Feather = /* @__PURE__ */ icon("Feather", "M3 21 17 7M7 17C0 10 12 0 20 3c3 8-7 20-13 14Zm3-3h6m-3-3h6");

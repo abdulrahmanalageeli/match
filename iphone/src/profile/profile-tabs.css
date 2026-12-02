@@ -327,3 +327,8 @@
 }
 @keyframes ios-card-in { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
 @keyframes ios-node-in { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+
+/* The answer deck bleeds to the screen edge with the content inset, which can be a little wider than the
+   profile's own padding at some text sizes. Clip that sliver so the page itself never scrolls sideways
+   (clip, unlike hidden, keeps the sticky section bar working). */
+.phone-app .mp-profile { overflow-x: clip; }

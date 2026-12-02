@@ -2518,7 +2518,8 @@ function Requests({
       window.scrollTo(0, listScroll.current);
       const row = document.querySelector<HTMLElement>('[data-request-row="' + CSS.escape(id) + '"]');
       row?.scrollIntoView({ block: "nearest" });
-      return { marker: row?.querySelector(".cm-avatar") ?? null,
+      // التوافقات rows carry the ringed portrait; older request rows the plain avatar.
+      return { marker: row?.querySelector(".mo-portrait-link, .mo-request-avatar, .cm-avatar") ?? null,
         focus: row ?? document.querySelector<HTMLElement>(".cm-view .cm-title h1") };
     });
   }

@@ -112,7 +112,7 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
             <MotionPressButton
               className="mo-action mo-action-current"
               aria-label={`فتح المحادثة مع ${row.person.alias}${unread ? `، ${unread} غير مقروءة` : ''}`}
-              onClick={event=>onConversation(row.id,event.currentTarget.closest('.mo-current-card')?.querySelector('.mo-portrait')??null)}
+              onClick={event=>onConversation(row.id,event.currentTarget.closest('.mo-current-card')?.querySelector('.mo-portrait-link')??null)}
             >
               <MessageCircle size={17} aria-hidden="true"/>
               <span>{row.lastMessage ? 'متابعة المحادثة' : 'فتح المحادثة'}</span>

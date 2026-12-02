@@ -188,6 +188,8 @@
   box-shadow: 0 14px 34px -24px #3a0d1b66;
 }
 .phone-app .cm-shell .mo-view .mo-portrait-link { width: 64px; height: 64px; outline: 0; box-shadow: 0 0 0 3px var(--surface, #fff), 0 0 0 4.5px var(--accent-fill); border-radius: 50%; }
+/* The link draws the one ring (white gap, then burgundy); the avatar's own border and hairline would double it. */
+.phone-app .cm-shell .mo-view .mo-portrait-link .mo-portrait.nf-person-avatar { border: 0; box-shadow: none; }
 .phone-app .cm-shell .mo-view .mo-current-member { gap: 12px; }
 .phone-app .cm-shell .mo-view .mo-name { font-size: 1.2rem; font-weight: 700; }
 .phone-app .cm-shell .mo-view .mo-current-copy { min-height: 64px; }

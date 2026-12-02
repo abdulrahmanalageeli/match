@@ -1441,8 +1441,12 @@ function JourneySummary({ progress, name, detail, open }: { progress: StepProgre
 function groupedTexts(previous: Message | undefined, current: Message | undefined, unread: string | null | undefined, deleted: Set<string>) {
   if (!previous || !current || current.id === unread || previous.senderIsMe !== current.senderIsMe) return false;
   for (const row of [previous, current]) {
-    if (row.missedCall || row.attachment || row.reply || row.deletedAt || deleted.has(row.id) || ('status' in row && row.status !== 'saved')) return false;
+    if (row.missedCall || row.attachment || row.reply || row.deletedAt || deleted.has(row.id)) return false;
   }
+  // A message being sent joins its group at once, so the earlier bubble does not shrink a beat later when the
+  // save lands. The earlier one must be saved, so an unconfirmed send never hides its own sending clock.
+  if ('status' in previous && previous.status !== 'saved') return false;
+  if ('status' in current && current.status === 'failed') return false;
   const before = new Date(previous.createdAt), after = new Date(current.createdAt);
   const gap = after.getTime() - before.getTime();
   return gap >= 0 && gap <= 3 * 60_000 && before.toDateString() === after.toDateString();
@@ -1690,6 +1694,8 @@ export function Chat({
   const composedId = useRef<string | undefined>(undefined);
   const atBottom = useRef(true);
   const anchor = useRef<{ id: string; offset: number } | null>(null);
+  const viewAnchor = useRef<{ id: string; offset: number } | null>(null), viewFrame = useRef(0);
+  useEffect(() => () => { if (viewFrame.current) cancelAnimationFrame(viewFrame.current); }, []);
   const lastRow = thread.rows.at(-1);
   const lastId = lastRow?.clientId || lastRow?.id;
   const lastReactions = lastRow?.reactions?.map(reaction => `${reaction.emoji}:${reaction.count}:${reaction.mine}`).join('|');
@@ -1834,6 +1840,16 @@ export function Chat({
   useLayoutEffect(() => {
     if (reading.positioned && atBottom.current) scrollToLatest();
   }, [replyDraft?.id, lastReactions, reading.firstUnreadId]);
+  // Until older history is opened the thread keeps the latest page, so a new message can drop the oldest
+  // row off the top. Keep the first visible message where the reader left it when rows leave the top.
+  useLayoutEffect(() => {
+    const element = log.current, saved = viewAnchor.current;
+    if (!element || !saved || atBottom.current || anchor.current || thread.loadingOlder) return;
+    const row = Array.from(element.querySelectorAll<HTMLElement>("[data-row-id]")).find((el) => el.dataset.rowId === saved.id);
+    if (!row) return;
+    const delta = (row.querySelector('.cm-bubble') ?? row).getBoundingClientRect().top - element.getBoundingClientRect().top - saved.offset;
+    if (Math.abs(delta) >= 1) element.scrollTop += delta;
+  }, [firstId]);
   useLayoutEffect(() => {
     const saved = anchor.current;
     if (saved && !thread.loadingOlder && log.current) {
@@ -1913,6 +1929,14 @@ export function Chat({
     const timer = window.setTimeout(() => setHighlightId(null), 2200);
     return () => clearTimeout(timer);
   }, [highlightId]);
+  function rememberView() {
+    const element = log.current;
+    if (!element) return;
+    const box = element.getBoundingClientRect();
+    const row = document.elementFromPoint(box.left + box.width / 2, box.top + 12)?.closest<HTMLElement>('[data-row-id]');
+    const bubble = row && element.contains(row) ? row.querySelector('.cm-bubble') ?? row : null;
+    viewAnchor.current = row?.dataset.rowId && bubble ? { id: row.dataset.rowId, offset: bubble.getBoundingClientRect().top - box.top } : null;
+  }
   function earlier() {
     const element = log.current;
     if (thread.loadingOlder || !element) return;
@@ -2000,6 +2024,7 @@ export function Chat({
           ref={log} className="cm-chat-log" data-wd-scroll="" data-has-messages={thread.rows.length > 0 || undefined} role="log" tabIndex={0} aria-label="رسائل المحادثة" aria-live="polite" aria-relevant="additions"
           onScroll={(e) => {
             const el = e.currentTarget;
+            if (!viewFrame.current) viewFrame.current = requestAnimationFrame(() => { viewFrame.current = 0; rememberView(); });
             atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
             if (atBottom.current) setShowLatest(false);
           }}

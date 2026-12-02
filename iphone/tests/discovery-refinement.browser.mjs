@@ -122,8 +122,8 @@ async function checkDirectoryPull() {
 async function openProfileAtMembershipSeal(row){
  const button=row.getByRole('button',{name:/عرض ملف/});
  await button.scrollIntoViewIfNeeded();
- const [hitbox,seal]=await Promise.all([button.boundingBox(),row.locator('.dr-row-avatar > .wd-member-badge').boundingBox()]);
- assert.ok(hitbox && seal,'profile button and membership seal are visible');
+ const [hitbox,seal]=await Promise.all([button.boundingBox(),row.locator('.dr-row-name > .dr-row-tier').boundingBox()]);
+ assert.ok(hitbox && seal,'profile button and the membership label beside the name are visible');
  await button.click({position:{x:seal.x+seal.width/2-hitbox.x,y:seal.y+seal.height/2-hitbox.y}});
 }
 try{
@@ -264,10 +264,10 @@ try{
  await profile.getByRole('button',{name:'الاهتمام بـ لولو',pressed:true}).waitFor();
  await profile.locator('.mp-back').click();
  for(const [name,tier] of [['سارة','premium'],['ريم','seriousness']]){
-   const avatar=page.getByRole('article',{name:'ملف '+name,exact:true}).locator('.dr-row-avatar');
-   const seal=avatar.locator(':scope > .wd-member-badge[data-tier="'+tier+'"]');
-   await seal.waitFor();
-   assert.equal(await avatar.locator('.dr-row-image .wd-member-badge').count(),0);
+   const card=page.getByRole('article',{name:'ملف '+name,exact:true});
+   await card.locator('.dr-row-name > .dr-row-tier[data-tier="'+tier+'"]').waitFor();
+   assert.equal(await card.getAttribute('data-tier'),tier);
+   assert.equal(await card.locator('.dr-row-avatar .wd-member-badge').count(),0,'the membership mark sits beside the name, not on the portrait');
  }
  const rowFrame=async name=>page.getByRole('article',{name:'ملف '+name,exact:true}).locator('.dr-row-image').evaluate(node=>{
    const frame=getComputedStyle(node);
@@ -278,7 +278,7 @@ try{
  await page.screenshot({path:resolve(output,'directory-390.png')});
  const concern = 'تختلف رغبتكما الشخصية في الإنجاب.';
  assert.equal(await first.getByText(concern,{exact:true}).count(),0,'decision explanations stay out of the compact directory');
- await first.locator('.dr-bio-peek').click();
+ await first.locator('.dr-row-profile').click();
  assert.equal(await profile.getByText(concern,{exact:true}).count(),0,'compatibility explanations stay out of the profile overview');
  await profile.getByRole('button',{name:'التوافق',exact:true}).click();
  await profile.getByText(concern,{exact:true}).waitFor();
@@ -322,26 +322,32 @@ try{
    assert(await page.evaluate(width=>document.documentElement.scrollWidth<=width+1,width),'rows should not overflow at '+width);
    assert(await first.locator('.dr-row-name strong').evaluate(n=>n.clientWidth>0&&n.clientWidth>=n.scrollWidth),'member name should fit alongside the percentage at '+width);
    if (width >= 375 && width <= 430) {
-     assert.ok((await first.boundingBox()).height <= 90, 'standard profile retains the compact directory height at '+width);
+     assert.ok((await first.boundingBox()).height <= 132, 'a profile card stays compact at '+width);
    }
    const overlapsVertically = (a,b) => a.y < b.y + b.height && b.y < a.y + a.height;
-   const [name, age, interest, score, bio, request] = await Promise.all([
+   const line = first.locator(':is(.dr-luna-line,.dr-bio-peek)').first();
+   const [name, age, interest, score, reading, request] = await Promise.all([
      first.locator('.dr-row-name strong'), first.locator('.dr-row-name').getByText(/^(?:٢٨|28)$/),
-     first.locator('.dr-row-interest'), first.locator('.dr-fit-visual'), first.locator('.dr-bio-peek'),
+     first.locator('.dr-row-interest'), first.locator('.dr-fit-visual'), line,
      first.locator('.dr-row-request'),
    ].map(locator => locator.boundingBox()));
-   assert.ok(name && age && interest && score && bio && request,'all row elements visible at '+width);
-   assert.ok(overlapsVertically(name,age) && overlapsVertically(name,interest) && overlapsVertically(name,score)
-     && age.x+age.width <= name.x+1 && interest.x+interest.width <= age.x+1 && score.x+score.width <= interest.x+1,
-     'RTL title geometry at '+width+': '+JSON.stringify({name,age,interest,score}));
-   assert.ok(overlapsVertically(bio,request) && request.x+request.width <= bio.x+1 && request.y >= name.y+name.height-1,
-     'bio and request share the RTL footer at '+width);
-   assert.ok(await first.locator('.dr-bio-peek').evaluate(button => {
-     const text = document.createRange();
-     text.selectNodeContents(button);
-     const lines = Array.from(text.getClientRects(), rect => rect.y);
-     return lines.length>0 && Math.max(...lines)-Math.min(...lines)<1 && button.clientWidth>0;
-   }), 'bio preview occupies exactly one line at '+width);
+   assert.ok(name && age && interest && score && reading && request,'all card elements visible at '+width);
+   assert.ok(overlapsVertically(name,age) && overlapsVertically(name,score)
+     && age.x+age.width <= name.x+1 && score.x+score.width <= age.x+1,
+     'RTL title geometry at '+width+': '+JSON.stringify({name,age,score}));
+   assert.ok(overlapsVertically(interest,request) && request.x+request.width <= interest.x+1 && interest.y >= name.y+name.height-1,
+     'interest and request share the RTL footer at '+width);
+   assert.ok(reading.y >= name.y+name.height-1 && reading.y < request.y,'Luna\'s line sits between the title and the footer at '+width);
+   assert.ok(await line.evaluate(element => {
+     const copy = element.querySelector(':scope > span') ?? element;
+     const lineHeight = parseFloat(getComputedStyle(copy).lineHeight);
+     const {height} = copy.getBoundingClientRect();
+     return element.clientWidth>0 && height>=lineHeight-1 && height<=lineHeight*2+1;
+   }), 'Luna\'s line shows at most two lines at '+width);
+   if (await first.locator('.dr-row-shared').count()) assert.ok(await first.locator('.dr-row-shared').evaluate(list => {
+     const box = list.getBoundingClientRect();
+     return [...list.children].every(tag => { const r = tag.getBoundingClientRect(); return r.top >= box.bottom || (r.left >= box.left-1 && r.right <= box.right+1); });
+   }), 'agreement tags are whole or hidden, never cut, at '+width);
    await first.scrollIntoViewIfNeeded();
    if(width===320){
      const pairs=await page.locator('.dr-person-row').evaluateAll(rows=>rows.slice(0,-1).flatMap((row,index)=>{
@@ -362,11 +368,12 @@ try{
      const heart = row.querySelector('.dr-row-interest');
      const profileButton = row.querySelector('.dr-row-profile');
      const profileLabels = [...row.querySelectorAll('.dr-row-name strong,.dr-row-name > span,.dr-row-context > span')];
+     const reading = row.querySelector('.dr-luna-line') ? '.dr-luna-line' : '.dr-bio-peek';
      return {
        interest: [.08,.5,.92].every(vertical => targetAt(heart,.5,vertical) === heart),
        profile: profileLabels.filter(label => label.textContent?.trim()).every(label =>
          [.1,.5,.9].every(vertical => targetAt(label,.5,vertical) === profileButton)),
-       controls: ['.dr-fit-visual','.dr-bio-peek','.dr-row-request'].every(selector => {
+       controls: ['.dr-fit-visual',reading,'.dr-row-request'].every(selector => {
          const button = row.querySelector(selector);
          return [1 / button.offsetHeight, .5, 1 - 1 / button.offsetHeight].every(vertical => targetAt(button,.5,vertical) === button);
        }),
@@ -411,7 +418,7 @@ try{
  await page.getByRole('dialog').getByText(/يمكن مقارنة ٧ من ١٦/).waitFor();
  await page.keyboard.press('Escape');
  const sample=page.getByRole('article',{name:'ملف مها',exact:true});assert.equal(await sample.locator('.dr-row-actions').count(),0);await sample.locator('.dr-row-image b').waitFor();assert.equal(await sample.getByRole('button',{name:/استعراض الملف الخيالي/}).count(),1);
- await sample.locator('.dr-sample-preview').click();await page.getByText('طلبات التعارف غير متاحة لهذا الملف.',{exact:true}).waitFor();assert.equal(await page.locator('.mp-action-main').count(),0);await page.locator('.mp-back').click();await first.locator('.dr-bio-peek').click();await page.locator('.mp-profile h1').waitFor();await page.locator('.mp-back').click();
+ await sample.locator('.dr-sample-preview').click();await page.getByText('طلبات التعارف غير متاحة لهذا الملف.',{exact:true}).waitFor();assert.equal(await page.locator('.mp-action-main').count(),0);await page.locator('.mp-back').click();await first.locator('.dr-luna-line').click();await sheet.getByRole('heading',{name:'التوافق بينكما'}).waitFor();await page.keyboard.press('Escape');
  await page.getByRole('button',{name:'فتح البحث',exact:true}).click();await page.getByRole('textbox',{name:'البحث بالاسم أو المهنة أو النبذة'}).fill('سارة');await page.waitForTimeout(400);await page.getByRole('button',{name:'تصفية الملفات',exact:true}).click();await page.getByLabel('من', {exact:true}).fill('25');await page.getByRole('button',{name:'عرض النتائج',exact:true}).click();await page.getByRole('button',{name:/مسح .* فلاتر/}).click();await page.waitForTimeout(400);assert.equal(await page.evaluate(()=>window.__filters.at(-1).search),'سارة');
  await page.getByRole('textbox',{name:'البحث بالاسم أو المهنة أو النبذة'}).fill('لا يوجد');await page.getByRole('button',{name:'مسح البحث والتصفية',exact:true}).click();await first.waitFor();
  await page.emulateMedia({reducedMotion:'reduce'});assert(await first.evaluate(n=>parseFloat(getComputedStyle(n).transitionDuration)<.001));
@@ -592,7 +599,12 @@ try{
  await verifyProtectedSources('card','.df-portrait-media');
  await page.getByRole('button',{name:'جميع الملفات'}).click();
  await verifyProtectedSources('row','.dr-row-image');
- assert.deepEqual(await page.evaluate(()=>[...window.__uncoveredSealTiers].sort()),['premium','seriousness'],'native portraits leave both tier seals uncovered');
+ assert.deepEqual(await page.evaluate(()=>[...window.__uncoveredSealTiers]),[],'row portraits carry no seal for the native overlay to cut around');
+ assert.ok(await page.locator('.dr-person-row').evaluateAll(rows=>rows.every(row=>{
+   const label=row.querySelector('.dr-row-tier'); if(!label)return true;
+   const a=label.getBoundingClientRect(), b=row.querySelector('.dr-row-image').getBoundingClientRect();
+   return a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom;
+ })),'membership labels never sit over a native portrait');
  await checkDirectoryPull();
  const row=page.locator('.dr-person-row').filter({has:page.getByRole('button',{name:/عرض ملف سارة/})}).first();
  await row.scrollIntoViewIfNeeded();

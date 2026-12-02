@@ -229,15 +229,6 @@
 .wd-member-badge:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#fff5df55 50%,transparent 65%);background-size:300% 100%;background-position:100% 0;mask-image:var(--seal-image);-webkit-mask-image:var(--seal-image);mask-size:contain;-webkit-mask-size:contain;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;mask-position:center;-webkit-mask-position:center}
 @media(prefers-reduced-motion:no-preference){html:not([data-nf-motion=reduced]) .wd-member-badge:after{animation:wd-pass-sheen 7s ease-in-out infinite}}
 
-/* A fine metallic frame with a broad light reflection, never a travelling dot. */
-.phone-app .cm-shell .dr-person-row[data-membership=seriousness]{position:relative;box-shadow:0 2px 8px #54152a06}
-.wd-row-orbit{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1}
-.wd-row-orbit>svg{display:block;overflow:visible}
-.wd-row-orbit rect{width:calc(100% - 1px);height:calc(100% - 1px);fill:none;stroke-width:.75}
-.wd-row-sheen{stroke-width:1!important;filter:drop-shadow(0 0 .6px #ae778633)}
-.phone-app .dr-person-row[data-membership=seriousness] .wd-member-badge:after{animation:none;opacity:0}
-@media(prefers-reduced-motion:reduce){.wd-row-sheen{display:none}}
-html[data-nf-motion=reduced] .wd-row-sheen{display:none}
 
 .phone-app .mp-hero-copy>.wd-member-badge-labeled{display:flex;align-items:center;gap:5px;width:fit-content;height:25px;margin:0 0 7px;padding:2px 9px 2px 5px;border:1px solid #b6778d30;border-radius:99px;background:linear-gradient(110deg,#faf0f4,#fff9f4);color:#782d49;filter:none;font-size:10px;font-weight:600;white-space:nowrap}
 .phone-app .mp-hero-copy>.wd-member-badge-labeled[data-tier=seriousness]{background:linear-gradient(110deg,#eaf5f1,#f7fbf9);border-color:#4a898536;color:#245d58}

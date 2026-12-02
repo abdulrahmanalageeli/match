@@ -4,7 +4,7 @@ import {DemoDeepReading} from './DemoDeepReading';
 import {RelocationCities} from './RelocationCities';
 import {LunaSearch} from './LunaSearch';
 import type {LunaResults} from './lunaSearchClient';
-import {MemberBadge} from '../membership/MemberBadge';
+import {MemberBadge, MembershipMark} from '../membership/MemberBadge';
 import {MembershipEntry} from '../membership/MembershipEntry';
 import {shuffleWithVisibility} from './visibilityOrder';
 import {useMembershipAccess} from '../membership/access';
@@ -155,6 +155,7 @@ import "./weeklyCards.css";
 import "./discovery.css";
 import "./journey.css";
 import './chat-continuity.css';
+import './directory-cards.css';
 
 function AddPersonMark({ compact = false }: { compact?: boolean }) {
   return <img className={compact?'dr-row-add-logo':'nf-add-person-mark'} src="/brand/wudayn-add-plus-v2.png" width={compact?14:24} height={compact?14:24} alt="" aria-hidden="true"/>;
@@ -654,40 +655,24 @@ function PersonCard({
   </div>;
 }
 
-const sparkVisibility = new WeakMap<Element,(visible:boolean)=>void>();
-let sparkObserver:IntersectionObserver|undefined;
+const glowVisibility = new WeakMap<Element,(visible:boolean)=>void>();
+let glowObserver:IntersectionObserver|undefined;
 
-function MembershipRowSpark() {
-  const gradientId=useId();
+/** وسام الجدية's light: a soft corner glow and a light that travels the card's edge, playing only while the card is on screen. */
+function SeriousnessGlow() {
   const ref=useRef<HTMLSpanElement>(null);
   const [visible,setVisible]=useState(false);
   useEffect(()=>{
     const element=ref.current;
     if(!element||typeof IntersectionObserver==='undefined') return;
-    const observer=sparkObserver??=new IntersectionObserver(entries=>{
-      for(const entry of entries)sparkVisibility.get(entry.target)?.(entry.isIntersecting);
-    },{threshold:.15});
-    sparkVisibility.set(element,setVisible);
+    const observer=glowObserver??=new IntersectionObserver(entries=>{
+      for(const entry of entries)glowVisibility.get(entry.target)?.(entry.isIntersecting);
+    },{threshold:.1});
+    glowVisibility.set(element,setVisible);
     observer.observe(element);
-    return ()=>{observer.unobserve(element);sparkVisibility.delete(element);};
+    return ()=>{observer.unobserve(element);glowVisibility.delete(element);};
   },[]);
-  return <span ref={ref} className="wd-row-orbit" aria-hidden="true">
-    <svg width="100%" height="100%" focusable="false">
-      <defs><linearGradient id={`${gradientId}-rim`} x1="0%" y1="0%" x2="100%" y2="100%"><stop stopColor="#ae7786" stopOpacity=".08"/><stop offset=".45" stopColor="#ddbba0" stopOpacity=".35"/><stop offset=".75" stopColor="#ae7786" stopOpacity=".24"/><stop offset="1" stopColor="#ddbba0" stopOpacity=".12"/></linearGradient><linearGradient id={gradientId} x1="-100%" x2="0%" y1="0%" y2="0%">
-        <stop offset="0" stopColor="#ae7786" stopOpacity="0"/>
-        <stop offset=".2" stopColor="#ae7786" stopOpacity=".08"/>
-        <stop offset=".36" stopColor="#b98392" stopOpacity=".45"/>
-        <stop offset=".48" stopColor="#92516b" stopOpacity=".85"/>
-        <stop offset=".56" stopColor="#e0bfa6" stopOpacity=".95"/>
-        <stop offset=".7" stopColor="#b98392" stopOpacity=".35"/>
-        <stop offset=".85" stopColor="#ae7786" stopOpacity=".06"/>
-        <stop offset="1" stopColor="#ae7786" stopOpacity="0"/>
-        {visible&&<><animate attributeName="x1" values="-100%;-100%;100%;100%" keyTimes="0;.25;.8;1" dur="7s" repeatCount="indefinite"/><animate attributeName="x2" values="0%;0%;200%;200%" keyTimes="0;.25;.8;1" dur="7s" repeatCount="indefinite"/></>}
-      </linearGradient></defs>
-      <rect className="wd-row-frame" x=".5" y=".5" rx="11.5" stroke={`url(#${gradientId}-rim)`}/>
-      <rect className="wd-row-sheen" x=".5" y=".5" rx="11.5" stroke={`url(#${gradientId})`}/>
-    </svg>
-  </span>;
+  return <span ref={ref} className="dr-card-glow" data-live={visible||undefined} aria-hidden="true"><i className="dr-card-edge"/><i className="dr-card-light"/></span>;
 }
 
 function DirectoryRow({person,source,open,explain,request,interest,busy}:{person:PublicPerson;source:CommunitySource;open:(button:HTMLButtonElement)=>void;explain:()=>void;request:()=>void;interest:()=>void;busy:boolean}) {
@@ -700,33 +685,29 @@ function DirectoryRow({person,source,open,explain,request,interest,busy}:{person
   const status=person.online===true?'نشط الآن':person.online===false?'غير نشط الآن':'حالة الاتصال غير متاحة';
   const requestPeer = person.familyManager ? `أسرة ${person.alias}` : person.alias;
   const addLabel = person.familyManager ? `إرسال طلب تعارف إلى ${requestPeer}` : `إضافة ${person.alias}، إرسال طلب تعارف`;
-  return <article className="dr-person-row" data-membership={person.membershipTier} aria-label={`ملف ${person.alias}`}>
-    {person.membershipTier==='seriousness'&&<MembershipRowSpark/>}
+  const tier = person.membershipTier ? (person.membershipTier === 'free' ? null : person.membershipTier) : person.premium ? 'premium' : null;
+  const reason = premium && !person.compatibilityLocked && person.fit ? spotlightReason(person.fit) : null;
+  const luna = reason && reason.shared.length > 0 ? reason : null;
+  return <article className="dr-person-row" data-membership={person.membershipTier} data-tier={tier ?? undefined} aria-label={`ملف ${person.alias}`}>
+    {tier==='seriousness'&&<SeriousnessGlow/>}
     <div className="dr-row-overview">
       <div className="dr-row-profile-group" data-wd-press-surface="">
         <button type="button" className="dr-row-profile" data-weekly-person={person.id} onClick={event=>open(event.currentTarget)} aria-label={`عرض ملف ${person.alias}${person.familyManager ? '، حساب عائلي بإدارة ' + person.familyManager : ''} · ${status}`} />
         <span className="cm-weekly-identity dr-row-avatar" data-online={person.online===true||undefined}>
           <PersonAvatar person={person} source={source} className="dr-row-image" protectedDiscovery={nativePrivatePhoto()} showMembership={false}/>
           {person.online===true&&<span className="dr-avatar-online" role="img" aria-label="نشط الآن" title="نشط الآن"><i className="dr-online-dot"/></span>}
-          <MemberBadge tier={person.membershipTier} active={person.premium}/>
         </span>
         <span className="dr-row-identity">
           <span className="dr-row-name">
             <strong>{person.alias}</strong>
             {Number.isInteger(person.age)&&person.age>=18&&person.age<=110&&<span className="dr-row-age">{ar.format(person.age)}</span>}
-            <FamilyManagedIdentity manager={person.familyManager} variant="row"/>
-            {!person.familyManager && !sampleOnly && !ineligible && source.setInterest && (
-              <button type="button" className="dr-row-interest" aria-pressed={Boolean(person.interested)}
-                aria-label={person.interested ? `إلغاء الاهتمام بـ ${person.alias}` : `إبداء الاهتمام بـ ${person.alias}`}
-                title="يصل إشعار باهتمامك إلى الطرف الآخر" disabled={busy} onClick={interest}>
-                <Heart size={14} aria-hidden="true" fill={person.interested ? 'currentColor' : 'none'}/>
-                <span>{person.interested ? 'مهتم' : 'اهتمام'}</span>
-              </button>
-            )}
+            <FamilyManagedIdentity manager={person.familyManager}/>
+            {tier&&<span className="dr-row-tier" data-tier={tier} role="img" aria-label={tier==='seriousness'?'وسام الجدية':'عضوية وُدَين المميزة'}><MembershipMark serious={tier==='seriousness'}/><span aria-hidden="true">{tier==='seriousness'?'وسام الجدية':'المميزة'}</span></span>}
           </span>
           <span className="dr-row-context">
+            {person.familyManager && <span className="dr-row-manager">بإدارة <bdi>{person.familyManager}</bdi></span>}
             {person.city && <span className="dr-row-meta">{person.city}</span>}
-            {timeline && marriageTimelineLabels[timeline] && <span className="dr-row-timeline" title={`الزواج ${marriageTimelineLabels[timeline]}`}>
+            {!person.familyManager && timeline && marriageTimelineLabels[timeline] && <span className="dr-row-timeline" title={`الزواج ${marriageTimelineLabels[timeline]}`}>
               {timeline==='when_ready'?'عند التوافق':marriageTimelineLabels[timeline]}
             </span>}
           </span>
@@ -738,10 +719,24 @@ function DirectoryRow({person,source,open,explain,request,interest,busy}:{person
       </button> : <button type="button" className="dr-fit-visual wd-fit-locked" onClick={()=>upgrade("premium")} aria-label="اشترك لعرض نسبة التوافق"><LockKeyhole size={16}/><span>فتح النسبة</span></button>}
     </div>
 
+    {luna && <button type="button" className="dr-luna-line" onClick={explain}
+      aria-label={`لونا: ${luna.line} ${luna.shared.map(item => item.label).join('، ')}. عرض نقاط الاتفاق مع ${person.alias}`}>
+      <img src="/brand/wudayn-emblem-v2.png" width="15" height="17" alt="" decoding="async"/>
+      <span><b>لونا:</b> {luna.line}</span>
+    </button>}
+
     <div className="dr-row-detail">
-      {person.bio && <button type="button" className="dr-bio-peek" onClick={event=>open(event.currentTarget)}
+      {luna ? <span className="dr-row-shared" aria-hidden="true">{luna.shared.map(item => <span key={item.id}><Check size={11} strokeWidth={2.6} aria-hidden="true"/>{item.label}</span>)}</span>
+        : person.bio && <button type="button" className="dr-bio-peek" onClick={event=>open(event.currentTarget)}
         aria-label={`عرض النبذة الكاملة لـ ${person.alias}`}>{person.bio}</button>}
     {sampleOnly?<button className="dr-sample-preview" onClick={event=>open(event.currentTarget)} aria-label={`استعراض الملف الخيالي لـ ${person.alias}`}>استعراض فقط <ChevronLeft size={14}/></button>:ineligible&&!person.connectionId?<button className="dr-sample-preview" onClick={event=>open(event.currentTarget)}>غير مؤهل للتعارف <ChevronLeft size={14}/></button>:<div className="dr-row-actions">
+      {!person.familyManager && !ineligible && source.setInterest && (
+        <button type="button" className="dr-row-interest" aria-pressed={Boolean(person.interested)}
+          aria-label={person.interested ? `إلغاء الاهتمام بـ ${person.alias}` : `إبداء الاهتمام بـ ${person.alias}`}
+          title="يصل إشعار باهتمامك إلى الطرف الآخر" disabled={busy} onClick={interest}>
+          <Heart size={17} strokeWidth={1.7} aria-hidden="true" fill={person.interested ? 'currentColor' : 'none'}/>
+        </button>
+      )}
       <button type="button" className="dr-row-request" data-add={!person.connectionId||undefined} data-connected={person.connectionStatus==='accepted'||undefined} data-pending={person.connectionStatus==='pending'||undefined} onClick={request} disabled={busy||(!person.connectionId&&(person.atCapacity||person.viewerAtCapacity))} aria-label={person.connectionId?person.connectionStatus==='accepted'?`فتح المحادثة مع ${requestPeer}`:`عرض طلب التعارف مع ${requestPeer}` : premium ? addLabel : `ترقية العضوية لطلب التعارف مع ${requestPeer}`} title={!person.connectionId&&(person.atCapacity||person.viewerAtCapacity)?'اكتمل عدد الارتباطات المتاح لأحد الطرفين':person.connectionId?person.connectionStatus==='accepted'?memberAr.openChat:'عرض الطلب':memberAr.request}>
         {person.connectionId ? person.connectionStatus === 'accepted' ? <MessageCircle size={20} aria-hidden="true"/> : <Clock3 size={20} aria-hidden="true"/> : <>
           <AddPersonMark compact/>

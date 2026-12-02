@@ -211,7 +211,7 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
         <button type="button" data-provider="email" onClick={() => choose('email')}>المتابعة بالبريد الإلكتروني</button>
       </div>
       <ul className="wd-live-facts" aria-label="قبل أن تبدأ">
-        <li><strong>التكلفة</strong>التسجيل والتصفح مجانيان. العضوية المميزة اختيارية: {membershipPriceLabel()} شهريًا.</li>
+        <li><strong>عضوية مجانية ومدفوعة</strong>بالمجانية تتصفح الملفات، تبدي اهتمامك، تقبل طلبات التعارف وتتحدث مع من تتعارف معه. المميزة اختيارية لإرسال الطلبات وتفاصيل التوافق: {membershipPriceLabel()} شهريًا.</li>
         <li><strong>من يرى ماذا</strong>يرى الأعضاء اسمك المعروض وعمرك ومدينتك ونبذتك وما تختار نشره من تفاصيل وصور. تفضيلاتك في الشريك وحوارك مع لونا يبقيان خاصَّين.</li>
       </ul>
       <p className="wd-live-terms">نعرض عليك <button type="button" onClick={onPrivacy}>الشروط والخصوصية</button> لتراجعها قبل إنشاء الحساب.</p>

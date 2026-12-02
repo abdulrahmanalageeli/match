@@ -281,7 +281,6 @@ try{
  await first.locator('.dr-bio-peek').click();
  assert.equal(await profile.getByText(concern,{exact:true}).count(),0,'compatibility explanations stay out of the profile overview');
  await profile.getByRole('button',{name:'التوافق',exact:true}).click();
- await profile.locator('.mp-fit-preferences > summary').click();
  await profile.getByText(concern,{exact:true}).waitFor();
  await page.locator('.mp-back').click();
  assert.equal(await ineligible.locator('.dr-row-interest').count(),0);

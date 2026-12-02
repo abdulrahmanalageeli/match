@@ -5,6 +5,7 @@ export { preferencePercentage, personalityPercentage } from "./model";
 import { PersonalityAnalysis } from "./PersonalityAnalysis";
 import { PreferenceInsights } from "./PreferenceInsights";
 import { LogoCompatibilityMark } from "./LogoCompatibilityMark";
+import { ProfileFit } from "./ProfileFit";
 import "./score-tile.css";
 import "./fit.css";
 
@@ -82,12 +83,11 @@ export function FitDetails({ fit, profile = false }: { fit: MatchFit; profile?: 
         {!profile && <button type="button" className="nf-personality-explain" aria-controls={personalityId} onClick={explainPersonality}>{personality===null?'عن هذا التقييم':'لماذا هذه النسبة؟'}<CircleHelp size={15}/></button>}
       </div>}
     </div>
-    {profile ? <details className="mp-fit-preferences">
-      <summary><SlidersHorizontal size={17} aria-hidden="true"/><span>تفاصيل توافق التفضيلات</span></summary>
-      <PreferenceInsights fit={fit}/>
-    </details> : <div id={preferenceId} ref={preferencePanel} tabIndex={-1} className="nf-preference-panel" aria-label="أسباب توافق التفضيلات"><PreferenceInsights fit={fit}/></div>}
-    {hasPersonality && <PersonalityAnalysis fit={fit} id={personalityId} panelRef={personalityPanel}/>}
-    <section className="nf-fit-conversation"><h3><MessageCircle size={17} aria-hidden="true"/><span>سؤال لبداية أوضح</span></h3><div><p>{suggestedQuestions(fit)[0]}</p></div></section>
+    {profile ? <ProfileFit fit={fit} hasPersonality={hasPersonality} questions={suggestedQuestions(fit)}/> : <>
+      <div id={preferenceId} ref={preferencePanel} tabIndex={-1} className="nf-preference-panel" aria-label="أسباب توافق التفضيلات"><PreferenceInsights fit={fit}/></div>
+      {hasPersonality && <PersonalityAnalysis fit={fit} id={personalityId} panelRef={personalityPanel}/>}
+      <section className="nf-fit-conversation"><h3><MessageCircle size={17} aria-hidden="true"/><span>سؤال لبداية أوضح</span></h3><div><p>{suggestedQuestions(fit)[0]}</p></div></section>
+    </>}
     <p className="nf-fit-boundary">تصف النسب توافق إجاباتكما. لا تتنبأ بنجاح الزواج.</p>
   </section>;
 }

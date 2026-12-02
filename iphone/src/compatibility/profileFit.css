@@ -1,0 +1,312 @@
+/* Profile التوافق tab — interactive reading under the score card (ProfileFit.tsx). */
+.phone-app .pf-sheet {
+  --pf-line: #e5e2de;
+  --pf-hair: color-mix(in srgb, #e5e2de 85%, transparent);
+  --pf-tile: #f6eef1;
+  --pf-soft: #faf7f8;
+  --pf-muted: var(--supporting-ink, #6f6369);
+  --pf-wine: var(--accent-fill, #54152a);
+  --pf-gold: #c2b59f;
+  --pf-ease: cubic-bezier(.22, .9, .3, 1);
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+/* Reset the legacy .mp-fit list rules */
+.phone-app .pf-sheet ul { display: block; gap: 0; margin: 0; padding: 0; font-size: inherit; line-height: inherit; list-style: none; }
+.phone-app .pf-sheet li { display: block; }
+.phone-app .pf-sheet .pf-practical { display: grid; gap: 8px; }
+.phone-app .pf-sheet .pf-practical li { display: flex; }
+
+/* Cards */
+.phone-app .pf-card {
+  border: 1px solid var(--pf-line);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  overflow: hidden;
+}
+.phone-app .pf-sheet[data-seen] .pf-card { animation: pf-rise .5s var(--pf-ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.phone-app .pf-card-head {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 10px;
+}
+.phone-app .pf-card-head h3 { margin: 0; color: var(--ink); font-size: 1.02rem; font-weight: 700; line-height: 1.4; }
+.phone-app .pf-card-head p { margin: 1px 0 0; color: var(--pf-muted); font-size: .82rem; line-height: 1.5; }
+.phone-app .pf-tile {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--pf-tile);
+  color: var(--pf-wine);
+}
+.phone-app .pf-tile-sm { width: 30px; height: 30px; border-radius: 8px; }
+.phone-app .pf-empty { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 2px 16px 16px; color: var(--pf-muted); font-size: .9rem; line-height: 1.7; }
+.phone-app .pf-empty svg { flex: none; margin-top: 3px; color: var(--pf-wine); }
+
+/* Distribution bar */
+.phone-app .pf-spread {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin: 2px 16px 12px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.phone-app .pf-spread > span {
+  flex-basis: 0;
+  min-width: 6px;
+  border-radius: 999px;
+  opacity: .45;
+  transform-origin: right center;
+  transition: opacity .3s ease;
+}
+.phone-app .pf-sheet[data-seen] .pf-spread > span { animation: pf-grow .8s var(--pf-ease) both .15s; }
+.phone-app .pf-spread > span[data-active] { opacity: 1; }
+.phone-app .pf-spread > [data-tone="aligned"] { background: var(--pf-wine); }
+.phone-app .pf-spread > [data-tone="discussion"] { background: var(--pf-gold); }
+.phone-app .pf-spread > [data-tone="missing"] { background: #d9d4cf; }
+
+/* Segmented control with sliding thumb */
+.phone-app .pf-segments {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 16px 6px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #f3f0ee;
+}
+.phone-app .pf-thumb {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline-start: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(40 20 28 / .08), 0 2px 8px rgb(40 20 28 / .06);
+  transform: translateX(calc(var(--seg, 0) * -100%));
+  transition: transform .38s var(--pf-ease);
+}
+.phone-app .pf-segments > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--pf-muted);
+  font: inherit;
+  font-size: .86rem;
+  cursor: pointer;
+  transition: color .25s ease;
+}
+.phone-app .pf-segments > button strong { color: inherit; font-size: 1.05rem; font-weight: 800; }
+.phone-app .pf-segments > button[aria-selected="true"] { color: var(--ink); font-weight: 700; }
+.phone-app .pf-segments > button[aria-selected="true"][data-tone="aligned"] strong { color: var(--pf-wine); }
+.phone-app .pf-segments > button[aria-selected="true"][data-tone="discussion"] strong { color: #8a7656; }
+
+/* Topic rows */
+.phone-app .pf-topics { padding: 2px 0 4px; animation: pf-swap .32s var(--pf-ease) both; }
+.phone-app .pf-topics ul, .phone-app .pf-domains, .phone-app .pf-practical { margin: 0; padding: 0; list-style: none; }
+.phone-app .pf-topic + .pf-topic, .phone-app .pf-about-row + .pf-about-row { border-top: 1px solid var(--pf-hair); margin-inline-start: 16px; }
+.phone-app .pf-topic + .pf-topic > .pf-row, .phone-app .pf-about-row + .pf-about-row > .pf-row { padding-inline-start: 0; }
+.phone-app .pf-topic + .pf-topic > .pf-expand > div, .phone-app .pf-about-row + .pf-about-row > .pf-expand > div { padding-inline-start: 0; }
+.phone-app .pf-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.phone-app .pf-row:active { background: var(--pf-soft); }
+.phone-app .pf-row-title { flex: 1; min-width: 0; font-size: .95rem; font-weight: 600; line-height: 1.5; }
+.phone-app .pf-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--pf-wine); }
+.phone-app .pf-topic[data-tone="discussion"] .pf-dot { background: var(--pf-gold); }
+.phone-app .pf-topic[data-tone="missing"] .pf-dot { background: transparent; box-shadow: inset 0 0 0 1.5px #b9b1ab; }
+.phone-app .pf-tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--pf-tile);
+  color: var(--pf-wine);
+  font-size: .72rem;
+  font-weight: 700;
+}
+.phone-app .pf-topic[data-tone="discussion"] .pf-tag { background: #f5f1ea; color: #7a6747; }
+.phone-app .pf-topic[data-tone="missing"] .pf-tag { background: #f3f0ee; color: var(--pf-muted); }
+.phone-app .pf-chev { flex: none; color: #a99fa4; transition: transform .32s var(--pf-ease); }
+.phone-app [data-open] > .pf-row .pf-chev { transform: rotate(180deg); }
+
+/* Height animation for every disclosure */
+.phone-app .pf-expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .34s var(--pf-ease); }
+.phone-app .pf-expand[data-open] { grid-template-rows: 1fr; }
+.phone-app .pf-expand > div { min-height: 0; overflow: hidden; padding: 0 16px; opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .3s var(--pf-ease); }
+.phone-app .pf-expand[data-open] > div { opacity: 1; transform: none; padding-bottom: 14px; }
+.phone-app .pf-expand p { margin: 0; color: var(--pf-muted); font-size: .9rem; line-height: 1.75; }
+.phone-app .pf-topic .pf-expand p { padding-inline-start: 18px; }
+
+/* Conversation prompt */
+.phone-app .pf-prompt {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--pf-soft);
+  color: var(--ink);
+  font-size: .9rem;
+  line-height: 1.7;
+}
+.phone-app .pf-prompt > svg { flex: none; margin-top: 4px; color: var(--pf-wine); }
+.phone-app .pf-prompt small { display: block; color: var(--pf-wine); font-size: .74rem; font-weight: 700; }
+.phone-app .pf-topic .pf-prompt { margin-inline-start: 18px; }
+
+/* See all */
+.phone-app .pf-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-top: 1px solid var(--pf-hair);
+  background: none;
+  color: var(--pf-wine);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.phone-app .pf-more > svg { transition: transform .32s var(--pf-ease); }
+.phone-app .pf-more[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.phone-app .pf-count { min-width: 26px; padding: 1px 7px; border-radius: 999px; background: var(--pf-tile); font-size: .74rem; text-align: center; }
+
+/* Practical notes */
+.phone-app .pf-practical { display: grid; gap: 8px; padding: 4px 16px 16px; }
+.phone-app .pf-practical li { display: flex; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #fbf6ee; color: #5e4c33; font-size: .86rem; line-height: 1.65; }
+.phone-app .pf-practical svg { flex: none; margin-top: 3px; color: #9a7b45; }
+
+/* Personality domains */
+.phone-app .pf-domains { padding: 0 0 4px; }
+.phone-app .pf-domains > li + li { border-top: 1px solid var(--pf-hair); margin-inline-start: 16px; }
+.phone-app .pf-domains > li + li .pf-domain, .phone-app .pf-domains > li + li .pf-expand > div { padding-inline-start: 0; }
+.phone-app .pf-domain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.phone-app .pf-domain:active { background: var(--pf-soft); }
+.phone-app .pf-domain-name { font-size: .93rem; font-weight: 600; }
+.phone-app .pf-domain strong { color: var(--pf-wine); font-size: 1rem; font-weight: 800; }
+.phone-app .pf-domain strong small { margin-inline-start: 1px; font-size: .72rem; }
+.phone-app .pf-meter { grid-column: 1 / -1; display: block; height: 6px; border-radius: 999px; background: #f0ecea; overflow: hidden; }
+.phone-app .pf-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(to left, var(--pf-wine), color-mix(in srgb, var(--pf-wine) 70%, #c2b59f));
+  transform: scaleX(var(--v, 0));
+  transform-origin: right center;
+}
+.phone-app .pf-sheet[data-seen] .pf-meter > span { animation: pf-fill .9s var(--pf-ease) both; animation-delay: calc(.25s + var(--i, 0) * 80ms); }
+.phone-app [dir="ltr"] .pf-meter > span { transform-origin: left center; }
+
+/* Insight carousel */
+.phone-app .pf-insights { padding: 6px 0 14px; }
+.phone-app .pf-insight-track {
+  display: flex;
+  gap: 10px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+}
+.phone-app .pf-insight-track::-webkit-scrollbar { display: none; }
+.phone-app .pf-insight {
+  flex: 0 0 86%;
+  scroll-snap-align: start;
+  padding: 14px;
+  border: 1px solid var(--pf-line);
+  border-radius: 12px;
+  background: var(--pf-soft);
+}
+.phone-app .pf-insight:only-child { flex-basis: 100%; }
+.phone-app .pf-insight-kind { display: inline-flex; align-items: center; gap: 5px; color: var(--pf-wine); font-size: .78rem; font-weight: 700; }
+.phone-app .pf-insight[data-kind="discussion"] .pf-insight-kind { color: #7a6747; }
+.phone-app .pf-insight h4 { margin: 6px 0 4px; color: var(--ink); font-size: 1rem; font-weight: 700; }
+.phone-app .pf-insight p { margin: 0; color: var(--pf-muted); font-size: .88rem; line-height: 1.7; }
+.phone-app .pf-insight .pf-prompt { background: #fff; }
+.phone-app .pf-dots { display: flex; justify-content: center; gap: 5px; margin-top: 10px; }
+.phone-app .pf-dots > i { width: 6px; height: 6px; border-radius: 999px; background: #ddd6d1; transition: width .3s var(--pf-ease), background .3s ease; }
+.phone-app .pf-dots > i[data-on] { width: 16px; background: var(--pf-wine); }
+
+/* Question shuffler */
+.phone-app .pf-question-body { padding: 0 16px 14px; }
+.phone-app .pf-question-body > p { margin: 0; color: var(--ink); font-size: 1.02rem; font-weight: 600; line-height: 1.75; animation: pf-swap .35s var(--pf-ease) both; }
+.phone-app .pf-question-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.phone-app .pf-question-foot .pf-dots { margin: 0; }
+.phone-app .pf-shuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--pf-line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--pf-wine);
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.phone-app .pf-shuffle:active svg { transform: rotate(-180deg); }
+.phone-app .pf-shuffle svg { transition: transform .4s var(--pf-ease); }
+
+/* About list */
+.phone-app .pf-about .pf-row { min-height: 54px; }
+.phone-app .pf-about .pf-expand > div { padding-inline-start: 56px; }
+.phone-app .pf-about-row + .pf-about-row .pf-expand > div { padding-inline-start: 40px; }
+.phone-app .pf-starters { display: grid; gap: 8px; margin: 0; }
+.phone-app .pf-starters > div { display: grid; grid-template-columns: 48px 1fr; gap: 8px; }
+.phone-app .pf-starters dt { color: var(--pf-wine); font-size: .82rem; font-weight: 700; line-height: 1.75; }
+.phone-app .pf-starters dd { margin: 0; color: var(--ink); font-size: .9rem; line-height: 1.75; }
+
+@keyframes pf-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pf-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pf-fill { from { transform: scaleX(0); } to { transform: scaleX(var(--v, 0)); } }
+@keyframes pf-swap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-app .pf-sheet *, .phone-app .pf-sheet { animation: none !important; transition: none !important; }
+}
+html[data-nf-motion="reduced"] .phone-app .pf-sheet, html[data-nf-motion="reduced"] .phone-app .pf-sheet * { animation: none !important; transition: none !important; }

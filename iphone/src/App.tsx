@@ -25,6 +25,7 @@ import { SupportContact, SupportProvider } from './help/SupportContact';
 import { createSupportSource } from './help/support';
 import { feedback } from './feedback/haptics';
 import { ViewerName, ViewerSearch } from './community/chatBridge';
+import { forgetSearches } from './community/lunaPlan';
 import interestLabels from './compatibility/interests.json';
 import { RoutePlaceholder } from './feedback/RoutePlaceholder';
 import { Home, MemberTabs, ProposalDetail } from "./Home";
@@ -1088,6 +1089,8 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       exitDemo();
       return;
     }
+    // Recent Luna searches are kept on this device for this account only; signing out removes them.
+    forgetSearches(live?.user.id);
     void run(async () => {
       const t = tokenRef.current;
       if (liveDraftOwner.current) await discardLocalIntake(liveDraftOwner.current);
@@ -1158,6 +1161,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       if (liveDraftOwner.current) await clearSavedIntake(liveDraftOwner.current);
       await assessmentReviewStore.clear(liveDraftOwner.current ?? t);
       await request("/me", "DELETE", t);
+      forgetSearches(live?.user.id);
       if (cloudSelected) await cloudLogout().catch(() => {});
       else await clearSession();
       remember(null, true);

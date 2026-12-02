@@ -90,7 +90,7 @@ export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;f
   else if(result?.nextOffset!=null || interpretive) resultTitle='ما لقينا نتيجة في الملفات اللي راجعناها';
   // `page` reads an existing plan (paging, an edited plan, a recent search): no request to Luna and
   // none of the day's searches. `refine` sends a change beside the words behind the current plan.
-  async function search(page?:LunaResults['options'], history:number[]=[], {saved=false,refine}:{saved?:boolean;refine?:string}={}) {
+  async function search(page?:LunaResults['options'], history:number[]=[], {saved=false,refine,edited}:{saved?:boolean;refine?:string;edited?:string}={}) {
     if(lock.current || !source.lunaSearch || tier!=='seriousness') return;
     if(page && !saved && (!result || needsClarification)) return;
     lock.current=true;setBusy(true);setError('');setRelaxed(null);
@@ -103,6 +103,8 @@ export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;f
         focusResults.current=Boolean(page)||Boolean(refine);
         setPreviousOffsets(history);
         setResult(next);
+        // A plan edited by hand replaces the saved one, so reopening it gives what the member ended with.
+        if(edited!==undefined&&!next.unsupported?.length){rememberSearch(viewer?.scope,planQuery.current,next.options,edited);setRecent(readRecent(viewer?.scope));}
         if(!page){
           planQuery.current=words;
           if(refine){setQuery(words);setChange('');}
@@ -124,16 +126,21 @@ export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;f
     if(!candidates.length){setRelaxed(null);return;}
     let active=true;
     setRelaxed('checking');
-    void Promise.all(candidates.map(async candidate=>{
+    // Each probe can read several directory pages, so read two at a time, stop once three ways out are
+    // found, and try "every condition as a preference" only when no single change is enough.
+    const probe=async(candidate:typeof candidates[number])=>{
       try{const page=await readPage(source,candidate.options);return {...candidate,options:page.options,count:page.people.length,more:page.nextOffset!=null};}
       catch{return {...candidate,count:0,more:false};}
-    })).then(found=>{
-      if(!active)return;
-      const useful=found.filter(item=>item.count>0);
-      // "Everything as a preference" only helps when no single change is enough.
-      const singles=useful.filter(item=>item.key!=='all');
-      setRelaxed(singles.length?singles:useful);
-    });
+    };
+    void (async()=>{
+      const singles=candidates.filter(item=>item.key!=='all'), all=candidates.find(item=>item.key==='all');
+      const found:Relaxed[]=[];
+      for(let at=0;at<singles.length&&active&&found.length<3;at+=2){
+        for(const result of await Promise.all(singles.slice(at,at+2).map(probe)))if(result.count>0)found.push(result);
+      }
+      if(active&&!found.length&&all){const result=await probe(all);if(result.count>0)found.push(result);}
+      if(active)setRelaxed(found);
+    })();
     return ()=>{active=false;};
   },[empty,options,source]);
   const chips=useMemo(()=>options&&!needsClarification?planChips(options):[],[options,needsClarification]);
@@ -141,9 +148,10 @@ export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;f
   // An edit made by hand is added to the words behind the plan, so a later change to Luna keeps it.
   function editPlan(next:LunaOptions,note:string){
     feedback('selection');
+    const from=planQuery.current;
     planQuery.current=(planQuery.current+'، '+note).slice(0,600);
     if(planIsEmpty(next)){sequence.current++;setResult(null);setRelaxed(null);setPreviousOffsets([]);return;}
-    void search(next,[]);
+    void search(next,[],{edited:from});
   }
   function openRecent(item:RecentSearch){
     feedback('selection');

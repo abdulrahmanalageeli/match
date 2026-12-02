@@ -103,11 +103,12 @@ export function readRecent(scope:string|undefined): RecentSearch[] {
       && typeof item.at === 'number').slice(0, 4);
   } catch { return []; }
 }
-export function rememberSearch(scope:string|undefined, query:string, options:LunaOptions) {
+/** Saves a search under its words. An edited plan carries its edit in the words and replaces the plan it came from. */
+export function rememberSearch(scope:string|undefined, query:string, options:LunaOptions, replaces?:string) {
   if (!scope || planIsEmpty(options)) return;
   try {
     const key = recentKey(scope), stored = JSON.parse(localStorage.getItem(key) ?? '[]');
-    const kept = (Array.isArray(stored) ? stored : []).filter(item => item?.query !== query).slice(0, 5);
+    const kept = (Array.isArray(stored) ? stored : []).filter(item => item?.query !== query && item?.query !== replaces).slice(0, 5);
     localStorage.setItem(key, JSON.stringify([{query, luna:options.luna, lunaFields:options.lunaFields, at:Date.now()}, ...kept]));
   } catch { /* storage is optional */ }
 }

@@ -60,6 +60,8 @@ test('recent searches keep Luna\'s plan on the device, newest first, and can be 
   assert.deepEqual(recent.map(item => item.query), ['بحث 3','بحث 6','بحث 5','بحث 4']);
   assert.deepEqual(Object.keys(recent[0]).sort(), ['at','luna','lunaFields','query'], 'only the plan is kept: no filters, no people');
   assert.deepEqual(readRecent('u2'), [], 'another account on the same device sees nothing');
+  rememberSearch('u1', 'بحث 3، بدون «من جدة»', options, 'بحث 3');
+  assert.deepEqual(readRecent('u1').map(item => item.query).slice(0,2), ['بحث 3، بدون «من جدة»','بحث 6'], 'an edited search replaces the one it came from');
   assert.deepEqual(readRecent(undefined), []);
   store.set('wudayn:luna-recent:u3', '{"broken"');
   assert.deepEqual(readRecent('u3'), []);

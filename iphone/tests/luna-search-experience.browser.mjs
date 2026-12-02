@@ -30,8 +30,10 @@ try {
   const ideas = search.getByRole('region', { name: 'أفكار لك' }).getByRole('button');
   assert.deepEqual(await ideas.allTextContents(), ['يشاركني اهتماماتي وتوافقنا عالي', 'من مدينتي وتحب القراءة', 'هادية وتحب الجلسات الصغيرة', 'تحب السفر وموثّقة الهوية']);
   // The dev server injects styles after the markup; wait for them before measuring.
-  await page.waitForFunction(() => { const first = document.querySelector('.luna-search-ideas button'); return first && getComputedStyle(first).borderRadius !== '0px'; });
-  assert(await ideas.evaluateAll(buttons => buttons.every(button => button.getBoundingClientRect().height >= 44)), 'ideas are full tap targets');
+  // The dev server injects each stylesheet when its module loads; wait until the search's own has applied.
+  await page.waitForFunction(() => { const first = document.querySelector('.luna-search-ideas button'); return first && getComputedStyle(first).minHeight === '44px'; }, null, { timeout: 15000 }).catch(() => {});
+  const heights = await ideas.evaluateAll(buttons => buttons.map(button => [Math.round(button.getBoundingClientRect().height), getComputedStyle(button).minHeight, getComputedStyle(button.closest('.luna-search-ideas')).animationName, button.getAnimations().length]));
+  assert(heights.every(([height]) => height >= 44), 'ideas are full tap targets ' + JSON.stringify(heights));
   await ideas.nth(1).click();
   assert.equal(await query.inputValue(), 'من مدينتي وتحب القراءة');
   assert.deepEqual(await calls(), [], 'choosing an idea does not spend a search');
@@ -83,10 +85,15 @@ try {
   // Recent searches reopen from the saved plan.
   await query.fill('');
   const recent = search.getByRole('region', { name: 'بحوثك الأخيرة' });
-  assert.deepEqual(await recent.locator('.luna-search-recent button').allTextContents(), ['من جدة وتحب التصوير وذكر الفلك', 'من الرياض ويا ليت تحب القراءة، بدون «من الرياض»، أقل من 30', 'من الرياض ويا ليت تحب القراءة']);
+  // An edited plan replaces the one it came from, so reopening gives what the member ended with.
+  assert.deepEqual(await recent.locator('.luna-search-recent button').allTextContents(), ['من جدة وتحب التصوير وذكر الفلك، وكل الشروط تفضيلات لا شروط', 'من الرياض ويا ليت تحب القراءة، بدون «من الرياض»، أقل من 30', 'من الرياض ويا ليت تحب القراءة، بدون «من الرياض»']);
+  await recent.locator('.luna-search-recent button').first().click();
+  await page.locator('.luna-search-person').first().waitFor();
+  assert.deepEqual(await page.locator('.luna-search-plan li small').allTextContents(), ['تفضيل', 'تفضيل', 'تفضيل'], 'the loosened plan, not the empty one');
+  await query.fill('');
   await recent.locator('.luna-search-recent button').nth(2).click();
   await page.locator('.luna-search-person').first().waitFor();
-  assert.deepEqual(await names(), riyadhOnly, 'the saved plan gives the same people');
+  assert.deepEqual(await page.locator('.luna-search-plan li').allTextContents(), ['تفضيلالقراءة'], 'the saved plan keeps the edit');
   assert.equal((await calls()).length, 3, 'reopening a recent search asks Luna nothing');
   await query.fill('');
   await recent.getByRole('button', { name: 'مسح', exact: true }).click();

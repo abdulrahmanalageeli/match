@@ -59,10 +59,3 @@ Initial signup abuse limits are 3 attempts per username, 8 per network digest, a
 - Guardian support uses the isolated guardian auth client and expected user through the shared support provider. The support service requires its separate migration; there is no automatic submission or chat attachment.
 
 Verification is local only: disposable SQL tests cover withdrawal, remaining history, later review revocation/unlink/relink, fresh-room approval, member consent withdrawal, expired sessions, direct helper permissions, and non-roster/pending denial. Synthetic mobile UI fixture never calls live accounts. Physical iPhone sharing and deployment configuration still require release validation; no cloud migration or deployment was performed for these changes.
-
-## Guardian sign-up inside member registration — local source, not deployed
-
-- The first registration step («أنت رجل أو امرأة؟») offers «وليّ أمر أو أحد الأهل؟» under the two choices, only to a signed-in applicant with no profile. It opens `src/family/GuardianRegistration.tsx`: the registration frame and fields, one question per screen (name, username and password, age and consent, recovery key).
-- It calls the existing `guardian-access` function and family client unchanged. The family account is still a separate username/password account; the member account the applicant started from is not converted. When the relative enters the family space, that unused draft is signed out on the device and remains on the server as an empty draft.
-- A device with a signed-in family account and no member session opens the family space at launch. The member login screen links to «دخول حساب الأهل». `/?family=1` and invitation links are unchanged.
-- `tests/guardian-registration.browser.mjs` runs the real App against local fakes for the member cloud, the family client and `guardian-access`; `tests/fixtures/guardian-signup-qa.html` is a synthetic visual fixture. Neither creates accounts. No live sign-up, device run or deployment was performed for this change.

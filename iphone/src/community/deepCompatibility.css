@@ -467,3 +467,51 @@ html[data-nf-motion=reduced] .dx-thread { stroke-dashoffset:0; }
 }
 html[data-nf-motion=reduced] .wd-deep-experience *, html[data-nf-motion=reduced] .wd-deep-experience *::after { animation:none !important; }
 html[data-nf-motion=reduced] .wd-deep .wd-deep-story-copy .wd-deep-hero::after { display:none; }
+
+/* Chapter scenes (DeepScene.tsx): one illustration per chapter of the reading */
+.dx-scene .dx-name { bottom:auto; }
+.dx-scene svg * { transform-box:fill-box; }
+/* ملخص التوافق: the two lights travel one shared orbit */
+.dx-orbit-own { animation:dx-fade-in .8s both, dx-orbit-own 16s 0.8s linear infinite !important; }
+.dx-orbit-peer { animation:dx-fade-in .8s both, dx-orbit-peer 16s 0.8s linear infinite !important; }
+.dx-scene[data-section=summary] .dx-name { animation:dx-fade .6s .35s both, dx-hide 16s .8s linear infinite; }
+.dx-orbit-glow { animation:dx-orbit-dash 5s linear infinite; }
+.dx-core { transform-origin:center; animation:dx-breathe 3s ease-in-out infinite; }
+.dx-core-ring { transform-origin:center; animation:dx-ping 3.6s ease-out infinite; }
+@keyframes dx-orbit-own { 0%{transform:translate(0,0)} 12.5%{transform:translate(-21.7px,21.2px)} 25%{transform:translate(-74px,30px)} 37.5%{transform:translate(-126.3px,21.2px)} 50%{transform:translate(-148px,0)} 62.5%{transform:translate(-126.3px,-21.2px)} 75%{transform:translate(-74px,-30px)} 87.5%{transform:translate(-21.7px,-21.2px)} 100%{transform:translate(0,0)} }
+@keyframes dx-orbit-peer { 0%{transform:translate(0,0)} 12.5%{transform:translate(21.7px,-21.2px)} 25%{transform:translate(74px,-30px)} 37.5%{transform:translate(126.3px,-21.2px)} 50%{transform:translate(148px,0)} 62.5%{transform:translate(126.3px,21.2px)} 75%{transform:translate(74px,30px)} 87.5%{transform:translate(21.7px,21.2px)} 100%{transform:translate(0,0)} }
+@keyframes dx-orbit-dash { to { stroke-dashoffset:-100; } }
+@keyframes dx-fade-in { from { opacity:0; } }
+@keyframes dx-hide { 0%,4%,96%,100% { opacity:1; } 10%,90% { opacity:0; } }
+/* ما قد تختلفان عليه */
+.dx-thread-late { animation-delay:.75s; }
+.dx-meet { transform-origin:center; animation:dx-chip .5s 1.2s cubic-bezier(.34,1.56,.64,1) both, dx-breathe 3s 1.8s ease-in-out infinite; }
+/* تفاعل شخصيتيكما */
+.dx-wave { stroke-dasharray:100; stroke-dashoffset:100; animation:dx-draw 1.6s .3s cubic-bezier(.3,.7,.2,1) forwards; }
+.dx-wave-b { animation-delay:.6s; }
+.dx-knot { transform-origin:center; animation:dx-chip .4s 1.6s both, dx-twinkle 2.4s 2s ease-in-out infinite; }
+.dx-scene[data-section=patterns] .dx-orb-own { animation:dx-in-own .9s cubic-bezier(.2,.9,.25,1.1) both, dx-ride 6s 1s ease-in-out infinite; }
+.dx-scene[data-section=patterns] .dx-orb-peer { animation:dx-in-peer .9s cubic-bezier(.2,.9,.25,1.1) both, dx-ride 6s 1s ease-in-out infinite reverse; }
+@keyframes dx-ride { 25% { transform:translateY(-14px); } 75% { transform:translateY(14px); } }
+/* التوقعات المتبادلة */
+.dx-beam { transform-origin:right center; animation:dx-reach 3.4s .5s ease-in-out infinite; }
+.dx-beam-peer { transform-origin:left center; animation-delay:1.2s; }
+@keyframes dx-reach { 0%,100% { transform:scaleX(.35); opacity:.2; } 50% { transform:scaleX(1); opacity:.6; } }
+/* نقاط تستحق الانتباه */
+.dx-spring { transform-origin:center; animation:dx-tension 3s ease-in-out infinite; }
+@keyframes dx-tension { 0%,100% { transform:scaleX(1); } 50% { transform:scaleX(.82) scaleY(1.25); } }
+.dx-scene[data-section=friction] .dx-orb-own { animation:dx-in-own .9s cubic-bezier(.2,.9,.25,1.1) both, dx-pull-own 3s 1s ease-in-out infinite; }
+.dx-scene[data-section=friction] .dx-orb-peer { animation:dx-in-peer .9s cubic-bezier(.2,.9,.25,1.1) both, dx-pull-peer 3s 1s ease-in-out infinite; }
+@keyframes dx-pull-own { 50% { transform:translateX(-11px); } }
+@keyframes dx-pull-peer { 50% { transform:translateX(11px); } }
+/* مستقبلكما */
+.dx-dawn { transform-origin:center; animation:dx-dawn 2s .3s cubic-bezier(.2,.9,.25,1) both, dx-breathe 4s 2.3s ease-in-out infinite; }
+@keyframes dx-dawn { from { transform:translateY(22px) scale(.6); opacity:0; } }
+.dx-road { stroke-dasharray:100; stroke-dashoffset:100; animation:dx-draw 1.4s .2s cubic-bezier(.3,.7,.2,1) forwards; }
+.dx-lane { animation:dx-lane 1.8s linear infinite; }
+@keyframes dx-lane { from { transform:translateY(-6px); opacity:0; } 30% { opacity:.9; } to { transform:translateY(14px); opacity:0; } }
+.dx-scene[data-section=conclusion] .dx-orb-own,.dx-scene[data-section=conclusion] .dx-orb-peer { animation:dx-walk 1.2s cubic-bezier(.2,.9,.25,1) both, dx-float 4s 1.2s ease-in-out infinite; }
+@keyframes dx-walk { from { transform:translateY(30px) scale(1.3); opacity:0; } }
+@media(prefers-reduced-motion:reduce) { .dx-scene *,.dx-scene .dx-name { animation:none !important; } .dx-wave,.dx-road { stroke-dashoffset:0; } }
+html[data-nf-motion=reduced] .dx-scene *, html[data-nf-motion=reduced] .dx-scene .dx-name { animation:none !important; }
+html[data-nf-motion=reduced] .dx-wave, html[data-nf-motion=reduced] .dx-road { stroke-dashoffset:0; }

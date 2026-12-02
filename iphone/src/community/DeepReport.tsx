@@ -135,7 +135,7 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
               <span className="wd-deep-chapter">{deepSections[active.section]}</span>
               <span aria-live="polite">{count.format(position + 1)} من {count.format(sequence.length)}</span>
             </div>
-            <CoupleScene kind={active.kind} ownLabel="أنت" peerName={peerName}/>
+            <CoupleScene section={active.section} kind={active.kind} ownLabel="أنت" peerName={peerName}/>
             <h3 id={`deep-finding-${active.id}`} ref={heading} tabIndex={-1}>{active.title}</h3>
             <span className="wd-deep-kind-chip"><FindingIcon size={13}/>{findingKinds[active.kind].label}</span>
           </header>

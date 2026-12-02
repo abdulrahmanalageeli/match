@@ -35,6 +35,7 @@ export type DemoSimulationController = {
   dispose(): void;
 };
 export type SimulationRecord = {
+  declineReason?: 'not_ready' | 'distance' | 'not_compatible';
   id: string; peer: string; direction: 'incoming' | 'outgoing'; status: 'pending' | 'accepted' | 'closed';
   createdAt: string; updatedAt: string; allowRematch?: boolean; celebrationKey?: string;
   closureContext?: import('./data').IntroductionClosure['context'];

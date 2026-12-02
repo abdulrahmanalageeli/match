@@ -81,7 +81,12 @@ export type Connection = {
 };
 export type MatchingExclusion = { id: string; alias: string; reason: 'blocked' | 'no_rematch'; since?: string };
 export type IntroductionClosure = {context: import('../../admin/server/updateEvents').IntroductionClosureContext; allowRematch: boolean; familyPhone?: string};
+/** Fixed, kind reasons a recipient may attach to a decline; shown only to the member who sent the request. */
+export const declineReasons = { not_ready: ['ليس الوقت المناسب لي الآن', 'التوقيت غير مناسب حاليًا'], distance: ['المدينة أو المسافة', 'المدينة أو المسافة'], not_compatible: ['لا أرى توافقًا كافيًا بيننا', 'اختلاف في التوافق'] } as const;
+export type DeclineReason = keyof typeof declineReasons;
+export const isDeclineReason = (value: unknown): value is DeclineReason => typeof value === 'string' && Object.hasOwn(declineReasons, value);
 export type RequestHistoryEntry = {
+  declineReason?: DeclineReason;
   id: string; alias: string; direction: "incoming" | "outgoing" | "mutual";
   hasFamilyContact?: boolean;
   closureContext?: IntroductionClosure['context'];
@@ -464,7 +469,12 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
       return inboxForTurn;
     },
     requestHistoryItem: target => timedRpc("marriage_request_history_item", {target}),
-    requestHistory: beforeId => beforeId ? timedRpc("marriage_request_history_page", {before_id:beforeId}) : timedRpc("marriage_request_history", {}),
+    requestHistory: async beforeId => {
+      const rows: RequestHistoryEntry[] = await (beforeId ? timedRpc("marriage_request_history_page", {before_id:beforeId}) : timedRpc("marriage_request_history", {}));
+      if (!Array.isArray(rows) || !rows.some(row => row.direction === 'outgoing' && row.resolution === 'declined')) return rows;
+      const reasons = (await timedRpc("marriage_decline_reasons", {}).catch(() => ({})) ?? {}) as Record<string, unknown>;
+      return rows.map(row => isDeclineReason(reasons?.[row.id]) ? { ...row, declineReason: reasons[row.id] as DeclineReason } : row);
+    },
     matchingExclusions: () => timedRpc("marriage_matching_exclusions", {}),
     reportChatScreenshot: (requestId, eventId) => timedRpc('marriage_chat_screenshot', { request_id: requestId, event_id: eventId }),
     notifications: () => timedRpc('marriage_notifications', {}),
@@ -480,6 +490,11 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
     request: (memberId) =>
       callRpc("marriage_request", { member_id: memberId }, userId),
     async act(requestId, action, reason, allowRematch = false) {
+      if (action === 'decline' && isDeclineReason(reason)) {
+        // The reason travels through its own routine. A server without it still declines, without the reason.
+        try { await callRpc('marriage_decline', { request_id: requestId, reason_code: reason }, userId); return; }
+        catch (failure) { if (!/marriage_decline|PGRST202|schema cache|404/i.test(String((failure as { code?: string; message?: string })?.code) + ' ' + String((failure as Error)?.message))) throw failure; reason = undefined; }
+      }
       await callRpc(
         action === 'cancel' ? 'marriage_cancel' : 'marriage_act',
         action === 'cancel' ? {request_id:requestId,allow_rematch:allowRematch} : { request_id: requestId, action, reason: reason || null },
@@ -891,6 +906,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
   function historyEntry(record: Local): RequestHistoryEntry {
     return {id: record.id, alias: examples.find(p => p.id === record.peer)?.alias ?? 'عضو',
       direction: record.direction, createdAt: record.createdAt, closedAt: record.updatedAt, outcome: 'closed',
+      ...(record.declineReason && { resolution: 'declined' as const, declineReason: record.declineReason }),
       ...(record.closureContext && {closureContext: record.closureContext, resolution: 'ended', canRequestAgain: record.allowRematch}),
       hasFamilyContact: familyPhones.has(record.id) && !blockedPeople.has(record.peer)};
   }
@@ -1257,6 +1273,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
         if (action === "accept" && records.filter(entry => entry.status === "accepted").length + (simulationOptions.externalAccepted?.()??0) >= 2)
           throw new Error("الحد الأقصى تعارفان متزامنان.");
         r.status = action === "accept" ? "accepted" : "closed";
+        if (action === 'decline' && isDeclineReason(reason)) r.declineReason = reason;
         if(action==='accept')r.celebrationKey=crypto.randomUUID();
       } else if (action === "cancel") {
         return cancelRequest(r, allowRematch);

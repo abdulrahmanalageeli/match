@@ -1,3 +1,4 @@
+import { declineReasons } from './data';
 import './requestHistory.css';
 import { useEffect, useState } from 'react';
 import type { CommunitySource, RequestHistoryEntry } from './data';
@@ -89,7 +90,7 @@ function historyStatus(row: RequestHistoryEntry) {
     return row.hasFamilyContact ? status : status + ' · من دون رقم للأهل';
   }
   switch (row.resolution ?? row.outcome) {
-    case 'declined': return row.direction==='incoming' ? 'اعتذرت عن الطلب' : 'اعتذر الطرف الآخر';
+    case 'declined': return row.direction==='incoming' ? 'اعتذرت عن الطلب' : row.declineReason ? `اعتذر الطرف الآخر · ${declineReasons[row.declineReason][1]}` : 'اعتذر الطرف الآخر';
     case 'withdrawn': return row.direction==='incoming' ? 'سحب الطرف الآخر الطلب' : 'سحبت الطلب';
     case 'ended': return 'انتهى التعارف';
     case 'expired': return 'انتهت مهلة الطلب';

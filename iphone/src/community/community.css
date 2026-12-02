@@ -610,3 +610,12 @@ html[data-nf-chat-keyboard] .cm-chat-compose { padding-bottom: 6px; }
 .cm-skeleton-bubble:nth-of-type(even) { align-self: flex-end; width: 56%; border-radius: 18px 18px 18px 5px; background: color-mix(in srgb, var(--blush) 48%, var(--paper)); }
 .cm-chat-error[data-empty] { display: grid; align-content: center; justify-items: center; width: 100%; min-height: 210px; margin-block: auto; }
 .cm-chat-error[data-empty] .cm-banner { max-width: 32ch; text-align: center; }
+/* Empty filtered directory: which single condition hides people, with a one-tap way to drop it */
+.cm-widen { display: grid; gap: 8px; width: 100%; margin-bottom: 4px; }
+.cm-widen p { margin: 0; color: var(--muted); font-size: .82rem; }
+.cm-widen .btn-secondary { justify-content: center; min-height: 44px; }
+/* Decline: an optional, fixed reason */
+.cm-decline-reason { display: grid; gap: 8px; margin: 4px 0 12px; padding: 0; border: 0; min-width: 0; }
+.cm-decline-reason legend { padding: 0; margin-bottom: 8px; color: var(--muted); font-size: .82rem; }
+.cm-decline-reason button { min-height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink); font: inherit; font-size: .92rem; text-align: start; transition: background-color .15s ease, border-color .15s ease; }
+.cm-decline-reason button[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--blush); color: var(--accent-fill); font-weight: 700; }

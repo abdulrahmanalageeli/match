@@ -107,6 +107,7 @@ import { PersonAvatar } from "../avatars/PersonAvatar";
 import { MatchesOverview } from './MatchesOverview';
 import { dressStyles, type PublicAvatar } from "../compatibility/appearance";
 import type { StepProgress } from "./data";
+import { declineReasons, type DeclineReason } from "./data";
 import { journeyStages, type CompatibilityUpdate } from '../notifications/ActivityAlerts';
 import { NativePushAction } from '../notifications/NativePushAction';
 import type { PushOpen } from '../notifications/push';
@@ -201,6 +202,45 @@ const dateLabel = new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
   month: "long",
   year: "numeric",
 });
+const discoveryFilterLabels = [['language','اللغة'],['city','المدينة'],['nationality','الجنسية'],['tribalBackground','الخلفية القبلية'],['maritalStatus','الحالة الاجتماعية'],['smoking','التدخين'],['dressStyle','غطاء الرأس'],['work','عمل الزوجة'],['minFit','حد التوافق'],['eligibleOnly','المؤهلون للتعارف فقط'],['availableOnly','متاح للتعارف'],['onlineOnly','نشط الآن'],['excludeCities','إخفاء مدن'],['excludeNationalities','إخفاء جنسيات'],['excludeTribalBackgrounds','إخفاء خلفيات'],['excludeSmoking','إخفاء حسب التدخين'],['excludeMaritalStatuses','إخفاء حالات اجتماعية']] as const;
+
+/* When filters leave nothing, say which single condition is hiding people and offer to drop it. Counts come from
+   the same discovery call the list uses, one page each, so a full page reads as «أكثر من». */
+function WidenSuggestions({ source, filters, order, apply }: { source: CommunitySource; filters: Filters; order: string; apply(key: keyof Filters): void }) {
+  const [options, setOptions] = useState<{ key: keyof Filters; label: string; found: number }[]>([]);
+  const signature = JSON.stringify(filters) + order;
+  useEffect(() => {
+    let live = true; setOptions([]);
+    const active = discoveryFilterLabels.filter(([key]) => { if (key === 'eligibleOnly' && order !== 'all') return false; const value = filters[key]; return Array.isArray(value) ? value.length > 0 : Boolean(value); }).slice(0, 5);
+    void (async () => {
+      const found: { key: keyof Filters; label: string; found: number }[] = [];
+      for (const [key, label] of active) {
+        try { const rows = await source.discover({ ...filters, [key]: undefined, mode: order, offset: 0 } as Filters); if (rows.length) found.push({ key, label, found: rows.length }); }
+        catch { /* a failed lookup just offers nothing for that condition */ }
+        if (!live) return;
+      }
+      if (live) setOptions(found.sort((a, b) => b.found - a.found).slice(0, 3));
+    })();
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature, source]);
+  if (!options.length) return null;
+  return <div className="cm-widen" role="group" aria-label="اقتراحات لتوسيع البحث">
+    <p>شرط واحد يخفي ملفات عنك:</p>
+    {options.map(({ key, label, found }) => <button key={key} type="button" className="btn-secondary" onClick={() => apply(key)}>
+      بدون «{label}» {found >= 24 ? `يظهر أكثر من ${ar.format(24)} ملفًا` : found === 1 ? 'يظهر ملف واحد' : found === 2 ? 'يظهر ملفان' : `${found <= 10 ? `تظهر ${ar.format(found)} ملفات` : `يظهر ${ar.format(found)} ملفًا`}`}
+    </button>)}
+  </div>;
+}
+
+/* An optional, fixed reason with a decline. The sender sees a short neutral form of it; no free text. */
+function DeclineReasonChoice({ value, change, disabled }: { value?: DeclineReason; change(next?: DeclineReason): void; disabled?: boolean }) {
+  return <fieldset className="cm-decline-reason" disabled={disabled}>
+    <legend>سبب اختياري يصل للطرف الآخر بلطف</legend>
+    {(Object.keys(declineReasons) as DeclineReason[]).map(key => <button key={key} type="button" aria-pressed={value === key} onClick={() => change(value === key ? undefined : key)}>{declineReasons[key][0]}</button>)}
+  </fieldset>;
+}
+
 const emptyFilters: Filters = {};
 const filterHeightOptions = numericOptions(120, 230, 'سم');
 const filterWeightOptions = numericOptions(35, 250, 'كجم');
@@ -1229,7 +1269,7 @@ function Discovery({
               {safeInterest(filters.interest)} <X size={13} />
             </button>
           )}
-          {([['language','اللغة'],['city','المدينة'],['nationality','الجنسية'],['tribalBackground','الخلفية القبلية'],['maritalStatus','الحالة الاجتماعية'],['smoking','التدخين'],['dressStyle','غطاء الرأس'],['work','عمل الزوجة'],['minFit','حد التوافق'],['eligibleOnly','المؤهلون للتعارف فقط'],['availableOnly','متاح للتعارف'],['onlineOnly','نشط الآن'],['excludeCities','إخفاء مدن'],['excludeNationalities','إخفاء جنسيات'],['excludeTribalBackgrounds','إخفاء خلفيات'],['excludeSmoking','إخفاء حسب التدخين'],['excludeMaritalStatuses','إخفاء حالات اجتماعية']] as const).map(([key,label])=>{
+          {discoveryFilterLabels.map(([key,label])=>{
             if(key==="eligibleOnly"&&order!=="all")return null;
             const value=filters[key];if(Array.isArray(value)?!value.length:!value)return null;
             return <button key={key} onClick={()=>setFilters(current=>({...current,[key]:undefined}))} aria-label={`إزالة ${label}`}>{label}{Array.isArray(value)?` · ${ar.format(value.length)}`:key==='city'||key==='nationality'?`: ${String(value)}`:''}<X size={13}/></button>;
@@ -1266,6 +1306,7 @@ function Discovery({
           }
           action={
             <div className="cm-empty-actions">
+              {count > 0 && !query.trim() && <WidenSuggestions source={source} filters={filters} order={order} apply={key => setFilters(current => ({ ...current, [key]: undefined }))}/>}
               {(count > 0 || Boolean(query.trim())) && <button className="btn-secondary" onClick={() => { setQuery(''); setFilters(emptyFilters); }}>مسح البحث والتصفية</button>}
               {availability.loaded && availability.acceptedCount >= (connectionLimit??(premium?2:1)) && availability.acceptedCount < 3 && <button className="btn-secondary" onClick={()=>upgrade(availability.acceptedCount===2?'seriousness':'premium')}>عرض عضوية تتيح تعارفًا إضافيًا</button>}
               {order === 'recommended' && <button className="btn-secondary" onClick={()=>setOrder('all')}>استكشف جميع الملفات</button>}
@@ -2263,6 +2304,7 @@ function Requests({
   const [list, setList] = useState<Connection[]>([]);
   const [selected, setSelected] = useState<string | null>(initialRequestId ?? null);
   const [declineTarget, setDeclineTarget] = useState<string | null>(null);
+  const [declineReason, setDeclineReason] = useState<DeclineReason>();
   const [chat, setChat] = useState(false);
   const [feedbackTarget, setFeedbackTarget] = useState<string | null>(null);
   const [filter, setFilter] = useState<Category>("all");
@@ -2629,12 +2671,13 @@ function Requests({
             }}
           >
             <p>سيُغلق طلب التعارف.</p>
+            {confirm==='decline'&&<DeclineReasonChoice value={declineReason} change={setDeclineReason} disabled={busy}/>}
             {confirm==='cancel'&&<RematchChoice checked={allowRematch} change={setAllowRematch} disabled={busy}/>}
             {actionError && <Banner alert text={actionError} />}
             <button
               className="btn-primary"
               disabled={busy}
-              onClick={() => void act(confirm)}
+              onClick={() => void act(confirm, confirm === 'decline' ? declineReason : undefined)}
             >
               تأكيد
             </button>
@@ -2701,8 +2744,9 @@ function Requests({
       }}/>}
     {declineTarget && list.some(row=>row.id===declineTarget&&row.status==='pending'&&row.direction==='incoming') && <Sheet title="رفض طلب التعارف؟" onClose={()=>{if(!busy)setDeclineTarget(null);}}>
       <p>سيُغلق طلب التعارف.</p>
+      <DeclineReasonChoice value={declineReason} change={setDeclineReason} disabled={busy}/>
       {actionError && <Banner alert text={actionError}/>}
-      <button className="btn-primary" disabled={busy || Boolean(discoveryUnavailable)} onClick={()=>{const row=list.find(row=>row.id===declineTarget&&row.status==='pending'&&row.direction==='incoming');if(row)void act('decline',undefined,row);}}>{busy?'جارٍ إغلاق الطلب…':'تأكيد الرفض'}</button>
+      <button className="btn-primary" disabled={busy || Boolean(discoveryUnavailable)} onClick={()=>{const row=list.find(row=>row.id===declineTarget&&row.status==='pending'&&row.direction==='incoming');if(row)void act('decline',declineReason,row);}}>{busy?'جارٍ إغلاق الطلب…':'تأكيد الرفض'}</button>
     </Sheet>}
   </>;
   if (!conversations) return <section className="screen-content cm-view cm-notifications-view">

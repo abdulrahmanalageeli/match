@@ -7,7 +7,7 @@ import { launchEvent } from '../launchEvents';
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { feedback as haptic } from '../feedback/haptics';
-import { CalendarDays, Check, Eye, MapPin, Pencil } from '../BrandIcons';
+import { CalendarDays, Check, ChevronLeft, Eye, MapPin, Pencil, UsersRound } from '../BrandIcons';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import { SheetChoiceSelect } from '../ui/SheetChoiceSelect';
 import { cityOptions, professionOptions, professionShortcuts, educationOptions, educationShortcuts, nationalityChoicesFor } from '../profile/profileOptions';
@@ -21,6 +21,7 @@ import type { SignupConsents } from '../legal/consent';
 import { arabicNumber, remainingDetailFields, type Answers, type Chapter } from './draft';
 import { generatedBio } from './profileDraftFallback';
 import './signup-slides.css';
+import '../family/guardian-registration.css';
 
 export type SignupSlidesHandle = { advance: () => boolean; back: () => boolean };
 const details = ['المظهر واللباس','اللغات والتواصل','الخلفية والعائلة','بداية تناسبك','الزواج والتعدد','الأبناء والعادات','الدين في حياتي','خطط الحياة الزوجية'];
@@ -195,8 +196,8 @@ function detailStepError(id: number, p: Answers, required: boolean, sensitive: b
   }
 }
 
-type Props={ onProgress?: (index:number, total:number, ready:boolean) => void; privateNotes?: WritingNotes; nextStep?:string; optionalPublication?:boolean; trackingOwner?:string; chapter: Chapter; answers: Answers; update:(value:Partial<Answers>)=>void; gender:(value:'man'|'woman')=>void; consents:SignupConsents; consent:(kind:'sensitiveProfile'|'sensitivePublication',value:boolean)=>void; required:boolean; reviewing?:boolean };
-export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function SignupBasicsSlides({onProgress,privateNotes,nextStep,optionalPublication=false,trackingOwner,chapter,answers:p,update,gender,consents,consent,required,reviewing=false},ref){
+type Props={ onProgress?: (index:number, total:number, ready:boolean) => void; privateNotes?: WritingNotes; nextStep?:string; optionalPublication?:boolean; trackingOwner?:string; chapter: Chapter; answers: Answers; update:(value:Partial<Answers>)=>void; gender:(value:'man'|'woman')=>void; /** Opens the family-account sign-up from the first step; absent wherever that path does not apply. */ onGuardian?:()=>void; consents:SignupConsents; consent:(kind:'sensitiveProfile'|'sensitivePublication',value:boolean)=>void; required:boolean; reviewing?:boolean };
+export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function SignupBasicsSlides({onProgress,privateNotes,nextStep,optionalPublication=false,trackingOwner,chapter,answers:p,update,gender,onGuardian,consents,consent,required,reviewing=false},ref){
   const publicationReady = optionalPublication || consents.sensitivePublication;
   const consentMissing = required && (!consents.sensitiveProfile || !publicationReady);
   // Keep the questions shown on entering a section stable while the member answers.
@@ -385,6 +386,14 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
           </button>)}
         </fieldset>
         {invalidNameField === 'gender' && feedback}
+        {onGuardian && <div className="wd-guardian-entry-wrap">
+          <span>أو</span>
+          <button type="button" className="wd-guardian-entry" onClick={() => { window.clearTimeout(genderTimer.current); haptic('selection'); onGuardian(); }}>
+            <i aria-hidden="true"><UsersRound size={20}/></i>
+            <span><strong>وليّ أمر أو أحد الأهل؟</strong><small>أنشئ حساب الأهل لمرافقة قريبك.</small></span>
+            <ChevronLeft size={18} aria-hidden="true"/>
+          </button>
+        </div>}
       </>}
       {chapter==='identity'&&shows(1)&&<>
         <div className="wd-birthday-field">

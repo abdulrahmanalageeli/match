@@ -120,6 +120,8 @@ async function loadIntake() {
 }
 const LazyIntake = lazy(loadIntake);
 const OnboardingSandbox = lazy(()=>import('./onboarding/OnboardingSandbox').then(m=>({default:m.OnboardingSandbox})));
+const GuardianRegistration = lazy(() => import('./family/GuardianRegistration').then(m => ({ default: m.GuardianRegistration })));
+const GuardianPortal = lazy(() => import('./family/GuardianPortal').then(m => ({ default: m.GuardianPortal })));
 
 type View =
   | "main"
@@ -274,6 +276,8 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   }, [token]);
   const tokenRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // A relative's path: the family sign-up opened from registration, then the family space itself.
+  const [guardian, setGuardian] = useState<'register' | 'portal' | null>(null);
   const [socialPending, setSocialPending] = useState<{ userId: string; email: string; initialReceipt?: SignupAgreements } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -734,7 +738,12 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       try {
         const t = await (cloudSelected ? cloudSessionId() : readSession());
         if (disposed) return;
-        if (!t) { await syncNativePushOwner(null); return; }
+        if (!t) {
+          await syncNativePushOwner(null);
+          // A signed-in relative returns to the family space; there is no member session to restore.
+          if (cloudSelected && await import('./family/client').then(m => m.guardianSessionActive()).catch(() => false) && !disposed) setGuardian('portal');
+          return;
+        }
         await syncNativePushOwner(t).catch(()=>{});
         if (disposed) return;
         if (cloudSelected) {
@@ -1092,6 +1101,11 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       go("main");
     });
   }
+  function guardianCreated() {
+    setGuardian('portal');
+    // The relative continues with the family account; the unused membership draft is signed out on this device.
+    if (tokenRef.current) signOut();
+  }
   function decide(decision: Decision, why?: string) {
     void run(async () => {
       if (!proposal) return;
@@ -1288,6 +1302,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         ready={serviceReady}
         onDemo={startDemo}
         onPrivacy={() => setPolicy(true)}
+        onFamilyLogin={cloudSelected ? () => setGuardian('portal') : undefined}
       />
     );
   else if (!demo && !live) {
@@ -1386,6 +1401,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         back={openAccount}
         onPrivacy={() => setPolicy(true)}
         includeCompatibility={demo || Boolean(cloud)}
+        onGuardian={!demo && !tester && cloudSelected && live && !live.profile ? () => setGuardian('register') : undefined}
       />
     );
   }
@@ -1491,6 +1507,14 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       />
     );
   const deviceOfferOwner = tester ? 'tester:' + tester.actor : !demo && token && live ? live.user.id : null;
+  if (guardian === 'register') {
+    publicationScreen = 'register';
+    screen = <GuardianRegistration onBack={() => setGuardian(null)} onPrivacy={() => setPolicy(true)}
+      onLogin={() => setGuardian('portal')} onDone={guardianCreated}/>;
+  } else if (guardian === 'portal') {
+    publicationScreen = 'register';
+    screen = <GuardianPortal onExit={() => setGuardian(null)}/>;
+  }
   if(showArrivalGuide) screen=<FeatureOverview close={closeArrivalGuide}/>;
   if(onboardingPreview)screen=<OnboardingSandbox close={()=>{setOnboardingPreview(false);window.scrollTo(0,0);}}/>;
   const showMembershipNotices = !demo && !loading && !socialPending && !showArrivalGuide && Boolean(live);

@@ -100,6 +100,7 @@ export function Auth({
   onPrivacy,
   onPhoneVerified,
   entry,
+  onFamilyLogin,
 }: {
   login: boolean;
   /** How the member chose to register on the welcome sheet. */
@@ -113,6 +114,8 @@ export function Auth({
   onDemo: Click;
   onPrivacy: Click;
   onPhoneVerified: (memberId: string) => void;
+  /** Relatives sign in to the separate family account from the member login screen. */
+  onFamilyLogin?: Click;
 }) {
   const [recovering, setRecovering] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -318,6 +321,7 @@ export function Auth({
           {phoneMode ? "استخدام البريد الإلكتروني" : "استخدام رقم الجوال"}
         </button>}
         {switchAccount}
+        {login && onFamilyLogin && <button type="button" className="f-link centered" onClick={onFamilyLogin} disabled={locked}>دخول حساب الأهل</button>}
       </div>
       </section>
     </Frame>

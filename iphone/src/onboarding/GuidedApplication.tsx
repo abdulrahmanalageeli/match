@@ -87,6 +87,8 @@ type Props = {
   interviewAuth?: InterviewAuth | null;
   accountAgreements?: SignupAgreements | null;
   defaultContact?: string;
+  /** A new applicant who is a relative, not a member, leaves for the family-account sign-up. */
+  onGuardian?: () => void;
 };
 
 const chapterIcons = { identity: UserRound, story: Feather, details: UserRound, avatar: ShieldCheck, criteria: HeartHandshake, compatibility: Sparkles, personality: Sparkles, beena: BookOpen, preferences: HeartHandshake, readiness: ShieldCheck, review: CheckCheck };
@@ -329,7 +331,7 @@ function Review({ p, original, edit, withCompatibility, registration = false, ch
 }
 
 export function GuidedApplication({ initial, previouslyApproved, nextPublicProfileEditAt, nextCompatibilityEditAt, profileReviewPending=false, save, busy, back, onPrivacy, portraitSource, preview=false, exitPreview, startAt, supportField,
-  includeCompatibility = true, draftRef, draftOwner = "", demo = false, interviewAuth = null, accountAgreements = null, defaultContact }: Props) {
+  includeCompatibility = true, draftRef, draftOwner = "", demo = false, interviewAuth = null, accountAgreements = null, defaultContact, onGuardian }: Props) {
   const [interviewOpen, setInterviewOpen] = useState(Boolean(supportField && (startAt==='compatibility'||startAt==='personality') && (!initial||supportField==='قسم التوافق كاملًا'||supportField==='قسم الشخصية كاملًا')));
   const [fallbackAvailable, setFallbackAvailable] = useState(false);
   const [interviewNotes, setInterviewNotes] = useState<{ owner: string; writing: WritingNotes; plan: ReturnType<typeof privateNextStep> }>();
@@ -952,7 +954,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               </>}
             </div>
             <div className="flow-form nf-intake-fields">
-              {usesBasicSlides && !checkingDevice && !chooseRecovery && <SignupBasicsSlides privateNotes={memberNotes?.writing} nextStep={memberNotes?.plan?.text} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={`${chapter.key}:${interviewRevision}`} ref={basicSlides} onProgress={(index, total, ready) => setSlideStep(current => current?.chapter === chapter.key && current.index === index && current.total === total && current.ready === ready ? current : { chapter: chapter.key, index, total, ready })} chapter={chapter.key} answers={p} update={update} gender={selectGender} consents={consents} consent={chooseConsent} required={includeCompatibility}/>}
+              {usesBasicSlides && !checkingDevice && !chooseRecovery && <SignupBasicsSlides privateNotes={memberNotes?.writing} nextStep={memberNotes?.plan?.text} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={`${chapter.key}:${interviewRevision}`} ref={basicSlides} onProgress={(index, total, ready) => setSlideStep(current => current?.chapter === chapter.key && current.index === index && current.total === total && current.ready === ready ? current : { chapter: chapter.key, index, total, ready })} chapter={chapter.key} answers={p} update={update} gender={selectGender} onGuardian={!editing && !previouslyApproved ? onGuardian : undefined} consents={consents} consent={chooseConsent} required={includeCompatibility}/>}
               {initial && chapter.key === 'identity' && <>
                 <MemberNameFields answers={p} update={update} required={Boolean(initial.firstName || p.firstName || p.lastName)} savedNames={initial}/>
                 <ChoiceSelect {...field('city')} label="مدينة الإقامة" value={p.city} onChange={city=>update({city})} options={cityOptions} placeholder="اختر مدينتك" required/>

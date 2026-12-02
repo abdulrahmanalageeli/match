@@ -16,6 +16,13 @@ export function guardianClient(): SupabaseClient {
   } });
   return client;
 }
+/** Whether this device holds a signed-in family account. Never throws: no deployment or no session is simply "no". */
+export async function guardianSessionActive(): Promise<boolean> {
+  try {
+    const { data } = await guardianClient().auth.getSession();
+    return data.session?.user.app_metadata.guardian_account === true;
+  } catch { return false; }
+}
 export function guardianError(error: unknown): string {
   const value = error as Partial<AuthError> | null;
   if (value?.status === 429) return 'طلبات كثيرة. انتظر قليلًا ثم حاول مجددًا.';

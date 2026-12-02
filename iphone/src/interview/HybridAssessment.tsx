@@ -795,7 +795,8 @@ export function HybridAssessment({
       disabled={disabled} onChoose={code => choose(item.partner.id, code)}/>;
   }
   const canAdvance = editField && activeField && selected(activeField, choices);
-  const splitChoice = jointPrompt && card && <button type="button" className="wi-link" disabled={disabled}
+  // In registration the shared answer stands; a different wish for the partner stays reachable from «لوحتك» and the review.
+  const splitChoice = jointPrompt && card && !headerBack && <button type="button" className="wi-link" disabled={disabled}
     onClick={() => setSeparateFor(card.self.id)}>أختار لنفسي ولشريكي بشكل مختلف</button>;
   const helpFor = (field: Field) => onChoiceHelp
     ? <ChoiceHelp request={onChoiceHelp} field={field} onChoose={code => commitField(field, code, Boolean(sharedPrompt))}

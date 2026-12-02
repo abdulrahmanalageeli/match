@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Sheet } from '../community/Sheet';
 import { ChevronDown, Pencil } from '../BrandIcons';
 import { feedback } from '../feedback/haptics';
 import './portrait-card.css';
@@ -54,16 +54,22 @@ function Line({ line, partnerWord, fresh }: { line: PortraitLine; partnerWord: s
   </span>;
 }
 
+// A critically-damped-ish spring sampled for WAAPI; the sheet settles like a native detent change.
+const spring = 'linear(0.0, 0.0536, 0.1771, 0.3282, 0.4803, 0.618, 0.734, 0.8263, 0.8959, 0.9459, 0.9797, 1.0009, 1.013, 1.0185, 1.0199, 1.0187, 1.0162, 1.0132, 1.0102, 1.0075, 1.0052, 1.0034, 1.002, 1.001, 1.0004, 1.0, 1)';
+const settleMs = 520;
+type Detent = 0 | 1 | 2;
+export type PortraitTotals = Readonly<Record<PortraitLine['kind'], number>>;
+
 /**
- * «لوحتك»: what the member has said about themselves, written as they answer.
- * A burgundy card that peeks from the bottom of the session, a single line while the
- * keyboard is open, and the full list in a sheet where any line can be changed.
+ * «لوحتك»: the member's developing portrait, as a native bottom sheet that lives under the questions.
+ * Collapsed it shows progress and the newest answer; dragged or tapped up it opens to a summary
+ * (half) and to every answer, editable (full). Drag, tap, the facet buttons and Escape all work.
  */
-export function PortraitCard({ lines, total, gender, onEdit, disabled = false, chapter }: {
-  lines: readonly PortraitLine[]; total: number; gender?: string; chapter?: number;
+export function PortraitCard({ lines, total, totals, gender, onEdit, disabled = false, chapter }: {
+  lines: readonly PortraitLine[]; total: number; totals?: PortraitTotals; gender?: string; chapter?: number;
   onEdit: (fieldId: string) => void; disabled?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [detent, setDetentState] = useState<Detent>(0);
   // The count moves when the answer arrives in the card, not when the option is tapped.
   const [shown, setShown] = useState(lines.length), [ticked, setTicked] = useState(false);
   useEffect(() => {
@@ -71,13 +77,14 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
     setShown(lines.length); setTicked(true);
   }, [lines.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [fresh, setFresh] = useState<string>();
-  // Luna runs in a modal dialog (the top layer): the card belongs to that dialog, outside
-  // the session's own transformed panes that would otherwise carry a fixed card.
+  // Luna runs in a modal dialog (the top layer): the sheet belongs to that dialog, outside
+  // the session's own transformed panes that would otherwise carry a fixed element.
   const anchor = useRef<HTMLSpanElement>(null);
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setHost(anchor.current?.closest('dialog') ?? document.body), []);
   const newest = lines[0]?.field.id, count = useRef(lines.length);
-  const card = useRef<HTMLButtonElement>(null);
+  const card = useRef<HTMLButtonElement>(null), sheet = useRef<HTMLElement>(null), veil = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
+  const bodyId = useId();
   // The answer fills from where it was touched: the touch point is handed to the option's own style.
   useEffect(() => {
     if (!host) return;
@@ -102,7 +109,7 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
     return () => window.clearTimeout(timer);
   }, [lines.length, newest]);
   const partnerWord = gender === 'woman' ? 'شريكك' : gender === 'man' ? 'شريكتك' : 'الشريك';
-  const groups: [PortraitLine['kind'], string][] = [['self', 'عنّي'], ['partner', `ما أتمناه في ${partnerWord}`], ['trait', 'كيف أرى نفسي']];
+  const groups: [PortraitLine['kind'], string, string][] = [['self', 'عنّي', 'عنّي'], ['partner', `ما أتمناه في ${partnerWord}`, `في ${partnerWord}`], ['trait', 'كيف أرى نفسي', 'شخصيتي']];
   // A topic finished: light passes once across the portrait, as a page turning.
   const sheen = useRef<HTMLSpanElement>(null), lastChapter = useRef(chapter);
   useEffect(() => {
@@ -112,42 +119,168 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
     sheen.current?.animate([{ transform: 'translateX(120%)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translateX(-120%)', opacity: 0 }],
       { duration: 900, easing: 'cubic-bezier(.45,0,.2,1)', delay: 380 });
   }, [chapter]);
+
+  // Sheet geometry: offsets (px the sheet is pushed down) for collapsed, half and full.
+  const offset = useRef(0), detentRef = useRef<Detent>(0), running = useRef<Animation[]>([]);
+  const stops = () => {
+    const el = sheet.current, head = card.current;
+    if (!el || !head) return [0, 0, 0] as const;
+    const height = el.offsetHeight, peek = head.offsetHeight;
+    const half = Math.min(height, Math.max(peek + 180, Math.round(window.innerHeight * .5)));
+    return [height - peek, height - half, 0] as const;
+  };
+  const paint = (y: number, max: number) => {
+    if (sheet.current) sheet.current.style.transform = `translate3d(0, ${y}px, 0)`;
+    if (veil.current) veil.current.style.opacity = String(max > 0 ? Math.min(1, Math.max(0, 1 - y / max)) : 0);
+  };
+  const fit = (target: Detent) => {
+    // The list scrolls inside whatever part of the sheet is on screen.
+    const el = sheet.current, head = card.current;
+    if (el && head && body.current) body.current.style.maxBlockSize = `${el.offsetHeight - stops()[target] - head.offsetHeight}px`;
+  };
+  const settle = (target: Detent, announce = true) => {
+    const all = stops(), to = all[target], from = offset.current;
+    running.current.forEach(animation => animation.cancel()); running.current = [];
+    if (target !== detentRef.current && announce) feedback('selection');
+    detentRef.current = target; setDetentState(target);
+    if (target > 0) fit(target);
+    offset.current = to;
+    const veilTo = all[0] > 0 ? 1 - to / all[0] : 0, veilFrom = all[0] > 0 ? Math.min(1, Math.max(0, 1 - from / all[0])) : 0;
+    paint(to, all[0]);
+    if (still() || from === to || !sheet.current?.animate) { if (target === 0) fit(0); return; }
+    const timing = (easing: string): KeyframeAnimationOptions => ({ duration: settleMs, easing });
+    let move: Animation;
+    const frames = [{ transform: `translate3d(0, ${from}px, 0)` }, { transform: `translate3d(0, ${to}px, 0)` }];
+    try { move = sheet.current.animate(frames, timing(spring)); }
+    catch { move = sheet.current.animate(frames, timing('cubic-bezier(.2,.9,.25,1)')); }
+    running.current.push(move);
+    if (veil.current) running.current.push(veil.current.animate([{ opacity: veilFrom }, { opacity: veilTo }], { duration: 320, easing: 'ease-out' }));
+    move.onfinish = () => { if (detentRef.current === 0) fit(0); };
+  };
+  useLayoutEffect(() => {
+    if (!host) return;
+    const place = () => { const all = stops(); offset.current = all[detentRef.current]; paint(offset.current, all[0]); fit(detentRef.current); };
+    place();
+    window.addEventListener('resize', place);
+    const observer = typeof ResizeObserver === 'undefined' || !card.current ? undefined : new ResizeObserver(place);
+    if (card.current) observer?.observe(card.current);
+    return () => { window.removeEventListener('resize', place); observer?.disconnect(); };
+  }, [host]); // eslint-disable-line react-hooks/exhaustive-deps
+  // While open, the questions behind are out of reach; Escape or the veil brings the sheet down.
+  useEffect(() => {
+    if (!host || detent === 0) return;
+    const others = Array.from(host.children).filter(node => node !== sheet.current && node !== veil.current && !node.hasAttribute('inert')) as HTMLElement[];
+    others.forEach(node => { node.inert = true; });
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); settle(0); card.current?.focus({ preventScroll: true }); } };
+    const cancel = (event: Event) => { event.preventDefault(); settle(0); };
+    document.addEventListener('keydown', key, true);
+    host.addEventListener('cancel', cancel);
+    return () => { others.forEach(node => { node.inert = false; }); document.removeEventListener('keydown', key, true); host.removeEventListener('cancel', cancel); };
+  }, [host, detent]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Drag: the sheet follows the finger from its head, then springs to the nearest stop.
+  const drag = useRef<{ id: number; y: number; start: number; last: number; time: number; velocity: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const down = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (disabled || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    running.current.forEach(animation => animation.cancel()); running.current = [];
+    drag.current = { id: event.pointerId, y: event.clientY, start: offset.current, last: event.clientY, time: event.timeStamp, velocity: 0, moved: false };
+    // Captured from the first touch: the finger leaves the head long before the sheet has caught up.
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* A synthetic pointer cannot be captured. */ }
+  };
+  const move = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const state = drag.current;
+    if (!state || state.id !== event.pointerId) return;
+    const delta = event.clientY - state.y;
+    if (!state.moved) {
+      if (Math.abs(delta) < 6) return;
+      state.moved = true;
+      fit(2);
+    }
+    const all = stops(), raw = state.start + delta;
+    // Past either end the sheet resists, like a native sheet at its limit.
+    const y = raw < 0 ? raw * .25 : raw > all[0] ? all[0] + (raw - all[0]) * .25 : raw;
+    const elapsed = Math.max(1, event.timeStamp - state.time);
+    state.velocity = .7 * ((event.clientY - state.last) / elapsed) + .3 * state.velocity;
+    state.last = event.clientY; state.time = event.timeStamp;
+    offset.current = y; paint(y, all[0]);
+  };
+  const up = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const state = drag.current;
+    if (!state || state.id !== event.pointerId) return;
+    drag.current = null;
+    if (!state.moved) return;
+    suppressClick.current = true;
+    window.setTimeout(() => { suppressClick.current = false; }, 0);
+    // A finger that paused before lifting is placing the sheet, not flicking it.
+    const velocity = event.timeStamp - state.time > 80 ? 0 : state.velocity;
+    const all = stops(), projected = offset.current + velocity * 180;
+    let target: Detent = 0;
+    for (const index of [1, 2] as const) if (Math.abs(all[index] - projected) < Math.abs(all[target] - projected)) target = index;
+    settle(target);
+  };
+  const toggle = () => { if (suppressClick.current) return; settle(detentRef.current === 0 ? 1 : 0); };
+  const latest = lines[0];
+  const ratio = total ? shown / total : 0;
+  const reach = (kind: PortraitLine['kind']) => {
+    settle(2);
+    window.requestAnimationFrame(() => body.current?.querySelector(`[data-kind="${kind}"]`)?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }));
+  };
   return <>
     <span ref={anchor} hidden/>
-    {host && createPortal(<button ref={card} type="button" className="wi-portrait-card" data-empty={!lines.length || undefined} disabled={disabled}
-      aria-label={`لوحتك، ${number.format(lines.length)} من ${number.format(total)}. افتحها لتراجعها`} onClick={() => setOpen(true)}>
-      <span ref={sheen} className="wi-portrait-sheen" aria-hidden="true"/>
-      <span className="wi-portrait-head">
-        <span className="wi-portrait-title">لوحتك</span>
-        <span className="wi-portrait-meter" aria-hidden="true"><span style={{ transform: `scaleX(${total ? shown / total : 0})` }}/></span>
-        <span className="wi-portrait-count" aria-hidden="true">
-          <span className="wi-portrait-number">
-            {ticked && <bdi key={'was' + shown} data-out>{number.format(shown - 1)}</bdi>}
-            <bdi key={shown} data-tick={ticked || undefined}>{number.format(shown)}</bdi>
+    {host && createPortal(<>
+      <div ref={veil} className="wi-dash-veil" data-open={detent > 0 || undefined} onClick={() => settle(0)} aria-hidden="true"/>
+      <section ref={sheet} className="wi-dash" data-detent={detent} data-empty={!lines.length || undefined} aria-label="لوحتك">
+        <button ref={card} type="button" className="wi-portrait-card" disabled={disabled} aria-expanded={detent > 0} aria-controls={bodyId}
+          aria-label={`لوحتك، ${number.format(lines.length)} من ${number.format(total)}. ${detent > 0 ? 'أغلقها' : 'افتحها لتراجعها'}`}
+          onClick={toggle} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          <span className="wi-dash-grabber" aria-hidden="true"/>
+          <span ref={sheen} className="wi-portrait-sheen" aria-hidden="true"/>
+          <span className="wi-portrait-head">
+            <span className="wi-dash-gauge" aria-hidden="true">
+              <svg viewBox="0 0 44 44" width="44" height="44"><circle cx="22" cy="22" r="19"/><circle className="wi-dash-gauge-fill" cx="22" cy="22" r="19" pathLength="100" style={{ strokeDashoffset: 100 - ratio * 100 }}/></svg>
+              <span className="wi-portrait-count">
+                <span className="wi-portrait-number">
+                  {ticked && <bdi key={'was' + shown} data-out>{number.format(shown - 1)}</bdi>}
+                  <bdi key={shown} data-tick={ticked || undefined}>{number.format(shown)}</bdi>
+                </span>
+              </span>
+            </span>
+            <span className="wi-dash-summary" aria-hidden="true">
+              <span className="wi-portrait-title">لوحتك <small>من {number.format(total)}</small></span>
+              {latest ? <span className="wi-portrait-lines"><Line key={latest.field.id} line={latest} partnerWord={partnerWord} fresh={latest.field.id === fresh}/></span>
+                : <span className="wi-portrait-empty">تتشكّل هنا من إجاباتك أنت.</span>}
+            </span>
+            <ChevronDown size={18} aria-hidden="true"/>
           </span>
-          <small>من {number.format(total)}</small>
-        </span>
-        <ChevronDown size={16} aria-hidden="true"/>
-      </span>
-      {lines.length ? <span className="wi-portrait-lines" aria-hidden="true">
-        {lines.slice(0, 1).map(line => <Line key={line.field.id} line={line} partnerWord={partnerWord} fresh={line.field.id === fresh}/>)}
-      </span> : <span className="wi-portrait-empty" aria-hidden="true">هنا تتشكّل صورتك، من إجاباتك أنت.</span>}
-    </button>, host)}
-    {open && <Sheet title="لوحتك" className="wi-context-sheet wi-portrait-sheet" localBack swipeToDismiss onClose={() => setOpen(false)}>
-      <p className="wi-portrait-sheet-lead">من {number.format(lines.length)} إجابة اخترتها. اضغط أي سطر لتعدّله.</p>
-      <div className="wi-context-sheet-body">
-        {groups.map(([kind, title]) => {
-          const items = lines.filter(line => line.kind === kind);
-          return items.length ? <section key={kind} aria-label={title}>
-            <h3>{title}</h3>
-            <ul>{items.map(line => <li key={line.field.id}><button type="button" disabled={disabled}
-              onClick={() => { setOpen(false); onEdit(line.field.id); }}>
-              <Line line={line} partnerWord={partnerWord}/><Pencil size={14} aria-hidden="true"/>
-            </button></li>)}</ul>
-          </section> : null;
-        })}
-      </div>
-    </Sheet>}
+        </button>
+        <div ref={body} id={bodyId} className="wi-dash-body wi-portrait-sheet" inert={detent === 0}>
+          {totals && <div className="wi-dash-facets" role="group" aria-label="تقدّمك">
+            {groups.map(([kind, , short]) => {
+              const done = lines.filter(line => line.kind === kind).length, all = totals[kind];
+              return all ? <button key={kind} type="button" disabled={disabled || !done} onClick={() => reach(kind)}
+                aria-label={`${short}: ${number.format(done)} من ${number.format(all)}`}>
+                <b>{number.format(done)}<small> / {number.format(all)}</small></b>
+                <span>{short}</span>
+                <i aria-hidden="true"><i style={{ transform: `scaleX(${done / all})` }}/></i>
+              </button> : null;
+            })}
+          </div>}
+          <p className="wi-portrait-sheet-lead">{lines.length ? 'اضغط أي سطر لتعدّله.' : 'كل إجابة تختارها تنكتب هنا، وتقدر تعدّلها متى ما بغيت.'}
+            {detent === 1 && lines.length > 2 && <button type="button" className="wi-dash-more" onClick={() => settle(2)}>عرض الكل</button>}</p>
+          {groups.map(([kind, title]) => {
+            const items = lines.filter(line => line.kind === kind);
+            return items.length ? <section key={kind} data-kind={kind} aria-label={title}>
+              <h3>{title}</h3>
+              <ul>{items.map(line => <li key={line.field.id}><button type="button" disabled={disabled}
+                onClick={() => { settle(0, false); onEdit(line.field.id); }}>
+                <Line line={line} partnerWord={partnerWord}/><Pencil size={14} aria-hidden="true"/>
+              </button></li>)}</ul>
+            </section> : null;
+          })}
+        </div>
+      </section>
+    </>, host)}
   </>;
 }
 

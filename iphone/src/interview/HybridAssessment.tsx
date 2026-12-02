@@ -482,19 +482,31 @@ export function OpeningInsights({openingTurnId, openingText, proposals, choices,
 }
 
 /**
- * Luna speaking above a question. Her words arrive right to left, each word whole. When she says
- * something back about the member, they can agree or correct it: she proposes, they decide.
+ * Luna herself, at the head of every question: her crescent on a small night sky. A ring of light
+ * turns around it while she speaks. Where she has notes from the conversation, it opens them.
+ */
+function LunaPresence({ speaking, notes }: { speaking: boolean; notes?: { pending: boolean; summary: string; open: () => void } }) {
+  const moon = <span className="wi-luna-moon" data-speaking={speaking || undefined} aria-hidden="true">
+    <img src="/brand/sculptures/luna.webp" width="347" height="460" alt="" decoding="async"/></span>;
+  return notes
+    ? <button type="button" className="wi-luna-presence wi-route-notes" aria-haspopup="dialog"
+        aria-label={`ملاحظات لونا، ${notes.summary}${notes.pending ? '، تحتاج مراجعتك' : ''}`} onClick={notes.open}>
+        {moon}{notes.pending && <i aria-hidden="true"/>}</button>
+    : <span className="wi-luna-presence">{moon}</span>;
+}
+
+/**
+ * Luna's message above a question, beside her crescent. Her words arrive right to left, each word
+ * whole. When she says something back about the member, they agree or correct it: she proposes, they decide.
  */
 function LunaSays({ line, onCorrect, disabled }: { line: LunaLine; onCorrect?: () => void; disabled?: boolean }) {
   const [agreed, setAgreed] = useState(false);
   const words = line.text.split(' ');
   return <div className="wi-luna-says" data-kind={line.kind}>
-    <span className="wi-luna-avatar" aria-hidden="true"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/></span>
-    <span className="wi-luna-says-name">لونا</span>
-    <p><span className="mi-sr-only">{line.text}</span>
+    <p><span className="mi-sr-only">لونا: {line.text}</span>
       <span className="wi-luna-says-text" aria-hidden="true">{words.map((word, index) =>
         <span key={index} style={{ '--word': index } as CSSProperties}>{word} </span>)}</span></p>
-    {onCorrect && <div className="wi-luna-says-reply" style={{ '--word': words.length } as CSSProperties}>
+    {onCorrect && <div className="wi-luna-says-reply">
       {agreed ? <span role="status"><Check size={14} aria-hidden="true"/> تمام، ثبّتها.</span> : <>
         <button type="button" disabled={disabled} onClick={() => { feedback('selection'); setAgreed(true); }}>صح، هذا أنا</button>
         <button type="button" disabled={disabled} onClick={onCorrect}>مو بالضبط</button>
@@ -887,9 +899,10 @@ export function HybridAssessment({
       <ChevronDown size={15} aria-hidden="true"/>
     </button>}
     {activeField && <div className="wi-question-route" data-active-field={activeField.id}>
+      {headerBack && card && <LunaPresence key={voice?.text ?? 'quiet'} speaking={Boolean(voice)} notes={lunaNotes}/>}
       {headerBack && card && <h1 id={headingId} ref={heading} tabIndex={-1} className="wi-route-title">{topic?.title ?? activeField.label}</h1>}
       <span className="wi-route-actions">
-      {lunaNotes && <button type="button" className="wi-route-notes" aria-haspopup="dialog"
+      {lunaNotes && !(headerBack && card) && <button type="button" className="wi-route-notes" aria-haspopup="dialog"
         aria-label={`ملاحظات لونا، ${lunaNotes.summary}${lunaNotes.pending ? '، تحتاج مراجعتك' : ''}`} onClick={lunaNotes.open}>
         <img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>{lunaNotes.pending && <i aria-hidden="true"/>}
       </button>}
@@ -1023,6 +1036,7 @@ export function HybridAssessment({
     </div>
     {previous && (!card || previous.themeIndex === card.themeIndex) && !previous.selfOnly && inferred.has(previous.partner.id) && suggestionRow(previous)}
     {card && composed && <PortraitCard chapter={card.themeIndex} gender={gender} total={fields.length} disabled={disabled}
+      totals={{ self: fields.filter(field => field.id.startsWith('preference:') && field.id.endsWith(':self')).length, partner: fields.filter(field => field.id.endsWith(':partner')).length, trait: fields.filter(field => field.id.startsWith('personality:')).length }}
       lines={portraitOf(fields, choices, new Set([...pendingIds, ...implicitPartner]), answeredOrder.current)}
       onEdit={id => { const field = fields.find(item => item.id === id); if (field) pickQuestion(field); }}/>}
     {composed && reviewHelp}

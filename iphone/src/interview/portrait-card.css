@@ -1,51 +1,58 @@
-/* «لوحتك» — the member's own answers, written into a burgundy card as they answer. */
-.wi-portrait-card {
-  --wp-ink: #fff7f9;
-  --wp-soft: #e3c3ce;
-  position: fixed;
-  inset-inline: 16px;
-  inset-block-end: max(14px, var(--nf-safe-bottom, 0px));
-  z-index: 3;
-  max-inline-size: 560px;
-  margin-inline: auto;
-  display: grid;
-  gap: 10px;
-  padding: 12px 18px 14px;
-  border: 0;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #6a2140 0%, #571832 100%);
-  box-shadow: 0 -1px 0 #ffffff14 inset, 0 14px 30px -18px #3b0f22b3;
-  color: var(--wp-ink);
-  font: inherit;
-  font-family: var(--font, inherit);
-  direction: rtl;
-  text-align: start;
-  cursor: pointer;
+/* «لوحتك» — the member's developing portrait, as a native bottom sheet beneath the questions.
+   The sheet is positioned with a transform set from PortraitCard (drag and spring settle). */
+.wi-dash-veil {
+  position: fixed; inset: 0; z-index: 3; background: #1c070ecc; opacity: 0; pointer-events: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform .2s var(--wl-ease, cubic-bezier(.32,.72,0,1)), padding .28s var(--wl-ease, cubic-bezier(.32,.72,0,1));
 }
-.wi-portrait-card:active { transform: scale(.985); }
-.wi-portrait-card:focus-visible { outline: 3px solid #b05a7a; outline-offset: 3px; }
-.wi-portrait-head { display: flex; align-items: center; gap: 10px; min-block-size: 22px; }
-.wi-portrait-title { font-size: .875rem; font-weight: 700; letter-spacing: 0; }
-.wi-portrait-meter { flex: 1; block-size: 2px; border-radius: 2px; background: #ffffff26; overflow: hidden; }
-.wi-portrait-meter > span {
-  display: block; block-size: 100%; background: var(--wp-soft);
-  transform-origin: right; transition: transform .5s var(--wl-ease, cubic-bezier(.32,.72,0,1));
+.wi-dash-veil[data-open] { pointer-events: auto; }
+.wi-dash {
+  --wp-ink: #fff7f9; --wp-soft: #e3c3ce; --wp-rule: #ffffff1f;
+  position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 4;
+  block-size: min(88dvh, 760px); max-inline-size: 640px; margin-inline: auto;
+  display: flex; flex-direction: column;
+  border-radius: 28px 28px 0 0;
+  background: linear-gradient(180deg, #6a2140 0, #571832 220px, #4a142b 100%);
+  box-shadow: 0 -1px 0 #ffffff1a inset, 0 -18px 40px -22px #3b0f2299;
+  color: var(--wp-ink); font-family: var(--font, inherit); direction: rtl;
+  will-change: transform; contain: layout paint;
+  /* Until PortraitCard measures it, the sheet sits collapsed. */
+  transform: translate3d(0, calc(100% - 88px - var(--nf-safe-bottom, 0px)), 0);
 }
-/* The count: the number of answers is the figure; «من ٤٦» stays small beside it. */
-.wi-portrait-count { transform-origin: center; display: inline-flex; align-items: baseline; gap: 4px; color: var(--wp-soft); font-size: .8125rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* The sheet runs past the bottom edge so an overshooting spring never shows the page behind. */
+.wi-dash::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: 100%; block-size: 120px; background: #4a142b; }
+.wi-portrait-card {
+  position: relative; flex: none; display: grid; gap: 8px; inline-size: 100%;
+  padding: 8px 20px calc(14px + var(--nf-safe-bottom, 0px)); border: 0; border-radius: 28px 28px 0 0;
+  background: none; color: inherit; font: inherit; text-align: start; cursor: grab; overflow: hidden;
+  touch-action: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+}
+/* Open, the head no longer rests on the home indicator. */
+.wi-dash:not([data-detent="0"]) .wi-portrait-card { padding-block-end: 14px; }
+.wi-portrait-card:active { cursor: grabbing; }
+.wi-portrait-card:focus-visible { outline: 3px solid #f3c9d6; outline-offset: -4px; }
+.wi-dash-grabber { justify-self: center; inline-size: 36px; block-size: 5px; border-radius: 3px; background: #ffffff47; }
+.wi-portrait-head { display: flex; align-items: center; gap: 14px; min-block-size: 48px; }
+.wi-portrait-head > svg { flex: none; color: var(--wp-soft); transform: rotate(180deg); transition: transform .32s cubic-bezier(.32,.72,0,1); }
+.wi-dash:not([data-detent="0"]) .wi-portrait-head > svg { transform: none; }
+
+/* Progress: a ring that closes as the portrait fills, with the count at its centre. */
+.wi-dash-gauge { position: relative; flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; }
+.wi-dash-gauge svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.wi-dash-gauge circle { fill: none; stroke: #ffffff24; stroke-width: 3; }
+.wi-dash-gauge .wi-dash-gauge-fill { stroke: #f6d7e1; stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset .6s cubic-bezier(.32,.72,0,1); }
+.wi-portrait-count { position: relative; display: inline-flex; color: var(--wp-ink); font-size: .9375rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .wi-portrait-number { display: inline-grid; overflow: hidden; block-size: 1.5em; line-height: 1.5; }
 .wi-portrait-number > bdi { grid-area: 1 / 1; display: block; text-align: center; }
 /* The old number leaves upward as the new one arrives from below. */
 .wi-portrait-number > bdi[data-out] { animation: wi-count-out .36s cubic-bezier(.32,.72,0,1) both; }
 @keyframes wi-count-out { to { transform: translateY(-85%); opacity: 0; } }
 .wi-portrait-number > bdi[data-tick] { animation: wi-count-in .42s cubic-bezier(.34,1.4,.64,1) both; }
-.wi-portrait-count small { font-size: inherit; font-weight: 500; opacity: .8; }
 @keyframes wi-count-in { from { transform: translateY(85%); opacity: 0; } to { transform: none; opacity: 1; } }
-.wi-portrait-head > svg { flex: none; color: var(--wp-soft); transform: rotate(180deg); }
 
-.wi-portrait-lines { display: grid; gap: 9px; }
+.wi-dash-summary { flex: 1; min-inline-size: 0; display: grid; gap: 1px; }
+.wi-portrait-title { display: flex; align-items: baseline; gap: 6px; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.2px; }
+.wi-portrait-title small { color: var(--wp-soft); font-size: .8125rem; font-weight: 500; }
+.wi-portrait-lines { display: grid; min-inline-size: 0; }
 .wi-portrait-line { display: grid; gap: 1px; min-inline-size: 0; }
 .wi-portrait-line small {
   display: flex; align-items: center; gap: 8px;
@@ -59,39 +66,63 @@
   color: var(--wp-ink); font-size: 1rem; font-weight: 600; line-height: 1.55;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
 }
+/* Collapsed: the newest answer is one quiet line under the title. */
+.wi-portrait-card .wi-portrait-line { display: flex; align-items: baseline; gap: 6px; }
+.wi-portrait-card .wi-portrait-line small { flex: none; max-inline-size: 46%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .875rem; line-height: 1.6; }
+.wi-portrait-card .wi-portrait-line small::after { content: "·"; margin-inline-start: 6px; }
+.wi-portrait-card .wi-portrait-line small em { display: none; }
+.wi-portrait-card .wi-portrait-line strong { flex: 1; min-inline-size: 0; color: var(--wp-ink); font-size: .875rem; font-weight: 600; line-height: 1.6; display: block; white-space: nowrap; text-overflow: ellipsis; }
+html:not([data-nf-motion=reduced]) .wi-portrait-card .wi-portrait-line[data-fresh] { animation: wi-portrait-land .5s cubic-bezier(.32,.72,0,1) both; }
 @keyframes wi-portrait-land {
   from { opacity: 0; transform: translateY(10px); filter: blur(3px); }
   to { opacity: 1; transform: none; filter: none; }
 }
-.wi-portrait-empty { color: var(--wp-soft); font-size: .9375rem; line-height: 1.6; }
+.wi-portrait-empty { color: var(--wp-soft); font-size: .875rem; line-height: 1.6; }
 
-/* Short screens keep the card to a single line of text. */
-@media (max-height: 700px) { .wi-portrait-line strong { -webkit-line-clamp: 1; } }
-/* The questions scroll clear of the card. */
-:is(dialog, body):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 132px; }
-/* Anything scrolled into view (focus, an edited answer) stops above the card. */
-:is(dialog, body):has(> .wi-portrait-card) :is(.wi-content, .wi-shell) { scroll-padding-block-end: 140px; }
-/* While typing, the card steps aside and leaves the space to the words. */
-html[data-nf-keyboard] .wi-portrait-card { visibility: hidden; opacity: 0; }
-html[data-nf-keyboard] :is(dialog, body):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 0; }
+/* The questions end clear of the collapsed sheet, and anything scrolled into view stops above it. */
+:is(dialog, body):has(> .wi-dash) .wi-hybrid { padding-block-end: calc(112px + var(--nf-safe-bottom, 0px)); }
+:is(dialog, body):has(> .wi-dash) :is(.wi-content, .wi-shell) { scroll-padding-block-end: calc(120px + var(--nf-safe-bottom, 0px)); }
+/* While typing, the sheet steps aside and leaves the space to the words. */
+html[data-nf-keyboard] :is(.wi-dash, .wi-dash-veil) { visibility: hidden; opacity: 0; }
+html[data-nf-keyboard] :is(dialog, body):has(> .wi-dash) .wi-hybrid { padding-block-end: 0; }
 
-/* The full portrait, in a sheet. */
-.wi-portrait-sheet-lead { margin: 0; padding: 4px 18px 0; color: #705b65; font-size: .875rem; line-height: 1.6; }
-.wi-portrait-sheet section + section { margin-block-start: 18px; }
-.wi-portrait-sheet h3 { margin: 0 0 4px; color: var(--journey-berry, #63233d); font-size: .8125rem; font-weight: 700; }
+/* Open: the three facets of the portrait, then every answer, editable. */
+.wi-dash-body { flex: 0 1 auto; min-block-size: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 4px 20px calc(24px + var(--nf-safe-bottom, 0px)); }
+.wi-dash-facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin-block-end: 14px; }
+.wi-dash-facets > button {
+  display: grid; gap: 2px; padding: 12px 14px 14px; border: 0; border-radius: 18px; background: #ffffff14;
+  color: var(--wp-ink); font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: transform .16s cubic-bezier(.22,.78,.28,1), background-color .12s ease-out;
+}
+.wi-dash-facets > button:active:not(:disabled) { transform: scale(.96); background: #ffffff24; }
+.wi-dash-facets > button:disabled { opacity: 1; cursor: default; }
+.wi-dash-facets b { font-size: 1.375rem; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.wi-dash-facets b small { color: var(--wp-soft); font-size: .8125rem; font-weight: 500; }
+.wi-dash-facets span { color: var(--wp-soft); font-size: .8125rem; font-weight: 600; }
+.wi-dash-facets > button > i { display: block; block-size: 3px; margin-block-start: 8px; border-radius: 2px; background: #ffffff24; overflow: hidden; }
+.wi-dash-facets > button > i > i { display: block; block-size: 100%; border-radius: 2px; background: #f6d7e1; transform-origin: right; transition: transform .6s cubic-bezier(.32,.72,0,1); }
+.wi-portrait-sheet-lead { margin: 0 0 6px; color: var(--wp-soft); font-size: .8125rem; line-height: 1.6; }
+.wi-portrait-sheet section { scroll-margin-block-start: 8px; }
+.wi-portrait-sheet section + section { margin-block-start: 22px; }
+.wi-portrait-sheet h3 { margin: 0 0 2px; color: var(--wp-ink); font-size: 1.0625rem; font-weight: 800; }
 .wi-portrait-sheet ul { margin: 0; padding: 0; list-style: none; }
-.wi-portrait-sheet li + li { border-block-start: 1px solid var(--journey-rule, #e6dce1); }
+.wi-portrait-sheet li + li { border-block-start: 1px solid var(--wp-rule); }
 .wi-portrait-sheet li > button {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  inline-size: 100%; min-block-size: 54px; padding: 9px 0; border: 0; background: none;
-  font: inherit; text-align: start; color: var(--hybrid-ink, #432f3a);
+  inline-size: 100%; min-block-size: 56px; padding: 10px 0; border: 0; background: none;
+  font: inherit; text-align: start; color: var(--wp-ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.wi-portrait-sheet li > button > svg { flex: none; color: #9a8790; }
-.wi-portrait-sheet .wi-portrait-line small { color: #705b65; }
-.wi-portrait-sheet .wi-portrait-line strong { color: var(--hybrid-ink, #432f3a); -webkit-line-clamp: unset; display: block; }
+.wi-portrait-sheet li > button:active:not(:disabled) { opacity: .6; }
+.wi-portrait-sheet li > button > svg { flex: none; color: var(--wp-soft); }
+.wi-portrait-sheet .wi-portrait-line strong { -webkit-line-clamp: unset; display: block; }
+.wi-portrait-sheet-lead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 44px; }
+.wi-dash-more { min-block-size: 44px; padding: 0; border: 0; background: none; color: var(--wp-ink); font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer; }
+.wi-dash :is(.wi-dash-facets > button, li > button, .wi-dash-more):focus-visible { outline: 2px solid #f3c9d6; outline-offset: 2px; }
+@media (max-height: 620px) { .wi-dash { block-size: 92dvh; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .wi-portrait-card, .wi-portrait-meter > span { transition: none; }
+  .wi-dash-gauge .wi-dash-gauge-fill, .wi-dash-facets > button > i > i, .wi-portrait-head > svg { transition: none; }
   .wi-portrait-number > bdi[data-tick] { animation: none; }
   .wi-portrait-number > bdi[data-out] { display: none; }
   .wi-portrait-line[data-fresh] { animation: none; }
@@ -137,13 +168,12 @@ html:not([data-nf-motion=reduced]) .wi-reading-self li:nth-child(2) { --said: 1;
 html:not([data-nf-motion=reduced]) .wi-reading-self li:nth-child(3) { --said: 2; }
 @media (prefers-reduced-motion: reduce) { .wi-reading-self li { animation: none !important; } }
 /* When the page has its own bottom action (continuing after an edit), that action owns the bottom edge. */
-dialog:has(.wi-assessment-action-region:not(:empty)) > .wi-portrait-card { display: none; }
-dialog:has(.wi-assessment-action-region:not(:empty)):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 0; }
+dialog:has(.wi-assessment-action-region:not(:empty)) > :is(.wi-dash, .wi-dash-veil) { display: none; }
+dialog:has(.wi-assessment-action-region:not(:empty)):has(> .wi-dash) .wi-hybrid { padding-block-end: 0; }
 
 /* «+١» rises from the portrait's number as it rolls up. */
-.wi-portrait-count { position: relative; }
 .wi-portrait-plus {
-  position: absolute; inset-inline-start: calc(100% + 6px); inset-block-start: 50%; margin-block-start: -.8em; white-space: nowrap;
+  position: absolute; inset-inline-start: calc(100% + 14px); inset-block-start: 50%; margin-block-start: -.8em; white-space: nowrap;
   color: #fff7f9; font-size: .8125rem; font-weight: 800; line-height: 1.6; pointer-events: none;
   text-shadow: 0 0 10px #f3dbe4cc;
 }
@@ -161,7 +191,6 @@ dialog:has(.wi-assessment-action-region:not(:empty)):has(> .wi-portrait-card) .w
   }
 }
 @keyframes wi-answer-fill { from { transform: translate(-50%, -50%) scale(0); opacity: .6; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
-.wi-portrait-card { overflow: hidden; }
 .wi-portrait-sheen {
   position: absolute; inset: 0; opacity: 0; pointer-events: none; transform: translateX(120%);
   background: linear-gradient(100deg, transparent 30%, #ffffff2e 50%, transparent 70%);

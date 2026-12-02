@@ -148,7 +148,47 @@ async function register(browser, gender) {
     const card = page.locator('.wi-hybrid-card');
     await card.waitFor();
     // Luna opens the questions by the member's first name.
-    assert.match(await page.locator('.wi-luna-says .mi-sr-only').innerText(), /^حيّاك يا \S+\. /);
+    assert.match(await page.locator('.wi-luna-says .mi-sr-only').innerText(), /^لونا: حيّاك يا \S+\. /);
+    // «لوحتك» is a sheet under the questions: it follows a drag to its stops, and a tap or Escape works without one.
+    {
+      const dash = page.locator('.wi-dash'), head = page.locator('.wi-portrait-card');
+      const top = () => dash.evaluate(node => Math.round(node.getBoundingClientRect().top));
+      const box = await head.boundingBox(), rest = await top();
+      assert.equal(await dash.getAttribute('data-detent'), '0');
+      assert.ok(await page.locator('.wi-dash-body').evaluate(node => node.inert), 'the collapsed list is out of reach');
+      // On a short screen the answers scroll; the last one still comes to rest above the sheet.
+      await page.locator('.wi-hybrid-option').last().evaluate(node => node.scrollIntoView({ block: 'end' }));
+      const lastOption = await page.locator('.wi-hybrid-option').last().boundingBox();
+      assert.ok(lastOption.y + lastOption.height <= rest, 'the collapsed sheet covers no answer');
+      await page.locator('.wi-content').evaluate(node => node.scrollTo(0, 0));
+      const x = box.x + box.width / 2, y = box.y + 20;
+      await page.mouse.move(x, y); await page.mouse.down();
+      for (let step = 1; step <= 8; step++) await page.mouse.move(x, y - step * 70, { steps: 2 });
+      assert.ok(await top() < rest - 400, 'the sheet follows the finger');
+      await page.mouse.up();
+      await page.waitForFunction(() => document.querySelector('.wi-dash')?.getAnimations().length === 0);
+      assert.equal(await dash.getAttribute('data-detent'), '2');
+      assert.equal(await head.getAttribute('aria-expanded'), 'true');
+      assert.ok(await top() < page.viewportSize().height * .2, 'full height');
+      // A short drag down settles on the middle stop.
+      const open = await head.boundingBox();
+      await page.mouse.move(x, open.y + 20); await page.mouse.down();
+      for (let step = 1; step <= 6; step++) await page.mouse.move(x, open.y + 20 + step * 50, { steps: 2 });
+      await page.waitForTimeout(150);
+      await page.mouse.up();
+      await page.waitForFunction(() => document.querySelector('.wi-dash')?.getAnimations().length === 0);
+      assert.equal(await dash.getAttribute('data-detent'), '1');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.querySelector('.wi-dash')?.getAnimations().length === 0);
+      assert.equal(await dash.getAttribute('data-detent'), '0');
+      assert.equal(await top(), rest, 'the sheet returns to rest');
+      assert.ok(await page.locator('dialog[open][data-registration]').count(), 'Escape closes the sheet, not Luna');
+      await head.click();
+      assert.equal(await dash.getAttribute('data-detent'), '1', 'a tap opens it without a gesture');
+      await page.locator('.wi-dash-veil').click({ position: { x: 20, y: 20 } });
+      assert.equal(await dash.getAttribute('data-detent'), '0');
+      await page.waitForFunction(() => document.querySelector('.wi-dash')?.getAnimations().length === 0);
+    }
     for (let i=0;await card.count();i++) {
       assert(i<65,'assessment must advance');
       const id = await page.locator('.wi-question-route').getAttribute('data-active-field');

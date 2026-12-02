@@ -246,3 +246,9 @@
   }
   @keyframes mo-stage { 0%, 100% { transform: scale(1); opacity: 0; } 50% { transform: scale(1.3); opacity: 1; } }
 }
+/* The membership seal sits just outside the ring, on a small white halo, so the ring passes behind it. */
+.phone-app .cm-shell .mo-view :is(.mo-portrait, .mo-request-avatar).nf-person-avatar > .wd-member-badge {
+  border-radius: 50%; background: var(--surface, #fff); box-shadow: 0 0 0 2px var(--surface, #fff);
+}
+.phone-app .cm-shell .mo-view .mo-portrait.nf-person-avatar > .wd-member-badge { top: -9px; right: -9px; }
+.phone-app .cm-shell .mo-view .mo-request-avatar.nf-person-avatar > .wd-member-badge { top: -6px; right: -6px; }

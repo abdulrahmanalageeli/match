@@ -35,6 +35,7 @@ function mount(rows, draft = '', clipboard) {
     if (name === 'react') return react;
     if (name === 'react/jsx-runtime') return { jsx: (type, props, key) => ({ type, props, key }), jsxs: (type, props, key) => ({ type, props, key }) };
     if (name === 'react-dom') return { flushSync: fn => fn() };
+    if (name === './textFirst') return { TextFirst: { Provider: ({ children }) => children }, useTextFirst: () => ({ mine: false, peer: false }), writeItRequest: '' };
     if (name === './useThread') return { useThread: () => thread };
     if (name === './useChatReading') return { useChatReading: () => ({ positioned: true, firstUnreadId: null, remember: noop }) };
     if (name === './useTyping') return { useTyping: () => ({ peerTyping: false, touch: noop, stop: noop }) };

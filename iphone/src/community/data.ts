@@ -254,6 +254,10 @@ export interface CommunitySource extends ManualVerificationSource {
   inbox(): Promise<Connection[]>;
   /** How quickly this member usually answers requests: only a positive, coarse bucket, or nothing. */
   responsiveness?(memberId: string): Promise<'day' | 'days' | null>;
+  /** The member's own "I prefer writing" switch: reads it, or sets it when `enabled` is given. */
+  textFirst?(enabled?: boolean): Promise<boolean>;
+  /** Accepted introductions (request ids) where the other person prefers writing. */
+  textFirstPeers?(): Promise<string[]>;
   requestHistoryItem?(id:string): Promise<RequestHistoryEntry | null>;
   requestHistory?(beforeId?: string): Promise<RequestHistoryEntry[]>;
   matchingExclusions?(): Promise<MatchingExclusion[]>;
@@ -484,6 +488,11 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
       }
       return inboxForTurn;
     },
+    // Reading falls back to "off" until the hosted functions exist; a change the member makes must not fail silently.
+    textFirst: async enabled => enabled === undefined
+      ? (await timedRpc<boolean>('marriage_text_first', {}).catch(() => false)) === true
+      : (await timedRpc<boolean>('marriage_text_first', { enabled })) === true,
+    textFirstPeers: async () => { const ids = await timedRpc<unknown>('marriage_text_first_peers', {}).catch(() => []); return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []; },
     responsiveness: async memberId => { const value = await timedRpc("marriage_responsiveness", { member_id: memberId }).catch(() => null); return value === 'day' || value === 'days' ? value : null; },
     requestHistoryItem: target => timedRpc("marriage_request_history_item", {target}),
     requestHistory: async beforeId => {
@@ -703,7 +712,7 @@ function validatePortraitReveal(blur: number, reveal?: { policy: PortraitRevealP
   return policy;
 }
 
-export function demoCommunity(viewer: () => Profile, seedConnections = true, simulationOptions: DemoSimulationOptions = {}): CommunitySource & { simulation: DemoSimulationController; ownsConnection: (id: string) => boolean; exclusiveConnection: () => string | null; retireOtherConnections: () => void } {
+export function demoCommunity(viewer: () => Profile, seedConnections = true, simulationOptions: DemoSimulationOptions = {}): CommunitySource & { demoTextFirstPeer(personId: string, enabled?: boolean): void; simulation: DemoSimulationController; ownsConnection: (id: string) => boolean; exclusiveConnection: () => string | null; retireOtherConnections: () => void } {
   function demoAssessmentFor(person: (typeof examples)[number], member: Profile, recommended = false) {
     const peer = member.assessmentVersion === assessmentVersion ? { ...person, ...person.currentAssessment } : person;
     if (recommended || !simulationOptions.useAvailableTesterBasics) return peer;
@@ -760,6 +769,8 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
   // Fictional connections keep contact details in memory, outside the saved demo snapshot.
   const familyPhones = new Map<string, string>();
   const callPermissions = new Map<string, CallPermissionState>();
+  let textFirstSelf = false;
+  const textFirstPeers = new Set<string>();
   const missedCalls = new Map<string, Message[]>();
   let exclusiveId: string | null = null;
   const galleryPhotos: (GalleryPhoto & { url: string })[] = [];
@@ -1158,6 +1169,10 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       notify();simulation.wake();return agreement(id);
     },
     async callPermission(id) { open(id);return callPermissions.get(id)??{status:'none'}; },
+    async textFirst(enabled) { if (enabled !== undefined) { textFirstSelf = enabled; notify(); } return textFirstSelf; },
+    async textFirstPeers() { return records.filter(record => textFirstPeers.has(record.peer) && record.status === 'accepted').map(record => record.id); },
+    /** Demo and fixtures only: mark a fictional person as preferring writing. */
+    demoTextFirstPeer(personId: string, enabled = true) { if (enabled) textFirstPeers.add(personId); else textFirstPeers.delete(personId); notify(); },
     async requestCallPermission(id,action) {
       requireChat(id);const current=callPermissions.get(id)??{status:'none'};
       if(action==='invite') { if(current.status==='accepted')return current;callPermissions.set(id,{status:'pending',direction:'outgoing'}); }

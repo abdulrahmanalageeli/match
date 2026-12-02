@@ -15,9 +15,9 @@
 .phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-request[aria-describedby] .cm-inbox-preview { color: var(--ink); font-weight: 600; }
 .phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-request[aria-describedby] .cm-inbox-meta time { color: var(--accent-fill); font-weight: 700; }
 .phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-unread { background: #b3263f; min-width: 22px; height: 22px; font-size: 12px; }
-.cm-inbox-stage { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; color: #8a8388; font-size: 12px; }
+.cm-inbox-stage { display: inline-flex; align-items: center; gap: 5px; margin-top: 3px; color: #746e73; font-size: 12px; }
 .cm-inbox-stage svg { color: var(--accent-fill); flex: none; }
-.cm-conversations-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 22px 8px 0; color: #8a8388; font-size: 12.5px; text-align: center; }
+.cm-conversations-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 22px 8px 0; color: #746e73; font-size: 12.5px; text-align: center; }
 
 /* The ring: a hairline track and the agreed share of it */
 .cm-stage-ring { position: relative; flex: none; display: grid; place-items: center; width: 66px; height: 66px; }
@@ -50,7 +50,7 @@
 .cm-chat-opening-me > :is(img, svg, .nf-avatar-portrait) { width: 100%; height: 100%; object-fit: cover; }
 .cm-chat-opening-me > b { font-size: 18px; }
 .cm-chat-opening h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
-.cm-chat-opening > p { margin: 0; color: #8a8388; font-size: 12.5px; line-height: 1.6; }
+.cm-chat-opening > p { margin: 0; color: #746e73; font-size: 12.5px; line-height: 1.6; }
 .cm-chat-opening > .cm-chat-opening-luna { display: flex; align-items: center; gap: 7px; margin-top: 10px; color: var(--ink); font-size: 14px; }
 .cm-chat-opening-luna b { color: var(--accent-fill); }
 @media (prefers-reduced-motion: no-preference) {
@@ -82,3 +82,8 @@
 .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-head .cm-chat-person-copy small { white-space: nowrap; }
 /* The slim journey chip keeps a full 44pt touch area */
 .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-journey-chip::before { content: ""; position: absolute; inset: -5px 0; }
+
+/* "Prefers writing": one quiet line above the composer, and a plain text action under a received voice note. */
+.cm-text-first { margin: 0; padding: 6px var(--page-inset, 16px) 2px; color: var(--muted); font-size: .78rem; line-height: 1.6; text-align: center; }
+/* The voice note's parts sit in the bubble's own grid; this goes on a row after its four. */
+.cm-voice-note .cm-voice-write { grid-column: 1 / -1; grid-row: 5; justify-self: start; min-height: 44px; margin-block: 2px -6px; padding-inline: 8px; padding: 0 2px; border: 0; background: none; color: var(--accent-fill); font: inherit; font-size: .82rem; font-weight: 600; }

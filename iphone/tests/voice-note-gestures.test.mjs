@@ -18,6 +18,8 @@ function mount() {
   const media = { getTracks: () => [{ stop: () => stopped++ }] };
   const react = {
     useRef: value => hooks[cursor++] ??= { current: value },
+    // No provider in these tests: neither side prefers writing.
+    useContext: () => undefined,
     useState: value => { const at = cursor++; if (!(at in hooks)) hooks[at] = typeof value === 'function' ? value() : value; return [hooks[at], next => { hooks[at] = typeof next === 'function' ? next(hooks[at]) : next; }]; },
     useEffect: (fn, deps) => { const at = cursor++, old = hooks[at]; if (!old || deps.some((value, i) => value !== old.deps[i])) { old?.cleanup?.(); const item = hooks[at] = { deps }; effects.push(() => { item.cleanup = fn(); }); } },
   };

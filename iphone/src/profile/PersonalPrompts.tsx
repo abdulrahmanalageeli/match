@@ -17,7 +17,7 @@ export function PersonalPrompts({ answers, onAsk, askLabelShown, familyManaged =
   const heading = familyManaged ? 'تطلعات وقيم' : 'ملامح من حكايتي';
   return <section className="mp-personal-prompts" aria-label={heading}>
     <div className="mp-prompts-heading"><Sparkles size={15} aria-hidden="true"/><h2>{heading}</h2></div>
-    <ul className="mp-prompt-list" role="list">
+    <ul className="mp-prompt-list" role="list" tabIndex={0} aria-label={heading}>
       {prompts.map((prompt, index) => {
         const Icon = promptIcons[prompt.key];
         const title = familyManaged ? familyPromptTitles[prompt.key] : prompt.title;

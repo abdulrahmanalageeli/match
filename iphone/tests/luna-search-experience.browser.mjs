@@ -29,6 +29,8 @@ try {
   // Ideas come from the member's own city and interests, and fill the box without searching.
   const ideas = search.getByRole('region', { name: 'أفكار لك' }).getByRole('button');
   assert.deepEqual(await ideas.allTextContents(), ['يشاركني اهتماماتي وتوافقنا عالي', 'من مدينتي وتحب القراءة', 'هادية وتحب الجلسات الصغيرة', 'تحب السفر وموثّقة الهوية']);
+  // The dev server injects styles after the markup; wait for them before measuring.
+  await page.waitForFunction(() => { const first = document.querySelector('.luna-search-ideas button'); return first && getComputedStyle(first).borderRadius !== '0px'; });
   assert(await ideas.evaluateAll(buttons => buttons.every(button => button.getBoundingClientRect().height >= 44)), 'ideas are full tap targets');
   await ideas.nth(1).click();
   assert.equal(await query.inputValue(), 'من مدينتي وتحب القراءة');

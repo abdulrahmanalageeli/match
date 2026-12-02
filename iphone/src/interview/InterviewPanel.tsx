@@ -135,6 +135,8 @@ type Props = {
   onProfileApply?: (confirmed: ProfileProposal[], document: InterviewDocument) => void;
   /** Registration: Luna is the step itself, one conversation under the registration header. */
   registration?: boolean;
+  /** Registration: the member's first name, for Luna to address them by. Stays on the device; never sent with a request. */
+  memberName?: string;
   header?: ReactNode;
   /** Agreeing in the conversation also records the registration's assessment consent. */
   onConsent?: () => void;
@@ -142,7 +144,7 @@ type Props = {
   onContinue?: () => void;
 };
 
-export function InterviewPanel({ open, auth, measurementOwner, initialField, onClose, onDirectQuestions = onClose, onboarding = false, direct = false, consentGranted = false, onUnavailable, onFallbackApply, onApply, profileContext, onAssessmentVersion, assessmentContext, onStructuredDraftChange, gender, hardRequirements = [], sensitiveProfileAllowed = false, onProfileApply, onProfileRetract, registration = false, header, onConsent, onContinue }: Props) {
+export function InterviewPanel({ open, auth, measurementOwner, initialField, onClose, onDirectQuestions = onClose, onboarding = false, direct = false, consentGranted = false, onUnavailable, onFallbackApply, onApply, profileContext, onAssessmentVersion, assessmentContext, onStructuredDraftChange, gender, hardRequirements = [], sensitiveProfileAllowed = false, onProfileApply, onProfileRetract, registration = false, header, onConsent, onContinue, memberName }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [assessmentActions, setAssessmentActions] = useState<HTMLDivElement | null>(null);
@@ -784,7 +786,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           {registration ? <>
             <div className="wi-bubble wi-bubble-member"><p>هذا يمثّلني</p></div>
             {speaker}
-            <div className="wi-bubble wi-bubble-guide"><h1 id="wi-title" ref={heading} tabIndex={-1}>تمام، اعتمدت ملخصك.</h1></div>
+            <div className="wi-bubble wi-bubble-guide"><h1 id="wi-title" ref={heading} tabIndex={-1}>{registration && memberName ? `تمام يا ${memberName}، اعتمدت ملخصك.` : 'تمام، اعتمدت ملخصك.'}</h1></div>
             {snapshot.structuredConfirmation && <div className="wi-bubble wi-bubble-guide"><p>هذا ملخصك الخاص من {number(doc.confirmed.length)} إجابة مؤكدة.</p></div>}
             <div className="wi-bubble wi-bubble-guide"><p>نكمل تفاصيلك؟ تقدر ترجع لي أي وقت من ملفك.</p></div>
           </> : <>
@@ -854,7 +856,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             <small id="wi-clarification-count">{number(answer.length)} من {number(answerLimit)} حرف</small>
             <button className="wi-link" type="button" disabled={actionBlocked} onClick={() => { changeAnswer(''); setClarifying(false); }}>إلغاء التوضيح</button>
           </form>}
-          <HybridAssessment lunaNotes={lunaNotes && !clarifying && composedAssessment ? { pending: notesPending, summary: statements.length ? `${number(statements.length)} من كلامك` : 'من حوارك', open: () => setNotesOpen(true) } : undefined} statements={direct ? undefined : statements} initialField={initialField} measurementOwner={measurementOwner} memberId={auth.token} direct={direct} historical={doc.promptVersion==='wudayn-interview-4'} {...family} choices={structuredChoices} savedChoices={savedStructuredChoices} aiProposals={aiProposals} openingTurnId={openingTurnId} openingText={openingTurnId ? doc.turns[0].answer : undefined} onChange={(next, changedIds) => { setLunaStarted(true); changeStructuredChoices(next, changedIds); }} notesRegion={lunaNotes ? notesRegion : undefined} headerBack={Boolean(registration && header)}
+          <HybridAssessment lunaNotes={lunaNotes && !clarifying && composedAssessment ? { pending: notesPending, summary: statements.length ? `${number(statements.length)} من كلامك` : 'من حوارك', open: () => setNotesOpen(true) } : undefined} statements={direct ? undefined : statements} initialField={initialField} measurementOwner={measurementOwner} memberId={auth.token} name={registration ? memberName : undefined} direct={direct} historical={doc.promptVersion==='wudayn-interview-4'} {...family} choices={structuredChoices} savedChoices={savedStructuredChoices} aiProposals={aiProposals} openingTurnId={openingTurnId} openingText={openingTurnId ? doc.turns[0].answer : undefined} onChange={(next, changedIds) => { setLunaStarted(true); changeStructuredChoices(next, changedIds); }} notesRegion={lunaNotes ? notesRegion : undefined} headerBack={Boolean(registration && header)}
             actionRegion={composedAssessment ? assessmentActions : undefined}
             onChoiceHelp={hybridReady && !structuredReceipt ? async (fieldId, description, priorAnswer) => {
               const result = await requestInterview(auth, {

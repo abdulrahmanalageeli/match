@@ -153,7 +153,7 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
 const topicOf = (line: PortraitLine) => line.field.id.split(':')[1];
 const essentials = ['children_plan', 'marriage_timeline', 'residence_plan', 'housing_arrangement', 'wife_work', 'financial_provision'];
 /** The essentials read as a sentence about the member, not as a list of answers. */
-function phrase(line: PortraitLine) {
+export function portraitPhrase(line: PortraitLine) {
   const { code, label } = line.option;
   switch (topicOf(line)) {
     case 'children_plan': return code === 'C' ? 'لم أحسم قراري في الإنجاب بعد' : label;
@@ -165,8 +165,19 @@ function phrase(line: PortraitLine) {
 }
 const arabicList = (items: readonly string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join('، ')}، ${items.at(-1)}`;
 
-/** The closing: the portrait as a few sentences, the moment before the member confirms it. */
-export function PortraitClosing({ lines, total, gender }: { lines: readonly PortraitLine[]; total: number; gender?: string }) {
+/**
+ * The closing, the moment before the member confirms. In registration it is Luna's reading:
+ * the essentials in the member's own sentences, then how they described themselves, said back.
+ */
+export function PortraitClosing({ lines, total, gender, name, mirrors, onEditTrait }: {
+  lines: readonly PortraitLine[]; total: number; gender?: string;
+  /** Registration: the member's first name. */
+  name?: string;
+  /** Registration: the member's own trait ratings said back, strongest first. Its presence makes this Luna's reading. */
+  mirrors?: readonly { domain: string; title: string; text: string }[];
+  /** Opens the statements behind one mirrored line so the member can change them. */
+  onEditTrait?: (domain: string) => void;
+}) {
   if (!lines.length) return null;
   const own = lines.filter(line => line.kind === 'self');
   const core = essentials.flatMap(id => own.filter(line => topicOf(line) === id));
@@ -178,14 +189,28 @@ export function PortraitClosing({ lines, total, gender }: { lines: readonly Port
   const traits = lines.filter(line => line.kind === 'trait').length;
   const partnerWord = gender === 'woman' ? 'شريكي' : gender === 'man' ? 'شريكتي' : 'الشريك';
   const someone = gender === 'man' ? 'شريكة تشاركني' : 'شريكًا يشاركني';
-  return <section className="wi-portrait-closing" aria-label="لوحتك">
-    <span className="wi-portrait-title">لوحتك<small>من {number.format(lines.length)} إجابة{total > lines.length ? ` من ${number.format(total)}` : ''}</small></span>
-    {core.length > 0 && <p>{arabicList(core.map(phrase))}.</p>}
+  const reading = mirrors !== undefined;
+  const said = (mirrors ?? []).slice(0, 3);
+  const counted = [
+    everyday > 0 && `${number.format(everyday)} إجابات عن يومنا وطريقة الخلاف`,
+    traits > 0 && !said.length && `${number.format(traits)} ${traits > 10 ? 'ملمحًا' : 'ملامح'} من شخصيتي كما أراها`,
+  ].filter(Boolean);
+  return <section className="wi-portrait-closing" data-reading={reading || undefined} aria-label={reading ? 'قراءة لونا' : 'لوحتك'}>
+    <span className="wi-portrait-title">
+      {reading ? <span className="wi-reading-by">قراءتي لك{name ? ` يا ${name}` : ''}</span> : 'لوحتك'}
+      <small>من {number.format(lines.length)} إجابة{total > lines.length ? ` من ${number.format(total)}` : ''}</small>
+    </span>
+    {reading && core.length > 0 && <b className="wi-reading-label">بكلامك</b>}
+    {core.length > 0 && <p>{arabicList(core.map(portraitPhrase))}.</p>}
     {differs.length > 0 && <p><b>وفي {partnerWord}</b> {arabicList(differs.slice(0, 4).map(line => `${line.field.label}: ${line.option.label}`))}.</p>}
     {shared && <p>وأتمنى {someone} هذه الاختيارات.</p>}
-    {(everyday > 0 || traits > 0) && <p className="wi-portrait-traits">{[
-      everyday > 0 && `${number.format(everyday)} إجابات عن يومنا وطريقة الخلاف`,
-      traits > 0 && `${number.format(traits)} ${traits > 10 ? 'ملمحًا' : 'ملامح'} من شخصيتي كما أراها`,
-    ].filter(Boolean).join('، و')}.</p>}
+    {said.length > 0 && <div className="wi-reading-self">
+      <b className="wi-reading-label">{gender === 'woman' ? 'كما وصفتِ نفسك' : 'كما وصفت نفسك'}</b>
+      <ul>{said.map(item => <li key={item.domain}>{onEditTrait
+        ? <button type="button" aria-label={`${item.title}: ${item.text}. تعديل إجاباتي`} onClick={() => onEditTrait(item.domain)}>
+          <span><small>{item.title}</small><span>{item.text}.</span></span><Pencil size={14} aria-hidden="true"/></button>
+        : <span><small>{item.title}</small><span>{item.text}.</span></span>}</li>)}</ul>
+    </div>}
+    {counted.length > 0 && <p className="wi-portrait-traits">{counted.join('، و')}.</p>}
   </section>;
 }

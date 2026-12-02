@@ -589,3 +589,28 @@ html[data-nf-keyboard] .cm-sheet.wi-context-sheet {
 .wi-hybrid[data-composed] .wi-topic-answer > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
 .wi-hybrid[data-composed] .wi-topic-answer strong { color: var(--hybrid-ink, #432f3a); font-weight: 600; }
 .wi-hybrid[data-composed] .wi-topic-answer svg { color: #a08c96; }
+
+/* Luna's own words above a question (registration). No panel: her mark, her name, and the line. */
+.wi-luna-says { display: grid; gap: 4px; margin: 0 0 16px; }
+.wi-luna-says .wi-speaker { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: .75rem; font-weight: 650; }
+.wi-luna-says .wi-speaker img { inline-size: 16px; block-size: 16px; object-fit: contain; }
+.wi-luna-says p { margin: 0; }
+.wi-luna-says-text { color: var(--accent); font-size: .9375rem; font-weight: 500; line-height: 1.85; text-wrap: pretty; }
+.wi-luna-says-text > span { display: inline-block; white-space: pre; }
+.wi-luna-says-reply { display: flex; align-items: center; gap: 8px; min-block-size: 36px; margin-block-start: 6px; }
+.wi-luna-says-reply button {
+  min-block-size: 36px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 999px;
+  background: none; color: var(--accent); font: inherit; font-size: .8125rem; font-weight: 650; cursor: pointer;
+}
+.wi-luna-says-reply button:first-child { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wi-luna-says-reply button:disabled { opacity: .5; }
+.wi-luna-says-reply [role=status] { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-luna-says .wi-speaker { animation: wi-says-word 240ms ease-out both; }
+  html:not([data-nf-motion=reduced]) .wi-luna-says-text > span,
+  html:not([data-nf-motion=reduced]) .wi-luna-says-reply {
+    animation: wi-says-word 320ms cubic-bezier(.22,.78,.28,1) both;
+    animation-delay: calc(120ms + var(--word) * 45ms);
+  }
+}
+@keyframes wi-says-word { from { opacity: 0; transform: translateY(5px); } }

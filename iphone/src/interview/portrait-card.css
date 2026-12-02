@@ -114,8 +114,28 @@ html:not([data-nf-motion=reduced]) .wi-portrait-closing > * { animation: wi-port
 html:not([data-nf-motion=reduced]) .wi-portrait-closing > :nth-child(2) { animation-delay: .12s; }
 html:not([data-nf-motion=reduced]) .wi-portrait-closing > :nth-child(3) { animation-delay: .22s; }
 html:not([data-nf-motion=reduced]) .wi-portrait-closing > :nth-child(4) { animation-delay: .32s; }
+html:not([data-nf-motion=reduced]) .wi-portrait-closing > :nth-child(5) { animation-delay: .42s; }
+html:not([data-nf-motion=reduced]) .wi-portrait-closing > :nth-child(n+6) { animation-delay: .52s; }
 @keyframes wi-portrait-rise { from { opacity: 0; transform: translateY(40px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .wi-portrait-closing, .wi-portrait-closing > * { animation: none !important; } }
+/* Luna's reading: her name on it, the member's own sentences, then how they described themselves. */
+.wi-reading-by { font-size: 1.0625rem; font-weight: 800; }
+.wi-portrait-closing .wi-reading-label { display: block; margin-block-end: -6px; color: #e3c3ce; font-size: .8125rem; font-weight: 700; }
+.wi-reading-self { display: grid; gap: 10px; padding-block-start: 14px; border-block-start: 1px solid #ffffff24; }
+.wi-reading-self .wi-reading-label { margin: 0; }
+.wi-reading-self ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.wi-reading-self li > span, .wi-reading-self li > button > span { display: grid; gap: 1px; }
+.wi-reading-self li > button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; inline-size: 100%; min-block-size: 44px;
+  margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.wi-reading-self li > button > svg { flex: none; color: #e3c3ce; }
+.wi-reading-self li small { color: #e3c3ce; font-size: .8125rem; font-weight: 600; }
+.wi-reading-self li small + span { font-size: 1.0625rem; font-weight: 600; line-height: 1.75; }
+html:not([data-nf-motion=reduced]) .wi-reading-self li { animation: wi-portrait-land .5s var(--wl-ease, cubic-bezier(.32,.72,0,1)) both; animation-delay: calc(.62s + var(--said, 0) * .14s); }
+html:not([data-nf-motion=reduced]) .wi-reading-self li:nth-child(2) { --said: 1; }
+html:not([data-nf-motion=reduced]) .wi-reading-self li:nth-child(3) { --said: 2; }
+@media (prefers-reduced-motion: reduce) { .wi-reading-self li { animation: none !important; } }
 /* When the page has its own bottom action (continuing after an edit), that action owns the bottom edge. */
 dialog:has(.wi-assessment-action-region:not(:empty)) > .wi-portrait-card { display: none; }
 dialog:has(.wi-assessment-action-region:not(:empty)):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 0; }

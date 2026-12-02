@@ -147,11 +147,15 @@ async function register(browser, gender) {
     await button('إرسال الرسالة').click();
     const card = page.locator('.wi-hybrid-card');
     await card.waitFor();
+    // Luna opens the questions by the member's first name.
+    assert.match(await page.locator('.wi-luna-says .mi-sr-only').innerText(), /^حيّاك يا \S+\. /);
     for (let i=0;await card.count();i++) {
       assert(i<65,'assessment must advance');
       const id = await page.locator('.wi-question-route').getAttribute('data-active-field');
       await card.locator('.wi-hybrid-field[data-field-id="' + id + '"] :is(.wi-hybrid-option,.wi-answer-segment)').first().press('Space');
     }
+    // The review opens with Luna's reading, addressed to the member.
+    await page.locator('.wi-portrait-closing[data-reading]').getByText(/^قراءتي لك يا /).waitFor();
     const carryProfile = page.locator('.wi-profile-carry-choice input');
     assert(await carryProfile.isVisible(),'the profile opt-in must be visible without opening a disclosure');
     assert.equal(await carryProfile.isChecked(),false);

@@ -1135,7 +1135,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
         key={draftOwner + ':' + (interviewAuth.testSession ?? interviewAuth.token ?? '')}
         initialField={supportField} open={interviewOpen} auth={interviewAuth} onboarding={!editing}
         measurementOwner={trackRegistration ? draftOwner : undefined}
-        gender={p.gender || undefined}
+        gender={p.gender || undefined} memberName={p.firstName?.trim() || undefined}
         profileContext={profileContextFromAnswers(p, consents.sensitiveProfile)}
         assessmentContext={assessmentContextFromAnswers(p)} hardRequirements={p.hardRequirements}
         onStructuredDraftChange={saveAssessmentChoices}

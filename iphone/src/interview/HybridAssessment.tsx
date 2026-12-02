@@ -5,7 +5,8 @@ import { statementContext } from './statementContext';
 import { OpeningWords } from './OpeningWords';
 import { resolvePartnerDefaults } from './partnerDefaults';
 import { portraitLines } from './personalPortrait';
-import { PortraitCard, PortraitClosing, portraitOf } from './PortraitCard';
+import { lunaLine, traitDomainOf, traitMirrors, type LunaLine } from './lunaVoice';
+import { PortraitCard, PortraitClosing, portraitOf, portraitPhrase } from './PortraitCard';
 import { assessmentReviewPairs } from './assessmentReview';
 import { AssessmentReview, useAssessmentReviews } from './AssessmentReviewPanel';
 import { AnswerScale } from './AnswerScale';
@@ -14,6 +15,7 @@ import { Sheet } from '../community/Sheet';
 import { feedback } from '../feedback/haptics';
 import memberAr from '../member-copy.ts';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { launchEvent } from '../launchEvents';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -479,12 +481,35 @@ export function OpeningInsights({openingTurnId, openingText, proposals, choices,
   </details>;
 }
 
+/**
+ * Luna speaking above a question. Her words arrive right to left, each word whole. When she says
+ * something back about the member, they can agree or correct it: she proposes, they decide.
+ */
+function LunaSays({ line, onCorrect, disabled }: { line: LunaLine; onCorrect?: () => void; disabled?: boolean }) {
+  const [agreed, setAgreed] = useState(false);
+  const words = line.text.split(' ');
+  return <div className="wi-luna-says" data-kind={line.kind}>
+    <span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>
+    <p><span className="mi-sr-only">{line.text}</span>
+      <span className="wi-luna-says-text" aria-hidden="true">{words.map((word, index) =>
+        <span key={index} style={{ '--word': index } as CSSProperties}>{word} </span>)}</span></p>
+    {onCorrect && <div className="wi-luna-says-reply" style={{ '--word': words.length } as CSSProperties}>
+      {agreed ? <span role="status"><Check size={14} aria-hidden="true"/> تمام، ثبّتها.</span> : <>
+        <button type="button" disabled={disabled} onClick={() => { feedback('selection'); setAgreed(true); }}>صح، هذا أنا</button>
+        <button type="button" disabled={disabled} onClick={onCorrect}>مو بالضبط</button>
+      </>}
+    </div>}
+  </div>;
+}
+
 export function HybridAssessment({
-  memberId, measurementOwner, initialField,
+  memberId, measurementOwner, initialField, name,
   portraitPartnerSourceKnown = true, statements = [],
   choices: explicit, childrenCount, partnerChildren, direct=false, historical=false, manualCatalog, onChange, onComplete, disabled = false, completingUnavailable = false, gender, aiProposals = [], savedChoices = {}, openingTurnId, openingText = '', onClarify, onChoiceHelp, reviewOptions, reviewExtras, unresolvedPartnerIds = [], receiptInferredPartnerIds = [], actionRegion, notesRegion, headerBack = false, lunaNotes,
 }: {
   memberId?: string; measurementOwner?: string; initialField?:string;
+  /** Registration: the member's first name, for Luna to address them by. It never leaves the device through Luna. */
+  name?: string;
   choices: Choices;
   childrenCount?: number;
   partnerChildren?: PartnerCriteria['children'];
@@ -825,6 +850,28 @@ export function HybridAssessment({
     </MotionPressButton>
     {!composed && reviewHelp}
   </div>;
+  // Luna's own words above the question: registration only, and never over a screen where she is already speaking.
+  // The line is read as of arriving at the screen, so it holds still while the member answers on it.
+  const unsaid = new Set([...pendingIds, ...implicitPartner]);
+  const onScreen = activeField ? (topic && personalityTopic ? topic.fields : [activeField]) : [];
+  const arriving = Object.fromEntries(Object.entries(choices).filter(([id]) => !onScreen.some(field => field.id === id)));
+  const answeredHere = onScreen.filter(field => selected(field, choices) && !unsaid.has(field.id)).length;
+  const voice = headerBack && composed && card && activeField && !editField && !confirmOwn && !savedArrangement && !historical && !manualCatalog
+    ? lunaLine({
+      name, gender, fields, activeId: onScreen[0].id, choices: arriving, excluded: unsaid, carried: capturedCount, remaining: available + answeredHere,
+      themeTitles: assessmentTopics,
+      themeOf: id => cards.find(item => assessmentFields(item).some(field => field.id === id))?.themeIndex,
+      phraseOf: id => {
+        const field = id.startsWith('preference:') && id.endsWith(':self') ? fields.find(item => item.id === id) : undefined;
+        const option = field && selected(field, choices);
+        // Quoted alone, a sentence drops the «وفي السكن:» lead it carries inside the portrait.
+        return field && option ? portraitPhrase({ field, option, kind: 'self' }).replace(/^وفي [^:]+: /, '') : undefined;
+      },
+    }) : undefined;
+  const editTraits = (domain: string) => {
+    const field = fields.find(item => traitDomainOf(item.id) === domain);
+    if (field) pickQuestion(field);
+  };
   return <section className="wi-hybrid" data-composed={composed || undefined} data-registration={headerBack || undefined} aria-labelledby={headingId}>
     {!direct && (!composed || !card) && <LunaSessionSteps current={card ? 'اختياراتك' : 'المراجعة'}/>}
     {lunaNotes && !card && <button type="button" className="wi-luna-notes-row" aria-haspopup="dialog" onClick={lunaNotes.open}>
@@ -891,6 +938,7 @@ export function HybridAssessment({
       </div>}
       {!(headerBack && card) && <h1 id={headingId} ref={heading} tabIndex={-1}>{card ? topic?.title ?? activeField?.label ?? card.self.label : composed ? 'هذي صورتك كما رسمتها' : 'راجع إجاباتك'}</h1>}
       {card && <small role="status" className="wi-hybrid-recorded" data-echo>{recorded}</small>}
+      {voice && <LunaSays key={voice.text} line={voice} disabled={disabled} onCorrect={voice.domain ? () => editTraits(voice.domain!) : undefined}/>}
       {summarized.some(field => !(confirmOwn && field === card?.partner)) && <div className="wi-topic-answers" aria-label="اختياراتك في هذا الموضوع">
         {summarized.filter(field => !(confirmOwn && field === card?.partner)).map(field => <button type="button" className="wi-topic-answer" key={field.id} disabled={disabled}
           data-answer-id={field.id} onClick={() => pickQuestion(field)}>
@@ -947,8 +995,10 @@ export function HybridAssessment({
           evidence={composed ? questionEvidence : null}/>}
         {savedArrangement && splitChoice && <div className="wi-question-tools">{splitChoice}</div>}
       </div> : <>
-        {composed && <PortraitClosing gender={gender} total={fields.length}
-          lines={portraitOf(fields, choices, new Set([...pendingIds, ...implicitPartner]), [])}/>}
+        {composed && <PortraitClosing gender={gender} total={fields.length} name={headerBack ? name : undefined}
+          mirrors={headerBack && !historical && !manualCatalog ? traitMirrors(choices, gender, unsaid) : undefined}
+          onEditTrait={disabled ? undefined : editTraits}
+          lines={portraitOf(fields, choices, unsaid, [])}/>}
         <p className="wi-lead">{composed ? 'أي سطر ما يمثّلك، عدّله من إجاباتك تحت.' : 'تقدر تراجع أي إجابة وتعدّلها قبل الاعتماد.'}</p>
         <AssessmentReview review={assessmentReview} disabled={disabled} onKept={() => heading.current?.focus({preventScroll:true})} edit={id => {
           const field = fields.find(item => item.id === id);

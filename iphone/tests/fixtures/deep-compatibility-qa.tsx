@@ -66,6 +66,7 @@ const view = () => deepSnapshot({ id: 'fixture-analysis', status, canRequest: ti
   review: findings.map(item => ({ id: item.id, section: item.section, ownInterpretation:'تحتاج إلى مساحة هادئة لاستعادة طاقتك، مع اهتمام بالقرب العاطفي. قد تساعدك مشاركة معنى هذه المساحة حتى لا تُفهم على أنها ابتعاد.', ownEvidence: [{key:'personality:space',label:'المساحة الشخصية',value:'أحتاج إلى وقت هادئ لنفسي'}, {key:'preference:closeness',label:'القرب العاطفي',value:'مهم جدًا لي'}] })),
   findings: sharedFindings.filter(item => !approved || approved[item.id]),
 });
+const ticks = new Set<string>();
 source.deepAnalysis = {
   async request(_id, action, decisions) {
     if (action === 'request') { status = 'requested'; mine = true; }
@@ -77,6 +78,8 @@ source.deepAnalysis = {
     return view();
   },
   async generate() { status = 'review'; },
+  // The other person has already ticked the summary's question.
+  async discussed(_id, key, done) { if (key) { if (done) ticks.add(key); else ticks.delete(key); } return { mine: [...ticks], peer: ['f1:0'] }; },
 };
 function Fixture() {
   const [connection, setConnection] = useState<Connection>();

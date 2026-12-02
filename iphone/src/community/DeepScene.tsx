@@ -68,11 +68,11 @@ export function namedPlain(text: string, ownSide: 'أ' | 'ب', peerName: string,
 }
 
 /* The closing question: ask it in the conversation, and tick it off once you have talked about it. */
-export function PromptCard({ children, label = 'سؤال بينكما', question, done, onDone }: { children: ReactNode; label?: string; question: string; done: boolean; onDone(next: boolean): void }) {
+export function PromptCard({ children, label = 'سؤال بينكما', question, done, peerDone, onDone }: { children: ReactNode; label?: string; question: string; done: boolean; peerDone?: string; onDone(next: boolean): void }) {
   const ask = useContext(AskInChat);
   return <div className="wd-deep-discussion-prompt dx-prompt" data-done={done || undefined}>
     <span className="wd-deep-prompt-icon" aria-hidden="true"><MessageCircle size={16}/></span>
-    <span className="dx-prompt-copy"><small>{label}</small>{children}</span>
+    <span className="dx-prompt-copy"><small>{label}</small>{children}{peerDone && <em className="dx-prompt-peer"><Check size={12} aria-hidden="true"/>{peerDone}: تحدثنا عنه</em>}</span>
     <span className="dx-prompt-actions">
       {ask && <button type="button" className="dx-prompt-ask" onClick={() => { feedback('selection'); ask(question); }}><Send size={14} aria-hidden="true"/>اسأل في المحادثة</button>}
       <button type="button" className="dx-prompt-done" aria-pressed={done} onClick={() => { if (!done) feedback('success'); onDone(!done); }}>

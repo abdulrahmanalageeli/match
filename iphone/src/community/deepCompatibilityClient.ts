@@ -12,6 +12,11 @@ export function deepCompatibilitySource(userId: string): DeepAnalysisSource {
       }, userId, AbortSignal.timeout(15000));
       return deepSnapshot(response);
     },
+    async discussed(connectionId, key, done) {
+      const value = await callRpc<{ mine?: unknown; peer?: unknown }>('marriage_deep_discussed', { request_id: connectionId, question_key: key ?? null, done: done ?? null }, userId, AbortSignal.timeout(10000));
+      const list = (rows: unknown) => Array.isArray(rows) ? rows.filter((row): row is string => typeof row === 'string') : [];
+      return { mine: list(value?.mine), peer: list(value?.peer) };
+    },
     async generate(connectionId) {
       await generateReading({connectionId},userId);
     },

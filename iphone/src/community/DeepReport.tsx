@@ -14,8 +14,8 @@ const findingKinds: Record<DeepSnapshot['findings'][number]['kind'], { label: st
 };
 const count = new Intl.NumberFormat('ar-SA');
 
-function FindingBody({ id, paragraphs, section, ownSide, peerName, ownName, discussed, onDiscussed }: {
-  id: string; paragraphs: string[]; section: DeepSection; ownSide: string; peerName: string; ownName?: string; discussed: Set<string>; onDiscussed(key: string, done: boolean): void;
+function FindingBody({ id, paragraphs, section, ownSide, peerName, ownName, discussed, peerDiscussed, onDiscussed }: {
+  id: string; paragraphs: string[]; section: DeepSection; ownSide: string; peerName: string; ownName?: string; discussed: Set<string>; peerDiscussed: Set<string>; onDiscussed(key: string, done: boolean): void;
 }) {
   const side = (ownSide.endsWith('ب') ? 'ب' : 'أ') as 'أ' | 'ب';
   const named = (text: string) => <NamedText text={text} ownSide={side} peerName={peerName} ownName={ownName}/>;
@@ -37,7 +37,7 @@ function FindingBody({ id, paragraphs, section, ownSide, peerName, ownName, disc
         // A long reading that ends in a question keeps its prose; only the closing question becomes the prompt card.
         const split = paragraph.length > 170 ? paragraph.trimEnd().match(/^([\s\S]*[.؛!:])\s+([^.؛!:]+؟)$/) : null;
         const question = split ? split[2] : paragraph, key = `${id}:${index}`;
-        const prompt = <PromptCard key={index} question={namedPlain(question, side, peerName, ownName)} done={discussed.has(key)} onDone={done => onDiscussed(key, done)}>{named(question)}</PromptCard>;
+        const prompt = <PromptCard key={index} question={namedPlain(question, side, peerName, ownName)} done={discussed.has(key)} peerDone={peerDiscussed.has(key) ? peerName : undefined} onDone={done => onDiscussed(key, done)}>{named(question)}</PromptCard>;
         return split ? <Fragment key={index}><p className={index === lead || lead < 0 ? 'wd-deep-takeaway' : undefined}>{named(split[1])}</p>{prompt}</Fragment> : prompt;
       }
 
@@ -50,15 +50,31 @@ function FindingBody({ id, paragraphs, section, ownSide, peerName, ownName, disc
   </div>;
 }
 
-export function DeepReport({ snapshot, peerName, ownName, scope, save, saving }: {
-  snapshot: Pick<DeepSnapshot, 'requestedByMe' | 'findings'>; peerName: string; ownName?: string; scope?: string; save?(): void; saving?: boolean;
+export function DeepReport({ snapshot, peerName, ownName, scope, shared, save, saving }: {
+  snapshot: Pick<DeepSnapshot, 'requestedByMe' | 'findings'>; peerName: string; ownName?: string; scope?: string;
+  shared?(key?: string, done?: boolean): Promise<{ mine: string[]; peer: string[] }>; save?(): void; saving?: boolean;
 }) {
   const [discussed, setDiscussed] = useState(() => scope ? readDiscussed(scope) : new Set<string>());
-  const markDiscussed = (key: string, done: boolean) => setDiscussed(current => {
-    const next = new Set(current); if (done) next.add(key); else next.delete(key);
-    if (scope) writeDiscussed(scope, next);
-    return next;
-  });
+  const [peerDiscussed, setPeerDiscussed] = useState(() => new Set<string>());
+  const sharedRef = useRef(shared); sharedRef.current = shared;
+  // The other person's ticks arrive from the server when it has them; this device's copy keeps working without it.
+  useEffect(() => {
+    let live = true;
+    void sharedRef.current?.().then(value => {
+      if (!live) return;
+      setPeerDiscussed(new Set(value.peer));
+      setDiscussed(current => { const next = new Set([...current, ...value.mine]); if (scope) writeDiscussed(scope, next); return next; });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [scope]);
+  const markDiscussed = (key: string, done: boolean) => {
+    setDiscussed(current => {
+      const next = new Set(current); if (done) next.add(key); else next.delete(key);
+      if (scope) writeDiscussed(scope, next);
+      return next;
+    });
+    void sharedRef.current?.(key, done).then(value => setPeerDiscussed(new Set(value.peer))).catch(() => {});
+  };
   const [selected, setSelected] = useState<string>();
   const [view, setView] = useState<'reading' | 'contents' | 'method'>('reading');
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
@@ -149,7 +165,7 @@ export function DeepReport({ snapshot, peerName, ownName, scope, save, saving }:
             <h3 id={`deep-finding-${active.id}`} ref={heading} tabIndex={-1}>{active.title}</h3>
             <span className="wd-deep-kind-chip"><FindingIcon size={13}/>{findingKinds[active.kind].label}</span>
           </header>
-          {active.body.length > 0 && <FindingBody id={active.id} paragraphs={active.body} section={active.section} ownSide={snapshot.requestedByMe?'الطرف أ':'الطرف ب'} peerName={peerName} ownName={ownName} discussed={discussed} onDiscussed={markDiscussed}/>}
+          {active.body.length > 0 && <FindingBody id={active.id} paragraphs={active.body} section={active.section} ownSide={snapshot.requestedByMe?'الطرف أ':'الطرف ب'} peerName={peerName} ownName={ownName} discussed={discussed} peerDiscussed={peerDiscussed} onDiscussed={markDiscussed}/>}
           {active.section === 'summary' && conversation >= 0 && <button type="button" className="wd-deep-discuss" onClick={() => go(conversation)}>انتقل إلى سؤال الحوار <ArrowLeft size={16}/></button>}
           {active.kind === 'incompatibility' && <small className="wd-deep-condition"><CircleAlert size={15}/> تعارض مع شرط أساسي · يستحق نقاشًا واضحًا بينكما</small>}
         </article>

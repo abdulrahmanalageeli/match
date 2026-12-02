@@ -45,6 +45,12 @@ export function JourneyCompletion({ paused, busy, demo, canPause, onBack, onPaus
     <p className="st-completion-note">هذا الاختيار خاص بهذه الزيارة فقط.</p>
     <section className="st-completion-card"><h2>١ · اتفقا على الخطوة القادمة</h2>
       <p>{stage === 'married' ? 'راجعا ما تريدان الاحتفاظ به من بياناتكما، كلّ من حسابه.' : stage === 'engaged' ? 'اتفقا على ترتيبات الخطوبة مع العائلتين.' : 'حدّدا موعدًا للقاء العائلتين ومن يتولى التنسيق.'}</p>
+      {stage === 'proceeding' ? <div className="st-completion-prep"><h3>قبل الشوفة</h3><ul>
+        <li>اتفقا على من يحضر من الأهل، ومن يتواصل لتحديد الموعد.</li>
+        <li>اجعلا اللقاء الأول بحضور الأهل وفي بيت العائلة أو مكان عائلي مناسب.</li>
+        <li>جهّز سؤالين أو ثلاثة يهمّك سماع جوابها وجهًا لوجه.</li>
+        <li>بعد اللقاء خذ وقتك. لا يلزمك قرار في اليوم نفسه.</li>
+      </ul></div> : <p className="st-completion-wish"><HeartHandshake size={18} aria-hidden="true"/>{stage === 'married' ? 'مبارك زواجكما. نتمنى لكما بيتًا عامرًا بالمودة.' : 'مبارك الخطوبة. نتمنى لكما التوفيق في ما هو قادم.'}</p>}
       <div className="st-completion-actions">{onFamily && <button className="btn-secondary" onClick={onFamily}>ترتيب الخطوة مع الأهل</button>}{onReadiness && <button className="btn-secondary" onClick={onReadiness}>مراجعة استعداداتي الخاصة</button>}</div>
     </section>
     <section className="st-completion-card"><h2>٢ · اختر ظهور ملفك</h2>

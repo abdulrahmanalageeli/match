@@ -473,3 +473,5 @@ html[data-nf-motion=reduced] .wd-deep .wd-deep-story-copy .wd-deep-hero::after {
 .dx-prompt-actions .dx-prompt-done { margin:0; }
 .dx-prompt-ask { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 13px; border:0; border-radius:999px; background:#5d1832; color:#fff; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; transition:transform .15s ease; }
 .dx-prompt-ask:active { transform:scale(.95); }
+
+.dx-prompt-peer { display:flex; align-items:center; gap:5px; margin-top:6px; color:#8a7880; font-size:.76rem; font-style:normal; font-weight:600; }

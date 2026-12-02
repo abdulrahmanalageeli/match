@@ -177,7 +177,7 @@ export function DeepCompatibility({ source, watch, connectionId, peerName, open,
           <button className="btn-primary" disabled={busy} onClick={() => void act('review')}>{selected ? 'اعتماد اختيارات المشاركة' : 'عدم مشاركة أي نقطة'}</button>
         </>)}
         {status === 'shared' && snapshot && <>
-          <DeepReport snapshot={snapshot} peerName={peerName} ownName={viewerName} scope={connectionId} save={() => void saveReport()} saving={saving}/>
+          <DeepReport snapshot={snapshot} peerName={peerName} ownName={viewerName} scope={connectionId} shared={source?.discussed ? (key, done) => source.discussed!(connectionId, key, done) : undefined} save={() => void saveReport()} saving={saving}/>
           {saveError && <p role="alert" className="wd-deep-error">{saveError}</p>}
         </>}
         {snapshot && ['requested', 'ready', 'generating', 'failed', 'review', 'shared'].includes(snapshot.status) && (snapshot.status !== 'requested' || snapshot.requestedByMe) && <Revoke busy={busy || saving} shared={snapshot.status === 'shared'} apply={() => void act('cancel')}/>}

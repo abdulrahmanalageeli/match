@@ -643,3 +643,11 @@ html[data-nf-motion=reduced] :is(.st-row, .st-switch-track, .st-switch-track i) 
 .phone-app .st-membership-summary .st-membership-billing { overflow: visible; text-overflow: clip; white-space: normal; }
 .phone-app .st-membership-summary strong { white-space: normal; }
 .phone-app .st-screen .st-edit-window { margin: 4px 4px 12px; color: var(--supporting-ink, #655d63); font-size: .8rem; line-height: 1.7; }
+/* Next-step screen: preparing for the family meeting, and a warm word when it has happened */
+.phone-app .st-completion-prep { margin: 12px 0 14px; padding: 14px 16px; border-radius: 16px; background: #f5f0f2; }
+.phone-app .st-completion-prep h3 { margin: 0 0 8px; color: var(--accent-fill); font-size: .95rem; font-weight: 700; }
+.phone-app .st-completion-prep ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.phone-app .st-completion-prep li { position: relative; padding-inline-start: 16px; color: var(--ink); font-size: .9rem; line-height: 1.7; }
+.phone-app .st-completion-prep li::before { content: ''; position: absolute; inset-inline-start: 0; top: .7em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-fill); }
+.phone-app .st-completion-wish { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--accent-fill); color: #fff; font-weight: 600; line-height: 1.7; }
+.phone-app .st-completion-wish svg { flex: none; margin-top: 4px; }

@@ -23,6 +23,8 @@ export type DeepAnalysisSource = {
   localProcessing?(): boolean;
   request(connectionId: string, action: DeepAction, decisions?: Record<string, boolean>, requestId?: string): Promise<DeepSnapshot>;
   generate(connectionId: string): Promise<void>;
+  /** «تحدثنا عنه» ticks shared by the two members of one accepted introduction. Absent where there is no server for them. */
+  discussed?(connectionId: string, key?: string, done?: boolean): Promise<{ mine: string[]; peer: string[] }>;
 };
 
 export function deepTimelineIndex(messages: readonly { createdAt: string }[], eventAt?: string | null): number {

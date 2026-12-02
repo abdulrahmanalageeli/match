@@ -10,45 +10,61 @@
 .cm-reaction-options button:disabled { cursor: wait; opacity: .65; }
 .cm-reaction-picker > p { margin: 7px 0 0; color: #94737b; text-align: center; font-size: .65rem; line-height: 1.5; }
 .cm-bubble-stack { display: contents; }
+/* A reacted message carries an iMessage-style tapback on its inner top corner, clear of the timestamp below. */
 .cm-bubble-stack[data-reacted] {
-  --cm-reaction-width: 44px;
-  --cm-reaction-clearance: 3px;
   position: relative; display: flex; flex-direction: column; align-self: flex-end;
-  inline-size: fit-content; max-inline-size: 85%; padding-block-end: 44px;
+  inline-size: fit-content; max-inline-size: min(85%, 32rem); padding-block-start: 15px;
 }
 .cm-bubble-stack[data-reacted][data-self] { align-self: flex-start; }
-.cm-bubble-stack[data-reacted]:has(> .cm-message-reactions > :nth-child(2)) { --cm-reaction-width: 88px; }
-.cm-bubble-stack[data-reacted]:has(> .cm-bubble > p[dir="auto"]) {
-  --cm-reaction-clearance: 48px;
-  max-inline-size: min(82%, 32rem); padding-block-end: 21px;
-}
-.cm-bubble-stack[data-reacted][data-self]:has(> .cm-bubble > p[dir="auto"]) { --cm-reaction-clearance: 64px; }
-.cm-message-row[data-continues]:not([data-show-time]) .cm-bubble-stack[data-reacted]:has(> .cm-bubble > p[dir="auto"]) {
-  --cm-reaction-clearance: 3px;
-  padding-block-end: 37px;
-}
 .cm-bubble-stack[data-reacted]:has(> .cm-bubble > .cm-message-photo) { max-inline-size: min(74%, 240px); }
 .cm-bubble-stack[data-reacted]:has(> .cm-bubble > .cm-once-photo) { max-inline-size: min(84%, 276px); }
-.cm-chat[data-conversation-id] .cm-swipe-content > .cm-bubble-stack[data-reacted] > .cm-bubble {
-  max-inline-size: 100%;
-}
-/* Let reactions extend toward the center on short messages without widening their bubble. */
+.cm-chat[data-conversation-id] .cm-swipe-content > .cm-bubble-stack[data-reacted] > .cm-bubble { max-inline-size: 100%; min-inline-size: 64px; }
+.cm-message-row[data-joined] .cm-bubble-stack[data-reacted] { margin-block-start: 4px; }
 .cm-message-reactions {
-  --cm-reaction-inset: max(var(--cm-reaction-clearance), calc(100% - var(--cm-reaction-width) - 3px));
-  position: absolute; inset-block-end: 0; inset-inline-end: var(--cm-reaction-inset);
-  display: flex; inline-size: max-content;
+  position: absolute; inset-block-start: -9px; inset-inline-start: -14px;
+  display: flex; inline-size: max-content; z-index: 1;
 }
-.cm-message-reactions[data-self] { inset-inline-end: auto; inset-inline-start: var(--cm-reaction-inset); }
-.cm-reaction-chip { display: grid; place-items: start center; min-width: 44px; min-height: 44px; padding: 2px 1px 0; border: 0; border-radius: 12px; background: transparent; color: var(--accent); cursor: pointer; }
-.cm-reaction-pill { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-height: 26px; padding-inline: 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 15px; line-height: 1; }
-.cm-reaction-chip[data-mine] .cm-reaction-pill:not([data-heart]) { background: var(--blush); }
-.cm-reaction-pill[data-heart] { background: transparent; border-color: transparent; }
-.cm-reaction-pill small { font: inherit; font-size: .68rem; }
+.cm-message-reactions[data-self] { inset-inline-start: auto; inset-inline-end: -14px; }
+.cm-reaction-chip {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0;
+  background: transparent; color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.cm-reaction-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 1px;
+  min-width: 30px; height: 26px; padding-inline: 6px; border-radius: 999px;
+  background: var(--surface, #fff); color: var(--ink);
+  box-shadow: 0 0 0 2px var(--cm-chat-ground, #fdfdfd), 0 2px 7px rgb(58 28 40 / 14%);
+  font-family: system-ui, -apple-system, sans-serif; font-size: 14px; line-height: 1;
+}
+.cm-reaction-glyph { display: block; }
+.cm-reaction-glyph + .cm-reaction-glyph { margin-inline-start: -2px; }
+/* The member's own tapback takes the brand tint, as iMessage tints yours. */
+.cm-reaction-chip[data-mine] .cm-reaction-pill { background: linear-gradient(160deg, #f6e4e7, #efd3d9); box-shadow: 0 0 0 2px var(--cm-chat-ground, #fdfdfd), 0 2px 7px rgb(98 40 61 / 20%); }
+.cm-reaction-pill small { margin-inline-start: 3px; font: 700 11px/1 var(--font-ui); color: var(--accent); font-variant-numeric: tabular-nums; }
+.cm-reaction-pill[data-pending] { opacity: .6; }
 .cm-reaction-chip:disabled { cursor: default; }
+.cm-reaction-chip:active:not(:disabled) .cm-reaction-pill { transform: scale(.92); }
+.cm-reaction-chip:focus-visible { outline: none; }
+.cm-reaction-chip:focus-visible .cm-reaction-pill { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion="reduced"]) .cm-reaction-pill { animation: cm-tapback-pop 420ms cubic-bezier(.34,1.56,.64,1) both; transition: transform 120ms ease; }
+}
+@keyframes cm-tapback-pop { 0% { opacity: 0; transform: scale(.3) translateY(6px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 .cm-reaction-error { display: flex; align-items: center; gap: 10px; padding: 9px 13px; border-radius: 12px; background: #f3e2e4; color: #7e3c51; font-size: .74rem; line-height: 1.65; }
 .cm-reaction-error > span { flex: 1; }
 .cm-reaction-error > button { width: 32px; height: 32px; border: 0; border-radius: 50%; color: inherit; background: transparent; cursor: pointer; }
-@media (hover: hover) { .cm-reaction-options button:hover:not(:disabled) { background: #f0dedb; } .cm-reaction-chip:hover:not(:disabled) .cm-reaction-pill:not([data-heart]) { border-color: var(--rose); } }
+@media (hover: hover) { .cm-reaction-options button:hover:not(:disabled) { background: #f0dedb; } }
 @media (prefers-reduced-motion: reduce) { .cm-reaction-options button { transition: none; } }
 html[data-nf-motion="reduced"] .cm-reaction-options button { transition: none; }
 [data-wd-message-text="restricted"] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* A brief HUD after copying, like iOS's own confirmation. */
+.cm-copy-toast { position: absolute; inset-inline: 0; bottom: 16px; display: flex; justify-content: center; pointer-events: none; z-index: 3; }
+.cm-copy-toast > span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+  background: rgb(36 26 32 / 86%); color: #fff; font: 600 13px/1.2 var(--font-ui);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 6px 18px rgb(30 15 22 / 22%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion="reduced"]) .cm-copy-toast > span { animation: cm-copy-toast 1600ms cubic-bezier(.3,1.2,.5,1) both; }
+}
+@keyframes cm-copy-toast { 0% { opacity: 0; transform: translateY(8px) scale(.94); } 12%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-2px); } }

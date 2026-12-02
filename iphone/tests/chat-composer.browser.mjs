@@ -162,10 +162,13 @@ try {
   await page.setViewportSize({width:390,height:844});
   await page.waitForSelector('html[data-nf-chat-keyboard]',{state:'detached'});
   await waitForLatest();
-  const offset = async id => (await row(id).boundingBox()).y - (await log.boundingBox()).y;
+  const offset = async id => (await row(id).locator('.cm-bubble').boundingBox()).y - (await log.boundingBox()).y;
   await log.evaluate(el=>{el.scrollTop=0;});
+  const loadOlder = page.getByRole('button',{name:'تحميل رسائل أقدم'});
+  // Let Playwright's own pre-click scroll happen first, so the baseline matches what the click sees.
+  await loadOlder.hover();
   const originalTop = await offset('audit-70');
-  await page.getByRole('button',{name:'تحميل رسائل أقدم'}).click();
+  await loadOlder.click();
   await row('audit-20').waitFor();
   assert.ok(Math.abs(await offset('audit-70')-originalTop)<3, 'prepending history must keep the visible row at the same offset');
   await log.evaluate(el=>{const target=el.querySelector('[data-row-id="audit-90"]'); el.scrollTop += target.getBoundingClientRect().top-el.getBoundingClientRect().top-10;});

@@ -1665,6 +1665,8 @@ export function Chat({
   const [messageActionId, setMessageActionId] = useState<string | null>(null);
   const [messageActionAnchor, setMessageActionAnchor] = useState<HTMLElement | null>(null);
   const [copyFailedId, setCopyFailedId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(0);
+  useEffect(() => { if (!copied) return; const timer = window.setTimeout(() => setCopied(0), 1600); return () => clearTimeout(timer); }, [copied]);
   const [reactionError, setReactionError] = useState('');
   const messageActionHelp = useId();
   const [deleting, setDeleting] = useState(false), [deleteError, setDeleteError] = useState('');
@@ -1771,6 +1773,7 @@ export function Chat({
       return;
     }
     setMessageActionId(current => current === message.id ? null : current);
+    setCopied(Date.now());
     feedback('success');
   }
 
@@ -1834,7 +1837,8 @@ export function Chat({
     const saved = anchor.current;
     if (saved && !thread.loadingOlder && log.current) {
       const previous = Array.from(log.current.querySelectorAll<HTMLElement>("[data-row-id]")).find((el) => el.dataset.rowId === saved.id);
-      if (previous) log.current.scrollTop += previous.getBoundingClientRect().top - saved.offset;
+      // Anchor the bubble, not the row: the row's grouping margin and day label change once older messages join it.
+      if (previous) log.current.scrollTop += (previous.querySelector('.cm-bubble') ?? previous).getBoundingClientRect().top - saved.offset;
       anchor.current = null;
     }
   }, [firstId, thread.loadingOlder]);
@@ -1915,7 +1919,7 @@ export function Chat({
     const first = Array.from(element.querySelectorAll<HTMLElement>("[data-row-id]")).find(row => row.getBoundingClientRect().bottom > top);
     if (first?.dataset.rowId) {
       atBottom.current = false;
-      anchor.current = { id: first.dataset.rowId, offset: first.getBoundingClientRect().top };
+      anchor.current = { id: first.dataset.rowId, offset: (first.querySelector('.cm-bubble') ?? first).getBoundingClientRect().top };
     }
     void thread.older();
   }
@@ -2085,6 +2089,7 @@ export function Chat({
         ? <DemoDeepReading key={connection.id} person={connection.person} read={source.profileReading} watch={source.watch} open={deepOpen && !privateHidden} onClose={()=>setDeepOpen(false)}/>
         : null}
         </div>
+        <div className="cm-copy-toast" role="status" aria-live="polite">{copied ? <span key={copied}><Check size={15} aria-hidden="true"/>تم نسخ النص</span> : null}</div>
         {showLatest && <MotionPressButton className="cm-jump" onClick={scrollToLatest}><ArrowDown size={15} />{connection.unreadCount ? `${ar.format(connection.unreadCount)} رسالة جديدة` : 'أحدث الرسائل'}</MotionPressButton>}
       </div>
       {source.conversationPilot && <div className="cm-chat-feedback">
@@ -2115,10 +2120,10 @@ export function Chat({
         onClose={() => setMessageActionId(null)}
         reactions={actionPermissions?.canReact ? <ReactionPicker reactions={actionMessage.reactions} pending={thread.pendingReactionIds.has(actionMessage.id)} choose={reaction => void chooseReaction(actionMessage, reaction)}/> : undefined}>
           <div className="cm-message-action-list">
-            {actionPermissions?.canCopy && <MotionPressButton aria-label="نسخ النص" title="نسخ النص" onClick={event => void copyMessage(actionMessage, event.currentTarget)}><Copy size={19}/></MotionPressButton>}
-            {actionPermissions?.canReply && <MotionPressButton aria-label="الرد على الرسالة" title="الرد على الرسالة" onClick={() => { flushSync(() => setMessageActionId(null)); chooseReply(actionMessage); }}><Reply size={20}/></MotionPressButton>}
-            {!actionMessage.senderIsMe && source.reportIncident && <MotionPressButton className="cm-message-action-report" aria-label="الإبلاغ عن هذه الرسالة" title="الإبلاغ عن هذه الرسالة" onClick={()=>{setMessageActionId(null);setEvidence({id:actionMessage.id,submission:crypto.randomUUID()});setSafetyError('');setSafety('report');}}><Flag size={19}/></MotionPressButton>}
-            {actionPermissions?.canDelete && <MotionPressButton className="cm-message-action-delete" aria-label="حذف لدى الجميع" title="حذف لدى الجميع" onClick={() => { setMessageActionId(null); setDeleteError(''); setDeleteTarget(actionMessage.id); }}><Trash2 size={19}/></MotionPressButton>}
+            {actionPermissions?.canCopy && <MotionPressButton aria-label="نسخ النص" onClick={event => void copyMessage(actionMessage, event.currentTarget)}><span>نسخ النص</span><Copy size={18} aria-hidden="true"/></MotionPressButton>}
+            {actionPermissions?.canReply && <MotionPressButton aria-label="الرد على الرسالة" onClick={() => { flushSync(() => setMessageActionId(null)); chooseReply(actionMessage); }}><span>رد</span><Reply size={19} aria-hidden="true"/></MotionPressButton>}
+            {!actionMessage.senderIsMe && source.reportIncident && <MotionPressButton className="cm-message-action-report" aria-label="الإبلاغ عن هذه الرسالة" onClick={()=>{setMessageActionId(null);setEvidence({id:actionMessage.id,submission:crypto.randomUUID()});setSafetyError('');setSafety('report');}}><span>إبلاغ</span><Flag size={18} aria-hidden="true"/></MotionPressButton>}
+            {actionPermissions?.canDelete && <MotionPressButton className="cm-message-action-delete" aria-label="حذف لدى الجميع" onClick={() => { setMessageActionId(null); setDeleteError(''); setDeleteTarget(actionMessage.id); }}><span>حذف لدى الجميع</span><Trash2 size={18} aria-hidden="true"/></MotionPressButton>}
             {actionPermissions?.canCopy && copyFailedId === actionMessage.id && <p className="cm-copy-error" role="alert">تعذّر نسخ النص. حاول مرة أخرى.</p>}
           </div>
       </MessageFocus>}

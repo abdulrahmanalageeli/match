@@ -34,15 +34,15 @@ try {
        for(const [row,self] of [[message,false],[sent,true]]){
          const rects=await row.evaluate(node=>{
            const get=selector=>node.querySelector(selector).getBoundingClientRect().toJSON();
-           return {text:get('.cm-bubble > p'),stamp:get('.cm-message-meta'),heart:get('[data-heart]'),tap:get('.cm-reaction-chip')};
+           return {bubble:get('.cm-bubble'),stamp:get('.cm-message-meta'),badge:get('.cm-reaction-pill'),tap:get('.cm-reaction-chip')};
          });
-         const {text,stamp,heart,tap}=rects;
+         const {bubble,stamp,badge,tap}=rects;
          assert(tap.width>=44&&tap.height>=44);
-         assert(Math.abs(heart.y+heart.height/2-(stamp.y+stamp.height/2))<=5,JSON.stringify({width,self,rects}));
-         assert(self
-           ? tap.right<=stamp.left && tap.left-text.left>=0 && tap.left-text.left<8
-           : stamp.right<=tap.left && text.right-tap.right>=0 && text.right-tap.right<8,
-         JSON.stringify({width,self,rects}));
+         // The tapback straddles the bubble's top edge on the corner facing the centre, clear of the timestamp.
+         assert(badge.top<bubble.top&&badge.bottom>bubble.top,JSON.stringify({width,self,rects}));
+         assert(badge.bottom<=stamp.top||badge.top>=stamp.bottom||badge.right<=stamp.left||badge.left>=stamp.right,JSON.stringify({width,self,rects}));
+         assert(self ? Math.abs(badge.left-bubble.left)<=16 : Math.abs(badge.right-bubble.right)<=16,JSON.stringify({width,self,rects}));
+         assert(badge.left>=0&&badge.right<=width,JSON.stringify({width,self,rects}));
        }
      }
      await page.setViewportSize({width:390,height:844});
@@ -55,11 +55,8 @@ try {
    if (reactionCapture==='after') {
      assert.equal(await picked.innerText(),'❤️');
      const badge=reaction.locator('[data-heart]');
-     assert.equal(await badge.innerText(),'❤️');
-     assert.deepEqual(await badge.evaluate(node=>{
-       const style=getComputedStyle(node);
-       return [style.backgroundColor,style.borderTopColor];
-     }),['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)']);
+     assert.equal(await badge.textContent(),'❤️','the thread keeps the badge (hidden while its message is lifted into the menu)');
+     assert.notEqual(await badge.evaluate(node=>getComputedStyle(node).backgroundImage),'none','your own tapback carries the brand tint');
    }
    await page.locator('.cm-reaction-options').screenshot({path:resolve(output,'heart-picker.png'),animations:'disabled'});
    await picked.click();

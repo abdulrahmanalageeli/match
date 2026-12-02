@@ -43,6 +43,10 @@ export type Profile = {
   assessmentVersion?: "legacy-v0" | "marriage-v1" | "marriage-v2" | "marriage-v3" | "marriage-v4";
   hardRequirements?: string[];
   priorityCategories?: string[];
+  /** Set when a relative registered and manages this profile; shown to members as «حساب عائلي». Fixed after the first submission. */
+  familyRelation?: 'father' | 'mother' | 'brother' | 'sister' | 'relative';
+  /** Sent once, with the first submission of a family-managed profile. */
+  familyAttestation?: 'family-managed-v1';
 };
 
 export type Proposal = {
@@ -82,6 +86,8 @@ export type AccountState = {
     profileReviewPending?: boolean;
     nextPublicProfileEditAt?: string | null;
     nextCompatibilityEditAt?: string | null;
+    /** The server accepts a profile registered and managed by a relative; the entry stays hidden without it. */
+    familyRegistration?: boolean;
   };
   profile: Profile | null;
   currentGiftUntil?:string|null;

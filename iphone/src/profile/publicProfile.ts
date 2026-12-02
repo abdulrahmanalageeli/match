@@ -3,12 +3,14 @@ import type { PublicPerson } from '../community/data';
 import { interests } from '../compatibility/model';
 import { sharedBeenaStory } from '../beena/model';
 import { publicSensitiveFields } from '../legal/consent';
+import { familyManagerLabel } from '../family/managed';
 
 // The self-preview receives only the same public fields used in member profiles.
 export function publicProfile(profile: Profile, id: string, demoPhoto?: string): PublicPerson {
   const visible=publicSensitiveFields(profile),b=visible.marriageBasics;
   return {
     id, alias: profile.displayName, age: profile.age, city: profile.city,
+    ...(profile.familyRelation ? { familyManager: familyManagerLabel(profile.familyRelation, profile.gender) } : {}),
     occupation: profile.profession, bio: profile.bio, lookingFor: profile.lookingFor,
     valuesStatement: profile.valuesStatement, lifeTogether: profile.lifeTogether,
     education: profile.education, marriageIntent: profile.marriageIntent,

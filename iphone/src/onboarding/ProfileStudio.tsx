@@ -5,6 +5,8 @@ import { PortraitPhoto } from '../photos/PortraitPhoto';
 import type { CommunitySource } from '../community/data';
 import { interests } from '../compatibility/model';
 import { arabicNumber, type Answers, type Chapter } from './draft';
+import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
+import { familyManagerLabel } from '../family/managed';
 import './profile-editor.css';
 import { MotionPressButton } from '../motion/Reanimated';
 import '../profile/profile-prompts.css';
@@ -22,7 +24,9 @@ export function ProfilePreview({ answers: p, photoUrl, portraitSource }: { answe
   return <section className="nf-studio-preview" aria-label="ملفك كما يراه الآخرون">
     <div className="nf-studio-preview-top"><span>لمحة من ملفك</span><span><ShieldCheck size={13}/> حضور يعبّر عنك</span></div>
     <div className="nf-studio-person"><div className="nf-studio-avatar"><ProfilePortraitPreview answers={p} photoUrl={photoUrl} portraitSource={portraitSource}/></div>
-      <div><h2>{p.displayName || 'هنا تبدأ حكايتك'}{/^\d{2,3}$/.test(p.age) && Number(p.age) >= 18 && Number(p.age) <= 110 && <small>، {arabicNumber(Number(p.age))}</small>}</h2><p><MapPin size={13}/>{[p.city, p.profession].filter(Boolean).join(' · ') || 'تفاصيل صغيرة، تصنع صورة أقرب'}</p></div>
+      <div><h2>{p.displayName || 'هنا تبدأ حكايتك'}{/^\d{2,3}$/.test(p.age) && Number(p.age) >= 18 && Number(p.age) <= 110 && <small>، {arabicNumber(Number(p.age))}</small>}</h2><p><MapPin size={13}/>{[p.city, p.profession].filter(Boolean).join(' · ') || 'تفاصيل صغيرة، تصنع صورة أقرب'}</p>
+        {/* A family-managed profile carries the same line other members will see. */}
+        {p.familyRelation && p.gender && <FamilyManagedIdentity manager={familyManagerLabel(p.familyRelation, p.gender)} variant="row"/>}</div>
     </div>
     <p className="nf-studio-bio">{p.bio || 'بكلماتك أنت، امنح الشخص المناسب سببًا ليبدأ الحديث.'}</p>
     {chosen.length > 0 && <div className="nf-studio-interests">{chosen.map(item => <span key={item.id}>{item.label}</span>)}</div>}

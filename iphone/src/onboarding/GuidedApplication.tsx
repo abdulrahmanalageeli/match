@@ -16,14 +16,14 @@ import { JourneyPreview, type JourneyStage } from './JourneyPreview';
 import { flushSync } from 'react-dom';
 import { MensPhotoChoice } from './MensPhotoChoice';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCheck, ChevronLeft, Feather, HeartHandshake, LockKeyhole, MapPin, Pencil, ShieldCheck, Sparkles, UserRound, X } from "../BrandIcons";
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCheck, ChevronLeft, Feather, HeartHandshake, LockKeyhole, MapPin, Pencil, ShieldCheck, Sparkles, UserRound, UsersRound, X } from "../BrandIcons";
 import { Brand } from "../Brand";
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import { Sheet } from '../community/Sheet';
 import { CompatibilityFields, InterestPicker } from "../compatibility/CompatibilityFields";
 import { practicalAnswerKeys, hasPartnerQuestion, applicableDimensions, dimensionsForVersion, categories, interests } from "../compatibility/model";
 import type { Profile, PortraitRevealPolicy } from "../types";
-import { arabicNumber, chapters, initialDraft, profileBaseline, toProfile, validateStep, withSignupPreferredLanguage, type Answers, type ApplicationDraft, type Chapter, type Issue } from "./draft";
+import { arabicNumber, chapters, initialDraft, isFamilyManaged, profileBaseline, toProfile, validateStep, withSignupPreferredLanguage, type Answers, type ApplicationDraft, type Chapter, type Issue } from "./draft";
 import { ageFromBirthday, latestAdultBirthday } from "../profile/birthday";
 import { SheetChoiceSelect as ChoiceSelect } from '../ui/SheetChoiceSelect';
 import { ageOptions, cityOptions, educationOptions, professionOptions } from '../profile/profileOptions';
@@ -59,6 +59,7 @@ import { buildProfileAnswerProvenance, type ProfileAnswerProvenance } from '../i
 import { requestInterview, type InterviewAuth } from '../interview/api';
 import type { InterviewDocument } from '../interview/types';
 import { currentRegistrationReceipt, type SignupAgreements } from '../auth/signupReturn';
+import { familyAttestationVersion, familyVoice } from '../family/managed';
 import './journey.css';
 import './registration-fields.css';
 import { ReadinessStep, ReadinessResult } from './ReadinessStep';
@@ -84,6 +85,8 @@ type Props = {
   draftRef?: RefObject<ApplicationDraft | null>;
   draftOwner?: string;
   demo?: boolean;
+  /** Offer «وليّ أمر أو أحد الأهل؟» on the first step. Only where the server accepts family-managed profiles. */
+  familyRegistration?: boolean;
   interviewAuth?: InterviewAuth | null;
   accountAgreements?: SignupAgreements | null;
   defaultContact?: string;
@@ -329,7 +332,7 @@ function Review({ p, original, edit, withCompatibility, registration = false, ch
 }
 
 export function GuidedApplication({ initial, previouslyApproved, nextPublicProfileEditAt, nextCompatibilityEditAt, profileReviewPending=false, save, busy, back, onPrivacy, portraitSource, preview=false, exitPreview, startAt, supportField,
-  includeCompatibility = true, draftRef, draftOwner = "", demo = false, interviewAuth = null, accountAgreements = null, defaultContact }: Props) {
+  includeCompatibility = true, draftRef, draftOwner = "", demo = false, familyRegistration = demo, interviewAuth = null, accountAgreements = null, defaultContact }: Props) {
   const [interviewOpen, setInterviewOpen] = useState(Boolean(supportField && (startAt==='compatibility'||startAt==='personality') && (!initial||supportField==='قسم التوافق كاملًا'||supportField==='قسم الشخصية كاملًا')));
   const [fallbackAvailable, setFallbackAvailable] = useState(false);
   const [interviewNotes, setInterviewNotes] = useState<{ owner: string; writing: WritingNotes; plan: ReturnType<typeof privateNextStep> }>();
@@ -439,6 +442,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     ...(initial.firstName ? {firstName:initial.firstName} : {}),
     ...(initial.lastName ? {lastName:initial.lastName} : {}),
     ...(initial.birthDate ? {birthDate:initial.birthDate,age:String(ageFromBirthday(initial.birthDate)??initial.age)} : {}),
+    // The relation and its attestation were recorded at registration and cannot change in an edit.
+    ...(initial.familyRelation ? {familyRelation:initial.familyRelation,familyAttestation:familyAttestationVersion} : {}),
   } : draft.answers;
   const dimensions = applicableDimensions(p.assessmentVersion,p.surveyAnswers,p.marriageBasics?.childrenCount,p.partnerCriteria?.children);
   const personalityQuestions = personalityQuestionsFor(p.personalityVersion);
@@ -918,9 +923,13 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   // Registration shares one header: back, the stage bar with its caption, and help, Luna's chapter included.
   const stepNavigation = !editing && !editorHome;
   const headerStep: RegistrationStep = usesSteps
-    ? (slideStep?.chapter === chapter.key ? slideStep : { index: 0, total: usesBasicSlides ? signupSlideCount(chapter.key) : 1 })
+    ? (slideStep?.chapter === chapter.key ? slideStep : { index: 0, total: usesBasicSlides ? signupSlideCount(chapter.key, isFamilyManaged(p)) : 1 })
     : { index: 0, total: 1 };
   const pushesChapters = !editing && viewTransitionStarter() !== null;
+  // Past the identity steps the questions keep their wording; this line says whose answers they are.
+  const familyAbout = !editing && isFamilyManaged(p) && p.familyRelation ? familyVoice(p.gender) : null;
+  const familyLine = familyAbout && <p className="wd-family-context" role="note"><UsersRound size={14} aria-hidden="true"/>
+    <span>تجيب عن <bdi>{p.firstName?.trim() || p.displayName.trim() || familyAbout.fallbackName}</bdi></span><small>· {familyAbout.answeringHint}</small></p>;
   return (
     <main className={`nf-intake${editing ? '' : ' nf-intake--new'}`} dir="rtl" data-editing={editing||undefined} data-basic-slides={usesSteps||undefined} data-preview={preview||undefined} data-assessment={assessmentStep||undefined} data-chapter={editorHome ? 'studio' : chapter.key} data-step-ready={identityNavigation ? Boolean(identityStep?.ready) : undefined}>
       <header className="nf-intake-header">
@@ -934,6 +943,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
         <form className="nf-intake-form" onSubmit={submit} ref={form} noValidate>
           <div className="nf-intake-content" data-nf-intake-scroll={!editing || undefined}>
           {!editing && <>
+            {chapter.key !== 'identity' && familyLine}
             {draftNotices}
             {!stepNavigation && <RegistrationProgress key={chapter.key} stages={milestones} index={milestoneIdx}/>}
             {validationNotice}
@@ -952,7 +962,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               </>}
             </div>
             <div className="flow-form nf-intake-fields">
-              {usesBasicSlides && !checkingDevice && !chooseRecovery && <SignupBasicsSlides privateNotes={memberNotes?.writing} nextStep={memberNotes?.plan?.text} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={`${chapter.key}:${interviewRevision}`} ref={basicSlides} onProgress={(index, total, ready) => setSlideStep(current => current?.chapter === chapter.key && current.index === index && current.total === total && current.ready === ready ? current : { chapter: chapter.key, index, total, ready })} chapter={chapter.key} answers={p} update={update} gender={selectGender} consents={consents} consent={chooseConsent} required={includeCompatibility}/>}
+              {usesBasicSlides && !checkingDevice && !chooseRecovery && <SignupBasicsSlides privateNotes={memberNotes?.writing} nextStep={memberNotes?.plan?.text} trackingOwner={trackRegistration?draftOwner:undefined} reviewing={draft.returnToReview} optionalPublication={entryAuthorized} key={`${chapter.key}:${interviewRevision}`} ref={basicSlides} onProgress={(index, total, ready) => setSlideStep(current => current?.chapter === chapter.key && current.index === index && current.total === total && current.ready === ready ? current : { chapter: chapter.key, index, total, ready })} chapter={chapter.key} answers={p} update={update} gender={selectGender} consents={consents} consent={chooseConsent} required={includeCompatibility} familyEntry={familyRegistration && !initial}/>}
               {initial && chapter.key === 'identity' && <>
                 <MemberNameFields answers={p} update={update} required={Boolean(initial.firstName || p.firstName || p.lastName)} savedNames={initial}/>
                 <ChoiceSelect {...field('city')} label="مدينة الإقامة" value={p.city} onChange={city=>update({city})} options={cityOptions} placeholder="اختر مدينتك" required/>
@@ -1088,7 +1098,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 {includeCompatibility && <ReviewAudience registration={!editing}/>}
                 {previouslyApproved && <p className="nf-intake-note"><ShieldCheck size={16} aria-hidden="true" />تعديل الملف العام متاح مرة كل ٣٠ يومًا ويعيده للمراجعة. تبقى المحادثات المقبولة متاحة، ويرى الطرف الآخر النص المعتمد السابق دون الصورة حتى اعتماد التعديل. يتوقف الظهور والطلبات الجديدة مؤقتًا، ويستمر اشتراك Apple إلى أن تغيّره من إعدادات الاشتراك. نشر قصة جديدة في «بيننا» يخضع لمراجعة الملف العام.</p>}
                 {profileReviewPending ? <p className="nf-intake-note">نراجع تعديلات ملفك الآن. تقدر ترسل التصحيحات المطلوبة قبل موعد التعديل القادم.</p> : previouslyApproved && nextPublicProfileEditAt && Date.parse(nextPublicProfileEditAt)>Date.now() && <p className="nf-intake-note">موعد تعديل ملفك العام التالي: {new Date(nextPublicProfileEditAt).toLocaleString('ar-SA',{calendar:'gregory',timeZone:'Asia/Riyadh',dateStyle:'long',timeStyle:'short'})} بتوقيت السعودية. تقدر تحتفظ بتعديلاتك كمسودة إلى موعدك.</p>}
-                <SignupConsentReview recorded={Object.values(recordedAccountAgreements(initial?.signupConsents ?? accountAgreements)).every(Boolean)} requiredAssessment={!editing&&includeCompatibility} requiredSensitive={!editing&&includeCompatibility} optionalPublication={entryAuthorized} value={consents} change={chooseConsent} onPrivacy={onPrivacy} preview={preview}/>
+                <SignupConsentReview family={isFamilyManaged(p)} recorded={Object.values(recordedAccountAgreements(initial?.signupConsents ?? accountAgreements)).every(Boolean)} requiredAssessment={!editing&&includeCompatibility} requiredSensitive={!editing&&includeCompatibility} optionalPublication={entryAuthorized} value={consents} change={chooseConsent} onPrivacy={onPrivacy} preview={preview}/>
                 {requiresIntegrity && <label className="nf-consent-choice">
                   <input {...field('applicationIntegrity')} type="checkbox" required checked={integrityAccepted} onChange={event => {
                     setIntegrityAccepted(event.target.checked);
@@ -1120,7 +1130,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
       </div>
       {interviewAuth && (consents.assessment || lunaChapter) && <InterviewPanel
         registration={lunaChapter}
-        header={<header className="nf-intake-header">
+        header={<><header className="nf-intake-header">
           <button className="f-icon" type="button" data-nf-back onClick={() => {
             // Inside Luna's questions, back retraces the questions first; it leaves the chapter only from the first one.
             if (!window.dispatchEvent(new Event('wudayn:luna-back', { cancelable: true }))) return;
@@ -1128,14 +1138,14 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
           }} disabled={busy || leaving} aria-label="رجوع"><ArrowRight size={19} aria-hidden="true" /></button>
           <RegistrationProgress stages={milestones} index={milestoneIdx} step={{ index: 0, total: 1 }}/>
           <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة" logo/></div>
-        </header>}
+        </header>{familyLine}</>}
         onConsent={() => { void chooseConsent('assessment', true); }}
         onContinue={() => { setInterviewOpen(false); void saveProgressNow(); window.setTimeout(() => form.current?.requestSubmit(), 0); }}
         onAssessmentVersion={legacy => { const saved=current.current.answers; const next=interviewDraftVersion(saved,legacy); if (!editing && next!==saved) update(next); }}
         key={draftOwner + ':' + (interviewAuth.testSession ?? interviewAuth.token ?? '')}
         initialField={supportField} open={interviewOpen} auth={interviewAuth} onboarding={!editing}
         measurementOwner={trackRegistration ? draftOwner : undefined}
-        gender={p.gender || undefined} memberName={p.firstName?.trim() || undefined}
+        gender={p.gender || undefined} memberName={isFamilyManaged(p) ? undefined : p.firstName?.trim() || undefined}
         profileContext={profileContextFromAnswers(p, consents.sensitiveProfile)}
         assessmentContext={assessmentContextFromAnswers(p)} hardRequirements={p.hardRequirements}
         onStructuredDraftChange={saveAssessmentChoices}

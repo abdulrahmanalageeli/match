@@ -1386,6 +1386,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         back={openAccount}
         onPrivacy={() => setPolicy(true)}
         includeCompatibility={demo || Boolean(cloud)}
+        familyRegistration={demo || Boolean(live?.user.familyRegistration)}
       />
     );
   }

@@ -67,6 +67,8 @@ function RegistrationQa() {
       draft.current.answers.bio = '';
     }
     if (registration && params.get('gender') === 'man') draft.current.answers.gender = 'man';
+    // A relative registering for a family member: «حساب عائلي».
+    if (registration && params.has('family') && chapter !== 'identity') Object.assign(draft.current.answers, { familyManaged: true, familyRelation: 'mother', familyAttestation: 'family-managed-v1', firstName: draft.current.answers.gender === 'man' ? 'محمد' : 'سارة', lastName: 'الناصر', birthDate: draft.current.answers.birthDate || '1997-05-12' });
     if (registration && chapter === 'readiness') draft.current.answers.familyPreference = 'من البداية';
     if (registration && chapter === 'details' && draft.current.permissions) {
       draft.current.permissions.sensitiveProfile = false;
@@ -83,6 +85,7 @@ function RegistrationQa() {
     defaultContact={registration ? 'qa@example.com' : undefined}
     interviewAuth={registration && chapter==='compatibility' ? {testSession:'local-registration-layout'} : undefined}
     draftRef={draft} draftOwner="registration-qa" demo={!registration} preview={!registration}
+    familyRegistration={!params.has('nofamily')}
     back={()=>setClosed(true)} exitPreview={registration ? undefined : ()=>setClosed(true)}
     onPrivacy={()=>{}} save={()=>setClosed(true)}/> : <OnboardingSandbox close={()=>setClosed(true)}/>}</div>;
 }

@@ -7,8 +7,10 @@ const names = [
   { field: 'displayName', label: 'الاسم المستعار', placeholder: 'مثل ورد', autoComplete: 'nickname' },
 ] as const;
 
-export function MemberNameFields({ answers, update, required, savedNames, invalidField, feedback, group }: {
+export function MemberNameFields({ answers, update, required, savedNames, invalidField, feedback, group, note }: {
   group?: 'official' | 'public';
+  /** Replaces the privacy line when the names belong to someone the applicant is registering. */
+  note?: string;
   answers: Answers; update: (patch: Partial<Answers>) => void; required: boolean; savedNames?: Pick<Answers, "firstName" | "lastName">;
   invalidField?: (typeof names)[number]['field'] | 'gender'; feedback?: ReactNode;
 }) {
@@ -30,6 +32,6 @@ export function MemberNameFields({ answers, update, required, savedNames, invali
         </Fragment>;
       })}
     </div>
-    <p id={privacyNote}>{group === 'official' ? 'اسمك واسم عائلتك ما يظهرون للأعضاء.' : 'يظهر للأعضاء اسمك المستعار فقط.'}</p>
+    <p id={privacyNote}>{note ?? (group === 'official' ? 'اسمك واسم عائلتك ما يظهرون للأعضاء.' : 'يظهر للأعضاء اسمك المستعار فقط.')}</p>
   </div>;
 }

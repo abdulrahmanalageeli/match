@@ -42,6 +42,7 @@ const registrationReasons: Record<string, string> = {
   assessment_unconfirmed: 'لم يتأكّد اكتمال تقييم التوافق.',
   consent_unconfirmed: 'لم يتأكّد تسجيل الموافقات المطلوبة.',
   eligibility_unconfirmed: 'تعذّر التحقّق من استيفاء شروط التسجيل.',
+  family_managed: 'حساب عائلي سجّله أحد الأقارب. تحقّق من علم صاحب الملف وموافقته قبل القبول.',
 };
 function canCloseRegistrationReview(row: MemberRow, role: StaffRole) {
   return role !== 'moderator' && row.status === 'approved' && !row.suspended && !row.applicationReviewResolvedAt && !!row.applicationReviewReasons?.length;

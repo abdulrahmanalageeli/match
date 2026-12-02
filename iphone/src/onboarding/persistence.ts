@@ -12,6 +12,7 @@ import { validBeenaProfile } from "../beena/model";
 import { cloud, callRpc } from '../cloud';
 import { createAccountDraftStorage } from './accountDraftStorage';
 import { validReadiness } from './membershipReadiness';
+import { familyAttestationVersion, validFamilyRelation } from '../family/managed';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -26,7 +27,10 @@ function validAnswers(value: unknown): value is Answers {
     const text = value[key];
     if (typeof text !== "string" || text.length > limit) return false;
   }
-  const extraFields = ["gender", "interestIds", "surveyAnswers", "assessmentVersion", "hardRequirements", "priorityCategories", "marriageBasics", "partnerCriteria", "personalityAnswers", "personalityVersion", "publicAvatar", "appearanceVersion", "beena", "membershipReadiness"];
+  const extraFields = ["gender", "interestIds", "surveyAnswers", "assessmentVersion", "hardRequirements", "priorityCategories", "marriageBasics", "partnerCriteria", "personalityAnswers", "personalityVersion", "publicAvatar", "appearanceVersion", "beena", "membershipReadiness", "familyManaged", "familyRelation", "familyAttestation"];
+  if (value.familyManaged !== undefined && typeof value.familyManaged !== "boolean") return false;
+  if (value.familyRelation !== undefined && !validFamilyRelation(value.familyRelation)) return false;
+  if (value.familyAttestation !== undefined && value.familyAttestation !== familyAttestationVersion) return false;
   if (value.membershipReadiness !== undefined && !validReadiness(value.membershipReadiness)) return false;
   if (value.beena != null && !validBeenaProfile(value.beena)) return false;
   for (const [key, limit] of Object.entries(optionalTextLimits)) {

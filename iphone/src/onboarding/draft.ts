@@ -1,5 +1,6 @@
 import { applicableFamilyAnswers, familyContext } from './familyContext';
 import { ageFromBirthday } from "../profile/birthday";
+import { familyAttestationVersion } from "../family/managed";
 import type { Profile } from "../types";
 import { assessmentVersion, dimensionsForVersion, practicalAnswerKeys, hasPartnerQuestion, applicableDimensions } from "../compatibility/model";
 import { criterionLabels, languageOptions, requiredPartnerCriteria, validMarriageBasics, validPartnerCriteria, type MarriageBasics } from "../compatibility/marriage";
@@ -26,6 +27,8 @@ export const chapters = [
 
 export type Chapter = (typeof chapters)[number]["key"];
 export type Answers = Omit<Profile, "age" | "gender" | "preferredMinAge" | "preferredMaxAge"> & {
+  /** A relative is registering this profile; kept in the draft from the first tap, before the relation is chosen. */
+  familyManaged?: boolean;
   age: string;
   gender: Profile["gender"] | "";
   preferredMinAge: string;
@@ -150,6 +153,7 @@ export function validateStep(step: Chapter, p: Answers, consent: boolean, requir
       }
       if (!p.displayName.trim()) return { field: "displayName", text: "أدخل اسمًا يظهر في ملفك." };
       if (!p.gender) return { field: "gender", text: "اختر الجنس لإكمال ملفك." };
+      if (isFamilyManaged(p) && (!p.familyRelation || p.familyAttestation !== familyAttestationVersion && requireBirthday)) return { field: "familyRelation", text: "اختر صلتك بصاحب الملف وأكّد علمه وموافقته." };
       if ((requireBirthday || p.birthDate !== undefined) && (ageFromBirthday(p.birthDate ?? '') === null || ageFromBirthday(p.birthDate ?? '')! < 18 || ageFromBirthday(p.birthDate ?? '')! > 110)) return { field: "birthDate", text: "أدخل تاريخ ميلاد صحيحًا. وُدَين متاح لمن أتمّ ١٨ عامًا، حتى ١١٠ أعوام." };
       if (!validAge(p.birthDate ? String(ageFromBirthday(p.birthDate ?? '')) : p.age)) return { field: "age", text: "أدخل عمرًا صحيحًا بين ١٨ و١١٠ أعوام." };
       if (!p.city.trim()) return { field: "city", text: "اختر المدينة التي تقيم فيها." };
@@ -209,6 +213,11 @@ export function validateStep(step: Chapter, p: Answers, consent: boolean, requir
   }
 }
 
+/** True from the moment a relative chooses to register for a family member. */
+export function isFamilyManaged(p: Pick<Answers, 'familyManaged' | 'familyRelation'>): boolean {
+  return Boolean(p.familyManaged || p.familyRelation);
+}
+
 export function toProfile(p: Answers): Profile {
   p = applicableFamilyAnswers(p);
   if (!hasPartnerQuestion('residence_plan', p.assessmentVersion)) {
@@ -226,9 +235,10 @@ export function toProfile(p: Answers): Profile {
     lookingFor: p.lookingFor?.trim() ?? "", lifeTogether: p.lifeTogether?.trim() ?? "",
     valuesStatement: p.valuesStatement?.trim() ?? "",
     education: p.education?.trim() ?? "", marriageIntent: p.marriageIntent?.trim() ?? "",
+    familyRelation: isFamilyManaged(p) ? p.familyRelation : undefined, familyAttestation: isFamilyManaged(p) && p.familyRelation ? p.familyAttestation : undefined,
   };
 }
 
-function publicApplicationAnswers({ membershipReadiness: _private, ...answers }: Answers) {
+function publicApplicationAnswers({ membershipReadiness: _private, familyManaged: _draftOnly, ...answers }: Answers) {
   return answers;
 }

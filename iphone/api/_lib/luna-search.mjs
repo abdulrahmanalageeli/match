@@ -119,7 +119,57 @@ export function parseSearch(body) {
 export function validatePlan(plan, behaviorEnabled=true) {
   if (!plan || typeof plan.summary !== 'string' || plan.summary.length > 500 || !Array.isArray(plan.criteria) || plan.criteria.length > 10) throw failure();
   if (Object.keys(plan).some(key => !['summary','minAge','maxAge','city','smoking','maritalStatus','criteria'].includes(key))) throw failure();
-  for (const group of plan.criteria) {
+  // A preference Luna worded slightly off (a one-word phrase, a hobby outside the list, a lone example) is
+  // repaired, or left out when it can't be; one soft detail never costs the member a whole search.
+  // Conditions and exclusions are never loosened this way: a wrong one still fails the search.
+  const kept=[];
+  for (const original of plan.criteria) {
+    try { kept.push(checkCriterion(structuredClone(original), behaviorEnabled)); continue; } catch (error) { if (original?.kind!=='prefer') throw error; }
+    const repaired=repairPreference(original);
+    if (!repaired) continue;
+    try { kept.push(checkCriterion(repaired, behaviorEnabled)); } catch { /* left out */ }
+  }
+  plan.criteria=kept;
+  for (const key of ['minAge', 'maxAge']) if (plan[key] !== null && (!Number.isInteger(plan[key]) || plan[key] < 18 || plan[key] > 110)) throw failure();
+  if (plan.minAge !== null && plan.maxAge !== null && plan.minAge > plan.maxAge) throw failure();
+  if (plan.city !== null && (typeof plan.city !== 'string' || plan.city.length > 80)) throw failure();
+  if (plan.smoking !== null && !['never','cigarettes','vape','shisha','sometimes','yes'].includes(plan.smoking)) throw failure();
+  if (plan.maritalStatus !== null && !['never_married','divorced','widowed','married'].includes(plan.maritalStatus)) throw failure();
+  return plan;
+}
+const multiWord = text => typeof text === 'string' && text.trim().length <= 80 && text.trim().split(/\s+/u).length >= 2;
+function repairPreference(group) {
+  if (!group || typeof group !== 'object' || typeof group.label !== 'string' || !group.label.trim() || group.label.length > 100) return null;
+  const terms = (Array.isArray(group.terms) ? group.terms : []).filter(term => typeof term === 'string');
+  const phrases = (Array.isArray(group.signals) ? group.signals.flat() : []).filter(multiWord);
+  const label = group.label.trim(), kind = 'prefer';
+  if (group.field === 'trait') {
+    if (terms.length === 1 && Object.hasOwn(traitCues, terms[0])) return {field:'trait', kind, label, terms:[terms[0]]};
+    const facets = (Array.isArray(group.signals) ? group.signals : []).map(facet => Array.isArray(facet) ? facet.filter(multiWord).slice(0,4) : []).filter(facet => facet.length).slice(0,4);
+    if (facets.length >= 2) return {field:'trait', kind, label, terms:[], signals:facets};
+    const behavior = [...new Set([...facets.flat(), ...terms.filter(multiWord)])].slice(0,8);
+    return behavior.length ? {field:'behavior', kind, label, terms:behavior} : null;
+  }
+  if (group.field === 'activity') {
+    const listed = terms.filter(term => Object.values(interestLabels).includes(term));
+    if (listed.length) return {field:'activity', kind, label, terms:listed};
+    const behavior = terms.filter(multiWord).slice(0,8);
+    return behavior.length ? {field:'behavior', kind, label, terms:behavior} : null;
+  }
+  if (group.field === 'behavior' || group.field === undefined) {
+    const behavior = [...new Set([...terms.filter(multiWord), ...phrases])].slice(0,8);
+    return behavior.length ? {field:'behavior', kind, label, terms:behavior} : null;
+  }
+  // A coded field with an unknown value: keep only the values the catalog knows.
+  const field = publicFields.get(group.field);
+  if (field?.options) {
+    const known = terms.filter(term => field.options.some(o => o.value === term) && !['prefer_not_to_say','private'].includes(term));
+    return known.length ? {field:group.field, kind, label, terms:known} : null;
+  }
+  return null;
+}
+function checkCriterion(group, behaviorEnabled) {
+  {
     if (!group || (!strictFields.includes(group.field) && !(group.kind==='prefer' && group.field===undefined))) throw failure();
     if (Object.keys(group).some(key => !['kind','field','terms','label','signals'].includes(key))) throw failure();
     if (!['must', 'prefer', 'exclude'].includes(group.kind) || typeof group.label !== 'string' || group.label.length > 100 || !Array.isArray(group.terms) || (group.field!=='trait' && group.terms.length<1) || group.terms.length > 8 || group.terms.some(term => typeof term !== 'string' || term.trim().length < (publicFields.get(group.field)?.kind === 'number' ? 1 : 2) || term.length > 80)) throw failure();
@@ -154,12 +204,7 @@ export function validatePlan(plan, behaviorEnabled=true) {
     if (group.field === 'nationality') group.terms = group.terms.map(term => nationalities.get(nationalityKey(term)) ?? term);
     if (field?.options && group.terms.some(term => !field.options.some(o => o.value === term) || ['prefer_not_to_say','private'].includes(term))) throw failure();
   }
-  for (const key of ['minAge', 'maxAge']) if (plan[key] !== null && (!Number.isInteger(plan[key]) || plan[key] < 18 || plan[key] > 110)) throw failure();
-  if (plan.minAge !== null && plan.maxAge !== null && plan.minAge > plan.maxAge) throw failure();
-  if (plan.city !== null && (typeof plan.city !== 'string' || plan.city.length > 80)) throw failure();
-  if (plan.smoking !== null && !['never','cigarettes','vape','shisha','sometimes','yes'].includes(plan.smoking)) throw failure();
-  if (plan.maritalStatus !== null && !['never_married','divorced','widowed','married'].includes(plan.maritalStatus)) throw failure();
-  return plan;
+  return group;
 }
 const behaviorGuide = `للأوصاف السلوكية المرنة مثل «دلوعه» أو «شخص يحتوي وقت الزعل» صممي معيار قراءة خاص بطلب المستخدم في field=behavior. في label لخصي ما فهمته بعبارة قصيرة واحتمالية. في terms اكتبي حتى ثماني عبارات سلوكية ملموسة ومتنوعة من كلمتين فأكثر باللهجة المناسبة، كما قد يصف صاحب الملف نفسه أو حياته. استدلي مما يفعله أو يحبه دون تشخيصه. مثلًا إذا فهمتِ «دلوعه» كرغبة في الاهتمام اللطيف فقد تصلح عبارات مثل «تفرحني رسالة بسيطة» و«يفرحني الكلام الحلو» و«أحب أحد يدلعني». اعتبريها إشارات للمعنى الذي اخترته، لا إثباتًا للصفة. قد يعني اللفظ أيضًا المزح والملاطفة أو التعبير عن المودة بمبادرة من الشخص. اختاري الإشارات بحسب صياغة الطلب؛ المودة التي يبادر بها الشخص تختلف عن تقديره لرسالة يتلقاها، ومجرد اللطف أو حب الناس لا يكفي. ميزي من يُدلّع مَن، ولا تحوّلي الوصف إلى اشتراط ذكر الصفة حرفيًا. استبعدي الكلمات العامة وحدها، ولا تستخدمي المظهر أو الاسم دليلًا على طبع أو صفة حساسة. استخدمي behavior للأوصاف السلوكية الإيجابية فقط، وprofileText إن اشترط المستخدم ذكر عبارة صراحة. لا تستبدلي شروطه الأخرى بمؤشرات تقريبية.`;
 const activityGuide = `استخدمي activity للاهتمام بهواية من قائمة interest في دليل الحقول. اكتبي اسم الهواية من القائمة حرفيًا في terms. نبحث عنها في الاهتمامات المختارة أو في وصف إيجابي ينسبها للشخص نفسه. «أحد يحب التصوير» يعني activity التصوير، و«اختار التصوير ضمن اهتماماته» يعني interest التصوير، و«ذكر كلمة التصوير في ملفه» يعني profileText. إذا اشترط المستخدم ممارسة الهواية فعليًا أو حدّد سياقًا مثل «يصور البيوت القديمة»، استخدمي behavior مع عبارات تصف النشاط المطلوب بالتحديد.
@@ -247,9 +292,14 @@ export function createLunaSearch({env=process.env,fetcher=fetch,clientFactory=op
     await rpc('marriage_luna_search_reserve',{});
     if (!plan) {
       const client=clientFactory({apiKey:env.OPENAI_API_KEY,maxRetries:0,timeout:25000});
-      const completion=await completeLuna(client, searchRequest(query, behaviorEnabled, previous));
-      if (completion.choices?.[0]?.finish_reason!=='stop' || completion.choices[0].message.refusal) throw failure();
-      try { plan=validatePlan(JSON.parse(completion.choices[0].message.content), behaviorEnabled); } catch { throw failure(); }
+      // Logged with a reason only: never the member's words or the plan.
+      const fail=reason=>{console.error(JSON.stringify({event:'luna_search_failed',reason}));return failure();};
+      let completion;
+      try { completion=await completeLuna(client, searchRequest(query, behaviorEnabled, previous)); }
+      catch (error) { if (!(error instanceof AIError)) fail(error?.name === 'LunaContentError' ? 'withheld' : 'provider'); throw error; }
+      const choice=completion.choices?.[0];
+      if (choice?.finish_reason!=='stop' || choice.message?.refusal) throw fail(choice?.message?.refusal ? 'refusal' : 'finish_'+(choice?.finish_reason ?? 'none'));
+      try { plan=validatePlan(JSON.parse(choice.message.content), behaviorEnabled); } catch { throw fail('plan'); }
     }
     const lunaFields=Object.fromEntries(['minAge','maxAge','city','smoking','maritalStatus'].filter(key=>plan[key]!==null).map(key=>[key,plan[key]]));
     if (!Object.keys(lunaFields).length && !plan.criteria.length) {

@@ -261,8 +261,10 @@ test('one Luna result combines a demo bio with a published interest while SQL ap
   assert.match(result.people[0].matchReasons.join('\n'),/أحب أرتب أموري من بدري/u);
   assert.match(result.people[0].matchReasons.join('\n'),/من الاهتمامات.*الطبخ/u);
   assert.ok(!result.people.find(person=>person.id==='interest-only').matchReasons.some(reason=>reason.includes('أرتب أموري')));
-  assert.throws(()=>validatePlan({...plan,criteria:[cooking]},false));
-  assert.throws(()=>validatePlan({...plan,criteria:[{...cooking,terms:['طبخ كبسة']}]}));
+  // A soft detail the client can't use, or one worded outside the list, is left out or repaired rather than failing the search.
+  assert.deepEqual(validatePlan({...plan,criteria:[cooking]},false).criteria,[]);
+  assert.deepEqual(validatePlan({...plan,criteria:[{...cooking,terms:['طبخ كبسة']}]}).criteria[0],{field:'behavior',kind:'prefer',label:cooking.label,terms:['طبخ كبسة']});
+  assert.throws(()=>validatePlan({...plan,criteria:[{...cooking,kind:'must',terms:['طبخ كبسة']}]}),'a condition is never loosened');
   assert.equal(validatePlan({...plan,criteria:[{...cooking,kind:'exclude'}]}).criteria[0].field,'unsupported');
   const schema=behaviorEnabled=>searchRequest(query,behaviorEnabled).response_format.json_schema.schema.properties.criteria.items.properties.field.enum;
   assert.ok(schema(true).includes('activity')&&!schema(false).includes('activity'));
@@ -297,8 +299,10 @@ test('generated trait facets stay local, and malformed criteria fail validation'
   assert.deepEqual(calls.at(-1).args.options.luna,[city]);
   assert.equal(result.people[0].matchKind,'match');
   assert.equal(result.options.luna[1].signals.length,2);
-  assert.throws(()=>validatePlan({...plan,criteria:[trait]},false));
-  assert.throws(()=>validatePlan({...plan,criteria:[{...trait,signals:[['أسأل إذا حسيت أحد متضايق']]}]}));
+  assert.deepEqual(validatePlan({...plan,criteria:[trait]},false).criteria,[]);
+  assert.deepEqual(validatePlan({...plan,criteria:[{...trait,signals:[['أسأل إذا حسيت أحد متضايق']]}]}).criteria[0],{field:'behavior',kind:'prefer',label:'مراعي',terms:['أسأل إذا حسيت أحد متضايق']},'a lone example becomes a behaviour reading');
+  assert.deepEqual(validatePlan({...plan,criteria:[{...trait,signals:[['مراعي'],['متعاون']]}]}).criteria,[],'nothing usable is left out');
+  assert.throws(()=>validatePlan({...plan,criteria:[{...trait,kind:'must',signals:[['أسأل إذا حسيت أحد متضايق']]}]}));
   assert.throws(()=>validatePlan({...plan,criteria:[{...city,signals:trait.signals}]}));
   assert.equal(validatePlan({...plan,criteria:[{...trait,kind:'exclude'}]}).criteria[0].field,'unsupported');
 });
@@ -324,4 +328,19 @@ test('a refinement sends the earlier request beside the change and always reache
   assert.doesNotMatch(searchRequest('بنت من الرياض').messages[0].content,/previous/);
   assert.throws(()=>parseSearch({query:'لكن في جدة',previous:'x'.repeat(601)}));
   assert.throws(()=>parseSearch({query:'لكن في جدة',previous:5}));
+});
+
+test('one soft detail worded off never fails a whole search; conditions stay strict', () => {
+  const base={summary:'x',minAge:null,maxAge:null,city:null,smoking:null,maritalStatus:null};
+  const quiet={field:'trait',kind:'prefer',label:'هادئة',terms:['introversion'],signals:[['أحب الهدوء','x y']]};
+  const family={field:'behavior',kind:'prefer',label:'تهتم بأهلها',terms:['عائلية','أهلي أولويتي'],signals:[['أزور أهلي كل أسبوع']]};
+  const timing={field:'familyPreference',kind:'prefer',label:'قريبة من أهلها',terms:['close']};
+  const city={field:'city',kind:'must',label:'جدة',terms:['جدة']};
+  const result=validatePlan({...base,criteria:[city,quiet,family,timing]});
+  assert.deepEqual(result.criteria,[city,{field:'trait',kind:'prefer',label:'الميل للهدوء والجلسات الصغيرة',terms:['introversion']},
+    {field:'behavior',kind:'prefer',label:'تهتم بأهلها',terms:['أهلي أولويتي','أزور أهلي كل أسبوع']}]);
+  assert.throws(()=>validatePlan({...base,criteria:[{...timing,kind:'must'}]}));
+  assert.throws(()=>validatePlan({...base,criteria:[{field:'nationality',kind:'exclude',label:'x',terms:['unknown-value']}]}));
+  assert.deepEqual(validatePlan({...base,criteria:[{field:'sql',kind:'prefer',label:'x',terms:['drop table']}]}).criteria,[],'an unknown field is never repaired, only left out');
+  assert.throws(()=>validatePlan({...base,criteria:[{field:'sql',kind:'must',label:'x',terms:['drop table']}]}));
 });

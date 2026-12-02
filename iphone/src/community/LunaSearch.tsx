@@ -14,7 +14,7 @@ import './luna-search.css';
 
 const ar=new Intl.NumberFormat('ar-SA');
 // The age and city already sit beside the name; a reason that only repeats them adds nothing.
-const reasonsFor=(person:LunaResults['people'][number])=>(person.matchReasons??[]).filter(reason=>!person.facts
+const reasonsFor=(person:LunaResults['people'][number])=>(person.matchReasons??[]).filter(reason=>!(typeof person.fitPercent==='number'&&/^توافقكما /u.test(reason))).filter(reason=>!person.facts
   ||!(/^مدينة الإقامة: /u.test(reason)&&person.facts.includes(reason.slice('مدينة الإقامة: '.length)))&&!(/^العمر \S+ سنة$/u.test(reason)&&person.facts.includes(reason.slice('العمر '.length))));
 async function readPage(source:CommunitySource, options:LunaResults['options']):Promise<LunaResults> {
   if (source.lunaPage) return source.lunaPage(options);

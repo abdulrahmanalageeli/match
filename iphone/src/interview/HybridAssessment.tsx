@@ -276,8 +276,8 @@ function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared 
     {evidence}
     {compact ? <AnswerScale label={field.prompt} value={value} options={field.options} disabled={disabled} onChange={onChoose}/> :
     <div className="wi-hybrid-options">
-      {field.options.map((option, index) => <Fragment key={option.code}>
-        {timing && (index === 0 || index === 3) && <p className="wi-hybrid-option-group">{index === 0 ? 'توقيت محدد' : 'مرونة في التوقيت'}</p>}
+      {(timing ? ['A', 'B', 'C', 'E', 'F', 'D'].flatMap(code => field.options.filter(option => option.code === code)) : field.options).map((option, index) => <Fragment key={option.code}>
+        {timing && (index === 0 || index === 3) && <p className="wi-hybrid-option-group">{index === 0 ? 'توقيت محدد' : 'مرن'}</p>}
         <MotionPressButton
           className="wi-hybrid-option"
           aria-pressed={value === option.code}

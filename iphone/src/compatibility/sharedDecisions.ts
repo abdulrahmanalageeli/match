@@ -24,6 +24,17 @@ export function sharedDecisionLabel(topic:string, code:string, fallback:string):
     if (code === 'B') return 'أفضّل أن تكون حياتنا دون أطفال';
     if (code === 'C') return 'ما حسمت قراري وأرتاح لشريك مثلي';
   }
-  if (topic === 'marriage_timeline' && code === 'D') return 'أفضل أن نترك الموعد مفتوحًا الآن';
+  // Timing: three windows, then three ways of being flexible that must not read as the same answer.
+  // E fits the first two windows, F fits every window, D is undecided (see model.ts answerFits).
+  if (topic === 'marriage_timeline') {
+    const timing: Record<string, string> = {
+      B: 'من ستة أشهر إلى سنة', C: 'بعد سنة أو أكثر',
+      E: 'أي وقت خلال السنة الأولى', F: 'أي وقت، المهم الشخص المناسب', D: 'ما حدّدت وقتًا بعد',
+    };
+    if (timing[code]) return timing[code];
+  }
+  // «Any arrangement we agree on» is said the same way wherever it is offered, so it never
+  // reads like the sharing answer beside it.
+  if (['domestic_labor', 'financial_provision'].includes(topic) && code === 'D') return 'أي ترتيب يناسبني إذا اتفقنا';
   return fallback;
 }

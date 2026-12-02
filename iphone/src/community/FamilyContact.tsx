@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bell, Check, ChevronLeft, Phone } from '../BrandIcons';
 import { feedback } from '../feedback/haptics';
-import type { CommunitySource, Connection, SeriousnessAgreement } from './data';
+import { closingMessages, type ClosingMessage, type CommunitySource, type Connection, type SeriousnessAgreement } from './data';
 import { latinPhoneDigits, normalizeFamilyPhone } from './familyPhone';
 import { Sheet } from './Sheet';
 import './family-contact.css';
@@ -65,6 +65,7 @@ export function PactDecisionSheet({source,connection,mode,initialContext='genera
   const [raw,setRaw]=useState('');
   const [rematch,setRematch]=useState(false);
   const [reason,setReason]=useState(initialContext);
+  const [closingMessage,setClosingMessage]=useState<ClosingMessage>();
   const [busy,setBusy]=useState(false);
   const [sent,setSent]=useState(false);
   const [invalid,setInvalid]=useState(false);
@@ -90,7 +91,7 @@ export function PactDecisionSheet({source,connection,mode,initialContext='genera
     lock.current=true;setBusy(true);setError('');
     try{
       if(closing && source.closeIntroduction){
-        await source.closeIntroduction(connection.id,{context,allowRematch:rematch,...(phone?{familyPhone:phone}:{})});
+        await source.closeIntroduction(connection.id,{context,allowRematch:rematch,...(phone?{familyPhone:phone}:{}),...(closingMessage?{closingMessage}:{})});
       }else if(sharing && phone){
         if(!source.shareFamilyContact)throw Error('مشاركة الرقم غير متاحة لهذا التعارف.');
         await source.shareFamilyContact(connection.id,phone,{closeNow:closing,allowRematch:closing && rematch});
@@ -124,8 +125,14 @@ export function PactDecisionSheet({source,connection,mode,initialContext='genera
       {closing&&<label className="wd-decision-option wd-rematch-option"><span><strong>السماح بالتعارف مجددًا</strong>
         <small>{rematch?'أي طلب جديد يحتاج موافقة الطرف الآخر.':'بعد الإنهاء، ما يقدر أي منكما يرسل طلبًا جديدًا للآخر.'}</small></span>
         <input className="wd-decision-toggle" type="checkbox" checked={rematch} disabled={busy} onChange={e=>setRematch(e.target.checked)}/></label>}
+      {closing&&source.closeIntroduction&&<fieldset className="cm-decline-reason wd-closing-message" disabled={busy}>
+        <legend>رسالة ختام اختيارية تصل لـ<bdi>{alias}</bdi></legend>
+        {(Object.keys(closingMessages) as ClosingMessage[]).map(key=><button key={key} type="button" aria-pressed={closingMessage===key}
+          onClick={()=>{feedback('selection');setClosingMessage(current=>current===key?undefined:key);}}>{closingMessages[key]}</button>)}
+      </fieldset>}
       {closing&&source.closeIntroduction&&<div className="wd-closure-notice" aria-live="polite"><Bell size={16} aria-hidden="true"/><p>
         {context==='pact'?'يوصل إشعار بأنك أنهيت التعارف ضمن الميثاق.':'يوصل إشعار بأنك أنهيت التعارف.'}
+        {closingMessage&&' تظهر رسالتك في «التعارفات السابقة» لديكما.'}
         {(sharing||pact?.hasFamilyContact)&&' رقم الأهل متاح داخل «التعارفات السابقة».'}
       </p></div>}
       {error&&<p role="alert" className="form-error">{error}</p>}

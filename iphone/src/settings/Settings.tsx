@@ -1,5 +1,6 @@
 import {MemberBadge} from '../membership/MemberBadge';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { callRpc } from "../cloud";
 import {
   ArrowRight, BadgeCheck, Ban, BookOpen, ChevronLeft, CirclePause, CirclePlay, Copy, CreditCard, Download, Eye, Feather, FileCheck2,
   HeartHandshake, LogOut, MapPin, Pencil, Route, ShieldCheck, Trash2, Type, UserRound, Volume2, Vibrate, Image, UsersRound,
@@ -29,7 +30,7 @@ import { FamilyAccountNote } from '../family/FamilyManagedIdentity';
 import { VerificationCenter } from '../verification/VerificationCenter';
 import { VerifiedBadge } from '../verification/VerifiedBadge';
 import type { ManualVerificationClaim } from '../verification/model';
-import { JourneyCompletion } from './JourneyCompletion';
+import { JourneyCompletion, type JourneyOutcome, type JourneyOutcomeStore } from './JourneyCompletion';
 import { SupportContact } from '../help/SupportContact';
 import { feedback, hasHaptics } from '../feedback/haptics';
 import { applePeriodText, settingsDate, useSettingsSummary } from './settingsSummary';
@@ -191,6 +192,16 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
     button?.focus({preventScroll:true});
   });}
   const owner = demo ? "demo" : state?.user.id;
+  // Outcomes are recorded only when the member chooses to. The demo keeps its choice in memory; testers keep none.
+  const outcomeStore = useMemo<JourneyOutcomeStore | undefined>(() => {
+    if (testerSession) return undefined;
+    if (demo) { let local: JourneyOutcome | null = null;
+      return { read: async () => local, save: async stage => (local = stage ? { stage, recordedAt: new Date().toISOString() } : null) }; }
+    if (!owner) return undefined;
+    const valid = (v: unknown) => v && typeof v === 'object' && ['engaged','married'].includes((v as JourneyOutcome).stage) ? v as JourneyOutcome : null;
+    return { read: async () => valid(await callRpc('marriage_journey_outcome', {}, owner)),
+      save: async stage => valid(await callRpc('marriage_journey_outcome', stage ? { stage, share: true } : { share: false }, owner)) };
+  }, [demo, owner, testerSession]);
   const summary = useSettingsSummary(demo ? null : state,paused,source);
   const member = demo ? demoMember : state?.profile;
   const firstLetter = Array.from(member?.displayName.trim() || "")[0];
@@ -219,7 +230,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
       setMemberIdCopied('failed');
     }
   }
-  if(showCompletion)return <JourneyCompletion paused={paused} busy={busy} demo={demo} canPause={canManageMatching}
+  if(showCompletion)return <JourneyCompletion outcome={outcomeStore} paused={paused} busy={busy} demo={demo} canPause={canManageMatching}
     onBack={()=>{setShowCompletion(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.st-completion-entry button')?.focus());}}
     onPause={()=>{if(!paused&&!busy)onToggle();}} onMembership={canSeeMembership?onMembership:undefined}
     onFamily={source?.family?()=>{setShowCompletion(false);openPanel('family');}:undefined}

@@ -136,9 +136,10 @@ test('explicit closures preserve the chosen context, authorized family contact a
   const people=await source.discover({mode:'all'});
   const plain=await acceptFictional(source,people[0].id);
   await assert.rejects(source.closeIntroduction(plain,{context:'pact',allowRematch:false}),/ميثاق/);
-  await source.closeIntroduction(plain,{context:'general',allowRematch:true});
+  await source.closeIntroduction(plain,{context:'general',allowRematch:true,closingMessage:'best_wishes'});
   const plainRow=await source.requestHistoryItem(plain);
   assert.equal(plainRow.closureContext,'general');
+  assert.deepEqual(plainRow.closingMessage,{code:'best_wishes',mine:true},'the chosen closing message stays with the past introduction');
   assert.equal(plainRow.hasFamilyContact,false);
   assert.equal(plainRow.canRequestAgain,true);
 
@@ -153,6 +154,7 @@ test('explicit closures preserve the chosen context, authorized family contact a
   assert.equal(signedRow.closureContext,'pact');
   assert.equal(signedRow.hasFamilyContact,true);
   assert.equal(signedRow.canRequestAgain,false);
+  assert.equal(signedRow.closingMessage,undefined,'a closing message is never added unless chosen');
   assert(!JSON.stringify(signedRow).match(/[0٠][5٥]{2}/));
   assert.equal(await source.familyContact(signed),'+966551234567');
 });

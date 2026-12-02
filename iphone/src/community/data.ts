@@ -80,7 +80,16 @@ export type Connection = {
   latestUnreadAt?: string;
 };
 export type MatchingExclusion = { id: string; alias: string; reason: 'blocked' | 'no_rematch'; since?: string };
-export type IntroductionClosure = {context: import('../../admin/server/updateEvents').IntroductionClosureContext; allowRematch: boolean; familyPhone?: string};
+export type IntroductionClosure = {context: import('../../admin/server/updateEvents').IntroductionClosureContext; allowRematch: boolean; familyPhone?: string; closingMessage?: ClosingMessage};
+/** Fixed, kind messages the member who ends an introduction may leave. Free text is never sent at a moment that can't be answered. */
+export const closingMessages = {
+  thanks: 'شكرًا على وقتك واحترامك',
+  best_wishes: 'أتمنى لك التوفيق مع من يناسبك',
+  not_fit: 'لم أجد التوافق الذي أبحث عنه، وأقدّر صراحتك',
+  not_ready: 'ظروفي لا تسمح بالاستمرار الآن',
+} as const;
+export type ClosingMessage = keyof typeof closingMessages;
+export const isClosingMessage = (value: unknown): value is ClosingMessage => typeof value === 'string' && Object.hasOwn(closingMessages, value);
 /** Fixed, kind reasons a recipient may attach to a decline; shown only to the member who sent the request. */
 export const declineReasons = { not_ready: ['ليس الوقت المناسب لي الآن', 'التوقيت غير مناسب حاليًا'], distance: ['المدينة أو المسافة', 'المدينة أو المسافة'], not_compatible: ['لا أرى توافقًا كافيًا بيننا', 'اختلاف في التوافق'] } as const;
 export type DeclineReason = keyof typeof declineReasons;
@@ -90,6 +99,7 @@ export type RequestHistoryEntry = {
   id: string; alias: string; direction: "incoming" | "outgoing" | "mutual";
   hasFamilyContact?: boolean;
   closureContext?: IntroductionClosure['context'];
+  closingMessage?: { code: ClosingMessage; mine: boolean };
   resolution?: "declined" | "withdrawn" | "ended" | "expired" | "closed"; canRequestAgain?: boolean;
   createdAt: string; closedAt?: string | null; outcome: "closed" | "expired";
 };
@@ -351,9 +361,12 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
     openMedia: async (...args) => (await media()).openMedia!(...args),
     agreement: request_id => timedRpc('marriage_agreement',{request_id}),
     familyContact: selected_request => timedRpc('marriage_family_contact', {selected_request}),
-    closeIntroduction: (selected_request, choice) => timedRpc('marriage_close_introduction', {
-      selected_request, closure_context: choice.context, allow_rematch: choice.allowRematch, family_phone: choice.familyPhone ?? null,
-    }),
+    async closeIntroduction(selected_request, choice) {
+      await timedRpc('marriage_close_introduction', {
+        selected_request, closure_context: choice.context, allow_rematch: choice.allowRematch, family_phone: choice.familyPhone ?? null,
+      });
+      if (choice.closingMessage) await timedRpc('marriage_closing_message', { request_id: selected_request, message_code: choice.closingMessage });
+    },
     shareFamilyContact: (selected_request, family_phone, options = {}) => timedRpc('marriage_share_family_contact', {
       selected_request, family_phone, close_now: options.closeNow ?? false, allow_rematch: options.allowRematch ?? false,
     }),
@@ -474,9 +487,19 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
     requestHistoryItem: target => timedRpc("marriage_request_history_item", {target}),
     requestHistory: async beforeId => {
       const rows: RequestHistoryEntry[] = await (beforeId ? timedRpc("marriage_request_history_page", {before_id:beforeId}) : timedRpc("marriage_request_history", {}));
-      if (!Array.isArray(rows) || !rows.some(row => row.direction === 'outgoing' && row.resolution === 'declined')) return rows;
-      const reasons = (await timedRpc("marriage_decline_reasons", {}).catch(() => ({})) ?? {}) as Record<string, unknown>;
-      return rows.map(row => isDeclineReason(reasons?.[row.id]) ? { ...row, declineReason: reasons[row.id] as DeclineReason } : row);
+      if (!Array.isArray(rows)) return rows;
+      const declined = rows.some(row => row.direction === 'outgoing' && row.resolution === 'declined');
+      const ended = rows.some(row => row.resolution === 'ended' || row.closureContext);
+      const [reasons, closings] = await Promise.all([
+        declined ? timedRpc("marriage_decline_reasons", {}).catch(() => ({})) : {},
+        ended ? timedRpc("marriage_closing_messages", {}).catch(() => ({})) : {},
+      ]) as [Record<string, unknown> | null, Record<string, { code?: unknown; mine?: unknown }> | null];
+      return rows.map(row => {
+        const closing = closings?.[row.id];
+        return { ...row,
+          ...(isDeclineReason(reasons?.[row.id]) && { declineReason: reasons![row.id] as DeclineReason }),
+          ...(closing && isClosingMessage(closing.code) && { closingMessage: { code: closing.code, mine: closing.mine === true } }) };
+      });
     },
     matchingExclusions: () => timedRpc("marriage_matching_exclusions", {}),
     reportChatScreenshot: (requestId, eventId) => timedRpc('marriage_chat_screenshot', { request_id: requestId, event_id: eventId }),
@@ -920,6 +943,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       direction: record.direction, createdAt: record.createdAt, closedAt: record.updatedAt, outcome: 'closed',
       ...(record.declineReason && { resolution: 'declined' as const, declineReason: record.declineReason }),
       ...(record.closureContext && {closureContext: record.closureContext, resolution: 'ended', canRequestAgain: record.allowRematch}),
+      ...(record.closingMessage && {closingMessage: {code: record.closingMessage, mine: true}}),
       hasFamilyContact: familyPhones.has(record.id) && !blockedPeople.has(record.peer)};
   }
   function requireChat(id: string) { threadRows(id); if (!chatReady(id)) throw Error('تبدأ المراسلة بعد موافقتكما على شروط التعارف ومدته.'); }
@@ -1096,6 +1120,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       if (choice.context === 'pact' && !hasSignedPact(agreement(id))) throw Error('ما فيه ميثاق موقّع بينكم.');
       if (choice.familyPhone !== undefined) confirmFamilyPhone(record, choice.familyPhone, true);
       record.closureContext = choice.context;
+      if (choice.closingMessage) record.closingMessage = choice.closingMessage;
       cancelRequest(record, choice.allowRematch);
     },
     async shareFamilyContact(id, phone, {closeNow = false, allowRematch = false} = {}) {

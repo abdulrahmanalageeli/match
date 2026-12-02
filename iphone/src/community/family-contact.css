@@ -46,3 +46,6 @@
 .wd-family-number bdi {font-variant-numeric:tabular-nums;}
 .wd-family-sent {display:grid; gap:9px; justify-items:start;}
 .wd-family-sent h3 {margin:0;}
+
+/* Closing messages sit in their own group under the rematch switch. */
+.wd-pact-decision .wd-closing-message { margin-top: 14px; }

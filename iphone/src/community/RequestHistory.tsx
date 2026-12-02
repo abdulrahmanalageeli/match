@@ -1,4 +1,4 @@
-import { declineReasons } from './data';
+import { closingMessages, declineReasons } from './data';
 import './requestHistory.css';
 import { useEffect, useState } from 'react';
 import type { CommunitySource, RequestHistoryEntry } from './data';
@@ -62,6 +62,7 @@ export function RequestHistory({ source, title, targetId }: { source: CommunityS
       !loading && !rows.length ? <p>{targetId ? 'هذا الطلب لم يعد متاحًا.' : 'عندما ينتهي طلب أو تعارف، يظهر هنا.'}</p> : <ul>{rows.map(row => <li key={row.id}>
         <details className="cm-history-entry" open={row.id===targetId||undefined}><summary id={'history-'+row.id}><span><strong>{row.alias}</strong><small>{row.direction === 'mutual' ? 'تعارف متبادل' : row.direction === 'incoming' ? 'طلب وارد' : 'طلب مرسل'} · {historyStatus(row)}{row.hasFamilyContact?' · رقم الأهل متاح':''}</small></span><ChevronLeft size={14} aria-hidden="true"/></summary>
         <div className="cm-history-actions">
+        {row.closingMessage&&<p className="cm-history-closing"><small>{row.closingMessage.mine?'رسالتك الختامية':'رسالة ختام من '+row.alias}</small>«{closingMessages[row.closingMessage.code]}»</p>}
         {row.hasFamilyContact&&<FamilyContactReveal source={source} requestId={row.id}/>}
         {date(row.createdAt) && <small>أُرسل <time dateTime={row.createdAt}>{date(row.createdAt)}</time></small>}
         {date(row.closedAt) && <small>أُغلق <time dateTime={row.closedAt!}>{date(row.closedAt)}</time></small>}

@@ -39,6 +39,7 @@ export type SimulationRecord = {
   id: string; peer: string; direction: 'incoming' | 'outgoing'; status: 'pending' | 'accepted' | 'closed';
   createdAt: string; updatedAt: string; allowRematch?: boolean; celebrationKey?: string;
   closureContext?: import('./data').IntroductionClosure['context'];
+  closingMessage?: import('./data').ClosingMessage;
 };
 type World = {
   people(): PublicPerson[];

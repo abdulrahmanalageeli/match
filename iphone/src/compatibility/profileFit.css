@@ -7,7 +7,7 @@
   --pf-muted: var(--supporting-ink, #6f6369);
   --pf-wine: var(--accent-fill, #54152a);
   --pf-gold: #c2b59f;
-  --pf-ease: cubic-bezier(.22, .9, .3, 1);
+  --pf-ease: var(--nf-ease-settle, cubic-bezier(.22, .78, .28, 1));
   display: grid;
   gap: 14px;
   margin-top: 14px;

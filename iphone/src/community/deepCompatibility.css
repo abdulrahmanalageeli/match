@@ -190,7 +190,7 @@ html[data-nf-motion=reduced] .wd-deep-thread-light { display:none; }
 
 /* 2026-12 premium reading: each finding opens on a wine story card, chapters are pills,
    prompts and portraits are soft cards, progress is a row of story segments. */
-.wd-deep-experience { --dx-wine:var(--accent-fill,#54152a); --dx-blush:#f5f0f2; --dx-cream:#f5f0f2; --dx-pressed:#ebe2e6; --dx-sep:#e3d7dc; --dx-sub:#8a7880; --dx-ink:#1f1418; --dx-ease:cubic-bezier(.22,.9,.3,1); }
+.wd-deep-experience { --dx-wine:var(--accent-fill,#54152a); --dx-blush:#f5f0f2; --dx-cream:#f5f0f2; --dx-pressed:#ebe2e6; --dx-sep:#e3d7dc; --dx-sub:#8a7880; --dx-ink:#1f1418; --dx-ease:var(--nf-ease-settle,cubic-bezier(.22,.78,.28,1)); }
 .wd-deep-toolbar { border:0; min-height:46px; }
 .wd-deep-toolbar>span { padding:5px 10px; border-radius:999px; background:var(--dx-blush); color:#5d1832; font-size:.75rem; font-weight:600; }
 .wd-deep-tools { gap:6px; }
@@ -270,7 +270,7 @@ html[data-nf-motion=reduced] .wd-deep-hero, html[data-nf-motion=reduced] .wd-dee
 .wd-deep:not(.wd-deep-shared) .wd-deep-intro {
   position:relative; overflow:hidden; gap:4px; padding:18px 18px 20px; border-radius:24px;
   background:var(--accent-fill,#54152a); color:#fff; box-shadow:0 18px 36px -22px rgb(84 21 42 / .7);
-  animation:dx-hero-in .5s cubic-bezier(.22,.9,.3,1) both;
+  animation:dx-hero-in .5s var(--nf-ease-settle,cubic-bezier(.22,.78,.28,1)) both;
 }
 .wd-deep:not(.wd-deep-shared) .wd-deep-intro::after {
   content:''; position:absolute; inset:auto -30px -60px auto; width:180px; height:180px; border-radius:50%;
@@ -368,7 +368,7 @@ html[data-nf-motion=reduced] .wd-deep-intro, html[data-nf-motion=reduced] .wd-de
 .dx-gap-pulse { transform-box:fill-box; transform-origin:center; animation:dx-ping 2.4s ease-out infinite; }
 .dx-twinkle { animation:dx-twinkle 2.4s ease-in-out infinite; }
 
-.wd-deep-hero h3 { animation:dx-title .55s .1s cubic-bezier(.2,.9,.25,1) both; }
+.wd-deep-hero h3 { animation:dx-title .55s .1s var(--nf-ease-settle,cubic-bezier(.22,.78,.28,1)) both; }
 .wd-deep-story[data-direction=back] .wd-deep-hero { animation-name:dx-hero-back; }
 @keyframes dx-hero-back { from { opacity:0; transform:translateX(-24px) rotate(-1.5deg); } to { opacity:1; transform:none; } }
 @keyframes dx-hero-in { from { opacity:0; transform:translateX(24px) rotate(1.5deg); } to { opacity:1; transform:none; } }
@@ -420,8 +420,8 @@ html[data-nf-motion=reduced] .dx-scene *, html[data-nf-motion=reduced] .dx-name,
 html[data-nf-motion=reduced] .dx-thread { stroke-dashoffset:0; }
 
 /* Motion pass: arrival, a light sweep across each card, chapter openings, staggered lists, living controls */
-.wd-deep-shared .wd-deep-toolbar { animation:dx-drop .5s cubic-bezier(.2,.9,.25,1) both; }
-.wd-deep-shared .wd-deep-navigation { animation:dx-lift .55s .15s cubic-bezier(.2,.9,.25,1) both; }
+.wd-deep-shared .wd-deep-toolbar { animation:dx-drop .5s var(--nf-ease-settle,cubic-bezier(.22,.78,.28,1)) both; }
+.wd-deep-shared .wd-deep-navigation { animation:dx-lift .55s .15s var(--nf-ease-settle,cubic-bezier(.22,.78,.28,1)) both; }
 .wd-deep .wd-deep-story-copy .wd-deep-hero { overflow:hidden; }
 .wd-deep .wd-deep-story-copy .wd-deep-hero::after {
   content:''; position:absolute; z-index:3; inset:-20% auto -20% 0; width:45%; pointer-events:none;
@@ -434,10 +434,10 @@ html[data-nf-motion=reduced] .dx-thread { stroke-dashoffset:0; }
 .wd-deep-hero[data-opens] .dx-orb-peer { animation-duration:1.2s, 5.2s; }
 .wd-deep-hero .wd-deep-kind-chip { animation:dx-chip .5s .45s cubic-bezier(.34,1.56,.64,1) both; }
 .dx-person { animation:dx-chip .45s .35s cubic-bezier(.34,1.56,.64,1) both; }
-.dx-prompt { animation:dx-lift .6s .3s cubic-bezier(.2,.9,.25,1) both; }
+.dx-prompt { animation:dx-lift .6s .3s var(--nf-ease-settle,cubic-bezier(.22,.78,.28,1)) both; }
 /* topics and method arrive one row at a time */
-.wd-deep-index h3,.wd-deep-method h3 { animation:dx-title .5s cubic-bezier(.2,.9,.25,1) both; }
-.wd-deep-index-grid>button,.wd-deep-method>section { animation:dx-row .45s cubic-bezier(.2,.9,.25,1) both; }
+.wd-deep-index h3,.wd-deep-method h3 { animation:dx-title .5s var(--nf-ease-settle,cubic-bezier(.22,.78,.28,1)) both; }
+.wd-deep-index-grid>button,.wd-deep-method>section { animation:dx-row .45s var(--nf-ease-settle,cubic-bezier(.22,.78,.28,1)) both; }
 .wd-deep-index-grid>button:nth-child(1),.wd-deep-method>section:nth-of-type(1){animation-delay:.05s}
 .wd-deep-index-grid>button:nth-child(2),.wd-deep-method>section:nth-of-type(2){animation-delay:.09s}
 .wd-deep-index-grid>button:nth-child(3),.wd-deep-method>section:nth-of-type(3){animation-delay:.13s}
@@ -475,3 +475,21 @@ html[data-nf-motion=reduced] .wd-deep .wd-deep-story-copy .wd-deep-hero::after {
 .dx-prompt-ask:active { transform:scale(.95); }
 
 .dx-prompt-peer { display:flex; align-items:center; gap:5px; margin-top:6px; color:#8a7880; font-size:.76rem; font-style:normal; font-weight:600; }
+
+/* Restraint and battery: the scene's loops play a few cycles and then rest, instead of repainting forever. */
+.dx-orb-own { animation-iteration-count: 1, 3; }
+.dx-orb-peer { animation-iteration-count: 1, 3; }
+.dx-stars circle, .dx-twinkle { animation-iteration-count: 4; }
+.dx-rise { animation-iteration-count: 4; animation-fill-mode: both; }
+.dx-merge > circle:first-child { animation-iteration-count: 3; }
+.dx-bubble, .dx-dot { animation-iteration-count: 4; }
+.dx-gap-pulse { animation-iteration-count: 5; animation-fill-mode: forwards; }
+.wd-deep-next-row .wd-deep-next svg { animation-iteration-count: 3; }
+.wd-deep-couple-mark img, .wd-deep-art-mark img { animation-iteration-count: 3; }
+/* The "Luna is reading" tile pulses with a ring that only scales and fades, never a repainted shadow. */
+.wd-deep-reading { position: relative; }
+.wd-deep-reading[data-moving] { animation: none; }
+.wd-deep-reading[data-moving]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid #54152a; opacity: 0; animation: dx-reading-ring 2.2s ease-out infinite; }
+@keyframes dx-reading-ring { 0% { transform: scale(1); opacity: .45; } 100% { transform: scale(1.45); opacity: 0; } }
+@media(prefers-reduced-motion:reduce) { .wd-deep-reading[data-moving]::after { animation: none; } }
+html[data-nf-motion=reduced] .wd-deep-reading[data-moving]::after { animation: none; }

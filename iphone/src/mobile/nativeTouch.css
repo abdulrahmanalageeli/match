@@ -112,3 +112,13 @@ html[data-wd-native-touch] :where(input, textarea, select):-webkit-autofill {
 
 /* A screen following the back swipe must not widen the page or zoom it out. */
 html[data-nf-swiping] .phone-app { overflow-x: clip; }
+
+/* Headings and panels that only receive focus from the app (tabindex="-1") never draw a focus box.
+   After typing, WebKit can carry focus-visible onto the next screen's title; a touch app shows nothing there. */
+html[data-wd-native-touch] :where(h1, h2, h3, h4, p, legend, div, section, article, main, li, span, dialog)[tabindex="-1"]:focus {
+  outline: none !important;
+}
+/* The screen-reader shortcut to a message's actions stays hidden for touch, even when focus returns to it. */
+html[data-wd-native-touch][data-wd-input="touch"] .cm-accessible-actions:focus-visible {
+  position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); padding: 0; border: 0; white-space: nowrap;
+}

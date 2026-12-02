@@ -241,6 +241,8 @@ export interface CommunitySource extends ManualVerificationSource {
   notifications?(): Promise<ActivityNotification[]>;
   readNotifications?(ids: string[]): Promise<void>;
   inbox(): Promise<Connection[]>;
+  /** How quickly this member usually answers requests: only a positive, coarse bucket, or nothing. */
+  responsiveness?(memberId: string): Promise<'day' | 'days' | null>;
   requestHistoryItem?(id:string): Promise<RequestHistoryEntry | null>;
   requestHistory?(beforeId?: string): Promise<RequestHistoryEntry[]>;
   matchingExclusions?(): Promise<MatchingExclusion[]>;
@@ -468,6 +470,7 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
       }
       return inboxForTurn;
     },
+    responsiveness: async memberId => { const value = await timedRpc("marriage_responsiveness", { member_id: memberId }).catch(() => null); return value === 'day' || value === 'days' ? value : null; },
     requestHistoryItem: target => timedRpc("marriage_request_history_item", {target}),
     requestHistory: async beforeId => {
       const rows: RequestHistoryEntry[] = await (beforeId ? timedRpc("marriage_request_history_page", {before_id:beforeId}) : timedRpc("marriage_request_history", {}));

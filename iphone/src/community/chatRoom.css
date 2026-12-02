@@ -80,3 +80,5 @@
 .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-plan[data-ready] { min-height: 40px; }
 .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-plan[data-ready] .cm-journey-summary { font-size: 13px; }
 .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-head .cm-chat-person-copy small { white-space: nowrap; }
+/* The slim journey chip keeps a full 44pt touch area */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-journey-chip::before { content: ""; position: absolute; inset: -5px 0; }

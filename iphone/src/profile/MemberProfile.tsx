@@ -87,6 +87,14 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
   const [backward,setBackward]=useState(false);
   const [failed,setFailed]=useState(false);
   const [readingId,setReadingId]=useState<string>();
+  const [responsiveness,setResponsiveness]=useState<'day'|'days'|null>(null);
+  useEffect(()=>{
+    setResponsiveness(null);
+    const lookup=source?.responsiveness;if(preview||connectionId||person.isDemo||!lookup)return;
+    let live=true;
+    void lookup(person.id).then(value=>{if(live)setResponsiveness(value);}).catch(()=>{});
+    return()=>{live=false;};
+  },[person.id,person.isDemo,preview,connectionId,source]);
   const [passportOpen,setPassportOpen]=useState(false);
   useCapturePrivacy(readingId || passportOpen ? 'profile' : 'member-profile');
   const protectIdentity = nativePrivatePhoto();
@@ -224,6 +232,7 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
       </div>
     </div>
     {intent.length>0&&<p className="mp-intent-line"><Clock3 size={15} strokeWidth={1.6} aria-hidden="true"/><span>{intent.join(' · ')}</span></p>}
+    {responsiveness&&<p className="mp-intent-line mp-responsive-line"><MessageCircle size={15} strokeWidth={1.6} aria-hidden="true"/><span>الرد على طلبات التعارف: عادةً خلال {responsiveness==='day'?'يوم':'أيام قليلة'}</span></p>}
     {!preview&&primary&&<div className="mp-primary">{primary}</div>}
     {acceptedConnection && readingSource && (demoReading || liveReading) && <>
       <MotionPressButton className="mp-passport-link" onClick={()=>setReadingId(acceptedConnection)}><BookOpenCheck size={22} aria-hidden="true"/><span><strong>تحليل وُدَين المعمّق</strong><small>قراءة التوافق مع {displayName}</small></span><ArrowRight size={16} aria-hidden="true"/></MotionPressButton>

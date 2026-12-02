@@ -92,6 +92,7 @@ import { MemberTabs } from "../Home";
 import { interests } from "../compatibility/model";
 import "./recommendationSpotlight.css";
 import "./chatRoom.css";
+import "./chat-bubbles.css";
 import { spotlightReason } from "./spotlightReason";
 import { readAlertProgress } from '../notifications/alertProgress';
 import { useMemberIdentity } from '../ui/memberIdentity';

@@ -46,10 +46,12 @@ try {
     },0);
     return nodes.filter(node=>node.getClientRects().length).map(node=>{
       let surface=node;
-      while(surface.parentElement && getComputedStyle(surface).backgroundColor==='rgba(0, 0, 0, 0)') surface=surface.parentElement;
+      // Text bubbles paint their surface on ::before so grouped corners can show (chat-bubbles.css).
+      const paint=element=>{const own=getComputedStyle(element).backgroundColor;return own!=='rgba(0, 0, 0, 0)'?own:element.matches('.cm-bubble')?getComputedStyle(element,'::before').backgroundColor:own;};
+      while(surface.parentElement && paint(surface)==='rgba(0, 0, 0, 0)') surface=surface.parentElement;
       // A photo's timestamp sits on the photo's dark scrim (arrivalSurfaces.css), which no ancestor's background reports.
       const onPhoto=node.closest('.cm-message-meta') && node.closest('.cm-bubble')?.querySelector(':scope > .cm-message-photo');
-      const ink=luminance(getComputedStyle(node).color), paper=luminance(onPhoto ? 'rgb(33, 19, 27)' : getComputedStyle(surface).backgroundColor);
+      const ink=luminance(getComputedStyle(node).color), paper=luminance(onPhoto ? 'rgb(33, 19, 27)' : paint(surface));
       return {text:node.textContent,ratio:(Math.max(ink,paper)+.05)/(Math.min(ink,paper)+.05)};
     });
   });

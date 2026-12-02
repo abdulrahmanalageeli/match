@@ -1,0 +1,58 @@
+/*
+ * Message bubbles, one system for both sides.
+ * Text bubbles paint their surface on ::before (so grouped corners show) and keep the time inside,
+ * at the trailing edge, like the photo and voice bubbles already do.
+ */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self {
+  --bubble-paper: linear-gradient(172deg, #682340, var(--accent-fill) 62%) var(--accent-fill);
+}
+/* The box itself stays clear; the ::before surface carries colour and the grouped corner shapes. */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)):has(> p[dir="auto"], > .cm-deleted-message) {
+  background: transparent; border-radius: 0;
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)):has(> p[dir="auto"], > .cm-deleted-message)::before {
+  grid-area: 1 / 1 / 4 / 2; background-origin: border-box;
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)) > :is(p[dir="auto"], .cm-deleted-message) {
+  padding: 8px 14px;
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)) > :is(p[dir="auto"], .cm-deleted-message) + .cm-message-meta {
+  justify-self: end; margin: -5px 0 0; padding: 0 12px 7px;
+}
+
+/* Reply quotes: a quiet inset panel with a bar on the reading side, legible on both surfaces. */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)) > .cm-reply-quote {
+  --quote-bar: var(--rose);
+  position: relative; margin: 6px 6px 0; padding-block: 6px 7px; padding-inline: 17px 10px; border: 0;
+  border-radius: 12px; background: rgb(84 21 42 / 6%); color: var(--muted);
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)) > .cm-reply-quote::before {
+  content: ""; position: absolute; inset-block: 7px; inset-inline-start: 7px; width: 3px; border-radius: 2px; background: var(--quote-bar);
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)) > .cm-reply-quote strong { color: var(--accent-fill); font-weight: 700; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self > .cm-reply-quote {
+  --quote-bar: rgb(255 255 255 / 70%); background: rgb(255 255 255 / 13%); color: rgb(255 255 255 / 86%);
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self > .cm-reply-quote strong { color: #f7d9e2; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:has(> p[dir="auto"]) > .cm-reply-quote + p[dir="auto"] { padding-block-start: 6px; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)) > .cm-reply-quote:active { filter: brightness(.96); }
+
+/* A deleted message is an absence, not a message: an outline, no fill, on either side. */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)):has(> .cm-deleted-message)::before {
+  background: transparent; border: 1px solid rgb(84 21 42 / 15%);
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble:is(.self, :not(.self)) > .cm-deleted-message {
+  display: flex; align-items: center; gap: 6px; color: var(--muted);
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self:has(> .cm-deleted-message) .cm-message-meta { color: var(--muted); }
+
+/* Voice and view-once bubbles share the text bubble's surface. */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self:has(> .cm-voice-note, > .cm-once-photo) { background: var(--bubble-paper); background-origin: border-box; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-voice-note .cm-audio-play {
+  color: var(--accent-fill); background: #fff padding-box;
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-audio-wave { color: #fff; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-audio-wave i { opacity: .5; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-audio-wave i[data-played] { opacity: 1; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-audio-speed { color: #fff; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-bubble.self .cm-audio-caption time { color: rgb(255 255 255 / 80%); }

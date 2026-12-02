@@ -322,3 +322,24 @@ html[data-nf-motion=reduced] .wd-deep-intro, html[data-nf-motion=reduced] .wd-de
 .wd-deep-index-grid>button:active { background:#ebe2e6; }
 .wd-deep-review-list details { background:#f5f0f2; }
 .wd-deep-choice,.wd-deep-disclosure { border-color:#e3d7dc; }
+
+/* Decluttered reader: one quiet chrome row (story segments + icon tools), the card carries the chapter */
+.wd-deep-shared .wd-deep-toolbar { gap:14px; min-height:40px; padding:2px 2px 10px; }
+.wd-deep-shared .wd-deep-toolbar .wd-deep-progress { flex:1; margin:0; }
+.wd-deep-shared .wd-deep-private { display:inline-flex; align-items:center; gap:5px; padding:0; background:none; color:#8a7880; font-size:.78rem; font-weight:600; }
+.wd-deep-shared .wd-deep-toolbar .wd-deep-tools { gap:6px; flex:none; }
+.wd-deep-shared .wd-deep-toolbar .wd-deep-tools button,
+.wd-deep-shared .wd-deep-toolbar .wd-deep-tools button:last-child:not(:only-child) { width:34px; min-width:34px; height:34px; min-height:34px; padding:0; border-radius:50%; background:#f5f0f2; color:#5d1832; }
+.wd-deep-shared .wd-deep-toolbar .wd-deep-tools button[aria-pressed=true] { background:#5d1832; color:#fff; }
+.wd-deep-shared .wd-deep-toolbar .wd-deep-tools button::after { inset:-5px; }
+.wd-deep-hero .wd-deep-finding-meta .wd-deep-chapter { padding:0; background:none; color:rgb(255 255 255 / .72); font-size:.78rem; font-weight:600; }
+.wd-deep-hero .wd-deep-finding-meta>span:last-child { color:rgb(255 255 255 / .6); }
+.wd-deep-hero-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:4px; }
+.wd-deep-hero .wd-deep-hero-foot .wd-deep-couple { margin:0; }
+.wd-deep-kind-chip { display:inline-flex; align-items:center; gap:5px; flex:none; padding:4px 10px; border-radius:999px; background:rgb(255 255 255 / .14); color:#fff; font-size:.72rem; font-weight:600; }
+.wd-deep-story-copy[data-kind=incompatibility] .wd-deep-kind-chip { background:#fff; color:#5d1832; }
+.wd-deep-hero { gap:10px; padding:18px 18px 16px; }
+.wd-deep .wd-deep-story-copy .wd-deep-hero h3 { font-size:1.5rem; letter-spacing:-.3px; }
+.wd-deep-story { padding-top:4px; }
+.wd-deep-navigation { padding-top:12px; }
+.wd-deep-shared>.wd-deep-revoke>.btn-text { color:#8a7880; }

@@ -1,0 +1,73 @@
+/* Registration Luna as a native iOS screen: an inset grouped list for the answers, a large title for
+   the question, capsule controls instead of text links. Scoped to registration; compositor-only motion. */
+.wi-dialog[data-registration] .wi-hybrid[data-composed] {
+  --ios-fill: #f5f0f2; --ios-fill-pressed: #ebe2e6; --ios-sep: #e3d7dc; --ios-ink: #1f1418; --ios-sub: #8a7880;
+}
+
+/* Where you are: the topic as a quiet caption, the question list as a capsule. */
+.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-title { color: var(--ios-sub); font-size: .8125rem; font-weight: 650; letter-spacing: .1px; }
+.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-question-route-trigger.wi-question-route-trigger {
+  min-block-size: 32px; padding: 0 12px; border-radius: 999px; background: var(--ios-fill); color: var(--ios-ink);
+}
+.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-question-route-trigger .wi-topic-position { display: none; }
+.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-question-count { display: inline-flex; align-items: center; gap: 4px; color: var(--ios-ink); font-size: .8125rem; font-weight: 650; }
+.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-notes { inline-size: 32px; block-size: 32px; border-radius: 50%; background: var(--ios-fill); }
+.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-notes img { inline-size: 14px; block-size: 17px; }
+.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-notes i { inset-block-start: 1px; inset-inline-end: 1px; }
+
+/* The question: an iOS large title, its side as a small caption above it. */
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-field legend.wi-hybrid-field legend,
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-field > legend {
+  margin-block-end: 18px; color: var(--ios-ink); font-size: clamp(1.5rem, 6.6vw, 1.75rem); font-weight: 800; line-height: 1.35; letter-spacing: -.4px; text-wrap: balance;
+}
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-field-side.wi-field-side {
+  display: block; margin-block-end: 6px; color: var(--ios-sub); font-size: .8125rem; font-weight: 650; letter-spacing: 0;
+}
+
+/* Answers: one inset grouped list. Hairlines are inset from the leading edge; the choice gets a checkmark. */
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options.wi-hybrid-options {
+  gap: 0; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: var(--ios-fill);
+}
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  min-block-size: 58px; padding: 14px 18px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--ios-ink); font-size: 1.0625rem; font-weight: 500; line-height: 1.45; text-align: start;
+  transition: background-color 120ms ease-out;
+}
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option + .wi-hybrid-option { border: 0; }
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option + .wi-hybrid-option::before {
+  content: ""; position: absolute; inset-block-start: 0; inset-inline: 18px 0; block-size: 1px; background: var(--ios-sep); transform: scaleY(.5); transform-origin: top;
+}
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option:active:not(:disabled) { background: var(--ios-fill-pressed); }
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option[aria-pressed="true"] {
+  background: transparent; box-shadow: none; color: #5d1832; font-weight: 700;
+}
+/* The mark moves to the trailing edge and shows only as a checkmark, like a Settings choice list. */
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option .wi-hybrid-option-mark {
+  order: 2; inline-size: 22px; block-size: 22px; border: 0; background: none; color: #5d1832;
+}
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option[aria-pressed="true"] .wi-hybrid-option-mark { background: none; border: 0; color: #5d1832; }
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option .wi-hybrid-option-mark svg { inline-size: 20px; block-size: 20px; stroke-width: 2.6; }
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-option[aria-pressed="true"]::after { content: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-option[aria-pressed="true"] .wi-hybrid-option-mark svg {
+    animation: wi-ios-check 260ms cubic-bezier(.34,1.56,.64,1) both;
+  }
+}
+@keyframes wi-ios-check { from { opacity: 0; transform: scale(.4); } }
+
+/* Luna's help and the partner switch: capsules, not web links. */
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-card-help { margin-block-start: 16px; }
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools { justify-content: flex-start; gap: 8px; }
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools > button.wi-link {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 14px; border-radius: 999px;
+  background: var(--ios-fill); color: var(--ios-ink); font-size: .8125rem; font-weight: 650; text-decoration: none;
+  transition: transform 160ms cubic-bezier(.22,.78,.28,1);
+}
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools > button.wi-link:active { transform: scale(.96); background: var(--ios-fill-pressed); }
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools > button.wi-link svg { inline-size: 14px; block-size: 14px; color: var(--ios-sub); }
+
+/* Personality screens stack several statements: each reads as a headline, not a large title. */
+.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-field:has(.wi-answer-segment) > legend {
+  margin-block-end: 12px; font-size: 1.1875rem; font-weight: 750; line-height: 1.5; letter-spacing: -.2px;
+}

@@ -27,6 +27,7 @@ import './interview.css';
 import './luna-journey.css';
 import './luna-premium.css';
 import './luna-night.css';
+import './luna-ios.css';
 
 const number = (value: number) => value.toLocaleString('ar-SA');
 const interviewChapters = [

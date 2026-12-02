@@ -65,7 +65,7 @@ function HeroThreads({ section }: { section: DeepSection }) {
   }, []);
   return <svg ref={ref} className="wd-deep-hero-threads" data-paused={!visible || undefined} viewBox="0 0 340 176" preserveAspectRatio="none" fill="none" aria-hidden="true" key={section}>
     {paths[section].map((path, index) => <g key={index}>
-      <path className="wd-deep-thread" d={path} stroke={index ? '#d9c2a0' : '#f1c9d8'} strokeWidth="1.6" strokeLinecap="round" pathLength="100" opacity=".55"/>
+      <path className="wd-deep-thread" d={path} stroke={index ? '#e9b7c6' : '#f3d3df'} strokeWidth="1.6" strokeLinecap="round" pathLength="100" opacity=".55"/>
       <path className="wd-deep-thread-light" d={path} stroke="#fff" strokeWidth="2.2" strokeLinecap="round" pathLength="100" strokeDasharray="4 96" opacity=".8" style={{animationDelay:`${index * -4}s`}}/>
     </g>)}
   </svg>;

@@ -303,7 +303,7 @@ function Readiness({ ladder, name, g, busy, answer, choose, save, end, back }: P
     </div>
     {saved === 'not_fit' && answer === 'not_fit'
       ? <MotionPressButton className="btn-primary jl-save" disabled={busy} onClick={end}>إنهاء التعارف برسالة ختام</MotionPressButton>
-      : <MotionPressButton className="btn-primary jl-save" disabled={busy || !answer || answer === saved} onClick={save}>{busy ? 'جارٍ الحفظ…' : 'حفظ إجابتي'}</MotionPressButton>}
+      : <MotionPressButton className="btn-primary jl-save" disabled={busy || !answer || (answer === saved && saved !== 'later')} onClick={save}>{busy ? 'جارٍ الحفظ…' : 'حفظ إجابتي'}</MotionPressButton>}
     <button type="button" className="btn-text" disabled={busy} onClick={back}>رجوع</button>
   </>;
 }

@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { CheckCheck, ChevronDown, CircleAlert, CircleHelp, Fingerprint, Layers3, MessageCircle, Quote, RefreshCw, ScanLine, ShieldCheck, SlidersHorizontal } from '../BrandIcons';
+import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { CheckCheck, ChevronDown, CircleAlert, CircleHelp, Fingerprint, Layers3, MessageCircle, Quote, RefreshCw, ScanLine, Send, ShieldCheck, SlidersHorizontal } from '../BrandIcons';
 import { dimensionsForVersion, personalityPercentage, preferencePercentage, type MatchFit } from './model';
 import { readPreferenceEvidence, reciprocalTopicAgreement, type PreferenceTopicStatus } from './preference-evidence';
 import { analyzePersonality, currentPersonalityDomains, personalityDomains } from './personality-analysis';
+import { AskInChat } from '../community/chatBridge';
+import { feedback } from '../feedback/haptics';
 import './profileFit.css';
 
 /* Profile التوافق tab, below the score card: one interactive reading instead of nested PDF-like panels.
@@ -37,6 +39,11 @@ function Card({ icon, title, note, children, order, className = '' }: { icon: Re
   </section>;
 }
 
+function AskButton({ text }: { text: string }) {
+  const ask = useContext(AskInChat);
+  return ask ? <button type="button" className="pf-ask" onClick={() => { feedback('selection'); ask(text); }}><Send size={14} aria-hidden="true"/>اسأل في المحادثة</button> : null;
+}
+
 function Expand({ open, id, children }: { open: boolean; id: string; children: ReactNode }) {
   return <div id={id} className="pf-expand" data-open={open || undefined} inert={!open}><div>{children}</div></div>;
 }
@@ -55,6 +62,7 @@ function TopicRow({ id, status, version, open, toggle }: { id: string; status: S
     <Expand open={open} id={panel}>
       <p>{text}</p>
       {status !== 'missing' && definition.discussion && <blockquote className="pf-prompt"><Quote size={14} aria-hidden="true"/><span><small>سؤال يفتح الحوار</small>{definition.discussion}</span></blockquote>}
+      {status !== 'missing' && definition.discussion && <AskButton text={definition.discussion}/>}
     </Expand>
   </li>;
 }
@@ -113,6 +121,7 @@ function Insights({ items }: { items: { kind: 'strength' | 'discussion'; title: 
         <span className="pf-insight-kind">{item.kind === 'strength' ? <CheckCheck size={15} aria-hidden="true"/> : <MessageCircle size={15} aria-hidden="true"/>}{item.kind === 'strength' ? 'نقطة تقارب' : 'مساحة لفهم أعمق'}</span>
         <h4>{item.title}</h4><p>{item.interpretation}</p>
         <blockquote className="pf-prompt"><Quote size={14} aria-hidden="true"/><span>{item.prompt}</span></blockquote>
+        <AskButton text={item.prompt}/>
       </article>)}
     </div>
     {items.length > 1 && <div className="pf-dots" aria-hidden="true">{items.map((item, i) => <i key={item.kind} data-on={i === page || undefined}/>)}</div>}
@@ -159,6 +168,7 @@ function Questions({ questions, order }: { questions: string[]; order: number })
     <header className="pf-question-head"><span className="pf-tile" aria-hidden="true"><MessageCircle size={17}/></span><h3 id="pf-question-title">سؤال لبداية أوضح</h3></header>
     <div className="pf-question-body">
       <p key={index} aria-live="polite">{questions[index]}</p>
+      <AskButton text={questions[index]}/>
       {questions.length > 1 && <div className="pf-question-foot">
         <span className="pf-dots" aria-hidden="true">{questions.map((q, i) => <i key={q} data-on={i === index || undefined}/>)}</span>
         <button type="button" className="pf-shuffle" onClick={() => setIndex(value => (value + 1) % questions.length)}><RefreshCw size={15} aria-hidden="true"/>سؤال آخر</button>

@@ -57,39 +57,39 @@ const arabicDigits = new Intl.NumberFormat('ar-SA', { minimumIntegerDigits: 2, u
 const kindTone: Record<keyof typeof deepKindCopy, string> = { strength: 'strength', manageable: 'talk', incompatibility: 'decide', uncertain: 'explore' };
 
 /** Escaped text with the party letters («أ»، «ب»، «الطرف أ») shown as the two names. */
-function named(text: string, ownSide: 'أ' | 'ب', peerName: string) {
+function named(text: string, ownSide: 'أ' | 'ب', peerName: string, ownName = 'أنت') {
   return escape(text).replace(/(?:الطرف\s)?(?<![ء-ي])([أب])(?![ء-يً-ْ])/g, (_match, letter: string) =>
-    letter === ownSide ? '<span class="who own">أنت</span>' : `<span class="who peer">${escape(peerName)}</span>`);
+    letter === ownSide ? `<span class="who own">${escape(ownName)}</span>` : `<span class="who peer">${escape(peerName)}</span>`);
 }
 
-function paragraphHtml(paragraph: string, ownSide: 'أ' | 'ب', peerName: string) {
+function paragraphHtml(paragraph: string, ownSide: 'أ' | 'ب', peerName: string, ownName?: string) {
   const text = paragraph.trim();
   const label = text.match(/^(إليك|إلى [^:\n]{1,70}|لكلٍّ منكما|الطرف [أب]|فرصة بينكما|ما قد يصعب|من الآن)[:：]\s*([\s\S]+)/u);
   if (label) {
     const side = label[1].startsWith('الطرف ') ? (label[1].endsWith(ownSide) ? 'إليك' : `إلى ${peerName}`) : label[1];
-    return `<div class="aside"><b>${escape(side)}</b><p>${named(label[2], ownSide, peerName)}</p></div>`;
+    return `<div class="aside"><b>${escape(side)}</b><p>${named(label[2], ownSide, peerName, ownName)}</p></div>`;
   }
   if (text.endsWith('؟')) {
     const split = text.length > 170 ? text.match(/^([\s\S]*[.؛!:])\s+([^.؛!:]+؟)$/u) : null;
-    const prompt = (question: string) => `<div class="prompt"><span>سؤال بينكما</span><p>${named(question, ownSide, peerName)}</p></div>`;
-    return split ? `<p>${named(split[1], ownSide, peerName)}</p>${prompt(split[2])}` : prompt(text);
+    const prompt = (question: string) => `<div class="prompt"><span>سؤال بينكما</span><p>${named(question, ownSide, peerName, ownName)}</p></div>`;
+    return split ? `<p>${named(split[1], ownSide, peerName, ownName)}</p>${prompt(split[2])}` : prompt(text);
   }
-  return `<p>${named(text, ownSide, peerName)}</p>`;
+  return `<p>${named(text, ownSide, peerName, ownName)}</p>`;
 }
 
 /** Only the fresh, participant-authorized shared projection may leave the app. */
-export function deepReportDocument(value: DeepSnapshot, peerName: string, exportedAt = new Date()): string {
+export function deepReportDocument(value: DeepSnapshot, peerName: string, exportedAt = new Date(), ownName?: string): string {
   const snapshot = deepSnapshot(value);
   if (snapshot.status !== 'shared' || !snapshot.findings.length) throw Error('التقرير المشترك غير متاح للحفظ الآن.');
   const ownSide = snapshot.requestedByMe ? 'أ' : 'ب';
   const readings = reportReadings(Object.keys(deepSections).flatMap(section => snapshot.findings.filter(item => item.section === section)));
   const chapters = Object.entries(deepSections).map(([key, label]) => ({ key, label, findings: readings.filter(item => item.section === key) })).filter(chapter => chapter.findings.length);
-  const peer = escape(peerName);
+  const peer = escape(peerName), own = ownName?.trim() ? escape(ownName.trim()) : 'أنت';
   const date = escape(exportedAt.toLocaleDateString('ar-SA', { dateStyle: 'long' }));
   const kinds = (Object.keys(deepKindCopy) as (keyof typeof deepKindCopy)[]).map(kind => ({ kind, total: readings.filter(item => item.kind === kind).length })).filter(item => item.total);
   const contents = chapters.map((chapter, index) => `<li><span class="n">${arabicDigits.format(index + 1)}</span><span class="t">${chapter.label}</span><span class="c">${count.format(chapter.findings.length)}</span></li>`).join('');
   const body = chapters.map((chapter, index) => `<section class="chapter"><div class="chapter-head"><span class="n">${arabicDigits.format(index + 1)}</span><h2>${chapter.label}</h2></div>${chapter.findings.map(item =>
-    `<article class="${kindTone[item.kind]}"><div class="head"><div class="kind"><i></i>${deepKindCopy[item.kind]}</div><h3>${escape(item.title)}</h3></div>${item.body.map(paragraph => paragraphHtml(paragraph, ownSide, peerName)).join('')}</article>`).join('')}</section>`).join('');
+    `<article class="${kindTone[item.kind]}"><div class="head"><div class="kind"><i></i>${deepKindCopy[item.kind]}</div><h3>${escape(item.title)}</h3></div>${item.body.map(paragraph => paragraphHtml(paragraph, ownSide, peerName, ownName)).join('')}</article>`).join('')}</section>`).join('');
   // No remote assets, scripts, images, tracking, identifiers, private reviews, or raw evidence.
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>${deepReportTitle}</title><style>
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -148,8 +148,8 @@ a{color:#5d1832}
 footer{margin:22px 4px 0;color:#8a7880;font-size:12px}
 @media print{main{padding:0;max-width:none}body{font-size:12.5pt}}
 </style></head><body><main>
-<section class="cover"><div class="brand">وُدَين</div><span class="eyebrow">نسخة خاصة بكما</span><h1>${deepReportTitle}</h1><p class="lead">أنت و${peer} · قراءة مشتركة لما يستحق الحديث بينكما</p>
-<div class="pair"><span class="arc"></span><span class="orb own"></span><span class="orb peer"></span><span class="who-label own">أنت</span><span class="who-label peer">${peer}</span></div>
+<section class="cover"><div class="brand">وُدَين</div><span class="eyebrow">نسخة خاصة بكما</span><h1>${deepReportTitle}</h1><p class="lead">${own} و${peer} · قراءة مشتركة لما يستحق الحديث بينكما</p>
+<div class="pair"><span class="arc"></span><span class="orb own"></span><span class="orb peer"></span><span class="who-label own">${own}</span><span class="who-label peer">${peer}</span></div>
 <div class="meta"><span>${count.format(readings.length)} قراءة</span><span>${count.format(chapters.length)} محاور</span><span>${date}</span></div>
 <p class="private">تشمل هذه النسخة ما وافقتما على مشاركته فقط. لا تشخّص الشخصية ولا تتنبأ بنجاح الزواج.</p></section>
 <section class="toc"><h2>ما في هذه القراءة</h2><p class="sub">${count.format(readings.length)} قراءة في ${count.format(chapters.length)} محاور</p><ol>${contents}</ol><p class="mapping">أنت الطرف ${ownSide} · ${peer} الطرف ${ownSide === 'أ' ? 'ب' : 'أ'}</p><div class="legend">${kinds.map(item => `<span class="${kindTone[item.kind]}"><i></i>${deepKindCopy[item.kind]} · ${count.format(item.total)}</span>`).join('')}</div></section>

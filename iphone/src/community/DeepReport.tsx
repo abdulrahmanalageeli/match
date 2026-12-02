@@ -2,7 +2,8 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CircleAlert, Download, HeartHandshake, ListFilter, LockKeyhole, MessageCircle, Sparkles, X, type LucideIcon } from '../BrandIcons';
 import { deepSections, type DeepSnapshot, type DeepSection } from './deepCompatibilityModel';
 import { feedback } from '../feedback/haptics';
-import { CoupleScene, NamedText, PromptCard } from './DeepScene';
+import { CoupleScene, NamedText, PromptCard, namedPlain } from './DeepScene';
+import { readDiscussed, writeDiscussed } from './chatBridge';
 import { reportReadings, deepMethodCopy, deepResearchCopy, deepResearchUrl } from './deepReportDocument';
 
 const findingKinds: Record<DeepSnapshot['findings'][number]['kind'], { label: string; icon: LucideIcon }> = {
@@ -13,9 +14,11 @@ const findingKinds: Record<DeepSnapshot['findings'][number]['kind'], { label: st
 };
 const count = new Intl.NumberFormat('ar-SA');
 
-function FindingBody({ paragraphs, section, ownSide, peerName }: { paragraphs: string[]; section: DeepSection; ownSide: string; peerName: string }) {
+function FindingBody({ id, paragraphs, section, ownSide, peerName, ownName, discussed, onDiscussed }: {
+  id: string; paragraphs: string[]; section: DeepSection; ownSide: string; peerName: string; ownName?: string; discussed: Set<string>; onDiscussed(key: string, done: boolean): void;
+}) {
   const side = (ownSide.endsWith('ب') ? 'ب' : 'أ') as 'أ' | 'ب';
-  const named = (text: string) => <NamedText text={text} ownSide={side} peerName={peerName}/>;
+  const named = (text: string) => <NamedText text={text} ownSide={side} peerName={peerName} ownName={ownName}/>;
   const lead = paragraphs.findIndex(paragraph => !paragraph.trimEnd().endsWith('؟'));
   return <div className="wd-deep-finding-body">
     {paragraphs.map((paragraph, index) => {
@@ -33,7 +36,8 @@ function FindingBody({ paragraphs, section, ownSide, peerName }: { paragraphs: s
       if (discussion) {
         // A long reading that ends in a question keeps its prose; only the closing question becomes the prompt card.
         const split = paragraph.length > 170 ? paragraph.trimEnd().match(/^([\s\S]*[.؛!:])\s+([^.؛!:]+؟)$/) : null;
-        const prompt = <PromptCard key={index}>{named(split ? split[2] : paragraph)}</PromptCard>;
+        const question = split ? split[2] : paragraph, key = `${id}:${index}`;
+        const prompt = <PromptCard key={index} question={namedPlain(question, side, peerName, ownName)} done={discussed.has(key)} onDone={done => onDiscussed(key, done)}>{named(question)}</PromptCard>;
         return split ? <Fragment key={index}><p className={index === lead || lead < 0 ? 'wd-deep-takeaway' : undefined}>{named(split[1])}</p>{prompt}</Fragment> : prompt;
       }
 
@@ -46,9 +50,15 @@ function FindingBody({ paragraphs, section, ownSide, peerName }: { paragraphs: s
   </div>;
 }
 
-export function DeepReport({ snapshot, peerName, save, saving }: {
-  snapshot: Pick<DeepSnapshot, 'requestedByMe' | 'findings'>; peerName: string; save?(): void; saving?: boolean;
+export function DeepReport({ snapshot, peerName, ownName, scope, save, saving }: {
+  snapshot: Pick<DeepSnapshot, 'requestedByMe' | 'findings'>; peerName: string; ownName?: string; scope?: string; save?(): void; saving?: boolean;
 }) {
+  const [discussed, setDiscussed] = useState(() => scope ? readDiscussed(scope) : new Set<string>());
+  const markDiscussed = (key: string, done: boolean) => setDiscussed(current => {
+    const next = new Set(current); if (done) next.add(key); else next.delete(key);
+    if (scope) writeDiscussed(scope, next);
+    return next;
+  });
   const [selected, setSelected] = useState<string>();
   const [view, setView] = useState<'reading' | 'contents' | 'method'>('reading');
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
@@ -135,15 +145,15 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
               <span className="wd-deep-chapter">{deepSections[active.section]}</span>
               <span aria-live="polite">{count.format(position + 1)} من {count.format(sequence.length)}</span>
             </div>
-            <CoupleScene kind={active.kind} ownLabel="أنت" peerName={peerName}/>
+            <CoupleScene kind={active.kind} ownLabel={ownName ?? 'أنت'} peerName={peerName}/>
             <h3 id={`deep-finding-${active.id}`} ref={heading} tabIndex={-1}>{active.title}</h3>
             <span className="wd-deep-kind-chip"><FindingIcon size={13}/>{findingKinds[active.kind].label}</span>
           </header>
-          {active.body.length > 0 && <FindingBody paragraphs={active.body} section={active.section} ownSide={snapshot.requestedByMe?'الطرف أ':'الطرف ب'} peerName={peerName}/>}
+          {active.body.length > 0 && <FindingBody id={active.id} paragraphs={active.body} section={active.section} ownSide={snapshot.requestedByMe?'الطرف أ':'الطرف ب'} peerName={peerName} ownName={ownName} discussed={discussed} onDiscussed={markDiscussed}/>}
           {active.section === 'summary' && conversation >= 0 && <button type="button" className="wd-deep-discuss" onClick={() => go(conversation)}>انتقل إلى سؤال الحوار <ArrowLeft size={16}/></button>}
           {active.kind === 'incompatibility' && <small className="wd-deep-condition"><CircleAlert size={15}/> تعارض مع شرط أساسي · يستحق نقاشًا واضحًا بينكما</small>}
         </article>
-      </div> : view === 'contents' ? <div className="wd-deep-index"><h3 ref={heading} tabIndex={-1}>محاور تحليلكما</h3><p className="wd-deep-index-lead">{count.format(findings.length)} نقاط مشتركة.</p><div className="wd-deep-index-grid">{findings.map((item, position) => {
+      </div> : view === 'contents' ? <div className="wd-deep-index"><h3 ref={heading} tabIndex={-1}>محاور تحليلكما</h3><p className="wd-deep-index-lead">{count.format(findings.length)} نقاط مشتركة{discussed.size > 0 && ` · تحدثتما عن ${count.format([...discussed].filter(key => findings.some(item => key.startsWith(item.id + ':'))).length)} من أسئلتها`}.</p><div className="wd-deep-index-grid">{findings.map((item, position) => {
         const ItemIcon = findingKinds[item.kind].icon;
         const startsSection = findings[position - 1]?.section !== item.section;
         return <button key={item.id} type="button" data-kind={item.kind} onClick={() => go(position)}><span className="wd-deep-index-icon"><ItemIcon size={17}/></span><span>{startsSection && <small>{deepSections[item.section]}</small>}<b>{item.title}</b></span><ArrowLeft size={17}/></button>;

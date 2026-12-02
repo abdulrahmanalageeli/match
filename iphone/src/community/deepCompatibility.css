@@ -467,3 +467,9 @@ html[data-nf-motion=reduced] .dx-thread { stroke-dashoffset:0; }
 }
 html[data-nf-motion=reduced] .wd-deep-experience *, html[data-nf-motion=reduced] .wd-deep-experience *::after { animation:none !important; }
 html[data-nf-motion=reduced] .wd-deep .wd-deep-story-copy .wd-deep-hero::after { display:none; }
+
+/* Prompt actions: ask in the conversation, then tick it off */
+.dx-prompt-actions { grid-column:2; display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.dx-prompt-actions .dx-prompt-done { margin:0; }
+.dx-prompt-ask { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 13px; border:0; border-radius:999px; background:#5d1832; color:#fff; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; transition:transform .15s ease; }
+.dx-prompt-ask:active { transform:scale(.95); }

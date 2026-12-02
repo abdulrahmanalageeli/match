@@ -46,6 +46,7 @@ import { canRetryRead } from './readRecovery';
 import { useReadRecovery } from './useReadRecovery';
 import { ThreadConnection } from './ThreadConnection';
 import { DeepCompatibility } from './DeepCompatibility';
+import { AskInChat } from './chatBridge';
 import { deepTimelineIndex } from './deepCompatibilityModel';
 import './everyday.css';
 import {
@@ -1894,6 +1895,19 @@ export function Chat({
       addProfileQuote(requestedStarter);
     }
   }, [requestedStarter, canSend, recording, profileOpen, addProfileQuote]);
+  // A question chosen in the compatibility reading or the deep analysis lands in the composer, never sent on its own.
+  const [pendingPrompt, setPendingPrompt] = useState<string>();
+  useEffect(() => {
+    if (!pendingPrompt || profileOpen || !canSend || recording) return;
+    setPendingPrompt(undefined);
+    const { draft } = thread.outbox.read();
+    const text = pendingPrompt.trim();
+    if (draft.includes(text)) return;
+    const next = draft.trim() ? `${draft.trimEnd()}\n${text}` : text;
+    if (next.length > 1000) { setReplyNotice('ما فيه مساحة للسؤال. اختصر المسودة وجرّب مرة ثانية.'); return; }
+    thread.outbox.write(next);
+    requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
+  }, [pendingPrompt, profileOpen, canSend, recording, thread.outbox]);
 
   function chooseConversationPrompt(text: string) {
     const current = thread.outbox.read();
@@ -1965,6 +1979,7 @@ export function Chat({
       setSafetyBusy(false);
     }
   }
+  const askInChat = canSend && !recording ? (text: string) => { typing.stop(); setDeepOpen(false); setPendingPrompt(text); if (profileOpen) returnToChat(); } : undefined;
   function returnToChat() {
     const origin = profileIdentity.current?.querySelector<HTMLElement>('.mp-portrait');
     const swap = () => {
@@ -1983,7 +1998,7 @@ export function Chat({
     void source.noteProfileOpen?.(connection.person.id).catch(() => {});
   }
   function openFamily() { reading.remember(); typing.stop(); setFamilyOpen(true); }
-  if (profileOpen) return <MotionReveal distance={10} fromOpacity={1} axis="x" duration={280}><Profile source={source} person={connection.person} identity={profileIdentity} connectionId={connection.id} onAsk={canSend && !recording ? key => { setRequestedStarter(key); returnToChat(); } : undefined} back={returnToChat} backText="العودة للمحادثة"/></MotionReveal>;
+  if (profileOpen) return <AskInChat.Provider value={askInChat}><MotionReveal distance={10} fromOpacity={1} axis="x" duration={280}><Profile source={source} person={connection.person} identity={profileIdentity} connectionId={connection.id} onAsk={canSend && !recording ? key => { setRequestedStarter(key); returnToChat(); } : undefined} back={returnToChat} backText="العودة للمحادثة"/></MotionReveal></AskInChat.Provider>;
   if (familyOpen && source.family) return <FamilyBridgePanel initialRoom={initialRoom} initialMessage={initialMessage} source={source} connectionId={connection.id} name={connection.person.alias} onBack={() => { setFamilyOpen(false); requestAnimationFrame(() => screen.current?.querySelector<HTMLButtonElement>('.cm-guide-button')?.focus()); }}/>;
   const deepEventIndex = deepTimelineIndex(thread.rows, deepTimelineAt);
   const deepTimelineMarker = <span key="deep-analysis-timeline" ref={setDeepTimelineSlot} style={{ display: 'contents' }}/>;
@@ -2110,9 +2125,9 @@ export function Chat({
           })}
           {deepEventIndex === thread.rows.length && deepTimelineMarker}
           {source.reportChatScreenshot&&!connection.person.isDemo&&<ChatScreenshotNotice key={'screenshot-'+connection.id} source={source} requestId={connection.id}/>}
-          {deepTimelineNode}
+          <AskInChat.Provider value={askInChat}>{deepTimelineNode}</AskInChat.Provider>
       {conversationAllowed && !thread.accessDenied && connection.person.isDemo && source.profileReading
-        ? <DemoDeepReading key={connection.id} person={connection.person} read={source.profileReading} watch={source.watch} open={deepOpen && !privateHidden} onClose={()=>setDeepOpen(false)}/>
+        ? <AskInChat.Provider value={askInChat}><DemoDeepReading key={connection.id} person={connection.person} read={source.profileReading} watch={source.watch} open={deepOpen && !privateHidden} onClose={()=>setDeepOpen(false)}/></AskInChat.Provider>
         : null}
         </div>
         <div className="cm-copy-toast" role="status" aria-live="polite">{copied ? <span key={copied}><Check size={15} aria-hidden="true"/>تم نسخ النص</span> : null}</div>

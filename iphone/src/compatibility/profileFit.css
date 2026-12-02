@@ -324,3 +324,9 @@
   .phone-app .pf-sheet *, .phone-app .pf-sheet { animation: none !important; transition: none !important; }
 }
 html[data-nf-motion="reduced"] .phone-app .pf-sheet, html[data-nf-motion="reduced"] .phone-app .pf-sheet * { animation: none !important; transition: none !important; }
+
+/* Ask in the conversation */
+.phone-app .pf-ask { display:inline-flex; align-items:center; gap:6px; min-height:44px; margin-top:8px; padding:0 14px; border:0; border-radius:999px; background:var(--pf-tile); color:var(--pf-wine); font:inherit; font-size:.84rem; font-weight:700; cursor:pointer; transition:transform .15s ease; }
+.phone-app .pf-ask:active { transform:scale(.96); }
+.phone-app .pf-topic .pf-ask { margin-inline-start:18px; }
+.phone-app .pf-question .pf-ask { background:#fff; color:var(--pf-wine); margin-top:12px; }

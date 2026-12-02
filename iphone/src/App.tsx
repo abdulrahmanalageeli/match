@@ -24,6 +24,7 @@ import { DeviceUnlockOffer } from './auth/DeviceUnlockOffer';
 import { SupportContact, SupportProvider } from './help/SupportContact';
 import { createSupportSource } from './help/support';
 import { feedback } from './feedback/haptics';
+import { ViewerName } from './community/chatBridge';
 import { RoutePlaceholder } from './feedback/RoutePlaceholder';
 import { Home, MemberTabs, ProposalDetail } from "./Home";
 import {
@@ -1412,7 +1413,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   else if ((view === "main" || view === "curated" || view === "discover" || view === "inbox" || view === "chats") && source) {
     publicationScreen = view === 'main' ? 'discover' : view;
     screen = (
-      <Community
+      <ViewerName.Provider value={(demo ? sampleProfile : live?.profile)?.displayName?.trim() || undefined}><Community
         pushOwner={tester ? "tester:" + tester.session : !demo ? token : null}
         viewerGender={(demo ? sampleProfile : live?.profile)?.gender}
         key={demo ? "walkthrough-" + sampleSession : token}
@@ -1443,7 +1444,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         onChats={() => go("chats")} chatUnread={chatUnread}
         paused={demo ? samplePaused : Boolean(live?.user.paused)}
         onResume={togglePause}
-      />
+      /></ViewerName.Provider>
     );
   } else if (view === "proposal" && proposal)
     screen = (

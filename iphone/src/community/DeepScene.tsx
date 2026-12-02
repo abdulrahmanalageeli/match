@@ -1,5 +1,6 @@
-import { useId, useState, type ReactNode } from 'react';
-import { Check, MessageCircle } from '../BrandIcons';
+import { useContext, useId, type ReactNode } from 'react';
+import { Check, MessageCircle, Send } from '../BrandIcons';
+import { AskInChat } from './chatBridge';
 import { feedback } from '../feedback/haptics';
 import type { DeepSnapshot } from './deepCompatibilityModel';
 
@@ -52,24 +53,31 @@ export function CoupleScene({ kind, ownLabel, peerName }: { kind: Kind; ownLabel
 }
 
 /* Party letters in the reading («أ»، «ب»، «الطرف أ») become the names of the two of you. */
-export function NamedText({ text, ownSide, peerName }: { text: string; ownSide: 'أ' | 'ب'; peerName: string }): ReactNode {
+export function NamedText({ text, ownSide, peerName, ownName }: { text: string; ownSide: 'أ' | 'ب'; peerName: string; ownName?: string }): ReactNode {
   const parts = text.split(/((?:الطرف\s)?(?<![ء-ي])[أب](?![ء-يً-ْ]))/);
   return parts.map((part, i) => {
     const letter = part.replace('الطرف', '').trim();
     if (i % 2 === 0 || (letter !== 'أ' && letter !== 'ب')) return part;
     const mine = letter === ownSide;
-    return <b key={i} className="dx-person" data-side={mine ? 'own' : 'peer'}>{mine ? 'أنت' : peerName}</b>;
+    return <b key={i} className="dx-person" data-side={mine ? 'own' : 'peer'}>{mine ? ownName ?? 'أنت' : peerName}</b>;
   });
 }
+/** The same substitution as plain text, for a question placed in the conversation. */
+export function namedPlain(text: string, ownSide: 'أ' | 'ب', peerName: string, ownName?: string) {
+  return text.replace(/(?:الطرف\s)?(?<![ء-ي])([أب])(?![ء-يً-ْ])/g, (_match, letter: string) => letter === ownSide ? ownName ?? 'أنا' : peerName);
+}
 
-/* The closing question as something the two of you can tick off together. */
-export function PromptCard({ children, label = 'سؤال بينكما' }: { children: ReactNode; label?: string }) {
-  const [done, setDone] = useState(false);
+/* The closing question: ask it in the conversation, and tick it off once you have talked about it. */
+export function PromptCard({ children, label = 'سؤال بينكما', question, done, onDone }: { children: ReactNode; label?: string; question: string; done: boolean; onDone(next: boolean): void }) {
+  const ask = useContext(AskInChat);
   return <div className="wd-deep-discussion-prompt dx-prompt" data-done={done || undefined}>
     <span className="wd-deep-prompt-icon" aria-hidden="true"><MessageCircle size={16}/></span>
     <span className="dx-prompt-copy"><small>{label}</small>{children}</span>
-    <button type="button" className="dx-prompt-done" aria-pressed={done} onClick={() => { if (!done) feedback('success'); setDone(!done); }}>
-      <span className="dx-check" aria-hidden="true"><Check size={14}/></span>{done ? 'تحدثنا عنه' : 'تحدثنا عنه؟'}
-    </button>
+    <span className="dx-prompt-actions">
+      {ask && <button type="button" className="dx-prompt-ask" onClick={() => { feedback('selection'); ask(question); }}><Send size={14} aria-hidden="true"/>اسأل في المحادثة</button>}
+      <button type="button" className="dx-prompt-done" aria-pressed={done} onClick={() => { if (!done) feedback('success'); onDone(!done); }}>
+        <span className="dx-check" aria-hidden="true"><Check size={14}/></span>{done ? 'تحدثنا عنه' : 'تحدثنا عنه؟'}
+      </button>
+    </span>
   </div>;
 }

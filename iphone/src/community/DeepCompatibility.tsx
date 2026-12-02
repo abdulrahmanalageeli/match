@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, ChevronLeft, LockKeyhole, Sparkles } from '../BrandIcons';
 import { useMembershipAccess } from '../membership/access';
 import { deepSections, type DeepAction, type DeepAnalysisSource, type DeepSnapshot } from './deepCompatibilityModel';
 import type { WatchUpdates } from './updates';
 import { DeepReport } from './DeepReport';
+import { ViewerName } from './chatBridge';
 import { deepReportDocument, deepReportTitle } from './deepReportDocument';
 import { saveDeepReport } from './deepReportExport';
 import './deepCompatibility.css';
@@ -23,6 +24,7 @@ export function DeepCompatibility({ source, watch, connectionId, peerName, open,
   timelineTarget?: Element | null; sheet(content: ReactNode): ReactNode;
 }) {
   const membership = useMembershipAccess();
+  const viewerName = useContext(ViewerName);
   const [snapshot, setSnapshot] = useState<DeepSnapshot | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -97,7 +99,7 @@ export function DeepCompatibility({ source, watch, connectionId, peerName, open,
       const fresh = await source.request(connectionId, 'get');
       if (!mounted.current || document.hidden || current !== sequence.current) return;
       setSnapshot(fresh);
-      const html = deepReportDocument(fresh, peerName);
+      const html = deepReportDocument(fresh, peerName, new Date(), viewerName);
       authorized = true;
       await saveDeepReport(html);
     } catch (failure) {
@@ -175,7 +177,7 @@ export function DeepCompatibility({ source, watch, connectionId, peerName, open,
           <button className="btn-primary" disabled={busy} onClick={() => void act('review')}>{selected ? 'اعتماد اختيارات المشاركة' : 'عدم مشاركة أي نقطة'}</button>
         </>)}
         {status === 'shared' && snapshot && <>
-          <DeepReport snapshot={snapshot} peerName={peerName} save={() => void saveReport()} saving={saving}/>
+          <DeepReport snapshot={snapshot} peerName={peerName} ownName={viewerName} scope={connectionId} save={() => void saveReport()} saving={saving}/>
           {saveError && <p role="alert" className="wd-deep-error">{saveError}</p>}
         </>}
         {snapshot && ['requested', 'ready', 'generating', 'failed', 'review', 'shared'].includes(snapshot.status) && (snapshot.status !== 'requested' || snapshot.requestedByMe) && <Revoke busy={busy || saving} shared={snapshot.status === 'shared'} apply={() => void act('cancel')}/>}

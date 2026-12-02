@@ -32,6 +32,8 @@ export function FitDetails({ fit, profile = false }: { fit: MatchFit; profile?: 
   if (!["marriage-v1", "marriage-v2", "marriage-v3", "marriage-v4"].includes(fit.version)) return null;
   const preference = preferencePercentage(fit);
   const coverage = partialPreferenceCoverage(fit);
+  // Name what the dash is waiting for. The comparison cannot tell whose answer is missing, so it never says.
+  const missingTopics = (Array.isArray(fit.missing) ? fit.missing : []).map(id => topic(id, fit.version)?.title).filter((title): title is string => Boolean(title)).slice(0, 3);
   const hasPersonality = fit.personality?.version === 'personality-v1' || fit.personality?.version === 'personality-v2';
   const personality = personalityPercentage(fit);
   const personalityUnavailable=personality===null&&fit.personality?.complete===true;
@@ -63,7 +65,7 @@ export function FitDetails({ fit, profile = false }: { fit: MatchFit; profile?: 
         <div className="nf-score-track" aria-hidden="true"><span style={{width:`${preference ?? 0}%`}}/></div>
         <p>{preference !== null ? 'بحسب ما يهمّ كل طرف في شريك الحياة' : coverage
           ? `يمكن مقارنة ${coverage} من مواضيع التفضيلات بينكما. تظهر النسبة عند اكتمال بيانات المقارنة.`
-          : 'تظهر النسبة عند اكتمال بيانات المقارنة بينكما.'}</p>
+          : 'تظهر النسبة عند اكتمال بيانات المقارنة بينكما.'}{preference === null && missingTopics.length > 0 && <span className="nf-fit-missing"> بقيت مواضيع لم تكتمل إجاباتها عند أحدكما: {missingTopics.join('، ')}{fit.missing.length > missingTopics.length ? ' وغيرها' : ''}.</span>}</p>
         {!profile && <button type="button" className="nf-personality-explain" aria-controls={preferenceId} onClick={explainPreferences}>{preference===null?'قراءة الإجابات المتاحة':'كيف حُسبت الدرجة؟'}<CircleHelp size={15}/></button>}
       </div>
       {!profile && fit.version === 'marriage-v4' && typeof fit.partnerPersonalityFit === 'number' && Number.isInteger(fit.partnerPersonalityFit) && fit.partnerPersonalityFit >= 0 && fit.partnerPersonalityFit <= 100 &&

@@ -1,3 +1,4 @@
+import { membershipPriceLabel } from './membershipPricing';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { preload } from 'react-dom';
 import { ArrowLeft } from './BrandIcons';
@@ -209,6 +210,10 @@ export function Welcome({ onRegister, onLogin, onPrivacy, onGuide, skipOpening =
         </>}
         <button type="button" data-provider="email" onClick={() => choose('email')}>المتابعة بالبريد الإلكتروني</button>
       </div>
+      <ul className="wd-live-facts" aria-label="قبل أن تبدأ">
+        <li><strong>التكلفة</strong>التسجيل والتصفح مجانيان. العضوية المميزة اختيارية: {membershipPriceLabel()} شهريًا.</li>
+        <li><strong>من يرى ماذا</strong>يرى الأعضاء اسمك المعروض وعمرك ومدينتك ونبذتك وما تختار نشره من تفاصيل وصور. تفضيلاتك في الشريك وحوارك مع لونا يبقيان خاصَّين.</li>
+      </ul>
       <p className="wd-live-terms">نعرض عليك <button type="button" onClick={onPrivacy}>الشروط والخصوصية</button> لتراجعها قبل إنشاء الحساب.</p>
       <button type="button" className="wd-live-member" onClick={() => { setSheet(false); onLogin(); }}>لدي حساب بالفعل</button>
     </div>

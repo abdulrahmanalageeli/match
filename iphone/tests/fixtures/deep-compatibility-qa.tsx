@@ -4,6 +4,7 @@ import { Chat } from '../../src/community/Community';
 import { demoCommunity, demoProfile, type Connection } from '../../src/community/data';
 import { MembershipAccess } from '../../src/membership/access';
 import { deepSnapshot, type DeepStatus } from '../../src/community/deepCompatibilityModel';
+import { ViewerName } from '../../src/community/chatBridge';
 import '../../src/design.css';
 import '../../src/flows.css';
 import '../../src/screens.css';
@@ -89,5 +90,5 @@ function Fixture() {
   return <div className="phone-app"><div className="cm-shell">{connection ? <Chat source={source} connection={connection} back={() => {}} close={() => {}} backLabel="العودة"/> : <p>جارٍ إعداد المعاينة المحلية…</p>}</div></div>;
 }
 const root = createRoot(document.getElementById('root')!);
-root.render(<MembershipAccess.Provider value={{premium:tier !== 'free',tier,upgrade:()=>location.href='/tests/fixtures/membership-qa.html'}}><Fixture/></MembershipAccess.Provider>);
+root.render(<MembershipAccess.Provider value={{premium:tier !== 'free',tier,upgrade:()=>location.href='/tests/fixtures/membership-qa.html'}}><ViewerName.Provider value={params.get('viewer') ?? 'فهد'}><Fixture/></ViewerName.Provider></MembershipAccess.Provider>);
 if (import.meta.hot) import.meta.hot.dispose(() => root.unmount());

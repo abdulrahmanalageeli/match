@@ -275,3 +275,8 @@ html .wd-live[data-arriving] .wd-logo-shine { animation-delay: 1.6s; }
 @keyframes wl-write { to { clip-path: inset(0 0 0 0); } }
 @keyframes wl-intro-tagline { from { opacity: 0; transform: translateY(6px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes wl-intro-out { to { opacity: 0; transform: translateY(-8px); filter: blur(4px); } }
+/* Before you begin: what it costs and who sees what, said plainly before any account exists */
+.wd-live-facts { display: grid; gap: 0; margin: 14px 0 0; padding: 0; list-style: none; border-radius: 16px; background: #f5f0f2; overflow: hidden; }
+.wd-live-facts li { padding: 11px 14px; color: #6f6369; font-size: 12.5px; line-height: 1.75; text-align: start; }
+.wd-live-facts li + li { border-top: 1px solid #e3d7dc; }
+.wd-live-facts strong { display: block; color: #1f1418; font-size: 13px; font-weight: 700; }

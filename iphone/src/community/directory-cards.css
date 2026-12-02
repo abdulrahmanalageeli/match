@@ -41,8 +41,8 @@
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-name .wd-family-identity-label { gap: 3px; padding: 0; border-radius: 0; background: none; color: #782d49; font-size: 11.5px; font-weight: 700; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-name .wd-family-identity-label svg { width: 12px; height: 12px; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-name .wd-family-label-prefix { display: none; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-row-tier { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 700; line-height: 1; white-space: nowrap; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-row-tier > .wd-membership-mark { width: 14px !important; height: 14px !important; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-row-tier { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-row-tier > .wd-membership-mark { width: 18px !important; height: 18px !important; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-tier > span {
   padding-block: 2px;
   background: linear-gradient(100deg, #782d49 0 38%, #d1a676 48%, #782d49 58% 100%) 0 0 / 260% 100%;
@@ -57,20 +57,30 @@
 
 /* The percentage stands on its own: the tracker and the number, no caption. */
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { flex: none; align-self: center; width: auto; min-width: 52px; min-height: 44px; margin: -6px 0; padding: 0; border: 0; }
-/* The liquid logo at its true shape (the old row stretched it 118% × 132%), with a small tab
-   beneath it in the liquid's own burgundy: one piece with the emblem, not a sticker. */
+/* The liquid logo at its true shape (the old row stretched it 118% × 132%), and beneath it the
+   percentage set between two fine rules: champagne fading in, ending in a small rose bead. */
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { min-width: 52px; justify-items: center; align-content: center; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { transform: none; width: 42px; height: 39px; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { transform: none; width: 44px; height: 41px; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { flex-direction: column; gap: 1px; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy { align-items: center; margin: 0; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong {
-  /* A small white capsule with a foil edge in the emblem's own colours: burgundy, rose, champagne. */
-  height: 17px; padding: 0 7px; box-sizing: border-box; border: 1px solid transparent; border-radius: 9px;
-  background: linear-gradient(var(--surface, #fff), var(--surface, #fff)) padding-box,
-    linear-gradient(120deg, #8f3a58, #c98c9f 50%, #e7cfae) border-box;
-  color: #702440; font-size: 10.5px; font-weight: 800; line-height: 15px; letter-spacing: .2px;
-  box-shadow: 0 2px 6px -3px #54152a55;
+  display: inline-flex; align-items: center; gap: 4px; height: 15px;
+  color: #702440; font-size: 12px; font-weight: 800; line-height: 15px; letter-spacing: .2px;
+}
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong::before,
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong::after {
+  content: ""; flex: none; width: 11px; height: 5px; margin-top: -1px;
+  background:
+    radial-gradient(circle, #ae7786 0 1.3px, #ae778600 1.8px) right center / 5px 5px no-repeat,
+    linear-gradient(90deg, #e7cfae00, #d9b98f 55%, #c393a2) left center / 9px 1px no-repeat;
+}
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong::after { transform: scaleX(-1); }
+
+/* On the narrowest phones a name with both labels needs the room: the membership badge keeps its compact size. */
+@media (max-width: 359px) {
+  .phone-app .cm-shell .df-discovery .dr-rows .dr-row-tier { gap: 3px; font-size: 11.5px; }
+  .phone-app .cm-shell .df-discovery .dr-rows .dr-row-tier > .wd-membership-mark { width: 14px !important; height: 14px !important; }
 }
 
 /* Luna, across the full width */
@@ -89,7 +99,7 @@
 /* Whole tags only: one that does not fit wraps onto a hidden second line instead of being cut. */
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-shared { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px 5px; height: 24px; overflow: hidden; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-shared > span {
-  flex: none; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px; box-sizing: border-box;
+  flex: none; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 2px 8px 0; box-sizing: border-box;
   border: 1px solid #ead9df; border-radius: 999px; color: var(--accent-fill); font-size: 11.5px; font-weight: 600; white-space: nowrap;
 }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-bio-peek { flex: 1; min-width: 0; font-size: 13px; line-height: 1.55; color: #3a3538; }
@@ -106,6 +116,7 @@
 }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-actions .dr-row-request[data-add] { padding: 0 2px; font-size: 12.5px; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-add-logo { width: 15px; height: 15px; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-row-request[data-add] > span { padding-top: 2px; }
 
 /* وسام الجدية: a warm corner, a gold edge, and a light that walks the edge while the card is on screen. */
 @property --dr-light-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }

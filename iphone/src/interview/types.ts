@@ -22,7 +22,8 @@ export type InterviewNote = { id: string; text: string; evidence: InterviewEvide
 export type InterviewQuestion = { topic: string; text: string; suggestions: string[] };
 export type InterviewTurn = { id: string; topic: string; question: string; answer: string; skipped: boolean };
 export type InterviewChoiceHelp = { message: string } & (
-  { code: string | null } | { explanations: Record<string, string> }
+  // `nearest` ranks up to two options closest to the member's description; `code` is Luna's one proposal.
+  { code: string | null; nearest?: string[] } | { explanations: Record<string, string> }
 );
 export type InterviewDocument = {
   version: 'interview-v1';

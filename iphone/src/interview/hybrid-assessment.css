@@ -627,3 +627,10 @@ html[data-nf-keyboard] .cm-sheet.wi-context-sheet {
 }
 @keyframes wi-says-word { from { opacity: 0; transform: translateY(5px); } }
 @keyframes wi-says-avatar { from { opacity: 0; transform: scale(.6); } }
+
+/* Luna's two nearest options: each is a full-width answer the member can take with one tap. */
+.wi-choice-pair { gap: 8px; }
+.wi-choice-pair .wi-choice-near { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--hybrid-accent) 34%, transparent); border-radius: 10px; background: #fff; color: var(--hybrid-ink); font-size: .9375rem; font-weight: 600; text-align: start; }
+.wi-choice-pair .wi-choice-near svg { flex: none; color: var(--hybrid-accent); }
+.wi-choice-proposal .wi-choice-alternate { justify-self: start; min-height: 44px; text-align: start; }

@@ -312,7 +312,12 @@ function ChoiceHelp({ field, request, onChoose, disabled, shared = false, second
   const input = useRef<HTMLTextAreaElement>(null);
   const id = useId();
   const option = field.options.find(item => item.code === proposal?.code);
+  // Luna always answers a description with something to tap: one proposal, or the two nearest options.
+  const nearest = (proposal?.nearest ?? []).map(code => field.options.find(item => item.code === code)).filter((item): item is Field['options'][number] => Boolean(item));
+  const pair = proposal?.code === null ? nearest : [];
+  const alternate = option ? nearest.find(item => item.code !== option.code) : undefined;
   const needsClarification = proposal?.code === null;
+  const choose = (code: string) => { onChoose(code); setDescription(''); setClarification(''); setProposal(undefined); setOpen(false); };
   const answerText = needsClarification ? clarification : description;
 
   async function ask(mode: 'explain' | 'map') {
@@ -349,15 +354,21 @@ function ChoiceHelp({ field, request, onChoose, disabled, shared = false, second
       <div className="wi-context-sheet-body wi-choice-help" data-clarifying={needsClarification || undefined}>
         <div className="wi-choice-help-heading">
           <img src="/brand/wudayn-emblem-v2.png" width={20} height={22} alt=""/>
-          <strong>{needsClarification ? 'لونا تستوضح' : 'لونا'}</strong>
+          <strong>{needsClarification && !pair.length ? 'لونا تستوضح' : 'لونا'}</strong>
           {!explanation && <button type="button" className="wi-link" onClick={() => void ask('explain')} disabled={disabled || Boolean(busy)}>اشرحي الخيارات</button>}
         </div>
         {!explanation && !proposal && helpScenarios[field.id] && <p>{helpScenarios[field.id]}</p>}
         {explanation && <div className="wi-choice-explanations">
           <dl>{field.options.map(item => <div key={item.code}><dt>{item.label}</dt><dd>{explanation.explanations[item.code]}</dd></div>)}</dl>
         </div>}
-        {needsClarification && <p className="wi-choice-proposal" role="status">{proposal.message}</p>}
-        <label htmlFor={`${id}-answer`}>{needsClarification ? 'ردّ على لونا' : 'أو قلها بطريقتك'}</label>
+        {needsClarification && !pair.length && <p className="wi-choice-proposal" role="status">{proposal.message}</p>}
+        {pair.length > 0 && <div className="wi-choice-proposal wi-choice-pair" role="group" aria-label="أقرب خيارين لوصفك">
+          <small>أقرب خيارين لوصفك</small>
+          <p role="status">{proposal?.message}</p>
+          {pair.map(item => <MotionPressButton key={item.code} className="wi-button wi-choice-near" disabled={disabled || Boolean(busy)} onClick={() => choose(item.code)}>
+            <span>{item.label}</span><Check size={15} aria-hidden="true"/></MotionPressButton>)}
+        </div>}
+        <label htmlFor={`${id}-answer`}>{pair.length ? 'أو وضّح أكثر' : needsClarification ? 'ردّ على لونا' : 'أو قلها بطريقتك'}</label>
         <textarea ref={input} id={`${id}-answer`} rows={2} maxLength={450} value={answerText} disabled={Boolean(busy) || disabled}
           placeholder={needsClarification ? 'اكتب توضيحك هنا…' : 'اكتب اللي يناسبك…'}
           onChange={event => {
@@ -372,14 +383,10 @@ function ChoiceHelp({ field, request, onChoose, disabled, shared = false, second
           <small>اقتراح لونا</small><strong>{option.label}</strong>
           <p role="status">{proposal.message}</p>
           <div className="wi-choice-proposal-actions">
-            <MotionPressButton className="wi-button wi-button-primary" disabled={disabled || Boolean(busy)} onClick={() => {
-              onChoose(option.code);
-              setDescription('');
-              setProposal(undefined);
-              setOpen(false);
-            }}>{shared ? 'اعتمد هذا الخيار لنا' : 'استخدم هذا الخيار'}<Check size={15} aria-hidden="true"/></MotionPressButton>
+            <MotionPressButton className="wi-button wi-button-primary" disabled={disabled || Boolean(busy)} onClick={() => choose(option.code)}>{shared ? 'اعتمد هذا الخيار لنا' : 'استخدم هذا الخيار'}<Check size={15} aria-hidden="true"/></MotionPressButton>
             <button type="button" className="wi-link" onClick={() => { setProposal(undefined); input.current?.focus(); }}>تعديل الوصف</button>
           </div>
+          {alternate && <button type="button" className="wi-link wi-choice-alternate" disabled={disabled || Boolean(busy)} onClick={() => choose(alternate.code)}>أو الأقرب الثاني: {alternate.label}</button>}
         </div>}
       </div>
     </Sheet>}

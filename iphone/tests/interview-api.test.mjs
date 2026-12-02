@@ -176,8 +176,8 @@ test('Luna choice help is authorized, question-scoped, and never changes the int
   assert.deepEqual((await request({})).choiceHelp, options.choiceResult);
   assert.equal(h.calls.filter(c=>c.url.endsWith('wudayn_record_luna_help')).length,0);
   options.reviewSession='2026-11-23T00:00:00Z';
-  options.choiceResult = { message: 'تبين تكملين عملك بعد الزواج.', code: 'A' };
-  assert.deepEqual((await request({ answer: 'أبي أستمر بشغلي. رقمي ٠٥٥١٢٣٤٥٦٧', gender: 'man' })).choiceHelp, options.choiceResult);
+  options.choiceResult = { message: 'تبين تكملين عملك بعد الزواج.', code: 'A', closest: 'A', alternate: null };
+  assert.deepEqual((await request({ answer: 'أبي أستمر بشغلي. رقمي ٠٥٥١٢٣٤٥٦٧', gender: 'man' })).choiceHelp, { message: 'تبين تكملين عملك بعد الزواج.', code: 'A', nearest: ['A'] });
   const record=h.calls.find(c=>c.url.endsWith('wudayn_record_luna_help'));
   assert.equal(record.session_started,options.reviewSession);
   assert.equal(record.question,'هل ترغبين في العمل بعد الزواج؟');
@@ -190,17 +190,29 @@ test('Luna choice help is authorized, question-scoped, and never changes the int
   assert.equal(sent.store, false);
   assert.equal(data.question, 'هل ترغبين في العمل بعد الزواج؟');
   assert.equal(data.answer, 'أبي أستمر بشغلي. رقمي [تفصيل حساس محجوب]');
-  options.choiceResult = { message: 'هل تميلين للعمل أو تفضلين تتركين القرار للظروف؟', code: null };
-  assert.deepEqual((await request({ answer: 'ما أدري.' })).choiceHelp, options.choiceResult);
-  options.choiceResult = { message: 'تفضلين ترك القرار للظروف.', code: 'C' };
-  assert.deepEqual((await request({ answer: 'على حسب الاتفاق.', priorAnswer: 'ما أدري. رقمي ٠٥٥١٢٣٤٥٦٧' })).choiceHelp, options.choiceResult);
+  // Torn between two options: both come back to tap, with the difference stated instead of a question.
+  options.choiceResult = { message: 'إذا عندك خطة للعمل فالأقرب الاستمرار، وإذا تنتظرين الاتفاق فالأقرب ترك القرار للظروف.', code: null, closest: 'C', alternate: 'A' };
+  assert.deepEqual((await request({ answer: 'ما أدري.' })).choiceHelp, { message: options.choiceResult.message, code: null, nearest: ['C', 'A'] });
+  // A model that still asks back never leaves the member with only a question.
+  options.choiceResult = { message: 'هل تميلين للعمل أو تفضلين تتركين القرار للظروف؟', code: null, closest: 'C', alternate: 'A' };
+  assert.deepEqual((await request({ answer: 'ما أدري.' })).choiceHelp, { message: 'وصفك قريب من هذين الخيارين. اختر الأقرب لك.', code: null, nearest: ['C', 'A'] });
+  // The second description of the same question is always decided.
+  assert.deepEqual((await request({ answer: 'يمكن.', priorAnswer: 'ما أدري. رقمي ٠٥٥١٢٣٤٥٦٧' })).choiceHelp, { message: 'هذا أقرب خيار لوصفك. راجعه واعتمده إذا يناسبك.', code: 'C', nearest: ['C', 'A'] });
   assert.match(JSON.parse(h.modelCalls.at(-1).request.messages[1].content).priorAnswer, /تفصيل حساس محجوب/);
-  options.choiceResult = { message: 'code = C.', code: 'C' };
+  assert.match(h.modelCalls.at(-1).request.messages[0].content, /لا أن تستجوبه/);
+  assert.deepEqual(h.modelCalls.at(-1).request.response_format.json_schema.schema.required, ['message', 'code', 'closest', 'alternate']);
+  // One near option and no proposal: it becomes the proposal.
+  options.choiceResult = { message: 'تفضلين ترك القرار للظروف.', code: null, closest: 'C', alternate: null };
+  assert.deepEqual((await request({ answer: 'على حسب الاتفاق.' })).choiceHelp, { message: 'تفضلين ترك القرار للظروف.', code: 'C', nearest: ['C'] });
+  options.choiceResult = { message: 'code = C.', code: 'C', closest: 'C', alternate: null };
   assert.deepEqual((await request({ answer: 'على حسب الاتفاق.' })).choiceHelp, {
-    code: 'C', message: 'هذا أقرب خيار لوصفك. راجعه واعتمده إذا يناسبك.',
+    code: 'C', nearest: ['C'], message: 'هذا أقرب خيار لوصفك. راجعه واعتمده إذا يناسبك.',
   });
+  // Off-topic words get a plain reply and no invented option.
+  options.choiceResult = { message: 'كلامك عن موضوع ثاني. اقرئي شرح الخيارات واختاري الأقرب.', code: null, closest: null, alternate: null };
+  assert.deepEqual((await request({ answer: 'الجو حلو اليوم.' })).choiceHelp, { message: options.choiceResult.message, code: null, nearest: [] });
   await assert.rejects(request({ priorAnswer: 'ما أدري.' }), { status: 400 });
-  options.choiceResult = { message: 'رمز غير مسموح', code: 'Z' };
+  options.choiceResult = { message: 'رمز غير مسموح', code: 'Z', closest: null, alternate: null };
   await assert.rejects(request({ answer: 'أبي أستمر بشغلي.' }), { status: 503 });
   await assert.rejects(request({ fieldId: 'profile:city', answer: 'الرياض' }), { status: 400 });
   options.limited = true;

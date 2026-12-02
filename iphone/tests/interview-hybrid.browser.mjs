@@ -181,8 +181,8 @@ try {
         return route.fulfill({ json: { document: null, revision: snapshot.revision, choiceHelp: !payload.answer
           ? { message: 'الخيارات تختلف في قرارك بشأن الأطفال.', explanations: { A: 'الإنجاب جزء من خطتك.', B: 'تفضّل حياة بدون أطفال.', C: 'تحتاج وقتًا لتحديد رغبتك.' } }
           : payload.answer === 'ما أدري'
-            ? { message: 'تقصد إنك محتار أو إنك ما تبي أطفال؟', code: null }
-            : { message: 'وصفت قرارًا ما حسمته إلى الآن.', code: 'C' } } });
+            ? { message: 'إذا تبي وقت للتفكير فالأقرب «لم أحسم»، وإذا ما تبي أطفال فالأقرب الثاني.', code: null, nearest: ['C', 'B'] }
+            : { message: 'وصفت قرارًا ما حسمته إلى الآن.', code: 'C', nearest: ['C', 'A'] } } });
       default: throw Error('Unexpected interview action: ' + payload.action);
     }
     return route.fulfill({ json: snapshot });
@@ -266,12 +266,20 @@ try {
   const map = helpSheet.getByRole('button', { name: 'اقترحي أقرب خيار' });
   await description.fill('ما أدري');
   await map.click();
-  await helpSheet.getByText('تقصد إنك محتار أو إنك ما تبي أطفال؟').waitFor();
+  // Luna never answers a description with only a question: the two nearest options are there to tap.
+  const pair = helpSheet.getByRole('group', { name: 'أقرب خيارين لوصفك' });
+  await pair.waitFor();
+  assert.equal(await pair.getByRole('button').count(), 2);
+  assert.equal(await helpSheet.getByText('لونا تستوضح').count(), 0);
+  assert((await pair.getByRole('button').evaluateAll(buttons => buttons.every(button => button.getBoundingClientRect().height >= 44))), 'near options are full tap targets');
+  await page.screenshot({ path: resolve(output, 'choice-help-pair-390.png') });
   const accept = helpSheet.getByRole('button', { name: 'استخدم هذا الخيار' });
   assert.equal(await accept.count(), 0);
-  await helpSheet.getByLabel('ردّ على لونا').fill('ممكن، لكن لسه ما حسمت قراري');
+  assert.equal(draft[firstId], undefined, 'Showing near options never writes to the draft');
+  await helpSheet.getByLabel('أو وضّح أكثر').fill('ممكن، لكن لسه ما حسمت قراري');
   await helpSheet.getByRole('button', { name: 'إرسال التوضيح' }).click();
   await accept.waitFor();
+  assert.equal(await helpSheet.getByRole('button', { name: /^أو الأقرب الثاني/ }).count(), 1, 'the runner-up stays one tap away');
   await page.screenshot({ path: resolve(output, 'choice-help-390.png') });
   assert.equal(draft[firstId], undefined, 'A proposed option never writes to the draft');
   await accept.click();

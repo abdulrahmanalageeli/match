@@ -112,3 +112,52 @@
 @keyframes wi-moon-rise { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
 @keyframes wi-moon-leave { to { opacity: 0; transform: translate3d(0, -60px, 0) scale(.9); } }
 @keyframes wi-moon-settle { to { opacity: 0; transform: translate3d(0, 10px, 0); } }
+
+/* The night-sky reveal before the review. Transform and opacity only. */
+.wi-reveal {
+  position: fixed; inset: 0; z-index: 40; isolation: isolate; overflow: hidden auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; box-sizing: border-box;
+  padding: max(28px, calc(env(safe-area-inset-top) + 16px)) 28px max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  background: #24080f; color: #fff; color-scheme: dark; text-align: center; cursor: default;
+}
+.wi-reveal > .wi-night-sky { position: fixed; z-index: -1; }
+.wi-reveal-moon { position: relative; flex: none; display: grid; place-items: center; block-size: clamp(96px, 16vh, 140px); }
+.wi-reveal .wi-reveal-moon img { position: relative; display: block; block-size: clamp(84px, 14vh, 128px); inline-size: auto; max-inline-size: none; aspect-ratio: 347 / 460; object-fit: contain; filter: drop-shadow(0 0 28px #ffb9cc55); }
+.wi-reveal-moon .wi-moon-halo { inline-size: clamp(150px, 26vh, 200px); }
+.wi-reveal-head { display: grid; gap: 4px; margin-block: 14px 22px; }
+.wi-reveal-head h2 { margin: 0; color: #fff; font-size: clamp(1.5rem, 7vw, 1.75rem); font-weight: 800; line-height: 1.4; letter-spacing: -.3px; outline: none; }
+.wi-reveal-lines { flex: 1 0 auto; display: grid; align-content: start; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.wi-reveal-lines li { display: grid; gap: 3px; }
+.wi-reveal-lines li[data-first-mirror] { margin-block-start: 8px; }
+.wi-reveal-lines small { color: #e9b7c6; font-size: .8125rem; font-weight: 600; }
+.wi-reveal-lines .wi-reveal-section { margin-block-end: 6px; color: #c99aab; font-size: .75rem; font-weight: 700; letter-spacing: .3px; }
+.wi-reveal-lines span { color: #fff; font-size: 1.125rem; font-weight: 650; line-height: 1.65; text-wrap: balance; }
+.wi-reveal-foot { flex: none; display: grid; place-items: center; min-block-size: 56px; margin-block-start: 22px; }
+.wi-reveal-hint { color: #b98d9d; font-size: .8125rem; }
+.wi-reveal-next {
+  inline-size: 100%; min-block-size: 56px; border: 0; border-radius: 28px; background: #f8efe9; color: #46121f;
+  font: inherit; font-size: 1.0625rem; font-weight: 800; box-shadow: 0 10px 26px #0000003d; cursor: pointer;
+}
+.wi-reveal-next:focus-visible { outline: 2px solid #f8efe9; outline-offset: 3px; }
+@media (max-height: 640px) {
+  .wi-reveal-moon { block-size: 76px; }
+  .wi-reveal .wi-reveal-moon img { block-size: 70px; }
+  .wi-reveal-head { margin-block: 8px 14px; }
+  .wi-reveal-lines { gap: 12px; }
+  .wi-reveal-lines span { font-size: 1.0625rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-reveal { animation: wi-night-in .7s ease-out both; }
+  html:not([data-nf-motion=reduced]) .wi-reveal .wi-night-stars { animation: wi-night-drift 70s linear infinite, wi-night-twinkle 3.4s ease-in-out infinite; }
+  html:not([data-nf-motion=reduced]) .wi-reveal .wi-night-stars-far { animation-delay: 0s, 1.6s; animation-duration: 110s, 4.2s; }
+  html:not([data-nf-motion=reduced]) .wi-reveal-moon img { animation: wi-moon-arrive 1.2s cubic-bezier(.22,1,.36,1) both, wi-moon-float 10s ease-in-out 1.2s infinite; }
+  html:not([data-nf-motion=reduced]) .wi-reveal-moon .wi-moon-halo { animation: wi-moon-halo 5s ease-in-out infinite; }
+  html:not([data-nf-motion=reduced]) .wi-reveal-head > * { animation: wi-moon-rise .8s cubic-bezier(.32,.72,0,1) backwards; animation-delay: .35s; }
+  html:not([data-nf-motion=reduced]) .wi-reveal-head > h2 { animation-delay: .5s; }
+  html:not([data-nf-motion=reduced]) .wi-reveal-lines li { animation: wi-reveal-line .9s cubic-bezier(.22,.78,.28,1) both; }
+  html:not([data-nf-motion=reduced]) .wi-reveal-foot > * { animation: wi-moon-rise .6s cubic-bezier(.32,.72,0,1) both; }
+  html:not([data-nf-motion=reduced]) .wi-reveal-hint { animation-delay: 2.4s; }
+  html:not([data-nf-motion=reduced]) .wi-reveal[data-leaving] { animation: wi-night-out .55s ease-in forwards; }
+  html:not([data-nf-motion=reduced]) .wi-reveal[data-leaving] .wi-reveal-moon img { animation: wi-moon-leave .5s cubic-bezier(.4,0,1,1) forwards; }
+}
+@keyframes wi-reveal-line { from { opacity: 0; transform: translate3d(0, 12px, 0); filter: blur(4px); } }

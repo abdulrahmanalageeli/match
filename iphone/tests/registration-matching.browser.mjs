@@ -154,6 +154,11 @@ async function register(browser, gender) {
       const id = await page.locator('.wi-question-route').getAttribute('data-active-field');
       await card.locator('.wi-hybrid-field[data-field-id="' + id + '"] :is(.wi-hybrid-option,.wi-answer-segment)').first().press('Space');
     }
+    // Luna first reads the member back on the night sky, then the review opens with the same reading.
+    const reveal = page.getByRole('dialog',{name:/^قراءتي لك يا /});
+    await reveal.waitFor();
+    await reveal.getByRole('button',{name:/لوحتك كاملة$/}).click();
+    await reveal.waitFor({state:'detached'});
     // The review opens with Luna's reading, addressed to the member.
     await page.locator('.wi-portrait-closing[data-reading]').getByText(/^قراءتي لك يا /).waitFor();
     const carryProfile = page.locator('.wi-profile-carry-choice input');

@@ -6,7 +6,7 @@ import { OpeningWords } from './OpeningWords';
 import { resolvePartnerDefaults } from './partnerDefaults';
 import { portraitLines } from './personalPortrait';
 import { lunaLine, traitDomainOf, traitMirrors, type LunaLine } from './lunaVoice';
-import { PortraitCard, PortraitClosing, portraitOf, portraitPhrase } from './PortraitCard';
+import { LunaReveal, PortraitCard, PortraitClosing, portraitOf, portraitPhrase } from './PortraitCard';
 import { assessmentReviewPairs } from './assessmentReview';
 import { AssessmentReview, useAssessmentReviews } from './AssessmentReviewPanel';
 import { AnswerScale } from './AnswerScale';
@@ -868,6 +868,11 @@ export function HybridAssessment({
         return field && option ? portraitPhrase({ field, option, kind: 'self' }).replace(/^وفي [^:]+: /, '') : undefined;
       },
     }) : undefined;
+  // Arriving at the review in registration, Luna first reads the member back on the night sky. Once per visit.
+  const [revealSeen, setRevealSeen] = useState(false);
+  const readingMirrors = headerBack && !historical && !manualCatalog ? traitMirrors(choices, gender, unsaid) : undefined;
+  const readingLines = portraitOf(fields, choices, unsaid, []);
+  const revealing = composed && headerBack && !card && !revealSeen && readingMirrors !== undefined && readingLines.length > 0;
   const editTraits = (domain: string) => {
     const field = fields.find(item => traitDomainOf(item.id) === domain);
     if (field) pickQuestion(field);
@@ -996,7 +1001,7 @@ export function HybridAssessment({
         {savedArrangement && splitChoice && <div className="wi-question-tools">{splitChoice}</div>}
       </div> : <>
         {composed && <PortraitClosing gender={gender} total={fields.length} name={headerBack ? name : undefined}
-          mirrors={headerBack && !historical && !manualCatalog ? traitMirrors(choices, gender, unsaid) : undefined}
+          mirrors={readingMirrors}
           onEditTrait={disabled ? undefined : editTraits}
           lines={portraitOf(fields, choices, unsaid, [])}/>}
         <p className="wi-lead">{composed ? 'أي سطر ما يمثّلك، عدّله من إجاباتك تحت.' : 'تقدر تراجع أي إجابة وتعدّلها قبل الاعتماد.'}</p>
@@ -1020,7 +1025,9 @@ export function HybridAssessment({
       lines={portraitOf(fields, choices, new Set([...pendingIds, ...implicitPartner]), answeredOrder.current)}
       onEdit={id => { const field = fields.find(item => item.id === id); if (field) pickQuestion(field); }}/>}
     {composed && reviewHelp}
-    {actionRegion ? createPortal(actions, actionRegion) : !composed && actions}
+    {revealing && <LunaReveal lines={readingLines} gender={gender} name={name} mirrors={readingMirrors ?? []}
+      onDone={() => { setRevealSeen(true); window.requestAnimationFrame(() => heading.current?.focus({preventScroll:true})); }}/>}
+    {revealing ? null : actionRegion ? createPortal(actions, actionRegion) : !composed && actions}
     {card && (notesRegion === undefined ? suggestionsReview : notesRegion ? createPortal(suggestionsReview, notesRegion) : null)}
   </section>;
 }

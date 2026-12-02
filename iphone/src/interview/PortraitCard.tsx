@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from '../community/Sheet';
 import { ChevronDown, Pencil } from '../BrandIcons';
+import { feedback } from '../feedback/haptics';
 import './portrait-card.css';
 
 type Option = { code: string; label: string };
@@ -213,4 +214,68 @@ export function PortraitClosing({ lines, total, gender, name, mirrors, onEditTra
     </div>}
     {counted.length > 0 && <p className="wi-portrait-traits">{counted.join('، و')}.</p>}
   </section>;
+}
+
+/**
+ * The night-sky reveal: before the review, Luna reads the member back on the sky she opened with.
+ * Her lines arrive one at a time; a tap brings the rest at once. Nothing here is new information:
+ * it is the member's own sentences and their own ratings said back, then the review to edit them.
+ */
+export function LunaReveal({ lines, gender, name, mirrors, onDone }: {
+  lines: readonly PortraitLine[]; gender?: string; name?: string;
+  mirrors: readonly { domain: string; title: string; text: string }[];
+  onDone: () => void;
+}) {
+  const own = lines.filter(line => line.kind === 'self');
+  const spoken = [
+    ...essentials.flatMap(id => own.filter(line => topicOf(line) === id)).slice(0, 3)
+      .map(line => ({ key: line.field.id, label: undefined as string | undefined, text: portraitPhrase(line).replace(/^وفي [^:]+: /, '') })),
+    ...mirrors.slice(0, 3).map(item => ({ key: item.domain, label: item.title, text: item.text })),
+  ];
+  const instant = still();
+  const [shown, setShown] = useState(instant ? spoken.length : 0);
+  const [leaving, setLeaving] = useState(false);
+  const anchor = useRef<HTMLSpanElement>(null), heading = useRef<HTMLHeadingElement>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setHost(anchor.current?.closest('dialog') ?? document.body), []);
+  useEffect(() => { if (host) heading.current?.focus({ preventScroll: true }); }, [host]);
+  useEffect(() => {
+    if (shown >= spoken.length) return;
+    const timer = window.setTimeout(() => setShown(count => count + 1), shown === 0 ? 1500 : 1100);
+    return () => window.clearTimeout(timer);
+  }, [shown, spoken.length]);
+  useEffect(() => { if (shown === spoken.length && spoken.length && !instant) feedback('success'); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  const finish = () => {
+    if (leaving) return;
+    if (instant) { onDone(); return; }
+    setLeaving(true);
+    window.setTimeout(onDone, 560);
+  };
+  const complete = shown >= spoken.length;
+  const firstMirror = spoken.findIndex(item => item.label);
+  return <>
+    <span ref={anchor} hidden/>
+    {host && createPortal(<section className="wi-reveal" role="dialog" aria-modal="true" aria-labelledby="wi-reveal-title"
+      data-leaving={leaving || undefined} onClick={() => { if (!complete) setShown(spoken.length); }}>
+      <div className="wi-night-sky" aria-hidden="true"><span className="wi-night-stars"/><span className="wi-night-stars wi-night-stars-far"/></div>
+      <div className="wi-reveal-moon" aria-hidden="true"><span className="wi-moon-halo"/><img src="/brand/sculptures/luna.webp" width="347" height="460" alt="" decoding="async"/></div>
+      <header className="wi-reveal-head">
+        <span className="wi-moon-name">لونا</span>
+        <h2 id="wi-reveal-title" ref={heading} tabIndex={-1}>{name ? `قراءتي لك يا ${name}` : 'قراءتي لك'}</h2>
+      </header>
+      <ol className="wi-reveal-lines" aria-live="polite">
+        {spoken.slice(0, shown).map((item, index) => <li key={item.key} data-first-mirror={index === firstMirror || undefined}>
+          {index === 0 && !item.label && <small className="wi-reveal-section">بكلامك</small>}
+          {index === firstMirror && <small className="wi-reveal-section">{gender === 'woman' ? 'وكما وصفتِ نفسك' : 'وكما وصفت نفسك'}</small>}
+          {item.label && <small>{item.label}</small>}
+          <span>{item.text}.</span>
+        </li>)}
+      </ol>
+      <footer className="wi-reveal-foot" data-ready={complete || undefined}>
+        {complete
+          ? <button type="button" className="wi-reveal-next" onClick={event => { event.stopPropagation(); finish(); }}>{gender === 'woman' ? 'شوفي لوحتك كاملة' : 'شوف لوحتك كاملة'}</button>
+          : <span className="wi-reveal-hint">{gender === 'woman' ? 'اضغطي لعرض الباقي' : 'اضغط لعرض الباقي'}</span>}
+      </footer>
+    </section>, host)}
+  </>;
 }

@@ -15,7 +15,7 @@ import { LogoHero } from './LogoHero';
 import { JourneyPreview, type JourneyStage } from './JourneyPreview';
 import { flushSync } from 'react-dom';
 import { MensPhotoChoice } from './MensPhotoChoice';
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject, type TouchEvent as ReactTouchEvent } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCheck, ChevronLeft, Feather, HeartHandshake, LockKeyhole, MapPin, Pencil, ShieldCheck, Sparkles, UserRound, UsersRound, X } from "../BrandIcons";
 import { Brand } from "../Brand";
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
@@ -891,6 +891,54 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const showManualAssessment = !editing && chapter.key === 'compatibility' && consents.assessment && !assessmentApproved &&
     (demo || preview || (fallbackAvailable && assessmentPath === 'questions'));
   const formBlocked = busy || leaving || photoBusy || checkingDevice || chooseRecovery || storageState === 'loadError';
+  // Registration carries the member forward: a single-choice answer that completes its screen moves on by
+  // itself, and a horizontal swipe does exactly what «متابعة» or «رجوع» does (same checks, same transitions).
+  const slideNow = useRef(slideStep); slideNow.current = slideStep;
+  const advanceTimer = useRef<number | undefined>(undefined);
+  const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
+  useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
+  const guided = !editing && !editorHome && usesSteps && chapter.key !== 'review';
+  /** Choices that open more choices, allow several answers, or lead to an upload never advance on their own. */
+  const holdsScreen = '.nf-choice-shortcuts, .nf-tone-choices[aria-label="درجات البشرة المقبولة"], .nf-language-chips, .nf-criterion-checks, .nf-photo-mode, .compat-perspective, [data-no-advance]';
+  function answerTapped(event: ReactMouseEvent) {
+    if (!guided) return;
+    const control = (event.target as HTMLElement).closest<HTMLElement>('button[aria-pressed], [role=radio]');
+    const scope = control?.closest<HTMLElement>('.wd-slide-content');
+    if (!control || !scope || control.closest(holdsScreen)) return;
+    const at = slideNow.current;
+    window.clearTimeout(advanceTimer.current);
+    advanceTimer.current = window.setTimeout(() => {
+      const now = slideNow.current;
+      if (!at || !now || now.chapter !== at.chapter || now.index !== at.index || !now.ready) return;
+      if (!control.isConnected || (control.getAttribute('aria-pressed') ?? control.getAttribute('aria-checked')) !== 'true') return;
+      const shown = (node: Element) => (node as HTMLElement).offsetParent !== null;
+      const questions = [...scope.querySelectorAll('[role=group], [role=radiogroup]')].filter(group => shown(group) && group.querySelector('button[aria-pressed], [role=radio]'));
+      const typing = [...scope.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea')].some(shown);
+      if (questions.length !== 1 || typing || document.querySelector('dialog[open]')) return;
+      form.current?.requestSubmit();
+    }, 420);
+  }
+  function swipeStart(event: ReactTouchEvent) {
+    swipe.current = null;
+    if (!guided || event.touches.length !== 1) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('input, textarea, select, [contenteditable], dialog, [role=dialog], [data-no-swipe]')) return;
+    for (let node: HTMLElement | null = target; node && node !== event.currentTarget; node = node.parentElement)
+      if (node.scrollWidth > node.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(node).overflowX)) return;
+    const touch = event.touches[0];
+    swipe.current = { x: touch.clientX, y: touch.clientY, t: performance.now() };
+  }
+  function swipeEnd(event: ReactTouchEvent) {
+    const start = swipe.current; swipe.current = null;
+    if (!start || formBlocked) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.7 || performance.now() - start.t > 700) return;
+    window.clearTimeout(advanceTimer.current);
+    // Right to left: the next screen sits to the left, so a rightward swipe moves on and a leftward one goes back.
+    if (dx > 0) form.current?.requestSubmit();
+    else if (idx > 0 || (slideNow.current?.index ?? 0) > 0) goBack();
+  }
   // In registration Luna's chapter is the conversation itself: it opens as soon as the step does.
   const lunaChapter = !editing && chapter.key === 'compatibility' && Boolean(interviewAuth) && !demo && !preview;
   const lunaOpened = useRef(false);
@@ -940,7 +988,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
       <div className="nf-intake-main">
        {editing && draftNotices}
        {editorHome ? <ProfileStudio matchingNote={matchingNote} answers={p} photoUrl={portraitChange===null?null:portraitChange?.url} portraitSource={portraitSource} withCompatibility={includeCompatibility} busy={formBlocked} changed={changedSections} open={(step,part) => move(step,false,part)} review={() => move('review')}/> : <>
-        <form className="nf-intake-form" onSubmit={submit} ref={form} noValidate>
+        <form className="nf-intake-form" onSubmit={submit} ref={form} noValidate onClick={answerTapped} onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
           <div className="nf-intake-content" data-nf-intake-scroll={!editing || undefined}>
           {!editing && <>
             {chapter.key !== 'identity' && familyLine}
@@ -1003,6 +1051,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               {criteriaSteps && <CriteriaSteps ref={basicSlides} key={`criteria:${interviewRevision}`} reviewing={draft.returnToReview} feedback={error}
                 confirmedKeys={confirmedProfileProposals.current.filter(item=>item.fieldId.startsWith('partnerCriteria.')).map(item=>item.fieldId.slice('partnerCriteria.'.length))}
                 required={includeCompatibility} value={p.partnerCriteria} sensitiveAllowed={consents.sensitiveProfile} gender={p.gender} basics={p.marriageBasics}
+                onBasics={patch => update({ marriageBasics: { ...p.marriageBasics, ...patch } })}
                 onChange={partnerCriteria => update({ partnerCriteria })}
                 onProgress={(index, total, ready) => setSlideStep({ chapter: 'criteria', index, total, ready })}
                 extra={p.personalityVersion === 'personality-v2' ? { title: p.gender === 'man' ? 'وش ترتاح له في شخصية شريكتك؟' : 'وش ترتاح له في شخصية شريكك؟', note: 'اختياري. حدّد ما يهمك فقط.', node: <PartnerTraitFields p={p} update={update}/> } : undefined}/>}

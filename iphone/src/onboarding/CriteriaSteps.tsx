@@ -3,10 +3,9 @@ import { flushSync } from 'react-dom';
 import { criterionLabels, requiredPartnerCriteria, validPartnerCriteria, type MarriageBasics, type PartnerCriteria } from '../compatibility/marriage';
 import { feedback as haptic } from '../feedback/haptics';
 import { LogoHero } from './LogoHero';
-import { LockKeyhole } from '../BrandIcons';
+import { ChevronLeft, LockKeyhole } from '../BrandIcons';
 import { PartnerCriteriaFields } from './MarriageFields';
 import { prefersReducedMotion, viewTransitionStarter, focusAfterFrame, type SignupSlidesHandle } from './SignupBasicsSlides';
-import { arabicNumber } from './draft';
 
 type Criterion = keyof PartnerCriteria;
 /** The order members meet the criteria in: the same order as the criteria page. */
@@ -60,7 +59,7 @@ export function criterionIssue(key: Criterion, value: PartnerCriteria, basics: M
 }
 
 type Props = {
-  value?: PartnerCriteria; basics?: MarriageBasics; gender?: string; sensitiveAllowed: boolean; required: boolean; reviewing: boolean;
+  value?: PartnerCriteria; basics?: MarriageBasics; onBasics?: (patch: Partial<MarriageBasics>) => void; gender?: string; sensitiveAllowed: boolean; required: boolean; reviewing: boolean;
   confirmedKeys: string[]; feedback?: { criterion?: Criterion; text: string } | null;
   onChange: (value: PartnerCriteria) => void;
   onProgress?: (index: number, total: number, ready: boolean) => void;
@@ -70,7 +69,7 @@ type Props = {
 
 /** Partner criteria, one criterion per screen, pushing like the rest of registration. */
 export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function CriteriaSteps(
-  { value = {}, basics, gender, sensitiveAllowed, required, reviewing, confirmedKeys, feedback, onChange, onProgress, extra }, ref) {
+  { value = {}, basics, onBasics, gender, sensitiveAllowed, required, reviewing, confirmedKeys, feedback, onChange, onProgress, extra }, ref) {
   const applicable = order.filter(key => (sensitiveAllowed || !sensitiveCriteria.includes(key)) && (gender === 'man' || !dressCriteria.includes(key)));
   // Only unresolved criteria come back on the forward path, as on the criteria page.
   const [remaining] = useState(() => {
@@ -131,15 +130,6 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
     back() { if (index === 0) return false; move(index - 1); return true; },
   }));
 
-  const unanswered = required ? requiredPartnerCriteria.filter(key => !value[key]?.mode) : [];
-  function noPreference() {
-    const next = { ...value };
-    for (const key of unanswered) next[key] = { mode: 'any' };
-    onChange(next);
-    // Everything left now reads «لا يهمني»; go to the last screen so one tap finishes.
-    const last = steps.length - 1;
-    if (last > index) push('next', () => setIndex(last));
-  }
 
   const title = step === 'extra' ? extra!.title : step === 'done' ? 'معاييرك محفوظة' : criterionTitle(step, gender);
   const note = step === 'extra' ? extra!.note : step === 'done' ? (gender === 'woman' ? 'تقدرين تكمّلين، أو تراجعين معاييرك وتعدّلينها.' : 'تقدر تكمّل، أو تراجع معاييرك وتعدّلها.') : (gender === 'woman' && criterionNotes[step] ? womanNote(criterionNotes[step]!) : criterionNotes[step]);
@@ -152,12 +142,10 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
       </div>
       <div className="wd-slide-body">
         {step === 'extra' ? extra!.node : step !== 'done' && <PartnerCriteriaFields only={step} reviewing={reviewing} feedback={shownFeedback}
-          confirmedKeys={confirmedKeys} required={required} value={value} sensitiveAllowed={sensitiveAllowed} gender={gender} basics={basics} onChange={onChange}/>}
-        {index === 0 && <details className="nf-intake-draft-help wd-criteria-privacy"><summary><LockKeyhole size={14} aria-hidden="true"/><span>تفضيلاتك خاصة بك</span></summary>
+          confirmedKeys={confirmedKeys} required={required} value={value} sensitiveAllowed={sensitiveAllowed} gender={gender} basics={basics} onBasics={onBasics} onChange={onChange}/>}
+        {index === 0 && <details className="nf-intake-draft-help wd-criteria-privacy"><summary><LockKeyhole size={14} aria-hidden="true"/><span>تفضيلاتك خاصة بك</span><ChevronLeft size={14} aria-hidden="true"/></summary>
           <p>ترشيحاتك تراعي شروطك الأساسية دائمًا. إذا قلّت عن ثلاثة، قد يظهر «ترشيح قريب» يختلف في تفضيل واحد. ويمكنك تصفّح بقية الملفات واختيار الطلبات التي تناسبك.</p>
         </details>}
-        {step !== 'extra' && unanswered.length > 0 && <button type="button" className="f-link wd-criteria-skip" onClick={noPreference}>
-          لا تفضيل لديّ في المعايير التي لم أجب عنها ({arabicNumber(unanswered.length)})</button>}
         {required && !reviewing && remaining.length < applicable.length && (step === 'done' || index === 0) &&
           <button type="button" className="f-link" aria-expanded={showAll} onClick={() => push('next', () => { setShowAll(!showAll); setIndex(0); })}>
             {showAll ? 'عرض المتبقي فقط' : 'مراجعة المعايير المحفوظة'}</button>}

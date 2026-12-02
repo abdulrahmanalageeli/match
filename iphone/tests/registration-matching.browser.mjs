@@ -203,7 +203,12 @@ async function register(browser, gender) {
       await next();
     }
     await chapter('criteria');
-    await button(/لا تفضيل لديّ في المعايير التي لم أجب عنها/).click(); await next();
+    for(let i=0;!await page.locator('.nf-intake[data-chapter=preferences]').count();i++){
+      assert(i<16,'criteria must finish');
+      const open=page.locator('[data-field=partnerCriteria]').getByRole('button',{name:/^(لا يهمني|أي جنسية|أقبل الحالتين)$/}).first();
+      if(await open.count()) await open.click();
+      await next(); await page.waitForTimeout(250);
+    }
     await chapter('preferences');
     if(carry) {
       const savedFamily = page.locator('details').filter({has:page.locator('summary',{hasText:'وقت إشراك الأهل: من البداية'})});

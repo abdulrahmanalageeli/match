@@ -227,20 +227,25 @@ try{
  const maritalStatus=criteria.locator('[data-criterion=maritalStatus]');
  await maritalStatus.getByRole('button',{name:'شرط أساسي',exact:true}).click();
  assert.equal(await maritalStatus.locator('input:checked').count(),0);
- await page.getByRole('button',{name:/لا تفضيل لديّ في المعايير التي لم أجب عنها/}).click();
- const modes = await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria);
- assert.deepEqual(modes.maritalStatus,{mode:'require'});
- assert.equal(modes.sharedLanguage.mode,'any');
- assert.equal(requiredCriteria.filter(key=>modes[key]?.mode==='any').length,8);
- await page.waitForFunction(()=>document.querySelector('.wd-criteria-steps')?.dataset.question!=='maritalStatus');
+ // A requirement without its target stays on the question.
  await next();
- await onStep('maritalStatus');
  await maritalStatus.getByRole('alert').waitFor();
  await maritalStatus.getByRole('checkbox',{name:'لم يسبق الزواج',exact:true}).check();
  assert.deepEqual(await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria.maritalStatus),{mode:'require',values:['never_married']});
+ await next();
+ await page.waitForFunction(()=>document.querySelector('.wd-criteria-steps')?.dataset.question!=='maritalStatus');
+ for(let i=0;await steps.count() && ['children','smoking'].includes(await steps.getAttribute('data-question'));i++){
+   assert(i<4);
+   const key=await steps.getAttribute('data-question');
+   await criteria.locator(`[data-criterion=${key}]`).getByRole('button',{name:'لا يهمني',exact:true}).click();
+   await next(); await page.waitForFunction(key=>document.querySelector('.wd-criteria-steps')?.dataset.question!==key,key);
+ }
+ const modes = await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria);
+ assert.equal(modes.sharedLanguage.mode,'any');
+ assert.equal(requiredCriteria.filter(key=>modes[key]?.mode==='any').length,8);
  for(let i=0;!await page.locator('.nf-intake[data-chapter=preferences]').count();i++){assert(i<6);await next();await page.waitForTimeout(250);}
  await page.locator('.nf-intake[data-chapter=preferences]').waitFor();
- checks.push('one criterion per screen; bulk flexibility applies to unanswered criteria and returns to the marital requirement until its target is explicitly selected');
+ checks.push('one criterion per screen; a requirement stays on its question until its target is explicitly selected');
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=criteria&saved-criteria',{waitUntil:'networkidle'});
  await onStep('sharedLanguage');
  assert.equal(await criteria.locator('details, [data-criterion=profession], [data-criterion=height]').count(),0);

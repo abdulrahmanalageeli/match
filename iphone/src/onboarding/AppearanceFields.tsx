@@ -1,4 +1,4 @@
-import { CriteriaQuestion as Criterion } from './CriteriaQuestion';
+import { CriteriaQuestion as Criterion, targetMode } from './CriteriaQuestion';
 import { Check } from "../BrandIcons";
 import { skinTones, dressStyles, dressFlexibilities, type SkinTone, type DressStyle } from "../compatibility/appearance";
 import { type MarriageBasics, type PartnerCriteria } from "../compatibility/marriage";
@@ -39,15 +39,15 @@ export function AppearanceCriteriaFields({ show = () => true, value, gender, onC
   const selectedTones = value.skinTone?.values ?? [];
   const selectedStyles = value.dressStyle?.values ?? [];
   return <>
-    {sensitiveAllowed && show("skinTone") && <Criterion criterion="skinTone" title="لون البشرة" value={value.skinTone?.mode} onChange={mode => onChange({ skinTone: mode === "any" ? { mode } : { ...value.skinTone, mode } })}>
-      <p>اختر كل الدرجات التي تناسب تفضيلك.</p><ToneChoices multiple selected={selectedTones} change={tone => onChange({ skinTone: { mode: value.skinTone?.mode ?? "prefer", values: selectedTones.includes(tone) ? selectedTones.filter(v => v !== tone) : [...selectedTones, tone] } })} />
+    {sensitiveAllowed && show("skinTone") && <Criterion reveals="الدرجات" criterion="skinTone" title="لون البشرة" value={value.skinTone?.mode} onChange={mode => onChange({ skinTone: mode === "any" ? { mode } : { ...value.skinTone, mode } })}>
+      <p>اختر كل الدرجات التي تناسب تفضيلك.</p><ToneChoices multiple selected={selectedTones} change={tone => onChange({ skinTone: { mode: targetMode(value.skinTone?.mode), values: selectedTones.includes(tone) ? selectedTones.filter(v => v !== tone) : [...selectedTones, tone] } })} />
     </Criterion>}
     {gender === "man" && <>
-      {show("dressStyle") && <Criterion criterion="dressStyle" title="لباس الشريكة الحالي" value={value.dressStyle?.mode} onChange={mode => onChange({ dressStyle: mode === "any" ? { mode } : { ...value.dressStyle, mode } })}>
-        <p>اختر الخيارات التي تناسبك كما هي الآن.</p><div className="nf-criterion-checks">{dressStyles.map(style => <label key={style.value}><input type="checkbox" checked={selectedStyles.includes(style.value)} onChange={e => onChange({ dressStyle: { mode: value.dressStyle?.mode ?? "prefer", values: e.target.checked ? [...selectedStyles, style.value] : selectedStyles.filter(v => v !== style.value) } })} />{style.label}</label>)}</div>
+      {show("dressStyle") && <Criterion reveals="اللباس" criterion="dressStyle" title="لباس الشريكة الحالي" value={value.dressStyle?.mode} onChange={mode => onChange({ dressStyle: mode === "any" ? { mode } : { ...value.dressStyle, mode } })}>
+        <p>اختر الخيارات التي تناسبك كما هي الآن.</p><div className="nf-criterion-checks">{dressStyles.map(style => <label key={style.value}><input type="checkbox" checked={selectedStyles.includes(style.value)} onChange={e => onChange({ dressStyle: { mode: targetMode(value.dressStyle?.mode), values: e.target.checked ? [...selectedStyles, style.value] : selectedStyles.filter(v => v !== style.value) } })} />{style.label}</label>)}</div>
       </Criterion>}
-      {show("dressFlexibility") && <Criterion criterion="dressFlexibility" title="الانفتاح على تغيير اللباس" value={value.dressFlexibility?.mode} onChange={mode => onChange({ dressFlexibility: mode === "any" ? { mode } : { ...value.dressFlexibility, mode } })}>
-        <label>ما الذي يناسبك؟<select value={value.dressFlexibility?.target ?? ""} onChange={e => onChange({ dressFlexibility: { mode: value.dressFlexibility?.mode ?? "prefer", target: e.target.value as "open_to_discussion" | "open_to_change" } })}><option value="" disabled>اختر ما يناسبك</option><option value="open_to_discussion">منفتحة على النقاش</option><option value="open_to_change">منفتحة على التغيير إذا اقتنعت به</option></select></label>
+      {show("dressFlexibility") && <Criterion reveals="التفضيل" criterion="dressFlexibility" title="الانفتاح على تغيير اللباس" value={value.dressFlexibility?.mode} onChange={mode => onChange({ dressFlexibility: mode === "any" ? { mode } : { ...value.dressFlexibility, mode } })}>
+        <label>ما الذي يناسبك؟<select value={value.dressFlexibility?.target ?? ""} onChange={e => onChange({ dressFlexibility: { mode: targetMode(value.dressFlexibility?.mode), target: e.target.value as "open_to_discussion" | "open_to_change" } })}><option value="" disabled>اختر ما يناسبك</option><option value="open_to_discussion">منفتحة على النقاش</option><option value="open_to_change">منفتحة على التغيير إذا اقتنعت به</option></select></label>
         <small>الانفتاح على النقاش وحده لا يعني الاستعداد للتغيير. هذه الاختيارات لا تُلغي تفضيلك للباس الحالي.</small>
       </Criterion>}
     </>}

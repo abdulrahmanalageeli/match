@@ -316,3 +316,51 @@
   background: var(--accent);
   color: #fff;
 }
+
+/* Before an importance is chosen, say what «أفضل» or «شرط أساسي» will open. */
+.nf-criterion-reveal {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  max-inline-size: 24ch; margin: 16px auto 0; color: #7a6670; font-size: .8125rem; font-weight: 500; line-height: 1.65; text-align: center;
+  text-wrap: balance;
+}
+.nf-criterion-reveal b { color: var(--accent, #54152a); font-weight: 700; }
+.nf-criterion-reveal svg { flex: none; color: var(--accent, #54152a); opacity: .75; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .nf-criterion-reveal svg { animation: nf-reveal-nudge 1.8s cubic-bezier(.32,.72,0,1) .6s 2; }
+}
+@keyframes nf-reveal-nudge { 0%, 100% { transform: none; } 40% { transform: translateY(3px); } }
+.nf-criterion-reveal svg { order: 2; }
+.nf-criterion-prereq { display: grid; gap: 10px; }
+.nf-criterion-prereq > small { color: var(--muted); font-size: .8125rem; line-height: 1.7; }
+/* Inside a criterion the language list keeps the answer-card row (text, then its mark), not the centred field layout. */
+.phone-app .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-fields .nf-criterion-prereq .nf-language-chips > label {
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between; text-align: start;
+}
+
+/* Privacy notes under a question: a quiet centred line with its lock, opening to plain text (no shaded panel). */
+.phone-app .nf-intake.nf-intake--new .nf-intake-draft-help { margin-inline: auto; text-align: center; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-draft-help > summary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; margin-inline: auto; padding-inline: 4px;
+  color: #6b4f5c; font-size: .8125rem; font-weight: 600;
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-draft-help > summary > svg:first-child {
+  box-sizing: content-box; inline-size: 13px; block-size: 13px; padding: 6px; border-radius: 50%;
+  background: #f5ecf0; color: var(--accent, #54152a);
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-draft-help > summary > svg:last-child:not(:first-child) {
+  /* Same footprint as the lock badge, so the words sit on the centre line. */
+  box-sizing: content-box; inline-size: 13px; block-size: 13px; padding: 6px;
+  color: #a8949d; transition: transform .25s cubic-bezier(.32,.72,0,1);
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-draft-help[open] > summary > svg:last-child:not(:first-child) { transform: rotate(-90deg); }
+.phone-app .nf-intake.nf-intake--new .nf-intake-draft-help[open] { width: auto; text-align: center; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-draft-help p {
+  max-inline-size: 34ch; margin: 2px auto 10px; padding: 0;
+  border: 0; border-radius: 0; background: transparent;
+  color: #7a6670; font-size: .8125rem; line-height: 1.8; text-align: center;
+}
+
+/* Registration owns horizontal swipes (back / continue): the browser's own swipe-through-history stays off there. */
+html:has(.nf-intake.nf-intake--new:not([data-editing])) { overscroll-behavior-x: none; }
+.nf-intake.nf-intake--new:not([data-editing]) .nf-intake-form { touch-action: pan-y pinch-zoom; }

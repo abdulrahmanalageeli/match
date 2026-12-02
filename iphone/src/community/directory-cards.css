@@ -62,13 +62,15 @@
    so the fill stays visible at every level. */
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { transform: none; width: 48px; height: 45px; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { flex-direction: column; gap: 0; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy { position: relative; z-index: 1; align-items: center; margin-top: -7px; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { position: relative; z-index: 2; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy { position: relative; z-index: 1; align-items: center; margin-top: -9px; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong {
-  height: 18px; padding: 0 7px; border-radius: 9px;
-  background: linear-gradient(180deg, #7d2a49, #4f1226 70%, #45101f);
-  color: #fff6ec; font-size: 11.5px; font-weight: 700; line-height: 18px; letter-spacing: .2px;
-  box-shadow: inset 0 1px 0 #ffffff30, inset 0 0 0 1px #ddbba059, 0 0 0 2px var(--surface, #fff), 0 4px 10px -4px #54152a8c;
+  /* The emblem's tip runs into the tab, and the tab takes the liquid's burgundy: one piece, not a sticker. */
+  height: 19px; padding: 2px 7px 0; border-radius: 10px;
+  background: linear-gradient(180deg, #8a3352, #6b2038 55%, #561a2e);
+  color: #fff2e4; font-size: 11.5px; font-weight: 700; line-height: 17px; letter-spacing: .2px;
+  box-shadow: inset 0 1px 0 #ffffff26, 0 3px 8px -4px #54152a80;
 }
 
 /* Luna, across the full width */

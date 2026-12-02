@@ -26,6 +26,7 @@ import './typography.css'
 import './onboarding/memberRegistrationTheme.css'
 import './accessibility.css';
 import './mobile/nativeTouch.css'
+import './compatibility/fitSheet.css'
 
 document.documentElement.lang='ar'
 document.documentElement.dir='rtl'

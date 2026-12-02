@@ -1,0 +1,228 @@
+/* Profile التوافق tab, 2026-12: inset grouped cards in the language of the score card.
+   Each section is one white card; its header is a row with a tinted icon tile and a chevron;
+   content inside is rows separated by inset hairlines. */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit {
+  --fs-card: var(--surface, #fff);
+  --fs-line: #e5e2de;
+  --fs-hair: color-mix(in srgb, #e5e2de 80%, transparent);
+  --fs-tile: #f6eef1;
+  --fs-soft: #faf7f8;
+  --fs-muted: var(--supporting-ink, #6f6369);
+  --fs-pad: 16px;
+}
+
+/* Section cards */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit > .nf-fit > :is(.mp-fit-preferences, .nf-personality-reading, .nf-fit-conversation) {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 1px solid var(--fs-line);
+  border-radius: 12px;
+  background: var(--fs-card);
+  overflow: hidden;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit > .nf-fit > :is(.mp-fit-preferences, .nf-personality-reading, .nf-fit-conversation)::before { content: none; display: none; }
+
+/* Section header rows */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.mp-fit-preferences > summary, .nf-personality-reading > summary, .nf-fit-conversation > h3) {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 0;
+  padding: 10px var(--fs-pad);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  list-style: none;
+  cursor: pointer;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-fit-conversation > h3 { cursor: default; grid-template-columns: 30px minmax(0, 1fr); }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.mp-fit-preferences > summary, .nf-personality-reading > summary, .nf-fit-conversation > h3)::-webkit-details-marker { display: none; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.mp-fit-preferences > summary, .nf-personality-reading > summary, .nf-fit-conversation > h3)::before {
+  content: none; display: none;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.mp-fit-preferences > summary, .nf-personality-reading > summary)::after {
+  content: "";
+  grid-column: 3;
+  width: 8px;
+  height: 8px;
+  margin: 0 auto;
+  border: 0;
+  border-right: 1.8px solid #b9aab0;
+  border-bottom: 1.8px solid #b9aab0;
+  background: none;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform .2s ease;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.mp-fit-preferences[open] > summary, .nf-personality-reading[open] > summary)::after { transform: translateY(2px) rotate(-135deg); }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-fit-conversation > h3::after { content: none; display: none; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.mp-fit-preferences > summary, .nf-fit-conversation > h3) > svg,
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-seal {
+  grid-column: 1;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--fs-tile);
+  color: var(--accent-fill);
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-seal > svg { width: 100%; height: 100%; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.mp-fit-preferences > summary, .nf-fit-conversation > h3) > span,
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-reading > summary > span:nth-child(2) { grid-column: 2; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-reading > summary strong { color: var(--ink); font-size: 1rem; font-weight: 700; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.mp-fit-preferences[open] > summary, .nf-personality-reading[open] > summary) { border-bottom: 1px solid var(--fs-hair); }
+
+/* Section bodies sit inside the card */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .mp-fit-preferences > .nf-preference-insights,
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-body,
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-fit-conversation > div {
+  margin: 0;
+  padding: 14px var(--fs-pad) 4px;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-fit-conversation > div { padding: 0 var(--fs-pad) 16px; padding-inline-start: calc(var(--fs-pad) + 42px); }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-fit-conversation > div p { margin: 0; color: var(--ink); font-size: .9rem; line-height: 1.75; }
+
+/* Small grouped labels, like iOS section headers */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.nf-pref-heading h3, .nf-pref-selection > span, .nf-personality-lead h3) {
+  margin: 0 0 10px;
+  color: var(--fs-muted);
+  font-size: .78rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-selection { margin: 18px 0 2px; padding: 0; border: 0; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-lead { padding: 0; border: 0; }
+
+/* Agreement counts as three tiles */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border: 0;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-counts > button {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 2px;
+  min-height: 70px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fs-soft);
+  box-shadow: inset 0 0 0 1px var(--fs-hair);
+  text-align: start;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-counts > button + button { border: 0; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-counts > button > svg { width: 16px; height: 16px; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-counts > button > strong { font-size: 1.3rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-counts > button > span { font-size: .75rem; color: var(--fs-muted); }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-counts > button[aria-pressed="true"] {
+  background: #fbf3f6;
+  box-shadow: inset 0 0 0 1.5px var(--accent-fill);
+}
+
+/* Topics as grouped rows */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-topic-list { gap: 0; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-topic {
+  padding: 14px 0 6px;
+  border: 0;
+  border-top: 1px solid var(--fs-hair);
+  border-radius: 0;
+  background: transparent;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-topic-list > .nf-pref-topic:first-child { border-top: 0; padding-top: 8px; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-topic-top { gap: 6px; font-size: .74rem; font-weight: 600; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-topic-icon { width: 18px; height: 18px; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-topic h4 { margin: 4px 0 2px; color: var(--ink); font-size: .98rem; font-weight: 700; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-topic > p { margin: 0; color: var(--fs-muted); font-size: .84rem; line-height: 1.7; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-prompt { margin-top: 6px; border: 0; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-prompt > summary {
+  min-height: 40px; padding: 0; color: var(--accent-fill); font-size: .84rem; font-weight: 600;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-prompt blockquote {
+  margin: 2px 0 8px; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fs-soft);
+  color: var(--ink); font-size: .86rem; line-height: 1.7;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-more { border-top: 1px solid var(--fs-hair); }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-more > summary {
+  display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 48px; margin: 0; padding: 0;
+  color: var(--accent-fill); font-size: .9rem; font-weight: 600;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-more > summary > span {
+  min-width: 24px; padding: 1px 7px; border-radius: 999px; background: var(--fs-tile); color: var(--accent-fill); font-size: .74rem; text-align: center;
+}
+
+/* Explainer links as one grouped list, full card width */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.nf-pref-map, .nf-pref-criteria, .nf-pref-method, .nf-personality-method) {
+  margin: 0 calc(var(--fs-pad) * -1);
+  padding: 0 var(--fs-pad);
+  border: 0;
+  border-top: 1px solid var(--fs-hair);
+  border-radius: 0;
+  background: transparent;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-map { margin-top: 8px; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.nf-pref-map, .nf-pref-criteria, .nf-pref-method, .nf-personality-method) > summary {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 0;
+  color: var(--ink);
+  font-size: .92rem;
+  font-weight: 600;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.nf-pref-map, .nf-pref-criteria, .nf-pref-method, .nf-personality-method) > summary > svg {
+  width: 28px; height: 28px; padding: 6px; box-sizing: border-box; border-radius: 8px; background: var(--fs-tile); color: var(--accent-fill);
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.nf-pref-map, .nf-pref-criteria, .nf-pref-method, .nf-personality-method) > summary::after {
+  content: ""; grid-column: 3; width: 7px; height: 7px; margin: 0 auto; border: 0;
+  border-right: 1.8px solid #c3b6bb; border-bottom: 1.8px solid #c3b6bb; background: none;
+  transform: translateY(-2px) rotate(45deg); transition: transform .2s ease;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.nf-pref-map, .nf-pref-criteria, .nf-pref-method, .nf-personality-method)[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-pref-map > summary small { display: block; color: var(--fs-muted); font-size: .74rem; font-weight: 400; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit :is(.nf-pref-map, .nf-pref-criteria, .nf-pref-method, .nf-personality-method) > :not(summary) {
+  margin: 0 0 12px; padding-inline-start: 40px; color: var(--fs-muted); font-size: .84rem; line-height: 1.75;
+}
+
+/* Personality: four areas as rows with a value and a thin bar */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-domains { display: grid; grid-template-columns: 1fr; gap: 0; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-domain {
+  padding: 12px 0; border: 0; border-top: 1px solid var(--fs-hair); border-radius: 0; background: transparent;
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-domain:first-child { border-top: 0; padding-top: 2px; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-domain-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-domain-heading h4 { margin: 0; color: var(--ink); font-size: .95rem; font-weight: 700; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-domain-heading strong { color: #2f7a55; font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-domain .nf-analysis-meter { height: 4px; margin: 8px 0 6px; border-radius: 2px; background: #eeeae8; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-domain .nf-analysis-meter > span { border-radius: 2px; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-domain > p { margin: 0; color: var(--fs-muted); font-size: .8rem; line-height: 1.65; }
+
+/* Insight cards, Apple Health style: a coloured label, a title, then the text */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-insights { display: grid; gap: 10px; margin: 6px 0 12px; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-insight {
+  padding: 13px 14px; border: 0; border-radius: 12px; background: var(--fs-soft); box-shadow: inset 0 0 0 1px var(--fs-hair);
+}
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-insight > span { font-size: .74rem; font-weight: 600; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-insight h4 { margin: 4px 0 3px; color: var(--ink); font-size: .95rem; font-weight: 700; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-insight > p { margin: 0; color: var(--fs-muted); font-size: .84rem; line-height: 1.7; }
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-personality-insight blockquote {
+  margin: 10px 0 0; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--fs-card);
+  color: var(--ink); font-size: .86rem; line-height: 1.7;
+}
+
+/* Footnote */
+.phone-app .mp-profile .mp-content .mp-fit.mp-fit .nf-fit-boundary {
+  margin: 14px 4px 0; padding: 0; border: 0; color: var(--fs-muted); font-size: .74rem; text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-app .mp-profile .mp-content .mp-fit.mp-fit summary::after { transition: none; }
+}

@@ -16,6 +16,7 @@ import '../../src/community/arrivalChat.css';
 import '../../src/arrivalSurfaces.css';
 import '../../src/typography.css';
 import '../../src/accessibility.css';
+import '../../src/compatibility/fitSheet.css';
 
 // The real Explore components with fictional local data; no login or hosted writes.
 const source = demoCommunity(() => ({ ...demoProfile, gender: 'man' }));

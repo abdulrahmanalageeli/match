@@ -1,3 +1,4 @@
+import os
 import asyncio,re,sys
 from playwright.async_api import async_playwright
 B='http://127.0.0.1:5190/tests/fixtures/registration-qa.html?registration&assessment=current&chapter=identity'
@@ -18,5 +19,5 @@ async def main():
         b=await pw.chromium.launch(executable_path='/usr/bin/google-chrome')
         ctx=await b.new_context(viewport={'width':402,'height':874},device_scale_factor=2,is_mobile=True,has_touch=True,locale='ar-SA')
         pg=await ctx.new_page(); await walk(pg); await pg.wait_for_timeout(3200)
-        await pg.screenshot(path='/home/claude/r/qs/journey.png'); print(await pg.evaluate("document.querySelector('h1,h2')?.innerText")); await b.close()
+        await pg.screenshot(path=os.path.join(os.environ.get('OUTD','.'),'journey.png')); print(await pg.evaluate("document.querySelector('h1,h2')?.innerText")); await b.close()
 asyncio.run(main())

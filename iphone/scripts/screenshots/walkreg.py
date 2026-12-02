@@ -1,3 +1,4 @@
+import re
 import asyncio,sys,json,os
 from playwright.async_api import async_playwright
 B='http://127.0.0.1:5190/tests/fixtures/registration-qa.html?registration&assessment=current&chapter='
@@ -50,6 +51,11 @@ async def m():
                 if n:
                     try: await cand.nth(min(int(os.environ.get('CI','1')),n-1)).tap(timeout=1500)
                     except Exception as ex: print('  choicefail',str(ex)[:80])
+            if info['err'] and stuck>=1:
+                alt=pg.locator('.nf-intake [role=radio], .nf-intake button[aria-pressed]').filter(has_text=re.compile('^(لا يهمني|أقبل الحالتين|من البداية)$'))
+                if await alt.count():
+                    try: await alt.first.tap(timeout=1500); await pg.wait_for_timeout(400)
+                    except Exception as ex: print('  altfail',str(ex)[:80])
             pk=pg.locator('.wd-signup-slides button:has-text("اختر")')
             if await pk.count() and info['err']:
                 try:

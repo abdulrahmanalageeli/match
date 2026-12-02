@@ -21,15 +21,17 @@ await page.getByRole('button',{name:'تخطّي السؤال'}).tap(); await pag
 await shot(page,F,'10-questionnaire-with-carried-forward-answers',{wait:1200});
 const E='x';
 let guard=0;
-while(await page.locator('.wi-hybrid-card').count() && guard++<60){
+while(await page.locator('.wi-hybrid-card').count() && guard++<60){ if(await page.locator('.wi-reveal').count()) break;
   { const d=page.getByRole('button',{name:'أختار لنفسي ولشريكي بشكل مختلف'}); if(await d.count()){ await d.first().tap(); await page.waitForTimeout(400);} }
   const id=await page.locator('.wi-question-route').getAttribute('data-active-field');
   const group=page.locator('.wi-hybrid-card .wi-hybrid-field[data-field-id="'+id+'"]');
   const options=group.locator(':is(.wi-hybrid-option,.wi-answer-segment)');
   if(await group.getAttribute('data-compact')==='true') await options.last().tap(); else await options.first().tap();
   await page.waitForTimeout(600);
+  if(await page.locator('.wi-reveal').count()) break;
 }
+{ const nx=page.locator('.wi-reveal-next'); if(await page.locator('.wi-reveal').count()){ await nx.waitFor({timeout:20000}); await page.waitForTimeout(500); await nx.tap(); await page.locator('.wi-reveal').waitFor({state:'detached',timeout:10000}).catch(()=>{}); } }
 await shot(page,F,'11-review-and-save-suggested-answers',{wait:1200});
-await page.getByRole('button',{name:'اعتماد إجاباتي'}).tap(); await page.waitForTimeout(450); await shot(page,F,'12-save-suggestions-action',{wait:200});
+await page.getByRole('button',{name:/^(اعتماد إجاباتي|هذا يمثّلني)/}).tap(); await page.waitForTimeout(450); await shot(page,F,'12-save-suggestions-action',{wait:200});
 await page.locator('.wi-complete').waitFor(); await shot(page,F,'13-suggestions-saved',{wait:1600});
 await browser.close();

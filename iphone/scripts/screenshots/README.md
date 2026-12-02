@@ -7,4 +7,4 @@ Regenerates the full questionnaire screenshot zip from the current build.
 3. Python scripts (`walkreg.py <chapter>`, `rev.py`, `jp2.py`) capture registration details, criteria, final review and the journey screen.
 4. Zip as folders 00-05 and send.
 
-The scripts were written under `.tmp/qs` and use relative imports from there; adjust paths when moving. Run again after any push that changes a screen in the set.
+Scripts run in place (`cd scripts/screenshots`). `walkreg.py` chapters: `details`, `criteria`, `preferences`; `jp2.py` writes `journey.png` to `$OUTD`. The walker picks «لا يهمني», «أقبل الحالتين» or «من البداية» when the QA fixture can't satisfy a preference (missing languages or tribe). Run again after any push that changes a screen in the set.

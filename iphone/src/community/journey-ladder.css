@@ -109,3 +109,10 @@ span.jl-tick[data-on] { border: 0; background: #ae7786; }
   .jl-seg i, .jl-options button, button.jl-tick::before { transition: none; }
 }
 html[data-nf-motion="reduced"] .jl-milestone, html[data-nf-motion="reduced"] .jl-loading span { animation: none; }
+
+/* The journey line is a tall tap target around one short line of text. Its default focus ring drew a 44px bracket
+   around it; keyboard focus now underlines the step name instead, at the text's own height. */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-plan[data-ready] .cm-journey-summary:focus-visible { outline: none; box-shadow: none; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-plan[data-ready] .cm-journey-summary:focus-visible > span:not(.cm-journey-rungs) {
+  text-decoration: underline 2px color-mix(in srgb, var(--accent-fill) 45%, transparent); text-underline-offset: 5px;
+}

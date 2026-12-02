@@ -177,7 +177,8 @@ function AnswerList({ fields, choices, preview, inferred, sourceOf, onChoose, on
           const answer = selected(field, choices);
           const side = perspective(field);
           const source = [inferred.has(field.id) && 'اقتراح من إجابتك', sourceOf?.(field)].filter(Boolean).join(' · ');
-          const content = <><span><small>{field.label}</small>
+          // A statement is shown in full: a topic title alone can invert a reverse-worded one («إكمال المهام» for «أحيانًا أبدأ… وما أكملها»).
+          const content = <><span><small>{field.id.startsWith('personality:') ? field.prompt : field.label}</small>
             <span className="wi-summary-perspective" data-side={field.id.endsWith(':partner') ? 'partner' : 'self'}>{side}</span>
             {source && <small className="wi-summary-source">{source}</small>}
             <strong>{answer?.label ?? 'اختر إجابتك'}</strong>
@@ -401,7 +402,7 @@ function ReviewChoice({ field, value, suggested, source, side, disabled, onChoos
     <button type="button" className="wi-link" disabled={disabled} onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true"/> تعديل</button>
   </div>;
   if (field.id.startsWith('personality:')) return <div className="wi-hybrid-review-row wi-personality-review">
-    <span>{field.label}<small>{side}{source && ` · ${source}`}</small></span>
+    <span>{field.prompt}<small>{side}{source && ` · ${source}`}</small></span>
     <AnswerScale label={field.prompt} options={field.options} value={value} disabled={disabled} onChange={onChoose}/>
   </div>;
   return <label className="wi-hybrid-review-row">

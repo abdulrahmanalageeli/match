@@ -119,6 +119,7 @@
 .wd-live-tick path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 .wd-live-ghost { visibility: hidden; }
 .wd-live-spent { opacity: .32; transform: scale(.97); }
+.wd-live-chips.wd-live-folded { max-block-size: 0 !important; margin-block-start: -7px; opacity: 0; overflow: hidden; transition: max-block-size .4s var(--wl-ease), margin .4s var(--wl-ease), opacity .25s ease; }
 .wd-live-flying { position: absolute; z-index: 6; margin: 0; pointer-events: none; will-change: transform, opacity, filter; }
 .wd-live-landed { animation: wl-land .6s var(--wl-ease); }
 .wd-live-landed::after {
@@ -283,3 +284,15 @@ html .wd-live[data-arriving] .wd-logo-shine { animation-delay: 1.6s; }
 /* The slim «جرّب بنفسك» pill keeps a full 44pt touch area */
 .wd-live-dots .wd-live-try { position: relative; }
 .wd-live-dots .wd-live-try::before { content: ""; position: absolute; inset: -7px 0; }
+
+/* Short screens (SE, mini): the same story, set a little tighter so the question, answer and person share the window. */
+@media (max-height: 700px) {
+  .wd-live-thread { gap: 5px; padding-block-end: 8px; }
+  .wd-live-who small { display: none; }
+  .wd-live-bubble { padding: 9px 14px; font-size: 14.5px; line-height: 1.5; }
+  .wd-live-me { min-block-size: 40px; }
+  .wd-live-match { margin-top: 4px; padding: 11px 14px 12px; }
+  .wd-live-agree { flex-wrap: nowrap; gap: 4px; }
+  .wd-live-agree .wd-live-chip { padding: 4px 8px; font-size: 12px; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .wd-live-chips.wd-live-folded { transition: none; } }

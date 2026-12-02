@@ -13,6 +13,7 @@ import '../../src/community/arrivalDiscovery.css';
 import '../../src/community/arrivalChat.css';
 import '../../src/arrivalSurfaces.css';
 import '../../src/typography.css';
+import '../../src/accessibility.css';
 
 // Fictional local fixture only. No RPC, session, model, or purchase call is made.
 const params = new URLSearchParams(location.search);

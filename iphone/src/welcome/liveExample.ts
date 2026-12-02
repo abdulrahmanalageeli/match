@@ -206,6 +206,16 @@ export function playLiveExample({ stage, window: frame, thread, dots, agree }: L
     });
     await Promise.all(settle);
     card.classList.add('wd-live-agreed');
+    // On a short screen the faded chips, now inside the card, give their room back,
+    // so Luna's question and the answer stay in view above the person.
+    const room = frame.clientHeight - (parseFloat(getComputedStyle(frame).paddingBottom) || 0);
+    if (thread.scrollHeight > room) {
+      row.style.maxBlockSize = `${row.offsetHeight}px`;
+      void row.offsetHeight;
+      row.classList.add('wd-live-folded');
+      await wait(still ? 0 : 420, mine);
+      fit(!still);
+    }
     agree.setAttribute('data-on', '');
   }
   async function play(example: LiveExample, index: number, mine: number, rest: boolean) {
@@ -297,11 +307,16 @@ export function playLiveExample({ stage, window: frame, thread, dots, agree }: L
 
   const resize = () => fit(false);
   window.addEventListener('resize', resize);
+  // The window settles after fonts and the page around it compose; a still example has no later step to refit it.
+  const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (still) fit(false); });
+  watch?.observe(frame);
+  watch?.observe(thread);
   return {
     stop() {
       stopped = true;
       clear();
       window.removeEventListener('resize', resize);
+      watch?.disconnect();
     },
     show(index) { if (!stopped) start(index); },
     pause(next) {

@@ -19,8 +19,8 @@ function setup(db){
  async function save(u,extra={}){u.profile={...u.profile,...extra};
   // Simulate a new assessment allowance between otherwise independent fixture edits.
   await db.query("delete from marriage.safety_usage where member_id=$1 and purpose='assessment'",[u.id]);
-  // Exercise public edits after the current 30-day editing window.
-  await db.query("update marriage.members set last_public_profile_edit_at=now()-interval '31 days' where id=$1",[u.id]);return call(u,'public.marriage_apply($1)',[{...u.profile,consentVersion:'2026-11-06-assessment'}]);}
+  // Exercise public and compatibility edits after their 30-day editing windows.
+  await db.query("update marriage.members set last_public_profile_edit_at=now()-interval '31 days',last_compatibility_edit_at=null where id=$1",[u.id]);return call(u,'public.marriage_apply($1)',[{...u.profile,consentVersion:'2026-11-06-assessment'}]);}
  async function approve(u){if((await db.query('select review_status from marriage.members where id=$1',[u.id])).rows[0].review_status!=='approved')await staff("public.marriage_review($1,'approve')",[u.id]);}
  async function add(gender,extra={}){
   const id=randomUUID(),u={id,email:id+'@example.test',sessionId:randomUUID(),profile:{signupConsents:{version:'2026-11-07-privacy',adult:true,terms:true,privacy:true,sensitiveProfile:true,sensitivePublication:true,assessment:true,photo:false},displayName:'عضو تجريبي',gender,age:29,city:'الرياض',profession:'مهندس',bio:'نبذة عامة',contact:id+'@example.test',preferredMinAge:25,preferredMaxAge:40,familyPreference:'بعد التعارف الأول',assessmentVersion,appearanceVersion:'appearance-v1',surveyAnswers:answers(),personalityVersion:'personality-v2',personalityAnswers:{},...extra}};

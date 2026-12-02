@@ -133,10 +133,14 @@ test('server ranking adjusts only complete Beena; baseline percentage and eligib
   assert.ok(base.rank_value>0);assert.equal(result.fit.percentage,base.fit.percentage);
   assert.equal(result.fit.beena.percentage,100);assert.ok(Math.abs(result.rank_value-base.rank_value*beenaRankMultiplier(result.fit.beena))<1e-10);
   const eligible=await rpc('marriage.compatible($1,$2)',[a.id,b.id]);
+  // Each change below stands for a later month's compatibility edit.
+  const nextMonth=()=>db.query('update marriage.members set last_compatibility_edit_at=null where id=$1',[b.id]);
+  await nextMonth();
   await save(b,{surveyAnswers:answers,beena:{version:'beena-v1',answers:{support:{self:'B',partner:['A']}}}});
   result=(await db.query('select * from marriage.pair_fit($1,$2)',[a.id,b.id])).rows[0];
   assert.equal(result.rank_value,base.rank_value);assert.equal(result.fit.beena.percentage,null);
   assert.equal(await rpc('marriage.compatible($1,$2)',[a.id,b.id]),eligible);
+  await nextMonth();
   await save(b,{surveyAnswers:answers,beena:full('B',['B'])});
   result=(await db.query('select * from marriage.pair_fit($1,$2)',[a.id,b.id])).rows[0];
   assert.equal(result.fit.beena.percentage,50);assert.equal(result.rank_value,base.rank_value);

@@ -376,6 +376,8 @@ test("legacy full assessment matches the phone score in both directions and reta
     assert.deepEqual(await call(a,"public.marriage_thread($1)",[thread]),[]);
     const legacy={...updated.profile,surveyAnswers:{match_disagreement_style:"B"},consentVersion:"2026-11-05"};
     delete legacy.assessmentVersion;delete legacy.hardRequirements; delete legacy.priorityCategories;
+    // The legacy resubmission stands for a later month's compatibility edit.
+    await db.query("update marriage.members set last_compatibility_edit_at=null where id=$1",[a.id]);
     const afterLegacy=await submit(legacy);
     assert.equal(afterLegacy.profile.assessmentVersion,assessmentVersion);
     assert.equal(afterLegacy.profile.surveyAnswers.partner_children_plan,"C");

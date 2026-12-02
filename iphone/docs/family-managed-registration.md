@@ -1,6 +1,6 @@
 # Family-managed registration
 
-Status, 2 December 2026: built and tested locally. **The database migration has not been applied to any live project.** The entry stays hidden in the live app until it is.
+Status, 2 December 2026: on main, and the migration is applied to the live marriage project (`wupkifqbwhhebwrgvwai`). The live account state now reports `user.familyRegistration`, so the entry shows on the first registration step once the web or app build that contains it is running.
 
 A relative (father, mother, brother, sister or another relative) can register an adult family member and manage the profile for them. These are the profiles shown as «حساب عائلي · بإدارة والدته» in Discovery rows, the profile sheet and chat. This is separate from «جسر الأهل» (`family-bridge.md`), which invites a guardian into an existing member's conversation.
 
@@ -35,6 +35,8 @@ A relative (father, mother, brother, sister or another relative) can register an
 
 ## Deployment order
 
+Done on the live project on 2 December 2026; the order matters for any other environment.
+
 1. Review and apply the migration. It adds `marriage.member_family_managers` and wraps `apply_profile`, `profile_json`, `member_card`, `registration_review_reasons`, `member_state` and the draft allowlist in `onboarding_draft`.
 2. `marriage_state()` then returns `user.familyRegistration: true`. The app shows the entry only when it sees this flag (always in demo and fixtures), so an older database never receives a draft or application it would reject.
 3. Ship the app and admin builds in either order after step 1.
@@ -50,4 +52,4 @@ A relative (father, mother, brother, sister or another relative) can register an
 - Manual review for every family-managed registration is a product choice and can be relaxed in `registration_review_reasons`.
 - Luna's prompts, the compatibility questions and the personality statements still address the reader in the second person. The family line tells the relative whose answers these are; a full third-person rewrite was not done.
 - The Arabic wording has not been reviewed by a native editor.
-- Not yet tested on a device or against the live backend.
+- Live checks so far are read-only: every existing member card is unchanged by the wrapper, the new functions match the repository byte for byte, and no family account exists yet. No family registration has been submitted against the live backend, and nothing was tested on a device.

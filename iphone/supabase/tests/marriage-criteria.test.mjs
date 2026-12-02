@@ -23,8 +23,8 @@ function setup(db){
   u.profile={...u.profile,...extra};
   // Simulate a new assessment allowance between otherwise independent fixture edits.
   await db.query("delete from marriage.safety_usage where member_id=$1 and purpose='assessment'",[u.id]);
-  // Exercise public edits after the current 30-day editing window.
-  await db.query("update marriage.members set last_public_profile_edit_at=now()-interval '31 days' where id=$1",[u.id]);
+  // Exercise public and compatibility edits after their 30-day editing windows.
+  await db.query("update marriage.members set last_public_profile_edit_at=now()-interval '31 days',last_compatibility_edit_at=null where id=$1",[u.id]);
   return call(u,'public.marriage_apply($1)',[{...u.profile,consentVersion:'2026-11-06-assessment'}]);
  }
  async function approve(u){

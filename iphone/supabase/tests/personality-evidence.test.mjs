@@ -43,9 +43,12 @@ test('v2 database and client rankings agree on every item, reverse key and mixed
    }
    const selected={...neutral,partner_social_energy:'A'};
    const edit={...a.profile,assessmentVersion:'marriage-v4',personalityVersion:'personality-v2',personalityAnswers:selected};
+   // Each accepted change below stands for a later month's compatibility edit.
+   await db.query('update marriage.members set last_compatibility_edit_at=null where id=$1',[a.id]);
    await call(a,'public.marriage_apply($1)',[edit]);
    assert.deepEqual((await rpc('marriage.profile_json($1)',[a.id])).personalityAnswers,selected);
    await assert.rejects(call(a,'public.marriage_apply($1)',[{...edit,personalityAnswers:{...selected,partner_social_energy:'B'}}]));
+   await db.query('update marriage.members set last_compatibility_edit_at=null where id=$1',[a.id]);
    await call(a,'public.marriage_apply($1)',[{...edit,personalityAnswers:neutral}]);
    assert.deepEqual((await rpc('marriage.profile_json($1)',[a.id])).personalityAnswers,neutral);
    assert.equal(await rpc('marriage.reciprocal_trait_fit($1,$2)',[a.id,b.id]),null);

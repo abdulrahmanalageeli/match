@@ -187,3 +187,118 @@
 html[data-nf-motion=reduced] .wd-deep-experience *,html[data-nf-motion=reduced] .wd-deep-experience *::before,html[data-nf-motion=reduced] .wd-deep-experience *::after { animation:none; transition:none; }
 html[data-nf-motion=reduced] .wd-deep-thread { stroke-dashoffset:0; }
 html[data-nf-motion=reduced] .wd-deep-thread-light { display:none; }
+
+/* 2026-12 premium reading: each finding opens on a wine story card, chapters are pills,
+   prompts and portraits are soft cards, progress is a row of story segments. */
+.wd-deep-experience { --dx-wine:var(--accent-fill,#54152a); --dx-blush:#f8eef2; --dx-cream:#f7f2ea; --dx-ease:cubic-bezier(.22,.9,.3,1); }
+.wd-deep-toolbar { border:0; min-height:46px; }
+.wd-deep-toolbar>span { padding:5px 10px; border-radius:999px; background:var(--dx-blush); color:#6e3a50; font-size:.75rem; font-weight:600; }
+.wd-deep-tools { gap:6px; }
+.wd-deep-toolbar .wd-deep-tools button { min-height:36px; min-width:36px; padding:0 11px; border-radius:999px; background:#f4f0ee; color:#5b4650; font-size:.78rem; font-weight:600; position:relative; }
+.wd-deep-toolbar .wd-deep-tools button::after { content:''; position:absolute; inset:-4px; }
+.wd-deep-toolbar .wd-deep-tools button:last-child:not(:only-child) { padding:0; width:36px; }
+.wd-deep-toolbar .wd-deep-tools button[aria-pressed=true] { background:var(--dx-wine); color:#fff; }
+
+.wd-deep-section-nav { gap:6px; padding:4px 1px 10px; border:0; }
+.wd-deep-section-nav button { min-height:34px; padding:0 13px; border-radius:999px; background:#f4f0ee; color:#6d5a63; font-size:.78rem; font-weight:600; transition:background .25s var(--dx-ease), color .25s ease; }
+.wd-deep-section-nav button::before { content:''; position:absolute; inset:-5px -3px; }
+.wd-deep-section-nav button[aria-current] { background:var(--dx-wine); color:#fff; }
+.wd-deep-section-nav button[aria-current]::after { content:none; }
+
+.wd-deep-story { padding:2px 0 18px; }
+.wd-deep-story-copy { padding:0; }
+.wd-deep .wd-deep-story-copy .wd-deep-hero {
+  flex-direction:column; align-items:stretch; justify-content:flex-start; grid-template-columns:minmax(0,1fr); text-align:start;
+  position:relative; isolation:isolate; overflow:hidden;
+  display:grid; gap:12px;
+  padding:16px 18px 16px; margin-bottom:18px;
+  border-radius:24px; background:var(--dx-wine); color:#fff;
+  box-shadow:0 18px 36px -22px rgb(84 21 42 / .7);
+  animation:dx-hero-in .5s var(--dx-ease) both;
+}
+.wd-deep-hero-threads { position:absolute; z-index:-1; inset:auto -10px -18px; width:calc(100% + 20px); height:120px; opacity:.55; }
+.wd-deep-hero-threads[data-paused] * { animation-play-state:paused; }
+.wd-deep-hero .wd-deep-finding-meta { margin:0; }
+.wd-deep-hero .wd-deep-finding-meta>span:first-child { padding:4px 10px 4px 11px; border-radius:999px; background:rgb(255 255 255 / .14); color:#fff; font-size:.75rem; font-weight:600; }
+.wd-deep-story-copy[data-kind=strength] .wd-deep-hero .wd-deep-finding-meta>span:first-child { background:rgb(170 225 205 / .2); color:#e3f6ef; }
+.wd-deep-story-copy[data-kind=incompatibility] .wd-deep-hero .wd-deep-finding-meta>span:first-child { background:#fff; color:var(--dx-wine); }
+.wd-deep-hero .wd-deep-finding-meta>span:last-child { color:rgb(255 255 255 / .68); font-size:.75rem; }
+.wd-deep .wd-deep-story-copy .wd-deep-hero h3 { margin:0; color:#fff; font-size:1.45rem; line-height:1.42; font-weight:800; text-wrap:balance; }
+.wd-deep-hero .wd-deep-couple { justify-content:flex-start; gap:8px; min-height:0; margin:6px 0 2px; }
+.wd-deep-hero .wd-deep-couple>span { flex:none; gap:6px; }
+.wd-deep-hero .wd-deep-couple>span:first-child { justify-content:flex-start; }
+.wd-deep-hero .wd-deep-couple b { width:26px; height:26px; border:1.5px solid rgb(255 255 255 / .55); background:rgb(255 255 255 / .1); color:#fff; font-size:.75rem; }
+.wd-deep-hero .wd-deep-couple small { max-width:80px; color:rgb(255 255 255 / .86); font-size:.75rem; }
+.wd-deep-couple-mark { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:#fff; box-shadow:0 0 0 4px rgb(255 255 255 / .12); }
+.wd-deep-couple-mark img { width:20px; height:20px; object-fit:contain; animation:wd-deep-emblem 4.8s ease-in-out infinite; }
+
+.wd-deep-finding-body { gap:16px; padding:0 4px; font-size:1rem; line-height:1.85; }
+.wd-deep-finding-body>p { animation:dx-rise .45s var(--dx-ease) both; }
+.wd-deep-finding-body>p:nth-child(2) { animation-delay:.06s; } .wd-deep-finding-body>p:nth-child(3) { animation-delay:.12s; } .wd-deep-finding-body>p:nth-child(n+4) { animation-delay:.18s; }
+.wd-deep-takeaway { font-size:1.04rem; font-weight:500; line-height:1.85; }
+.wd-deep-discussion-prompt { gap:12px; padding:14px 14px 14px 16px; border:0; border-radius:18px; background:var(--dx-blush); color:var(--ink); font-weight:500; line-height:1.8; }
+.wd-deep-discussion-prompt small { display:block; margin-bottom:2px; color:var(--dx-wine); font-size:.74rem; font-weight:700; }
+.wd-deep-prompt-icon { display:grid; place-items:center; flex:none; width:32px; height:32px; margin:0 !important; border-radius:10px; background:var(--dx-wine); color:#fff; }
+.wd-deep-portrait { padding:14px 16px; border-radius:18px; background:#faf7f5; }
+.wd-deep-portrait[data-side=peer] { background:var(--dx-cream); }
+.wd-deep-portrait + .wd-deep-portrait { padding-block-start:14px; border:0; }
+.wd-deep-portrait strong { display:flex; align-items:center; gap:8px; margin-bottom:6px; color:var(--dx-wine); font-size:.86rem; }
+.wd-deep-portrait strong b { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--dx-wine); color:#fff; font-size:.72rem; }
+.wd-deep-portrait[data-side=peer] strong b { background:#8a7656; }
+.wd-deep-outlook-point { padding:14px 16px; border-radius:18px; background:#faf7f5; }
+.wd-deep-condition { border-radius:16px; }
+
+.wd-deep-navigation { padding-top:10px; }
+.wd-deep-progress { display:flex; gap:4px; height:4px; margin:0 2px 12px; overflow:visible; background:none; }
+.wd-deep-progress span { flex:1; height:100%; border-radius:999px; background:#ece5e3; transition:background .35s var(--dx-ease); width:auto !important; }
+.wd-deep-progress span[data-done] { background:#b98a9c; }
+.wd-deep-progress span[data-current] { background:var(--dx-wine); }
+.wd-deep-next-row .wd-deep-next { min-height:52px; padding:8px 18px; border-radius:16px; box-shadow:0 10px 22px -14px rgb(84 21 42 / .8); }
+.wd-deep-next-row .wd-deep-back { width:52px; border-radius:16px; border:0; background:#f4f0ee; }
+
+.wd-deep-index-grid { gap:8px; }
+.wd-deep-index-grid>button { min-height:66px; padding:10px 12px; border:0; border-radius:18px; background:#faf7f5; }
+.wd-deep-method>section { padding:16px; border:0; border-radius:18px; background:#faf7f5; }
+
+@keyframes dx-hero-in { from { opacity:0; transform:translateY(10px) scale(.985); } to { opacity:1; transform:none; } }
+@keyframes dx-rise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+@media(prefers-reduced-motion:reduce) { .wd-deep-hero,.wd-deep-finding-body>p,.wd-deep-couple-mark img { animation:none; } }
+html[data-nf-motion=reduced] .wd-deep-hero, html[data-nf-motion=reduced] .wd-deep-finding-body>p { animation:none; }
+
+/* Before the report: the same wine story card opens every state, steps and consent in the house palette */
+.wd-deep { --deep-ink:#54152a; }
+.wd-deep:not(.wd-deep-shared) .wd-deep-intro {
+  position:relative; overflow:hidden; gap:4px; padding:18px 18px 20px; border-radius:24px;
+  background:var(--accent-fill,#54152a); color:#fff; box-shadow:0 18px 36px -22px rgb(84 21 42 / .7);
+  animation:dx-hero-in .5s cubic-bezier(.22,.9,.3,1) both;
+}
+.wd-deep:not(.wd-deep-shared) .wd-deep-intro::after {
+  content:''; position:absolute; inset:auto -30px -60px auto; width:180px; height:180px; border-radius:50%;
+  border:1.5px solid rgb(255 255 255 / .12); box-shadow:0 0 0 22px rgb(255 255 255 / .04), 0 0 0 46px rgb(255 255 255 / .03);
+}
+.wd-deep:not(.wd-deep-shared) .wd-deep-intro .wd-deep-eyebrow { justify-self:start; padding:3px 10px; border-radius:999px; background:rgb(255 255 255 / .14); color:#fff; font-size:.74rem; font-weight:600; }
+.wd-deep:not(.wd-deep-shared) .wd-deep-intro h3 { position:relative; color:#fff; font-size:1.3rem; font-weight:800; line-height:1.45; }
+.wd-deep-steps { gap:0; margin:2px 0 0; }
+.wd-deep-steps li { gap:7px; color:#8b7a82; font-size:.72rem; font-weight:600; }
+.wd-deep-steps li:not(:last-child)::after { top:13px; height:3px; border-radius:3px; background:#efe8e6; inset-inline-start:calc(50% + 17px); width:calc(100% - 34px); }
+.wd-deep-steps li[data-done]:not(:last-child)::after { background:#c9a7b4; }
+.wd-deep-steps li span { width:28px; height:28px; border:0; background:#f2ecea; color:#8b7a82; font-weight:700; }
+.wd-deep-steps li[data-current] { color:#54152a; }
+.wd-deep-steps li[data-current] span { background:#54152a; color:#fff; border:0; box-shadow:0 0 0 4px #f3e6ec; }
+.wd-deep-steps li[data-done] span { background:#f3e6ec; color:#54152a; border:0; }
+.wd-deep-consent { padding:16px; border:0; border-radius:20px; background:#faf6f4; }
+.wd-deep-consent h3 { color:#54152a; }
+.wd-deep-consent details { border:0; border-radius:14px; background:#fff; }
+.wd-deep-state { padding:18px 16px; border-radius:22px; background:#faf6f4; }
+.wd-deep-state>svg { color:#54152a; }
+.wd-deep-reading { width:58px; height:58px; border:0; border-radius:18px; background:#54152a; color:#fff; }
+.wd-deep-reading[data-moving] { animation:dx-reading 2.6s ease-in-out infinite; }
+.wd-deep .btn-primary { min-height:52px; border-radius:16px; box-shadow:0 10px 22px -14px rgb(84 21 42 / .8); }
+.wd-deep-review-list details { border:0; border-radius:18px; background:#faf7f5; }
+.wd-deep details[open]>summary { border-bottom:1px solid #efe8e6; color:#54152a; }
+.wd-deep-choice input { accent-color:#54152a; }
+.wd-deep-review-tools { color:#54152a; }
+.wd-deep-note { border:0; border-radius:16px; background:#faf6f4; }
+@keyframes dx-reading { 50% { box-shadow:0 0 0 10px rgb(84 21 42 / .08); transform:translateY(-2px); } }
+@media(prefers-reduced-motion:reduce) { .wd-deep-intro,.wd-deep-reading[data-moving] { animation:none; } }
+html[data-nf-motion=reduced] .wd-deep-intro, html[data-nf-motion=reduced] .wd-deep-reading { animation:none; }

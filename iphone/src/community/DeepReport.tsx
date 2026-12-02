@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CircleAlert, Download, HeartHandshake, ListFilter, LockKeyhole, MessageCircle, Sparkles, X, type LucideIcon } from '../BrandIcons';
 import { deepSections, type DeepSnapshot, type DeepSection } from './deepCompatibilityModel';
 import { reportReadings, deepMethodCopy, deepResearchCopy, deepResearchUrl } from './deepReportDocument';
@@ -29,16 +29,22 @@ function FindingBody({ paragraphs, section, ownSide, peerName }: { paragraphs: s
       const portrait = section === 'patterns' && paragraph.match(/^(إليك|إلى [^:\n]{1,70}|لكلٍّ منكما|الطرف [أب])[:：]\s*([\s\S]+)/);
       if (portrait) {
         const label = portrait[1].startsWith('الطرف ') ? (portrait[1]===ownSide ? 'إليك' : 'إلى '+peerName) : portrait[1];
-        return <p className="wd-deep-portrait" key={index}><strong>{label}</strong>{portrait[2]}</p>;
+        const mine = label === 'إليك' || label === 'لكلٍّ منكما';
+        return <p className="wd-deep-portrait" data-side={mine ? 'own' : 'peer'} key={index}><strong><b aria-hidden="true">{mine ? 'أ' : (peerName.trim().charAt(0) || 'و')}</b>{label}</strong>{portrait[2]}</p>;
       }
       const outlook = section === 'conclusion' && paragraph.match(/^(فرصة بينكما|ما قد يصعب|من الآن)[:：]\s*([\s\S]+)/);
       if (outlook) return <p className="wd-deep-outlook-point" key={index}>
         <strong data-tone={outlook[1] === 'فرصة بينكما' ? 'positive' : undefined}>{outlook[1]}</strong>{outlook[2]}
       </p>;
       const discussion = paragraph.trimEnd().endsWith('؟');
-      if (discussion) return <p key={index} className="wd-deep-discussion-prompt">
-        <MessageCircle aria-hidden="true" size={17}/><span>{paragraph}</span>
-      </p>;
+      if (discussion) {
+        // A long reading that ends in a question keeps its prose; only the closing question becomes the prompt card.
+        const split = paragraph.length > 170 ? paragraph.trimEnd().match(/^([\s\S]*[.؛!:])\s+([^.؛!:]+؟)$/) : null;
+        const prompt = <p key={index} className="wd-deep-discussion-prompt">
+          <span className="wd-deep-prompt-icon" aria-hidden="true"><MessageCircle size={16}/></span><span><small>سؤال بينكما</small>{split ? split[2] : paragraph}</span>
+        </p>;
+        return split ? <Fragment key={index}><p className={index === lead || lead < 0 ? 'wd-deep-takeaway' : undefined}>{split[1]}</p>{prompt}</Fragment> : prompt;
+      }
 
       const emphasis = index === lead && section !== 'conversation';
       return <p key={index} className={emphasis ? 'wd-deep-takeaway' : undefined}>
@@ -49,26 +55,20 @@ function FindingBody({ paragraphs, section, ownSide, peerName }: { paragraphs: s
   </div>;
 }
 
-function ConnectionArtwork({ section }: { section: DeepSection }) {
-  const id = useId().replace(/:/g, '');
-  const ref = useRef<HTMLDivElement>(null);
+function HeroThreads({ section }: { section: DeepSection }) {
+  const ref = useRef<SVGSVGElement>(null);
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
     if (ref.current) observer.observe(ref.current);
     return () => observer.disconnect();
   }, []);
-  return <div ref={ref} className="wd-deep-art" data-paused={!visible || undefined} aria-hidden="true">
-    <svg viewBox="0 0 340 176" fill="none" key={section}>
-      <defs><linearGradient id={`${id}-rose`} x1="24" y1="30" x2="316" y2="146" gradientUnits="userSpaceOnUse"><stop stopColor="#d7b5c2"/><stop offset=".48" stopColor="#a34e73"/><stop offset="1" stopColor="#54152a"/></linearGradient><linearGradient id={`${id}-gold`} x1="24" y1="146" x2="316" y2="30" gradientUnits="userSpaceOnUse"><stop stopColor="#b38e70"/><stop offset=".55" stopColor="#d7bb9f"/><stop offset="1" stopColor="#8f5366"/></linearGradient></defs>
-      {paths[section].map((path, index) => <g key={index}>
-        <path className="wd-deep-thread-soft" d={path} stroke={`url(#${id}-${index ? 'gold' : 'rose'})`} strokeWidth="13" opacity=".07"/>
-        <path className="wd-deep-thread" d={path} stroke={`url(#${id}-${index ? 'gold' : 'rose'})`} strokeWidth="2.4" strokeLinecap="round" pathLength="100"/>
-        <path className="wd-deep-thread-light" d={path} stroke={index ? '#fff4df' : '#f9dce8'} strokeWidth="3" strokeLinecap="round" pathLength="100" strokeDasharray="5 95" style={{animationDelay:`${index * -4}s`}}/>
-      </g>)}
-    </svg>
-    <span className="wd-deep-art-mark"><img src="/brand/wudayn-emblem-v2.png" alt="" width="52" height="52"/></span>
-  </div>;
+  return <svg ref={ref} className="wd-deep-hero-threads" data-paused={!visible || undefined} viewBox="0 0 340 176" preserveAspectRatio="none" fill="none" aria-hidden="true" key={section}>
+    {paths[section].map((path, index) => <g key={index}>
+      <path className="wd-deep-thread" d={path} stroke={index ? '#d9c2a0' : '#f1c9d8'} strokeWidth="1.6" strokeLinecap="round" pathLength="100" opacity=".55"/>
+      <path className="wd-deep-thread-light" d={path} stroke="#fff" strokeWidth="2.2" strokeLinecap="round" pathLength="100" strokeDasharray="4 96" opacity=".8" style={{animationDelay:`${index * -4}s`}}/>
+    </g>)}
+  </svg>;
 }
 
 export function DeepReport({ snapshot, peerName, save, saving }: {
@@ -136,11 +136,6 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
     </nav>}
     <div className="wd-deep-story-scroll" ref={scroller}>
       {view === 'reading' && active ? <div className="wd-deep-story" data-direction={direction} key={active.id}>
-        {opensChapter && <div className="wd-deep-couple" aria-label={`قراءة مشتركة بينك وبين ${peerName}`}>
-          <span><b aria-hidden="true">أ</b><small>أنت</small></span>
-          <ConnectionArtwork section={active.section}/>
-          <span><b aria-hidden="true">{peerName.trim().charAt(0) || 'و'}</b><small>{peerName}</small></span>
-        </div>}
         <article className="wd-deep-story-copy" data-kind={active.kind} aria-labelledby={`deep-finding-${active.id}`} onTouchStart={event => {
           const t = event.touches[0];
           pointer.current = event.touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1
@@ -151,11 +146,19 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
           const t=event.changedTouches[0], dx=t.clientX-start.x, dy=t.clientY-start.y;
           if(Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.5) go(findings.indexOf(sequence[position+(dx>0?1:-1)]));
         }} onTouchCancel={() => { pointer.current=null; }}>
-          <div className="wd-deep-finding-meta">
-            <span><FindingIcon size={15}/>{findingKinds[active.kind].label}</span>
-            <span aria-live="polite">{count.format(position + 1)} من {count.format(sequence.length)}</span>
-          </div>
-          <h3 id={`deep-finding-${active.id}`} ref={heading} tabIndex={-1}>{active.title}</h3>
+          <header className="wd-deep-hero" data-opens={opensChapter || undefined}>
+            <HeroThreads section={active.section}/>
+            <div className="wd-deep-finding-meta">
+              <span><FindingIcon size={14}/>{findingKinds[active.kind].label}</span>
+              <span aria-live="polite">{count.format(position + 1)} من {count.format(sequence.length)}</span>
+            </div>
+            <h3 id={`deep-finding-${active.id}`} ref={heading} tabIndex={-1}>{active.title}</h3>
+            <div className="wd-deep-couple" aria-label={`قراءة مشتركة بينك وبين ${peerName}`}>
+              <span><b aria-hidden="true">أ</b><small>أنت</small></span>
+              <span className="wd-deep-couple-mark" aria-hidden="true"><img src="/brand/wudayn-emblem-v2.png" alt="" width="22" height="22"/></span>
+              <span><b aria-hidden="true">{peerName.trim().charAt(0) || 'و'}</b><small>{peerName}</small></span>
+            </div>
+          </header>
           {active.body.length > 0 && <FindingBody paragraphs={active.body} section={active.section} ownSide={snapshot.requestedByMe?'الطرف أ':'الطرف ب'} peerName={peerName}/>}
           {active.section === 'summary' && conversation >= 0 && <button type="button" className="wd-deep-discuss" onClick={() => go(conversation)}>انتقل إلى سؤال الحوار <ArrowLeft size={16}/></button>}
           {active.kind === 'incompatibility' && <small className="wd-deep-condition"><CircleAlert size={15}/> تعارض مع شرط أساسي · يستحق نقاشًا واضحًا بينكما</small>}
@@ -170,7 +173,7 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
     </div>
     <div className="wd-deep-navigation">
       {view === 'reading' && active ? <>
-        <div className="wd-deep-progress"><span style={{ width: `${((position + 1) / sequence.length) * 100}%` }}/></div>
+        <div className="wd-deep-progress" aria-hidden="true">{sequence.map((item, i) => <span key={item.id} data-done={i < position || undefined} data-current={i === position || undefined}/>)}</div>
         <div className="wd-deep-next-row"><button type="button" className="wd-deep-back" disabled={position===0} onClick={()=>go(findings.indexOf(sequence[position-1]))} aria-label="النقطة السابقة"><ArrowRight size={20}/></button><button type="button" className="wd-deep-next" onClick={()=>next?go(findings.indexOf(next)):switchView('contents')}><span>{next ? (next.section===active.section?'النقطة التالية':`التالي · ${deepSections[next.section]}`) : 'استعراض كل المحاور'}</span><ArrowLeft size={19}/></button></div>
       </> : view !== 'reading' && <button type="button" className="wd-deep-return" onClick={()=>switchView('reading')}><X size={17}/> العودة إلى آخر نقطة</button>}
     </div>

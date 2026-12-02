@@ -1,19 +1,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, CircleAlert, Download, HeartHandshake, ListFilter, LockKeyhole, MessageCircle, Sparkles, X, type LucideIcon } from '../BrandIcons';
 import { deepSections, type DeepSnapshot, type DeepSection } from './deepCompatibilityModel';
+import { CoupleScene, NamedText, PromptCard } from './DeepScene';
 import { reportReadings, deepMethodCopy, deepResearchCopy, deepResearchUrl } from './deepReportDocument';
 
-// Two perspectives meeting: decorative paths never encode a score or prediction.
-const paths: Record<DeepSection, [string, string]> = {
-  summary: ['M24 88C82 14 112 14 170 88S258 162 316 88', 'M24 88C82 162 112 162 170 88S258 14 316 88'],
-  strengths: ['M24 108C96 108 96 48 170 48S244 108 316 108', 'M24 128C96 128 96 68 170 68S244 128 316 128'],
-  differences: ['M24 88C88 88 106 30 170 30S258 88 316 88', 'M24 88C88 88 106 146 170 146S258 88 316 88'],
-  patterns: ['M24 118C90 118 88 20 170 88S250 156 316 58', 'M24 58C90 58 88 156 170 88S250 20 316 118'],
-  expectations: ['M24 110C92 110 100 52 170 52S248 110 316 110', 'M24 66C92 66 100 124 170 124S248 66 316 66'],
-  friction: ['M24 98C78 98 90 46 132 46S168 130 210 130S270 78 316 78', 'M24 78C78 78 90 130 132 130S168 46 210 46S270 98 316 98'],
-  conversation: ['M24 114C96 114 104 38 170 38S244 114 316 114', 'M24 62C96 62 104 138 170 138S244 62 316 62'],
-  conclusion: ['M24 88C92 12 126 22 170 88S248 164 316 88', 'M24 88C92 164 126 154 170 88S248 12 316 88'],
-};
 const findingKinds: Record<DeepSnapshot['findings'][number]['kind'], { label: string; icon: LucideIcon }> = {
   strength: { label: 'نقطة تجمعكما', icon: HeartHandshake },
   manageable: { label: 'مساحة للحوار', icon: MessageCircle },
@@ -23,6 +13,8 @@ const findingKinds: Record<DeepSnapshot['findings'][number]['kind'], { label: st
 const count = new Intl.NumberFormat('ar-SA');
 
 function FindingBody({ paragraphs, section, ownSide, peerName }: { paragraphs: string[]; section: DeepSection; ownSide: string; peerName: string }) {
+  const side = (ownSide.endsWith('ب') ? 'ب' : 'أ') as 'أ' | 'ب';
+  const named = (text: string) => <NamedText text={text} ownSide={side} peerName={peerName}/>;
   const lead = paragraphs.findIndex(paragraph => !paragraph.trimEnd().endsWith('؟'));
   return <div className="wd-deep-finding-body">
     {paragraphs.map((paragraph, index) => {
@@ -30,45 +22,27 @@ function FindingBody({ paragraphs, section, ownSide, peerName }: { paragraphs: s
       if (portrait) {
         const label = portrait[1].startsWith('الطرف ') ? (portrait[1]===ownSide ? 'إليك' : 'إلى '+peerName) : portrait[1];
         const mine = label === 'إليك' || label === 'لكلٍّ منكما';
-        return <p className="wd-deep-portrait" data-side={mine ? 'own' : 'peer'} key={index}><strong><b aria-hidden="true">{mine ? 'أ' : (peerName.trim().charAt(0) || 'و')}</b>{label}</strong>{portrait[2]}</p>;
+        return <p className="wd-deep-portrait" data-side={mine ? 'own' : 'peer'} key={index}><strong><b aria-hidden="true" className="dx-mini-orb"/>{label}</strong>{named(portrait[2])}</p>;
       }
       const outlook = section === 'conclusion' && paragraph.match(/^(فرصة بينكما|ما قد يصعب|من الآن)[:：]\s*([\s\S]+)/);
       if (outlook) return <p className="wd-deep-outlook-point" key={index}>
-        <strong data-tone={outlook[1] === 'فرصة بينكما' ? 'positive' : undefined}>{outlook[1]}</strong>{outlook[2]}
+        <strong data-tone={outlook[1] === 'فرصة بينكما' ? 'positive' : undefined}>{outlook[1]}</strong>{named(outlook[2])}
       </p>;
       const discussion = paragraph.trimEnd().endsWith('؟');
       if (discussion) {
         // A long reading that ends in a question keeps its prose; only the closing question becomes the prompt card.
         const split = paragraph.length > 170 ? paragraph.trimEnd().match(/^([\s\S]*[.؛!:])\s+([^.؛!:]+؟)$/) : null;
-        const prompt = <p key={index} className="wd-deep-discussion-prompt">
-          <span className="wd-deep-prompt-icon" aria-hidden="true"><MessageCircle size={16}/></span><span><small>سؤال بينكما</small>{split ? split[2] : paragraph}</span>
-        </p>;
-        return split ? <Fragment key={index}><p className={index === lead || lead < 0 ? 'wd-deep-takeaway' : undefined}>{split[1]}</p>{prompt}</Fragment> : prompt;
+        const prompt = <PromptCard key={index}>{named(split ? split[2] : paragraph)}</PromptCard>;
+        return split ? <Fragment key={index}><p className={index === lead || lead < 0 ? 'wd-deep-takeaway' : undefined}>{named(split[1])}</p>{prompt}</Fragment> : prompt;
       }
 
       const emphasis = index === lead && section !== 'conversation';
       return <p key={index} className={emphasis ? 'wd-deep-takeaway' : undefined}>
         {emphasis ? paragraph.split(/(«[^»]+»)/).map((phrase, part) =>
-          part % 2 ? <strong key={part}>{phrase}</strong> : phrase) : paragraph}
+          part % 2 ? <strong key={part}>{phrase}</strong> : <Fragment key={part}>{named(phrase)}</Fragment>) : named(paragraph)}
       </p>;
     })}
   </div>;
-}
-
-function HeroThreads({ section }: { section: DeepSection }) {
-  const ref = useRef<SVGSVGElement>(null);
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-  return <svg ref={ref} className="wd-deep-hero-threads" data-paused={!visible || undefined} viewBox="0 0 340 176" preserveAspectRatio="none" fill="none" aria-hidden="true" key={section}>
-    {paths[section].map((path, index) => <g key={index}>
-      <path className="wd-deep-thread" d={path} stroke={index ? '#e9b7c6' : '#f3d3df'} strokeWidth="1.6" strokeLinecap="round" pathLength="100" opacity=".55"/>
-      <path className="wd-deep-thread-light" d={path} stroke="#fff" strokeWidth="2.2" strokeLinecap="round" pathLength="100" strokeDasharray="4 96" opacity=".8" style={{animationDelay:`${index * -4}s`}}/>
-    </g>)}
-  </svg>;
 }
 
 export function DeepReport({ snapshot, peerName, save, saving }: {
@@ -80,7 +54,7 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
   const scroller = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  const pointer = useRef<{x:number;y:number} | null>(null);
+  const pointer = useRef<{x:number;y:number;axis:string} | null>(null);
   const findings = useMemo(() => reportReadings(Object.keys(deepSections).flatMap(section =>
     snapshot.findings.filter(item => item.section === section))), [snapshot.findings]);
   const index = Math.max(0, findings.findIndex(item => item.id === selected));
@@ -127,28 +101,36 @@ export function DeepReport({ snapshot, peerName, save, saving }: {
         <article className="wd-deep-story-copy" data-kind={active.kind} aria-labelledby={`deep-finding-${active.id}`} onTouchStart={event => {
           const t = event.touches[0];
           pointer.current = event.touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1
-            ? { x: t.clientX, y: t.clientY } : null;
+            ? { x: t.clientX, y: t.clientY, axis: '' } : null;
+        }} onTouchMove={event => {
+          // The card follows the finger once the gesture is clearly horizontal.
+          const start = pointer.current, card = event.currentTarget.querySelector<HTMLElement>('.wd-deep-hero');
+          if (!start || !card || event.touches.length !== 1) return;
+          const t = event.touches[0], dx = t.clientX - start.x, dy = t.clientY - start.y;
+          if (!start.axis && Math.hypot(dx, dy) > 8) start.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+          if (start.axis !== 'x') return;
+          const edge = !sequence[position + (dx > 0 ? 1 : -1)];
+          const pull = edge ? dx * .25 : dx;
+          card.style.transition = 'none';
+          card.style.transform = `translateX(${pull}px) rotate(${pull / 28}deg)`;
         }} onTouchEnd={event => {
-          const start=pointer.current; pointer.current=null; if (!start) return;
-          if (event.touches.length || event.changedTouches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1) return;
+          const start=pointer.current; pointer.current=null;
+          const card = event.currentTarget.querySelector<HTMLElement>('.wd-deep-hero');
+          const settle = () => { if (card) { card.style.transition = ''; card.style.transform = ''; } };
+          if (!start) return settle();
+          if (event.touches.length || event.changedTouches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1) return settle();
           const t=event.changedTouches[0], dx=t.clientX-start.x, dy=t.clientY-start.y;
-          if(Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.5) go(findings.indexOf(sequence[position+(dx>0?1:-1)]));
-        }} onTouchCancel={() => { pointer.current=null; }}>
+          const target = sequence[position+(dx>0?1:-1)];
+          if(start.axis==='x' && Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.2 && target) go(findings.indexOf(target)); else settle();
+        }} onTouchCancel={event => { pointer.current=null; const card = event.currentTarget.querySelector<HTMLElement>('.wd-deep-hero'); if (card) { card.style.transition=''; card.style.transform=''; } }}>
           <header className="wd-deep-hero" data-opens={opensChapter || undefined}>
-            <HeroThreads section={active.section}/>
             <div className="wd-deep-finding-meta">
               <span className="wd-deep-chapter">{deepSections[active.section]}</span>
               <span aria-live="polite">{count.format(position + 1)} من {count.format(sequence.length)}</span>
             </div>
+            <CoupleScene kind={active.kind} ownLabel="أنت" peerName={peerName}/>
             <h3 id={`deep-finding-${active.id}`} ref={heading} tabIndex={-1}>{active.title}</h3>
-            <div className="wd-deep-hero-foot">
-              <div className="wd-deep-couple" aria-label={`قراءة مشتركة بينك وبين ${peerName}`}>
-                <span><b aria-hidden="true">أ</b><small>أنت</small></span>
-                <span className="wd-deep-couple-mark" aria-hidden="true"><img src="/brand/wudayn-emblem-v2.png" alt="" width="22" height="22"/></span>
-                <span><b aria-hidden="true">{peerName.trim().charAt(0) || 'و'}</b><small>{peerName}</small></span>
-              </div>
-              <span className="wd-deep-kind-chip"><FindingIcon size={13}/>{findingKinds[active.kind].label}</span>
-            </div>
+            <span className="wd-deep-kind-chip"><FindingIcon size={13}/>{findingKinds[active.kind].label}</span>
           </header>
           {active.body.length > 0 && <FindingBody paragraphs={active.body} section={active.section} ownSide={snapshot.requestedByMe?'الطرف أ':'الطرف ب'} peerName={peerName}/>}
           {active.section === 'summary' && conversation >= 0 && <button type="button" className="wd-deep-discuss" onClick={() => go(conversation)}>انتقل إلى سؤال الحوار <ArrowLeft size={16}/></button>}

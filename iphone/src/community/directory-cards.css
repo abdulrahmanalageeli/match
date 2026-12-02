@@ -57,20 +57,34 @@
 
 /* The percentage stands on its own: the tracker and the number, no caption. */
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { flex: none; align-self: center; width: auto; min-width: 52px; min-height: 44px; margin: -6px 0; padding: 0; border: 0; }
-/* A medal: the liquid logo at its true shape (the old row stretched it 118% × 132%),
-   with the percentage on a burgundy tab that hangs under it and overlaps only the tip,
-   so the fill stays visible at every level. */
+/* The percentage marks the liquid's own level, like the scale on a measuring vessel:
+   the logo keeps its true shape (the old row stretched it 118% × 132%), and the number
+   stands beside it at the height its liquid reaches, so a high match reads high. */
+.phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { width: 84px; min-width: 84px; justify-items: end; align-content: center; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { transform: none; width: 48px; height: 45px; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { flex-direction: column; gap: 0; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { position: relative; z-index: 2; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy { position: relative; z-index: 1; align-items: center; margin-top: -9px; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { position: relative; display: block; width: 48px; height: 45px; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy {
+  position: absolute; left: calc(100% + 2px);
+  top: clamp(-3px, calc((100 - var(--dr-fit, 0)) * .45px - 8px), 30px);
+  display: flex; flex-direction: row; align-items: center; gap: 3px; margin: 0;
+}
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy::after {
+  /* A small pointer aimed at the liquid's surface, like the arrow on a gauge (a dash would read as a minus sign). */
+  content: ""; order: 2; width: 0; height: 0; border-block: 3.5px solid transparent; border-right: 5px solid #c393a2;
+}
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong {
-  /* The emblem's tip runs into the tab, and the tab takes the liquid's burgundy: one piece, not a sticker. */
-  height: 19px; padding: 2px 7px 0; border-radius: 10px;
-  background: linear-gradient(180deg, #8a3352, #6b2038 55%, #561a2e);
-  color: #fff2e4; font-size: 11.5px; font-weight: 700; line-height: 17px; letter-spacing: .2px;
-  box-shadow: inset 0 1px 0 #ffffff26, 0 3px 8px -4px #54152a80;
+  order: 1; color: #702440; font-size: 13.5px; font-weight: 800; line-height: 16px; letter-spacing: 0;
+}
+
+/* On the narrowest phones the name line needs that width back: the number sits centred under a slightly smaller logo. */
+@media (max-width: 359px) {
+  .phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { width: auto; min-width: 48px; justify-items: center; }
+  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { display: flex; flex-direction: column; align-items: center; width: auto; height: auto; }
+  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { width: 42px; height: 39px; }
+  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy { position: static; margin-top: -1px; }
+  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy::after { content: none; }
+  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong { font-size: 12px; line-height: 14px; }
 }
 
 /* Luna, across the full width */

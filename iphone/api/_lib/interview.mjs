@@ -525,7 +525,7 @@ function choiceHelpRequest(input, memberGender) {
   const gender = memberGender ?? input.gender;
   const question = field.kind === 'personality' ? assessment().personalityById.get(field.fieldId).prompt
     : questionPrompt(preference.id, field.side, gender, field.side === 'self' ? preference.selfPrompt : preference.partnerPrompt);
-  const options = field.kind === 'personality' ? assessment().options : preference.options.map(option => ({
+  const options = field.kind === 'personality' ? assessment().options : preference.options.filter(option => assessment() !== currentAssessment || !option.retired).map(option => ({
     code: option.code, label: optionLabel(preference.id, field.side, option.code, gender, option[field.side]),
   }));
   const codes = options.map(option => option.code);
@@ -722,9 +722,11 @@ nextTopic.missingFields وpossibleFollowUpTopic.missingFields يحددان ال�
       profileCatalog:(sensitiveProfileAllowed?profileCatalog:safeProfileCatalog).filter(field=>!publicWriting.has(field.fieldId)).map(({path:_path,options,...field})=>({...field,...(options?{options:options.map(option=>option.value===option.label?option.value:[option.value,option.label])}:{})})),previousProfileProposals:providerSafe.profileProposals??[],profileConfirmed:providerSafe.profileConfirmed??[],knownProfileContext:providerSafe.profileContext??[],knownAssessmentContext:providerSafe.assessmentContext??[],
       nextTopic: topicContext(next),
       possibleFollowUpTopic: topicContext(same),
-      preferenceCatalog: assessment().dimensions.map(({ id, title, selfPrompt, partnerPrompt, options }) => assessment() === currentAssessment && id === 'residence_plan'
+      // Retired answers stay valid when saved, but Luna never proposes one.
+      preferenceCatalog: assessment().dimensions.map(({ id, title, selfPrompt, partnerPrompt, options: all }) => ({ id, title, selfPrompt, partnerPrompt,
+        options: assessment() === currentAssessment ? all.filter(option => !option.retired) : all })).map(({ id, title, selfPrompt, partnerPrompt, options }) => assessment() === currentAssessment && id === 'residence_plan'
         ? { id, title, selfPrompt, options: options.map(({code,self}) => ({code,self})) }
-        : { id, title, selfPrompt, partnerPrompt, options }),
+        : { id, title, selfPrompt, partnerPrompt, options: options.map(({ retired: _retired, ...option }) => option) }),
       ...(requiredInterview(document) ? { missingFields: missingFields(document).map(({ topic, ...field }) => ({ ...field, topic: topic.id })) } : { beenaCatalog: scenarios.map(({ id, title, scene, options }) => ({ id, title, scene, options })) }),
       personalityCatalog: assessment().traits, personalityOptions:assessment().options,
     }) }],

@@ -153,7 +153,7 @@ export async function groundHybridChoices(proposals, turns, gender, verify, prev
       if (trait) return { id:p.id, question:trait.prompt, options:assessment().options };
       const field = assessment().dimensions.find(item => item.id === p.fieldId);
       return { id:p.id, question:questionPrompt(field.id, p.side, gender, field[p.side + 'Prompt']),
-        options:field.options.map(o => ({code:o.code, label:optionLabel(field.id, p.side, o.code, gender, o[p.side])})) };
+        options:field.options.filter(o => !o.retired).map(o => ({code:o.code, label:optionLabel(field.id, p.side, o.code, gender, o[p.side])})) };
     });
     // Blind recoding: the second reader sees all options and the transcript,
     // never the first reader's proposed code, rationale or selected substring.

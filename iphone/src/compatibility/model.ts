@@ -12,7 +12,7 @@ import { createPersonalityEvidence, validatedPersonalityEvidence, type Personali
 import { preferenceCategoryCounts, type PreferenceEvidence, type PreferenceTopic } from './preference-evidence.ts';
 
 import { assessmentVersion, dimensions, applicableDimensions } from './practical-catalog.ts';
-export { assessmentVersion, categories, dimensions, applicableDimensions, dimensionsForVersion, practicalAnswerKeys, hasPartnerQuestion } from './practical-catalog.ts';
+export { assessmentVersion, categories, dimensions, applicableDimensions, dimensionsForVersion, practicalAnswerKeys, hasPartnerQuestion, offeredOptions } from './practical-catalog.ts';
 export const maxPriorities = 2;
 export type MatchFit = {
   version: "marriage-v1" | "marriage-v2" | "marriage-v3" | typeof assessmentVersion;
@@ -199,8 +199,8 @@ function shareCity(first: PairProfile, second: PairProfile) {
 // Anchors describe explicit preference satisfaction. A conditional or unresolved
 // answer gets partial credit. Letter order has no meaning for nominal questions.
 const highImpactTopics = new Set(['children_plan','family_authority','housing_arrangement','financial_provision','wife_work','domestic_labor','marriage_timeline','mixed_gatherings','faith_routine']);
-function agreement(member: PairProfile, peer: PairProfile, dim: Dimension, wanted: string, observed: string) {
-  const id = dim.id;
+function agreement(member: PairProfile, peer: PairProfile, dim: Dimension, rawWanted: string, rawObserved: string) {
+  const id = dim.id, wanted = canonicalOption(id, rawWanted), observed = canonicalOption(id, rawObserved);
   if (id === 'public_event_attendance') {
     // B accepts abstaining or selective attendance. C asks for willingness to attend.
     return Number(wanted === 'D' || wanted === observed ||
@@ -218,8 +218,9 @@ function agreement(member: PairProfile, peer: PairProfile, dim: Dimension, wante
   return 0;
 }
 
-function answerFits(member: PairProfile, peer: PairProfile, dim: Dimension, wanted: string | undefined, observed: string | undefined) {
-  if (!wanted || !observed) return false;
+function answerFits(member: PairProfile, peer: PairProfile, dim: Dimension, rawWanted: string | undefined, rawObserved: string | undefined) {
+  if (!rawWanted || !rawObserved) return false;
+  const wanted = canonicalOption(dim.id, rawWanted), observed = canonicalOption(dim.id, rawObserved);
   if (dim.id === 'marriage_timeline') {
     const windows=(code:string)=>code==='E'?'AB':code==='F'?'ABC':code;
     return [...windows(wanted)].some(window=>windows(observed).includes(window));
@@ -286,6 +287,11 @@ function legacyDirectedFit(member: PairProfile, peer: PairProfile) {
 function residenceCredit(member: PairProfile, peer: PairProfile, topic: Dimension) {
   if (!answer(member, topic, 'self') || !answer(peer, topic, 'self') || !cityKnown(member) || !cityKnown(peer)) return undefined;
   return Number(shareCity(member, peer) || canShareCity(member, peer));
+}
+
+/** Merged answers score as the answer they were merged into (SQL: marriage.canonical_option). */
+export function canonicalOption(dimension: string, code: string) {
+  return dimension === 'family_authority' && code === 'C' ? 'A' : dimension === 'money_management' && code === 'D' ? 'B' : code;
 }
 
 function unresolvedPractical(topic: Dimension, wanted: string, observed: string) {

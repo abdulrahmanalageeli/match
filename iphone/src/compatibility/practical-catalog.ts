@@ -15,6 +15,16 @@ export function dimensionsForVersion(version?: string) {
   return version === 'marriage-v3' ? legacy.dimensions : dimensions;
 }
 
+/**
+ * Options marked retired stay valid for saved answers and scoring but are not offered for new
+ * answers; one already chosen is still shown so the member sees and can change it.
+ */
+export function offeredOptions<T extends { code?: string; value?: string }>(topicId: string, options: readonly T[], chosen?: string, version?: string): T[] {
+  if (version && version !== assessmentVersion) return [...options];
+  const retired = new Set(dimensions.find(topic => topic.id === topicId)?.options.filter(option => 'retired' in option && option.retired).map(option => option.code));
+  return options.filter(option => { const code = option.code ?? option.value; return !retired.has(code!) || code === chosen; });
+}
+
 export function hasPartnerQuestion(topicId: string, version?: string) {
   return topicId !== 'residence_plan' || Boolean(version && version !== assessmentVersion);
 }

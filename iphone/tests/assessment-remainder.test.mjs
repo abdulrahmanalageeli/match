@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
-import {applicableDimensions,hasPartnerQuestion,practicalAnswerKeys} from '../src/compatibility/practical-catalog.ts';
+import {applicableDimensions,hasPartnerQuestion,practicalAnswerKeys,offeredOptions} from '../src/compatibility/practical-catalog.ts';
 import * as sharedDecisions from '../src/compatibility/sharedDecisions.ts';
 import * as voice from '../src/compatibility/question-voice.mjs';
 import catalog from '../src/compatibility/catalog.json' with { type: 'json' };
@@ -31,7 +31,7 @@ function mount(name, initial) {
     if(name==='react/jsx-runtime')return{jsx:(type,props,key)=>({type,props,key}),jsxs:(type,props,key)=>({type,props,key})};
     if(name==='../BrandIcons')return icons;
     if(name==='../onboarding/remainingAssessments')return{hasPreferenceAnswer,hasScenarioAnswer};
-    if(name==='./model')return{name:'fixture',categories:catalog.categories,applicableDimensions,hasPartnerQuestion,practicalAnswerKeys, dimensions:catalog.dimensions,interests:[],maxInterests:3,maxPriorities:2,beenaScenarios:scenarios,beenaVersion:'beena-v1',beenaProgress:value=>{const answered=scenarios.filter(s=>hasScenarioAnswer(s.options,value?.answers[s.id],'self')&&hasScenarioAnswer(s.options,value?.answers[s.id],'partner')).length;return{answered,total:scenarios.length,complete:answered===scenarios.length}}};
+    if(name==='./model')return{name:'fixture',categories:catalog.categories,applicableDimensions,hasPartnerQuestion,practicalAnswerKeys,offeredOptions, dimensions:catalog.dimensions,interests:[],maxInterests:3,maxPriorities:2,beenaScenarios:scenarios,beenaVersion:'beena-v1',beenaProgress:value=>{const answered=scenarios.filter(s=>hasScenarioAnswer(s.options,value?.answers[s.id],'self')&&hasScenarioAnswer(s.options,value?.answers[s.id],'partner')).length;return{answered,total:scenarios.length,complete:answered===scenarios.length}}};
     if(name==='../ui/SheetChoiceSelect')return{SheetChoiceSelect:()=>null};
     if(name.endsWith('.css'))return{};throw Error(name);
   };

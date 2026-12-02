@@ -24,13 +24,9 @@ export function sharedDecisionLabel(topic:string, code:string, fallback:string):
     if (code === 'B') return 'أفضّل أن تكون حياتنا دون أطفال';
     if (code === 'C') return 'ما حسمت قراري وأرتاح لشريك مثلي';
   }
-  // Timing: three windows, then three ways of being flexible that must not read as the same answer.
-  // E fits the first two windows, F fits every window, D is undecided (see model.ts answerFits).
+  // Timing offers three windows and «any time»; D and E are retired and only shown on saved answers.
   if (topic === 'marriage_timeline') {
-    const timing: Record<string, string> = {
-      B: 'من ستة أشهر إلى سنة', C: 'بعد سنة أو أكثر',
-      E: 'أي وقت خلال السنة الأولى', F: 'أي وقت، المهم الشخص المناسب', D: 'ما حدّدت وقتًا بعد',
-    };
+    const timing: Record<string, string> = { B: 'من ستة أشهر إلى سنة', C: 'بعد سنة أو أكثر', D: 'ما حدّدت وقتًا بعد' };
     if (timing[code]) return timing[code];
   }
   // «Any arrangement we agree on» is said the same way wherever it is offered, so it never

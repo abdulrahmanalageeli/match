@@ -1,4 +1,5 @@
 import { sharedDecisionLabel, sharedDecisionPrompt } from '../compatibility/sharedDecisions';
+import { offeredOptions } from '../compatibility/practical-catalog';
 import { assessmentProgress } from './openingResults';
 import { openingHighlights } from './openingEvidence';
 import { statementContext } from './statementContext';
@@ -255,7 +256,9 @@ function compositionFor(field: Field, card: Card, cards: readonly Card[]) {
   if (fields.length > 1) return { id: group?.id ?? dimension, title: group?.title ?? card.self.label, fields };
 }
 
-function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared = false, help, evidence, composed = false }: {
+function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared = false, help, evidence, composed = false, allOptions = false }: {
+  /** Archived assessments show every option of their own catalog. */
+  allOptions?: boolean;
   field: Field;
   value?: string;
   onChoose: (value: string) => void;
@@ -267,7 +270,6 @@ function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared 
   composed?: boolean;
 }) {
   const partner = field.id.endsWith(':partner');
-  const timing = field.id.startsWith('preference:marriage_timeline:') && field.options.length === 6;
   return <fieldset className="wi-hybrid-field" data-field-id={field.id} data-compact={compact || undefined} data-side={partner ? 'partner' : 'self'}>
     <legend tabIndex={-1}>
       {!(compact && composed) && <span className="wi-field-side">{shared ? 'ترتيب أفضّله لنا' : compact ? 'عن شخصيتي' : partner ? 'في شريك حياتي' : 'في حياتي'}</span>}
@@ -276,8 +278,7 @@ function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared 
     {evidence}
     {compact ? <AnswerScale label={field.prompt} value={value} options={field.options} disabled={disabled} onChange={onChoose}/> :
     <div className="wi-hybrid-options">
-      {(timing ? ['A', 'B', 'C', 'E', 'F', 'D'].flatMap(code => field.options.filter(option => option.code === code)) : field.options).map((option, index) => <Fragment key={option.code}>
-        {timing && (index === 0 || index === 3) && <p className="wi-hybrid-option-group">{index === 0 ? 'توقيت محدد' : 'مرن'}</p>}
+      {(allOptions || !field.id.startsWith('preference:') ? field.options : offeredOptions(field.id.split(':')[1], field.options, value)).map(option => <Fragment key={option.code}>
         <MotionPressButton
           className="wi-hybrid-option"
           aria-pressed={value === option.code}
@@ -384,7 +385,8 @@ function ChoiceHelp({ field, request, onChoose, disabled, shared = false, second
   </div>;
 }
 
-function ReviewChoice({ field, value, suggested, source, side, disabled, onChoose }: {
+function ReviewChoice({ field, value, suggested, source, side, disabled, onChoose, allOptions = false }: {
+  allOptions?: boolean;
   field: Field;
   value?: string;
   suggested?: string;
@@ -407,19 +409,19 @@ function ReviewChoice({ field, value, suggested, source, side, disabled, onChoos
     </span>
     <select aria-label={`${field.label}، ${side}`} value={value ?? ''} disabled={disabled} onChange={event => onChoose(event.target.value)}>
       <option value="" disabled>{suggested ? 'اختيار إجابة' : 'اختر إجابتك'}</option>
-      {field.options.map(option => <option key={option.code} value={option.code}>{option.label}</option>)}
+      {(!allOptions && field.id.startsWith('preference:') ? offeredOptions(field.id.split(':')[1], field.options, value) : field.options).map(option => <option key={option.code} value={option.code}>{option.label}</option>)}
     </select>
   </label>;
 }
 
-function PartnerRow({item, choices, inferred, disabled, onChoose}: {
-  item: Card; choices: Choices; inferred: boolean; disabled: boolean; onChoose: (code: string) => void;
+function PartnerRow({item, choices, inferred, disabled, onChoose, allOptions = false}: {
+  item: Card; choices: Choices; inferred: boolean; disabled: boolean; onChoose: (code: string) => void; allOptions?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return <details className="wi-partner-default" data-suggested={inferred || undefined} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary><span>{item.self.label} · عنّي: {selected(item.self, choices)?.label}</span>
       <strong>{inferred ? 'اقتراح للشريك' : 'اختيارك للشريك'}: {selected(item.partner, choices)?.label}</strong><small>تعديل</small></summary>
-    {open && <ChoiceCard field={item.partner} value={selected(item.partner, choices)?.code} disabled={disabled} onChoose={onChoose}/>}
+    {open && <ChoiceCard allOptions={allOptions} field={item.partner} value={selected(item.partner, choices)?.code} disabled={disabled} onChoose={onChoose}/>}
   </details>;
 }
 
@@ -475,7 +477,7 @@ export function OpeningInsights({openingTurnId, openingText, proposals, choices,
     <OpeningWords text={openingText} fields={layout.fields} highlights={highlights} proposals={proposals} saved={savedChoices}
       onChoose={onChoose} disabled={disabled} renderChoice={id => {
         const field = layout.fields.find(item => item.id === id)!;
-        return <ReviewChoice field={field} value={selected(field, layout.choices)?.code} side={openingSide(field)}
+        return <ReviewChoice allOptions={!layout.currentPractical} field={field} value={selected(field, layout.choices)?.code} side={openingSide(field)}
           disabled={disabled} onChoose={code => onChoose(id, code)}/>;
       }}/>
   </details>;
@@ -791,7 +793,7 @@ export function HybridAssessment({
   function suggestionRow(item: Card) {
     const answer = selected(item.partner, choices);
     if (!answer || !selected(item.self, choices)) return null;
-    return <PartnerRow key={item.partner.id} item={item} choices={choices} inferred={inferred.has(item.partner.id)}
+    return <PartnerRow allOptions={!currentPractical} key={item.partner.id} item={item} choices={choices} inferred={inferred.has(item.partner.id)}
       disabled={disabled} onChoose={code => choose(item.partner.id, code)}/>;
   }
   const canAdvance = editField && activeField && selected(activeField, choices);
@@ -803,7 +805,7 @@ export function HybridAssessment({
         shared={Boolean(sharedPrompt)} disabled={disabled} secondary={splitChoice}/>
     : splitChoice && <div className="wi-question-tools">{splitChoice}</div>;
   const otherExtracted = extracted.filter(field => !openingIds.has(field.id));
-  const capturedChoice = (field: Field) => <ReviewChoice field={field} value={selected(field, choices)?.code}
+  const capturedChoice = (field: Field) => <ReviewChoice allOptions={!currentPractical} field={field} value={selected(field, choices)?.code}
     source={sourceOf(field)} side={openingSide(field)} onChoose={code => choose(field.id, code)} disabled={disabled}/>;
   const suggestionsReview = capturedCount > 0 ? <details key={card ? 'suggestions' : 'review-suggestions'} className="wi-hybrid-captured-review">
       <summary><span>راجع الإجابات من كلامك ({number.format(capturedCount)})</span><ChevronDown size={17} aria-hidden="true"/></summary>
@@ -992,11 +994,11 @@ export function HybridAssessment({
           <button type="button" className="wi-link" disabled={disabled} onClick={() => setSeparateFor(card.self.id)}>أختار لنفسي بشكل مختلف</button>
         </div>}
         {openTraits.length > 0 ? <div className="wi-topic-traits">{openTraits.map(field =>
-          <ChoiceCard key={field.id} field={field} value={selected(field, choices)?.code} disabled={disabled}
+          <ChoiceCard allOptions={!currentPractical} key={field.id} field={field} value={selected(field, choices)?.code} disabled={disabled}
             onChoose={code => commitField(field, code)} compact composed={composed}
             help={!composed || field === (openTraits.find(item => !selected(item, choices)) ?? openTraits[0]) ? helpFor(field) : undefined}
             evidence={field === activeField ? questionEvidence : null}/>)}</div>
-          : showChoiceCard && <ChoiceCard key={activeField.id} shared={Boolean(sharedPrompt)} field={displayField} value={holding?.id === activeField.id ? holding.code : selected(activeField, choices)?.code}
+          : showChoiceCard && <ChoiceCard allOptions={!currentPractical} key={activeField.id} shared={Boolean(sharedPrompt)} field={displayField} value={holding?.id === activeField.id ? holding.code : selected(activeField, choices)?.code}
           onChoose={code => commitField(activeField, code, Boolean(sharedPrompt))} disabled={disabled}
           compact={card.personality.includes(activeField)} help={helpFor(activeField)} composed={composed}
           evidence={composed ? questionEvidence : null}/>}

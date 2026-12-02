@@ -109,7 +109,8 @@ test('the independent reader can attest every timing choice offered by the quest
   const result = await h.service({action:'answer', revision:first.revision, requestId:randomUUID(), answer:phrase, hybrid:true, openingFlow:true}, headers);
   const checker = h.modelCalls.find(({request}) => request.response_format.json_schema.name === 'wudayn_check_choices');
   assert.deepEqual(checker.request.response_format.json_schema.schema.properties.answers.items.properties.code.enum,
-    preferenceCatalog.dimensions.find(topic => topic.id === 'marriage_timeline').options.map(option => option.code));
+    preferenceCatalog.dimensions.find(topic => topic.id === 'marriage_timeline').options.filter(option => !option.retired).map(option => option.code));
+  assert.deepEqual(checker.request.response_format.json_schema.schema.properties.answers.items.properties.code.enum, ['A','B','C','F']);
   assert.deepEqual(result.carryForwardIds, [id]);
 });
 

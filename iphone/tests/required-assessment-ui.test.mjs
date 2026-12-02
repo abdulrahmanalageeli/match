@@ -91,9 +91,10 @@ test('every current topic has a deliberate shared or individual treatment', () =
   for(const dim of compatibility.dimensions){
     const answers=Object.fromEntries(compatibility.dimensions.filter(d=>d.id!==dim.id).flatMap(d=>compatibility.practicalAnswerKeys(d).map(key=>[key,'A'])));
     const ui=mount(compatibilityCode,'CompatibilityFields',{...emptyCompatibility,required:true,remainingOnly:true,surveyAnswers:answers});
+    const second=dim.options.filter(option=>!option.retired)[1].code;
     byClass(ui.render(),'compat-choice')[1].props.onClick();
-    assert.equal(ui.props.surveyAnswers[dim.id],'B');
-    assert.equal(ui.props.surveyAnswers[dim.partnerId],joint.includes(dim.id)?'B':undefined,dim.id);
+    assert.equal(ui.props.surveyAnswers[dim.id],second,dim.id);
+    assert.equal(ui.props.surveyAnswers[dim.partnerId],joint.includes(dim.id)?second:undefined,dim.id);
   }
 });
 test('changing the shared children decision updates both answers and skips the partner question', () => {

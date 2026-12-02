@@ -3,7 +3,7 @@ import { optionLabel, questionPrompt } from './question-voice.mjs';
 import { SheetChoiceSelect } from '../ui/SheetChoiceSelect';
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { BookOpen, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, CookingPot, Dice5, Footprints, Heart, Landmark, PenLine, Plane, SlidersHorizontal, Sparkles, Star, UserRound } from "../BrandIcons";
-import { categories, practicalAnswerKeys, hasPartnerQuestion, applicableDimensions, interests, maxInterests, maxPriorities, type CompatibilitySelection } from "./model";
+import { categories, practicalAnswerKeys, hasPartnerQuestion, applicableDimensions, offeredOptions, interests, maxInterests, maxPriorities, type CompatibilitySelection } from "./model";
 import { hasPreferenceAnswer } from "../onboarding/remainingAssessments";
 import "./fields.css";
 import "./question-experience.css";
@@ -150,7 +150,7 @@ export function CompatibilityFields({ initialField, version, childrenCount, part
         <h3 ref={heading} id={prefix + "-heading"} tabIndex={-1}>{saved ? dim.title : prompt}</h3>
         <p className="compat-hint">{saved ? sharedDecisionLabel(dim.id,saved.code,saved.self) : sharedPrompt ? 'ترتيب أفضّله لنا' : side === "self" ? (gender === "woman" ? "اختاري الأقرب إلى حياتك كما تتصورينها." : "اختر الأقرب إلى حياتك كما تتصورها.") : (gender === "woman" ? "اختاري ما تتمنين مشاركته مع الطرف الآخر." : "اختر ما تتمنى مشاركته مع الطرف الآخر.")}</p>
         <div className="compat-answer-options" role="group" aria-labelledby={prefix + "-heading"}>
-          {saved ? <button type="button" className="compat-choice" onClick={()=>selectAnswer(saved.code)}>{side === 'self' ? 'أعتمد هذا الاختيار لنفسي أيضًا' : 'أعتمد هذا الترتيب لنا'}</button> : dim.options.map(option => <button className="compat-choice" type="button" key={option.code} aria-pressed={value === option.code} onClick={() => selectAnswer(option.code)}><span className="compat-choice-dot" aria-hidden="true">{value === option.code && <Check size={13}/>}</span><span>{sharedPrompt ? sharedDecisionLabel(dim.id,option.code,option.self) : optionLabel(dim.id, side, option.code, gender, option[side])}</span></button>)}
+          {saved ? <button type="button" className="compat-choice" onClick={()=>selectAnswer(saved.code)}>{side === 'self' ? 'أعتمد هذا الاختيار لنفسي أيضًا' : 'أعتمد هذا الترتيب لنا'}</button> : (version && version !== 'marriage-v4' ? dim.options : offeredOptions(dim.id, dim.options, value)).map(option => <button className="compat-choice" type="button" key={option.code} aria-pressed={value === option.code} onClick={() => selectAnswer(option.code)}><span className="compat-choice-dot" aria-hidden="true">{value === option.code && <Check size={13}/>}</span><span>{sharedPrompt ? sharedDecisionLabel(dim.id,option.code,option.self) : optionLabel(dim.id, side, option.code, gender, option[side])}</span></button>)}
         </div>
         {jointPrompt && <button type="button" className="f-link" onClick={() => {
           if (jointlyAnsweredTopic === dim.id) completedHere.current.add(topicIndex * 2 + 1);

@@ -489,7 +489,8 @@ function LunaSays({ line, onCorrect, disabled }: { line: LunaLine; onCorrect?: (
   const [agreed, setAgreed] = useState(false);
   const words = line.text.split(' ');
   return <div className="wi-luna-says" data-kind={line.kind}>
-    <span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>
+    <span className="wi-luna-avatar" aria-hidden="true"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/></span>
+    <span className="wi-luna-says-name">لونا</span>
     <p><span className="mi-sr-only">{line.text}</span>
       <span className="wi-luna-says-text" aria-hidden="true">{words.map((word, index) =>
         <span key={index} style={{ '--word': index } as CSSProperties}>{word} </span>)}</span></p>

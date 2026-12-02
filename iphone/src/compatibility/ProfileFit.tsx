@@ -33,7 +33,7 @@ function Card({ icon, title, note, children, order, className = '' }: { icon: Re
   const id = useId();
   return <section className={`pf-card ${className}`} aria-labelledby={id} style={{ '--i': order } as CSSProperties}>
     <header className="pf-card-head"><span className="pf-tile" aria-hidden="true">{icon}</span><div><h3 id={id}>{title}</h3>{note && <p>{note}</p>}</div></header>
-    <div className="pf-surface">{children}</div>
+    {children}
   </section>;
 }
 
@@ -138,18 +138,15 @@ function Personality({ fit, order }: { fit: MatchFit; order: number }) {
           const definition = [...personalityDomains, ...currentPersonalityDomains].find(item => item.id === domain.id);
           if (!definition || domain.percentage == null) return null;
           const isOpen = open === domain.id;
-          return <li key={domain.id} style={{ '--i': i, '--v': domain.percentage } as CSSProperties}>
-            <button type="button" className="pf-domain" aria-pressed={isOpen} aria-controls="pf-domain-note" onClick={() => setOpen(current => current === domain.id ? null : domain.id)}>
-              <span className="pf-ring" role="meter" aria-label={`تقارب ${definition.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={domain.percentage}>
-                <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" pathLength={100}/><circle className="pf-ring-value" cx="22" cy="22" r="18" pathLength={100}/></svg>
-                <strong aria-hidden="true">{ar.format(domain.percentage)}<small>٪</small></strong>
-              </span>
+          return <li key={domain.id} data-open={isOpen || undefined} style={{ '--i': i, '--v': domain.percentage / 100 } as CSSProperties}>
+            <button type="button" className="pf-domain" aria-expanded={isOpen} aria-controls={`pf-d-${domain.id}`} onClick={() => setOpen(current => current === domain.id ? null : domain.id)}>
               <span className="pf-domain-name">{definition.title}</span>
+              <strong>{ar.format(domain.percentage)}<small>٪</small></strong>
+              <span className="pf-meter" role="meter" aria-label={`تقارب ${definition.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={domain.percentage}><span/></span>
             </button>
+            <Expand open={isOpen} id={`pf-d-${domain.id}`}><p>{definition.description}</p></Expand>
           </li>;
         })}</ul>
-        {(() => { const chosen = [...personalityDomains, ...currentPersonalityDomains].find(item => item.id === open);
-          return <Expand open={Boolean(chosen)} id="pf-domain-note"><p className="pf-domain-note" key={open ?? ''}><strong>{chosen?.title}</strong>{chosen?.description}</p></Expand>; })()}
         <Insights items={insights}/>
       </> : <p className="pf-empty">تفاصيل المحاور غير متاحة لهذا التقييم.</p>}
   </Card>;
@@ -158,7 +155,8 @@ function Personality({ fit, order }: { fit: MatchFit; order: number }) {
 function Questions({ questions, order }: { questions: string[]; order: number }) {
   const [index, setIndex] = useState(0);
   if (!questions.length) return null;
-  return <Card icon={<MessageCircle size={17}/>} title="سؤال لبداية أوضح" order={order} className="pf-question">
+  return <section className="pf-question" aria-labelledby="pf-question-title" style={{ '--i': order } as CSSProperties}>
+    <header className="pf-question-head"><span className="pf-tile" aria-hidden="true"><MessageCircle size={17}/></span><h3 id="pf-question-title">سؤال لبداية أوضح</h3></header>
     <div className="pf-question-body">
       <p key={index} aria-live="polite">{questions[index]}</p>
       {questions.length > 1 && <div className="pf-question-foot">
@@ -166,7 +164,7 @@ function Questions({ questions, order }: { questions: string[]; order: number })
         <button type="button" className="pf-shuffle" onClick={() => setIndex(value => (value + 1) % questions.length)}><RefreshCw size={15} aria-hidden="true"/>سؤال آخر</button>
       </div>}
     </div>
-  </Card>;
+  </section>;
 }
 
 function About({ order }: { order: number }) {

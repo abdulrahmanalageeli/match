@@ -57,34 +57,20 @@
 
 /* The percentage stands on its own: the tracker and the number, no caption. */
 .phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { flex: none; align-self: center; width: auto; min-width: 52px; min-height: 44px; margin: -6px 0; padding: 0; border: 0; }
-/* The percentage marks the liquid's own level, like the scale on a measuring vessel:
-   the logo keeps its true shape (the old row stretched it 118% × 132%), and the number
-   stands beside it at the height its liquid reaches, so a high match reads high. */
-.phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { width: 84px; min-width: 84px; justify-items: end; align-content: center; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { transform: none; width: 48px; height: 45px; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { position: relative; display: block; width: 48px; height: 45px; }
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy {
-  position: absolute; left: calc(100% + 2px);
-  top: clamp(-3px, calc((100 - var(--dr-fit, 0)) * .45px - 8px), 30px);
-  display: flex; flex-direction: row; align-items: center; gap: 3px; margin: 0;
-}
-.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy::after {
-  /* A small pointer aimed at the liquid's surface, like the arrow on a gauge (a dash would read as a minus sign). */
-  content: ""; order: 2; width: 0; height: 0; border-block: 3.5px solid transparent; border-right: 5px solid #c393a2;
-}
+/* The liquid logo at its true shape (the old row stretched it 118% × 132%), with a small tab
+   beneath it in the liquid's own burgundy: one piece with the emblem, not a sticker. */
+.phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { min-width: 52px; justify-items: center; align-content: center; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { transform: none; width: 42px; height: 39px; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { flex-direction: column; gap: 1px; }
+.phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy { align-items: center; margin: 0; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong {
-  order: 1; color: #702440; font-size: 13.5px; font-weight: 800; line-height: 16px; letter-spacing: 0;
-}
-
-/* On the narrowest phones the name line needs that width back: the number sits centred under a slightly smaller logo. */
-@media (max-width: 359px) {
-  .phone-app .cm-shell .df-discovery .dr-rows .dr-row-overview > .dr-fit-visual { width: auto; min-width: 48px; justify-items: center; }
-  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile { display: flex; flex-direction: column; align-items: center; width: auto; height: auto; }
-  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-logo { width: 42px; height: 39px; }
-  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy { position: static; margin-top: -1px; }
-  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile-copy::after { content: none; }
-  .phone-app .cm-shell .df-discovery .dr-rows .dr-fit-visual .nf-score-tile strong { font-size: 12px; line-height: 14px; }
+  /* A small white capsule with a foil edge in the emblem's own colours: burgundy, rose, champagne. */
+  height: 17px; padding: 0 7px; box-sizing: border-box; border: 1px solid transparent; border-radius: 9px;
+  background: linear-gradient(var(--surface, #fff), var(--surface, #fff)) padding-box,
+    linear-gradient(120deg, #8f3a58, #c98c9f 50%, #e7cfae) border-box;
+  color: #702440; font-size: 10.5px; font-weight: 800; line-height: 15px; letter-spacing: .2px;
+  box-shadow: 0 2px 6px -3px #54152a55;
 }
 
 /* Luna, across the full width */

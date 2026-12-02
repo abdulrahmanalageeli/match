@@ -24,7 +24,8 @@ import { DeviceUnlockOffer } from './auth/DeviceUnlockOffer';
 import { SupportContact, SupportProvider } from './help/SupportContact';
 import { createSupportSource } from './help/support';
 import { feedback } from './feedback/haptics';
-import { ViewerName } from './community/chatBridge';
+import { ViewerName, ViewerSearch } from './community/chatBridge';
+import interestLabels from './compatibility/interests.json';
 import { RoutePlaceholder } from './feedback/RoutePlaceholder';
 import { Home, MemberTabs, ProposalDetail } from "./Home";
 import {
@@ -326,6 +327,12 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   const welcomeIntent = useRef(0);
   const welcomeFocus = useRef(".nf-join");
   const liveDraftOwner = useRef<string | null>(null);
+  // Luna's search opens with ideas written from the member's own city and interests.
+  const searchProfile = demo ? sampleProfile : live?.profile;
+  const searchScope = demo ? 'demo' : live?.user.id;
+  const viewerSearch = useMemo(() => searchScope ? { scope: searchScope, gender: searchProfile?.gender, city: searchProfile?.city?.trim() || undefined,
+    interests: (searchProfile?.interestIds ?? []).map(id => (interestLabels as Record<string, string>)[id] ?? id).filter(label => /\p{Script=Arabic}/u.test(label)) } : undefined,
+    [searchScope, searchProfile?.gender, searchProfile?.city, searchProfile?.interestIds]);
   const realProfileRef = useRef(live?.profile);
   realProfileRef.current = live?.profile;
   const tier = demo ? 'premium' : live?.membership.tier ?? (live?.membership.active ? 'premium' : 'free');
@@ -1414,7 +1421,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   else if ((view === "main" || view === "curated" || view === "discover" || view === "inbox" || view === "chats") && source) {
     publicationScreen = view === 'main' ? 'discover' : view;
     screen = (
-      <FamilyAccount.Provider value={familyAccount(demo ? sampleProfile : live?.profile)}><ViewerName.Provider value={(demo ? sampleProfile : live?.profile)?.displayName?.trim() || undefined}><Community
+      <FamilyAccount.Provider value={familyAccount(demo ? sampleProfile : live?.profile)}><ViewerName.Provider value={(demo ? sampleProfile : live?.profile)?.displayName?.trim() || undefined}><ViewerSearch.Provider value={viewerSearch}><Community
         pushOwner={tester ? "tester:" + tester.session : !demo ? token : null}
         viewerGender={(demo ? sampleProfile : live?.profile)?.gender}
         key={demo ? "walkthrough-" + sampleSession : token}
@@ -1445,7 +1452,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         onChats={() => go("chats")} chatUnread={chatUnread}
         paused={demo ? samplePaused : Boolean(live?.user.paused)}
         onResume={togglePause}
-      /></ViewerName.Provider></FamilyAccount.Provider>
+      /></ViewerSearch.Provider></ViewerName.Provider></FamilyAccount.Provider>
     );
   } else if (view === "proposal" && proposal)
     screen = (

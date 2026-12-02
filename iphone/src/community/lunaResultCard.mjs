@@ -45,7 +45,7 @@ function reason(person, {field='profileText',kind,terms,label}) {
   if (field === 'interest' || field === 'language' || field === 'spokenLanguages') {
     const interest = field === 'interest';
     const value = (interest ? person.interests : person.marriageBasics?.spokenLanguages)?.find(matches);
-    if (value && kind !== 'exclude') return (interest ? 'من الاهتمامات: ' : 'من اللغات: ')+value;
+    if (value && kind !== 'exclude') return (!interest ? 'من اللغات: ' : label === 'يشاركك اهتماماتك' ? 'يشاركك: ' : 'من الاهتمامات: ')+value;
     return;
   }
   if (field === 'verificationBadge') {
@@ -103,7 +103,12 @@ export function lunaResultCard(person, {luna, lunaFields}) {
     if (value != null) add({field:field === 'minAge' || field === 'maxAge' ? 'age' : field,kind:'must',terms:[String(value)]});
   }
   const {id,alias,portrait,publicAvatar,familyManager} = person;
+  // The same age, city and score the directory row already shows for this person.
+  const city = publicValue(person.city) && typeof person.city === 'string' && !/^مدين[ةه] [أا]خر[ىي]/u.test(person.city.trim()) ? person.city.trim() : null;
+  const facts = [Number.isInteger(person.age) && person.age >= 18 ? numbers.format(person.age)+' سنة' : null, city].filter(Boolean).join(' · ');
+  const fit = !person.compatibilityLocked && Number.isInteger(person.fit?.percentage) ? person.fit.percentage : null;
   return {id,alias,portrait,publicAvatar, ...(typeof familyManager==='string' && familyManager.trim() && {familyManager}),
+    ...(facts && {facts}), ...(fit !== null && {fitPercent:fit}),
     ...(person.recommendationKind==='close' && {recommendationKind:'close'}), ...(person.isDemo ? {isDemo:true} : {}),
     ...(person.isDemo && person.demoPhoto?.startsWith('/demo/portraits/') ? {demoPhoto:person.demoPhoto} : {}),
     matchKind:preferences.length && !matchedPreference ? 'eligible' : 'match', matchReasons:[...reasons]};

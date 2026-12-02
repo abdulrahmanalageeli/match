@@ -6,6 +6,10 @@ import type {Filters, PublicPerson} from './data';
 export type LunaPerson = Pick<PublicPerson, 'id' | 'alias' | 'portrait' | 'publicAvatar' | 'familyManager' | 'isDemo' | 'demoPhoto' | 'recommendationKind'> & {
   matchReasons?: string[];
   matchKind?: 'match' | 'eligible';
+  /** Age and city as the directory shows them. */
+  facts?: string;
+  /** Compatibility percentage, when the viewer may see it. */
+  fitPercent?: number;
 };
 export type LunaResults = {
   options: Filters & {luna:unknown[];lunaFields:Record<string,unknown>};
@@ -15,7 +19,7 @@ export type LunaResults = {
 };
 const unavailable = 'تعذّر البحث مع لونا الآن. جرّب مرة ثانية.';
 
-export async function searchWithLuna(userId:string, query:string, filters:Filters):Promise<LunaResults> {
+export async function searchWithLuna(userId:string, query:string, filters:Filters, previous?:string):Promise<LunaResults> {
   const session=(await cloud?.auth.getSession())?.data.session;
   if(!session || session.user.id!==userId) throw Error('سجّل الدخول مجددًا.');
   const native=Capacitor.isNativePlatform();
@@ -26,7 +30,7 @@ export async function searchWithLuna(userId:string, query:string, filters:Filter
   let response: Response;
   try {
     response=await fetch(endpoint+'?'+params,{
-      method:'POST',headers:{'Content-Type':'application/json',Accept:'application/vnd.wudayn.search-cards+json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({query,filters}),signal:AbortSignal.timeout(55000),
+      method:'POST',headers:{'Content-Type':'application/json',Accept:'application/vnd.wudayn.search-cards+json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({query,filters,...(previous&&{previous})}),signal:AbortSignal.timeout(55000),
     });
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');

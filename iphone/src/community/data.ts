@@ -209,7 +209,8 @@ export interface CommunitySource extends ManualVerificationSource {
   pendingSends?: PendingChatSends;
   committedSends?(requestId: string, clientIds: string[]): Promise<string[]>;
   relocationCities?(destinations?:string[]):Promise<string[]>;
-  lunaSearch?(query:string, filters:Filters):Promise<LunaResults>;
+  /** `previous` is the earlier request this one changes. */
+  lunaSearch?(query:string, filters:Filters, previous?:string):Promise<LunaResults>;
   lunaPage?(options:LunaResults['options']):Promise<LunaResults>;
   deepAnalysis?: DeepAnalysisSource;
   profileReading?: DeepAnalysisSource;
@@ -343,9 +344,9 @@ export function cloudCommunity(userId: string, pendingSends?: PendingChatSends, 
       await timedRpc('marriage_chat_media', { action: 'viewed', request_id, media_id });
     },
     relocationCities:destinations=>timedRpc('marriage_relocation_cities',{destinations:destinations??null}),
-    async lunaSearch(query,filters) {
+    async lunaSearch(query,filters,previous) {
       const { searchWithLuna } = await import('./lunaSearchClient');
-      const result = await searchWithLuna(userId, query, filters);
+      const result = await searchWithLuna(userId, query, filters, previous);
       launchEvent('activity', 'luna', userId);
       return result;
     },

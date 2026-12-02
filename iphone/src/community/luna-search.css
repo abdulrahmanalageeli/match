@@ -221,3 +221,61 @@
 /* The lock reads as a quiet note beside Luna's prompt */
 .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access { color: #a8939c; }
 .phone-app .cm-shell .df-discovery .luna-search[data-with-tools] .luna-search-access > svg { width: 15px; height: 15px; stroke-width: 1.8; }
+
+/* ── Luna search, 2026-12: ideas, recent searches, an editable plan, and a way out of empty results ──
+   Plain text on the page; colour only marks what can be tapped or what kind of condition it is. */
+.luna-search-ideas { display: grid; gap: 16px; padding: 12px 2px 2px; }
+.luna-search-ideas h3, .luna-search-plan h4 { margin: 0 0 8px; color: var(--muted); font-size: .78rem; font-weight: 600; }
+.luna-search-ideas header { display: flex; align-items: baseline; justify-content: space-between; }
+.luna-search-ideas p { margin: -4px 0 4px; color: var(--muted); font-size: .76rem; line-height: 1.6; }
+.luna-search-ideas ul, .luna-search-plan ul, .luna-search-relax ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.luna-search-ideas section:first-child button {
+  min-height: 44px; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--accent-fill) 22%, var(--line)); border-radius: 22px;
+  background: transparent; color: var(--accent-fill); font: inherit; font-size: .84rem; line-height: 1.5; text-align: start;
+}
+.luna-search-ideas section:first-child button:active { background: var(--blush, #f6eef1); }
+.luna-search-ideas .luna-search-forget { min-height: 44px; margin-block: -12px; padding: 0 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .78rem; }
+.luna-search-ideas .luna-search-recent { display: block; }
+.luna-search-recent li + li { border-block-start: 1px solid var(--line); }
+.luna-search-recent button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: .88rem; text-align: start; }
+.luna-search-recent button span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.6; }
+.luna-search-recent button svg { flex: none; color: var(--muted); }
+
+.luna-search-plan { margin: 12px 0 4px; }
+.luna-search-plan li { display: inline-flex; align-items: center; min-height: 36px; padding-inline-start: 12px; border-radius: 18px; background: var(--blush, #f6eef1); color: var(--ink); font-size: .82rem; line-height: 1.4; }
+.luna-search-plan li > span { display: inline-flex; align-items: baseline; gap: 6px; }
+.luna-search-plan li small { color: var(--accent-fill); font-size: .7rem; font-weight: 700; }
+.luna-search-plan li[data-kind="prefer"] { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-fill) 26%, var(--line)); }
+.luna-search-plan li[data-kind="exclude"] small { color: #7a5560; }
+/* A 44pt target around a small mark: the button overlaps the chip's own padding. */
+.luna-search-plan li > button { display: grid; place-items: center; width: 44px; height: 44px; margin-block: -4px; margin-inline: -4px -2px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.luna-search-plan li > button:active { color: var(--accent-fill); }
+.luna-search-plan li > button:disabled { opacity: .4; }
+
+.luna-search-relax { margin-block: 8px 4px; }
+.luna-search-relax p { margin: 0 0 8px; }
+.luna-search-relax ul { display: block; }
+.luna-search-relax li + li { border-block-start: 1px solid var(--line); }
+.luna-search-relax button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; background: none; color: var(--accent-fill); font: inherit; font-size: .88rem; font-weight: 600; text-align: start; line-height: 1.6; }
+.luna-search-relax button b { flex: none; color: var(--muted); font-size: .78rem; font-weight: 500; }
+
+.luna-search-results .luna-search-person { grid-template-columns: 40px minmax(0,1fr) auto auto; min-height: 60px; }
+.luna-search-person .nf-person-avatar { width: 40px; height: 40px; border-radius: 12px; }
+.luna-result-facts { color: var(--muted); font-size: .78rem; }
+.luna-result-fit { color: var(--accent-fill); font-size: .86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.luna-search-refine { margin-block: 14px 4px; padding: 0; border: 0; }
+.luna-search-conversation .luna-search-refine { padding: 0; border: 0; border-radius: 0; }
+.luna-search-refine > div { display: flex; align-items: center; gap: 8px; border-block-end: 1px solid var(--line); }
+.luna-search-refine > div:focus-within { border-color: color-mix(in srgb, var(--accent-fill) 42%, var(--line)); }
+.luna-search-refine input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; }
+.luna-search-refine button { flex: none; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--accent-fill); font: inherit; font-size: .88rem; font-weight: 700; }
+.luna-search-refine button:disabled { opacity: .4; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion="reduced"]) :is(.luna-search-ideas, .luna-search-plan li, .luna-search-relax) { animation: luna-search-open 220ms var(--nf-ease-settle, cubic-bezier(.22,.78,.28,1)) backwards; }
+}
+
+/* What the search does, in the member's own terms, for those who don't have it yet. */
+.luna-search-preview { margin-block-start: 10px; color: var(--muted); font-size: .8rem; line-height: 1.7; }
+.luna-search-preview p { margin: 0 0 4px; }
+.luna-search-preview ul { margin: 0; padding: 0; list-style: none; color: var(--ink); }

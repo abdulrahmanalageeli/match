@@ -88,9 +88,9 @@ export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, te
     return [...people.slice(offset),...fixtures].slice(0,limit);
   }
   const source: CommunitySource = {...real,
-    lunaSearch:real.lunaSearch && (async(query,filters)=>{
+    lunaSearch:real.lunaSearch && (async(query,filters,previous)=>{
       await requireDiscovery();
-      const result=await real.lunaSearch!(query,filters);
+      const result=await real.lunaSearch!(query,filters,previous);
       if (result.unsupported?.length) return result;
       if (hasBehavior(result.options.luna)) return source.lunaPage!(result.options);
       const people = await appendSamples(result.people,result.options);

@@ -14,3 +14,6 @@ export function readDiscussed(scope: string): Set<string> {
 export function writeDiscussed(scope: string, ids: Set<string>) {
   try { localStorage.setItem(key(scope), JSON.stringify([...ids].slice(0, 200))); } catch { /* private mode: the tick lasts for this visit only */ }
 }
+
+/** The viewer's own city and interests, so Luna's search can open with ideas written for them. */
+export const ViewerSearch = createContext<import('./lunaPlan').ViewerSearchProfile | undefined>(undefined);

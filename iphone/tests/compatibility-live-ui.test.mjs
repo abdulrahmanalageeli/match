@@ -11,6 +11,7 @@ import {dressStyles} from '../src/compatibility/appearance.ts';
 import { conversationInsights } from '../src/compatibility/conversation-insights.ts';
 import { readBrowseMemory, saveBrowseMemory } from '../src/community/discoveryMemory.ts';
 import { shuffleWithVisibility } from '../src/community/visibilityOrder.ts';
+import * as lunaPlan from '../src/community/lunaPlan.ts';
 
 const communityCode = compile(await readFile(new URL('../src/community/Community.tsx', import.meta.url), 'utf8') + '\nexport { Discovery, Requests, DirectoryRow, PersonCard, FilterSheet };');
 const decisionCode = compile(await readFile(new URL('../src/community/FamilyContact.tsx', import.meta.url), 'utf8'));
@@ -78,6 +79,7 @@ function mount(code, component, initialProps, membership={premium:true,upgrade:n
     if (name === './useDiscoveryAvailability') return { useDiscoveryAvailability: () => ({ loaded: true, acceptedCount: 0, exclusive: false, pendingIncomingCount: 0 }) };
     if (name === './visibilityOrder') return { shuffleWithVisibility };
     if (name === './lunaResultCard.mjs') return {lunaResultCard};
+    if (name === './lunaPlan') return lunaPlan;
     if (name === './useWeeklyCardTransition') return { useWeeklyCardTransition: () => (_origin, apply) => apply() };
     if (name === './chatOutbox') return { discardClosedDrafts: noop, denied: error => [401, 403].includes(error?.status) };
     if (!modules.has(name)) modules.set(name, new Proxy({}, { get: (cache, key) => cache[key] ??= key === 'numericOptions' ? () => [] : key === 'preferencePercentage' ? fit => fit?.preference : Object.defineProperty(() => null, 'name', { value: key }) }));

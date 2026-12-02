@@ -133,7 +133,7 @@ test('existing and updated apps receive compact Luna cards through the same rout
   }
 });
 
-function plannedSearch(criteria, {height = null, age = null, city = '', rows = []} = {}) {
+function plannedSearch(criteria, {height = null, age = null, city = '', interests = undefined, rows = []} = {}) {
   const calls = [], prompts = [];
   const search = createLunaSearch({env:{OPENAI_API_KEY:'test'},
     clientFactory:()=>({chat:{completions:{create:async request=>{
@@ -144,11 +144,11 @@ function plannedSearch(criteria, {height = null, age = null, city = '', rows = [
       assert.equal(request.headers.Authorization,'Bearer test');
       const name=url.split('/').pop(), args=JSON.parse(request.body);
       calls.push({name,args});
-      const result=name==='marriage_state' ? {profile:{age,city,marriageBasics:{heightCm:height},bio:'private profile marker'}}
+      const result=name==='marriage_state' ? {profile:{age,city,interestIds:interests,marriageBasics:{heightCm:height},bio:'private profile marker'}}
         : name==='marriage_browse' ? rows : {};
       return {ok:true,json:async()=>result};
     }});
-  return {run:(query,filters={})=>search({query,filters},{authorization:'Bearer test',accept:'application/vnd.wudayn.search-cards+json',behaviorSearch:true}),calls,prompts};
+  return {run:(query,filters={},previous)=>search({query,filters,...(previous&&{previous})},{authorization:'Bearer test',accept:'application/vnd.wudayn.search-cards+json',behaviorSearch:true}),calls,prompts};
 }
 
 test('bare and relative height use the searcher’s own stated height only inside the authorized API', async()=>{
@@ -301,4 +301,27 @@ test('generated trait facets stay local, and malformed criteria fail validation'
   assert.throws(()=>validatePlan({...plan,criteria:[{...trait,signals:[['أسأل إذا حسيت أحد متضايق']]}]}));
   assert.throws(()=>validatePlan({...plan,criteria:[{...city,signals:trait.signals}]}));
   assert.equal(validatePlan({...plan,criteria:[{...trait,kind:'exclude'}]}).criteria[0].field,'unsupported');
+});
+
+test('"shares my interests" resolves to the searcher\'s own published interests, never a guess', async()=>{
+  const shared=[{field:'relativeInterest',kind:'prefer',label:'مثل هواياتي',terms:['shared']}];
+  const rows=[{id:'a',alias:'ريم',age:27,city:'الرياض',interests:['السفر'],fit:{percentage:84}},{id:'b',alias:'نورة',age:31,city:'مدينة أخرى',interests:['الطبخ'],compatibilityLocked:true,fit:{percentage:90}}];
+  const mock=plannedSearch(shared,{interests:['reading','travel','السفر','unknown_code'],rows});
+  const result=await mock.run('أبي أحد يشاركني اهتماماتي');
+  assert.deepEqual(result.options.luna,[{field:'interest',kind:'prefer',label:'يشاركك اهتماماتك',terms:['القراءة','السفر']}]);
+  const [first,second]=result.people;
+  assert.deepEqual([first.matchReasons,first.facts,first.fitPercent,first.matchKind],[['يشاركك: السفر'],'٢٧ سنة · الرياض',84,'match']);
+  assert.deepEqual([second.facts,second.fitPercent,second.matchKind],['٣١ سنة',undefined,'eligible'],'a hidden city and a locked score stay off the card');
+  await assert.rejects(plannedSearch(shared,{interests:[]}).run('أبي أحد يشاركني اهتماماتي'),/اهتمامات في ملفك/);
+  assert.ok(searchRequest('x y z').response_format.json_schema.schema.properties.criteria.items.properties.field.enum.includes('relativeInterest'));
+});
+
+test('a refinement sends the earlier request beside the change and always reaches the planner', async()=>{
+  const mock=plannedSearch([{field:'nationality',kind:'must',label:'الجنسية مصري',terms:['مصري']}]);
+  await mock.run('بنت مصرية',{},'أبي بنت من الرياض تحب القراءة');
+  assert.deepEqual(mock.prompts,[[JSON.stringify({previous:'أبي بنت من الرياض تحب القراءة',change:'بنت مصرية'})]],'a change that alone looks simple still goes to the planner with its context');
+  assert.match(searchRequest('لكن في جدة',true,'بنت من الرياض').messages[0].content,/احتفظي بكل شروط previous/);
+  assert.doesNotMatch(searchRequest('بنت من الرياض').messages[0].content,/previous/);
+  assert.throws(()=>parseSearch({query:'لكن في جدة',previous:'x'.repeat(601)}));
+  assert.throws(()=>parseSearch({query:'لكن في جدة',previous:5}));
 });

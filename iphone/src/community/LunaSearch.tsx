@@ -1,7 +1,8 @@
-import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
+import {useContext, useEffect, useId, useRef, useState, type ReactNode} from 'react';
 import {Sparkles, ChevronDown, ChevronLeft, LockKeyhole} from '../BrandIcons';
 import {useMembershipAccess} from '../membership/access';
 import type {LunaResults} from './lunaSearchClient';
+import {FamilyAccount} from '../family/managed';
 import type {CommunitySource, Filters, PublicPerson} from './data';
 import {nativePrivatePhoto} from './privatePhoto';
 import {PersonAvatar} from '../avatars/PersonAvatar';
@@ -108,6 +109,8 @@ export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;f
       if(ticket===sequence.current){setOpening(null);lock.current=false;}
     }
   }
+  // A relative searches for the family member, so Luna asks about that person's partner.
+  const familyName = useContext(FamilyAccount)?.name;
   return <section className="luna-search" aria-label="البحث مع لونا" data-with-tools={tools ? true : undefined}>
     <div className="luna-search-bar">
     <button className="luna-search-entry" data-locked={tier!=='seriousness'||undefined} type="button" aria-label="ابحث مع لونا" aria-expanded={expanded} aria-describedby={tier!=='seriousness'?accessId:undefined} onClick={()=>{if(expanded){sequence.current++;lock.current=false;setOpening(null);setBusy(false);setResult(null);setError('');}setExpanded(value=>!value);}}>
@@ -115,7 +118,7 @@ export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;f
         <img src="/brand/wudayn-emblem-v2.png" width="24" height="24" alt=""/>
         <strong>لونا</strong>
       </span>
-      <span className="luna-search-prompt">{tools ? 'وش تبي في شريكك؟' : 'وش يهمّك في شريك حياتك؟'}</span>
+      <span className="luna-search-prompt">{familyName ? (tools ? `وش يناسب ${familyName}؟` : `وش يهمّكم في شريك ${familyName}؟`) : tools ? 'وش تبي في شريكك؟' : 'وش يهمّك في شريك حياتك؟'}</span>
       {tier!=='seriousness'
         ? <span id={accessId} className="luna-search-access"><LockKeyhole size={tools ? 15 : 12}/><span><span className="mi-sr-only">يتطلب </span>وسام الجدية</span></span>
         : <ChevronDown size={15} className="luna-search-chevron"/>}

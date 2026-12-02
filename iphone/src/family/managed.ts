@@ -1,3 +1,4 @@
+import { createContext } from 'react';
 import type { FamilyRelationship } from './model';
 
 /**
@@ -70,3 +71,20 @@ export function familyVoice(gender: ManagedGender | '') {
     answeringHint: she ? 'أجب بما يمثّلها هي.' : 'أجب بما يمثّله هو.',
   };
 }
+
+const roles: Record<FamilyRelationship, [man: string, woman: string]> = {
+  father: ['والده', 'والدها'], mother: ['والدته', 'والدتها'], brother: ['أخوه', 'أخوها'],
+  sister: ['أخته', 'أختها'], relative: ['أحد أقاربه', 'أحد أقاربها'],
+};
+/** What a family-managed account says to the relative using it: whose profile this is, and in what role. */
+export type FamilyAccountContext = { name: string; line: string };
+export function familyAccount(profile: { familyRelation?: FamilyRelationship; gender?: string; firstName?: string; displayName?: string } | null | undefined): FamilyAccountContext | null {
+  const relation = profile?.familyRelation;
+  if (!relation || !validFamilyRelation(relation)) return null;
+  const name = profile?.firstName?.trim() || profile?.displayName?.trim() || (profile?.gender === 'woman' ? 'قريبتك' : 'قريبك');
+  // Mothers and sisters are addressed in the feminine; anyone else in the general masculine.
+  const verb = relation === 'mother' || relation === 'sister' ? 'تديرين' : 'تدير';
+  return { name, line: `${verb} ملف ${name} بصفتك ${roles[relation][profile?.gender === 'woman' ? 1 : 0]}` };
+}
+/** Set by the app for a family-managed account; read where the screens would otherwise speak to the candidate. */
+export const FamilyAccount = createContext<FamilyAccountContext | null>(null);

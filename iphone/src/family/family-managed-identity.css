@@ -28,7 +28,11 @@
 }
 .wd-family-identity-contact bdi { font-weight: 700; }
 .dr-row-name:has(.wd-family-identity) { align-items: center; }
+/* The name never gives way to the badge: when both do not fit, the badge takes the next line. */
+.dr-row-name:has(> .wd-family-identity) { flex-wrap: wrap; row-gap: 2px; }
+.dr-row-name:has(> .wd-family-identity) > :is(strong, .dr-row-age) { flex: none; max-inline-size: 100%; }
 .dr-row-name > .wd-family-identity {
+  flex: none;
   flex-wrap: nowrap;
   gap: .25rem;
   white-space: nowrap;
@@ -40,16 +44,17 @@
 @container (max-width: 15rem) {
   .dr-row-name .wd-family-label-prefix { display: none; }
 }
-@container (max-width: 12rem) {
-  .dr-row-name .wd-family-contact-prefix { display: none; }
-}
+.wd-family-chat-name bdi { unicode-bidi: isolate; }
 .wd-family-chat-contact {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: .25rem;
   color: var(--accent-fill);
 }
 .wd-family-chat-contact + .cm-typing { margin-inline-start: .45rem; }
+/* On the narrowest phones the header keeps the words «مع والدته» and gives up the icon. */
+@media (max-width: 359px) { .wd-family-chat-contact svg { display: none; } }
 .wd-family-chat-compact { display: none; }
 html:is([data-nf-chat-keyboard], [data-nf-chat-compact]) .wd-family-chat-name { display: none; }
 html:is([data-nf-chat-keyboard], [data-nf-chat-compact]) .wd-family-chat-compact {
@@ -88,3 +93,18 @@ html:is([data-nf-chat-keyboard], [data-nf-chat-compact]) .wd-family-chat-compact
 .wd-family-identity[data-variant="profile"] {
   justify-content: center;
 }
+
+/* Inside a family-managed account: whose profile the relative is acting for. */
+.wd-family-account {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  inline-size: fit-content; max-inline-size: 100%; margin: 0 auto; padding: 5px 12px; border-radius: 999px;
+  background: var(--blush, #f6eff2); color: var(--accent-fill, #54152a);
+  font-size: .8125rem; font-weight: 700; line-height: 1.45; text-align: center;
+}
+.wd-family-account svg { flex: none; }
+.phone-app .cm-shell .df-discovery .wd-family-account { margin-block: 2px 8px; }
+.phone-app .st-screen .st-content .st-member-card .st-member-identity p.wd-family-account {
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 5px;
+  margin: 8px 0 0; padding: 4px 10px; color: var(--accent-fill, #54152a); font-size: .75rem; font-weight: 700; line-height: 1.45; text-align: start;
+}
+.phone-app .st-member-card .wd-family-account > span { min-inline-size: 0; }

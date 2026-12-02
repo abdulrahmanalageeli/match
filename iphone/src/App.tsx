@@ -53,6 +53,7 @@ import {
   CloudError,
 } from "./cloud";
 import { demoProfile, demoCommunity, cloudCommunity } from "./community/data";
+import { FamilyAccount, familyAccount } from "./family/managed";
 import { releaseChatSource, sendNotificationReply } from "./community/chatOutbox";
 import { useUnreadCount } from "./community/useUnreadCount";
 import { initializeMatchSound } from "./community/matchSound";
@@ -1413,7 +1414,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   else if ((view === "main" || view === "curated" || view === "discover" || view === "inbox" || view === "chats") && source) {
     publicationScreen = view === 'main' ? 'discover' : view;
     screen = (
-      <ViewerName.Provider value={(demo ? sampleProfile : live?.profile)?.displayName?.trim() || undefined}><Community
+      <FamilyAccount.Provider value={familyAccount(demo ? sampleProfile : live?.profile)}><ViewerName.Provider value={(demo ? sampleProfile : live?.profile)?.displayName?.trim() || undefined}><Community
         pushOwner={tester ? "tester:" + tester.session : !demo ? token : null}
         viewerGender={(demo ? sampleProfile : live?.profile)?.gender}
         key={demo ? "walkthrough-" + sampleSession : token}
@@ -1444,7 +1445,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         onChats={() => go("chats")} chatUnread={chatUnread}
         paused={demo ? samplePaused : Boolean(live?.user.paused)}
         onResume={togglePause}
-      /></ViewerName.Provider>
+      /></ViewerName.Provider></FamilyAccount.Provider>
     );
   } else if (view === "proposal" && proposal)
     screen = (

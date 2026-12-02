@@ -49,3 +49,14 @@ test("only a family registration carries a relation, and it needs the attestatio
   const left = toProfile({ ...complete, familyManaged: false, familyRelation: undefined });
   assert.equal(left.familyRelation, undefined); assert.equal(left.familyAttestation, undefined);
 });
+
+test("inside a family account, the relative is told whose profile they run and in what role", () => {
+  const { familyAccount } = managed;
+  assert.equal(familyAccount({ gender: "woman", firstName: "نورة" }), null, "a personal account says nothing");
+  assert.deepEqual(familyAccount({ familyRelation: "mother", gender: "woman", firstName: "نورة", displayName: "ورد" }), { name: "نورة", line: "تديرين ملف نورة بصفتك والدتها" });
+  assert.equal(familyAccount({ familyRelation: "father", gender: "man", firstName: "محمد" }).line, "تدير ملف محمد بصفتك والده");
+  assert.equal(familyAccount({ familyRelation: "sister", gender: "man", firstName: "محمد" }).line, "تديرين ملف محمد بصفتك أخته");
+  assert.equal(familyAccount({ familyRelation: "brother", gender: "woman", displayName: "ورد" }).line, "تدير ملف ورد بصفتك أخوها");
+  assert.equal(familyAccount({ familyRelation: "relative", gender: "woman", firstName: " " , displayName: "" }).line, "تدير ملف قريبتك بصفتك أحد أقاربها");
+  assert.equal(familyAccount({ familyRelation: "guardian", gender: "man", firstName: "محمد" }), null);
+});

@@ -24,6 +24,8 @@ import { publicProfile } from '../profile/publicProfile';
 import { PortraitPhoto } from '../photos/PortraitPhoto';
 import { ReadinessPassportPanel } from '../readiness/ReadinessPassport';
 import { FamilyBridgePanel } from '../family/FamilyBridge';
+import { familyAccount } from '../family/managed';
+import { FamilyAccountNote } from '../family/FamilyManagedIdentity';
 import { VerificationCenter } from '../verification/VerificationCenter';
 import { VerifiedBadge } from '../verification/VerifiedBadge';
 import type { ManualVerificationClaim } from '../verification/model';
@@ -201,8 +203,10 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
     state?.membership.expiresAt && state.membership.active ? (state.membership.status==='trial'?'تنتهي تجربتك في ':'وصولك سارٍ حتى ') + settingsDate(state.membership.expiresAt) + '.' : null;
   const location = member?.city || state?.user.email;
   const visibility = demo ? (paused ? 'paused' : 'eligible') : summary.data?.visibility;
+  // In a family-managed account the relative reads about the candidate, not about themselves.
+  const family = familyAccount(member);
   const visibilityText = visibility ? {
-    paused:'ظهورك في الترشيحات متوقف مؤقتًا',eligible:'ملفك متاح للترشيحات',review:'يظهر ملفك في الترشيحات بعد اعتماده',
+    paused:family?`ظهور ${family.name} في الترشيحات متوقف مؤقتًا`:'ظهورك في الترشيحات متوقف مؤقتًا',eligible:family?`ملف ${family.name} متاح للترشيحات`:'ملفك متاح للترشيحات',review:'يظهر ملفك في الترشيحات بعد اعتماده',
     draft:'أكمل ملفك وأرسله للمراجعة ليظهر في الترشيحات.',
     membership:'ظهورك يتطلب عضوية سارية',exclusive:'الترشيحات متوقفة أثناء التعارف الحصري',unavailable:'ملفك غير متاح للترشيحات',
   }[visibility] : null;
@@ -246,7 +250,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
         </header>
         <h1 className="mi-sr-only">الإعدادات</h1>
         <section className="st-member-card" aria-label="ملفي الشخصي">
-          <div className="st-member-identity"><span className="st-member-avatar"><span className="st-member-avatar-mask">{member?.portrait?<PortraitPhoto portrait={member.portrait} source={source} alt=""/>:member?.publicAvatar?<AvatarPortrait avatar={member.publicAvatar} decorative/>:previewPhoto?<img src={previewPhoto} alt=""/>:firstLetter||<UserRound size={28}/>}</span><MemberBadge tier={state?.membership.tier} active={state?.membership.active}/></span><div><h2>{member?.displayName||'ملفي الشخصي'}</h2><VerifiedBadge claims={ownClaims}/><p>{member?.city&&<MapPin size={13}/>}<bdi>{location||'أضف تفاصيلك الأولى'}</bdi>{member?.age&&<span>· {new Intl.NumberFormat('ar-SA').format(member.age)} عامًا</span>}</p></div></div>
+          <div className="st-member-identity"><span className="st-member-avatar"><span className="st-member-avatar-mask">{member?.portrait?<PortraitPhoto portrait={member.portrait} source={source} alt=""/>:member?.publicAvatar?<AvatarPortrait avatar={member.publicAvatar} decorative/>:previewPhoto?<img src={previewPhoto} alt=""/>:firstLetter||<UserRound size={28}/>}</span><MemberBadge tier={state?.membership.tier} active={state?.membership.active}/></span><div><h2>{member?.displayName||'ملفي الشخصي'}</h2><VerifiedBadge claims={ownClaims}/><p>{member?.city&&<MapPin size={13}/>}<bdi>{location||'أضف تفاصيلك الأولى'}</bdi>{member?.age&&<span>· {new Intl.NumberFormat('ar-SA').format(member.age)} عامًا</span>}</p>{family&&<FamilyAccountNote line={family.line}/>}</div></div>
           <div className="st-member-actions">
             <button type="button" onClick={onEdit} disabled={busy} aria-label="ملفي وتفضيلاتي"><Pencil size={16}/><span>تعديل</span></button>
             <button type="button" disabled={!member||busy} onClick={()=>openPanel('preview')} aria-label="عرض ملفي كما يراه الآخرون"><Eye size={17}/><span>معاينة</span></button>
@@ -254,7 +258,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
           </div>
           {canSeeMembership&&<button type="button" className="st-membership-summary" onClick={onMembership} disabled={busy} aria-label={'عضويتي · '+membershipDetail+(membershipHint?' · '+membershipHint:'')}>
             <img className="st-membership-seal" src={state?.membership.tier==='seriousness'?'/brand/wudayn-seriousness-seal.png':'/brand/wudayn-member-seal.png'} alt="" width="52" height="52" decoding="async"/>
-            <span><small>عضويتك</small><strong>{membershipDetail}</strong>{(membershipBillingDetail??membershipHint)&&<small className="st-membership-billing">{membershipBillingDetail??membershipHint}</small>}</span><ChevronLeft size={16}/>
+            <span><small>{family?`عضوية ${family.name}`:'عضويتك'}</small><strong>{membershipDetail}</strong>{(membershipBillingDetail??membershipHint)&&<small className="st-membership-billing">{membershipBillingDetail??membershipHint}</small>}</span><ChevronLeft size={16}/>
           </button>}
           <div className="st-discovery-state" data-visibility={visibility}><span role="status">{visibilityText ?? (summary.error?'تعذّر التحقق من ظهور ملفك.':'جارٍ التحقق من ظهور ملفك…')}</span>
             {summary.error && !visibilityText && <button className="btn-text" onClick={summary.refresh}>إعادة المحاولة</button>}

@@ -653,6 +653,15 @@ export const demoPeople = demoAssessmentSeeds.map(({ id, seed, index, genderInde
     demoPhoto:photo,
   };
 });
+// The demo member answers the whole current questionnaire, like every member who
+// registers today, so each profile she sees has a compatibility percentage.
+{
+  const pattern = demoPeople.find(person => person.id === 'wp01')!;
+  Object.assign(demoProfile, pattern.currentAssessment, {
+    hardRequirements: [], priorityCategories: [],
+    marriageBasics: { ...demoProfile.marriageBasics, spokenLanguages: ['العربية', 'الإنجليزية'], preferredLanguage: 'العربية', languageOpenness: 'flexible' as const },
+  });
+}
 const examples = demoPeople;
 
 const demoPortraitFiles = new Map<string, { file: Blob; clearBlob?: Blob; policy: PortraitRevealPolicy }>();

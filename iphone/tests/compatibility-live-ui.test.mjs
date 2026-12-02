@@ -50,6 +50,8 @@ function mount(code, component, initialProps, membership={premium:true,upgrade:n
     useMemo: memo, useCallback: (fn, deps) => memo(() => fn, deps), useEffect: effect, useLayoutEffect: effect,
     useRef: value => { const at = cursor++; return hooks[at] ??= { current: value }; },
     useId: () => { const at = cursor++; return `test-${at}`; },
+    // No provider in these tests: a context reads as unset, like a personal account.
+    useContext: () => null,
     useState: value => { const at = cursor++; if (!(at in hooks)) hooks[at] = typeof value === 'function' ? value() : value; return [hooks[at], next => { const result = typeof next === 'function' ? next(hooks[at]) : next; if (result !== hooks[at]) { hooks[at] = result; changed = true; } }]; },
   };
   const timeouts = new Map();

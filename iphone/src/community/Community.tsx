@@ -17,6 +17,7 @@ import { useCapturePrivacy } from '../privacy/CapturePrivacy';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import {
   useCallback,
+  useContext,
   useEffect,
   useId,
   useImperativeHandle,
@@ -128,7 +129,8 @@ import { CommunitySkeleton } from './CommunitySkeleton';
 import { feedback } from '../feedback/haptics';
 import { ChatInsights } from './ChatInsights';
 import { FamilyBridgePanel } from '../family/FamilyBridge';
-import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
+import { FamilyAccountNote, FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
+import { FamilyAccount } from '../family/managed';
 import type {
   CommunitySource,
   Connection,
@@ -813,6 +815,7 @@ function Discovery({
   onInbox: (entry: RequestEntry) => void;
   onConversation: (id: string, panel?: 'agreement'|'journey', starter?: PublicStarterKey) => void;
 }) {
+  const familyAccountLine = useContext(FamilyAccount)?.line;
   const {premium,upgrade,connectionLimit}=useMembershipAccess();
   const [remembered] = useState(() => readBrowseMemory(source));
   const restoreBrowse = useRef<typeof remembered | null>(remembered.scroll > 0 ? remembered : null);
@@ -1239,6 +1242,7 @@ function Discovery({
           <MembershipEntry/>
         </div>
       </header>
+      {familyAccountLine && <FamilyAccountNote line={familyAccountLine}/>}
       {showReceipt && <SuccessNotice title="حُفظ ملفك وتفضيلاتك" detail="ملفك جاهز للاستكشاف. ابدأ بأقرب الترشيحات، ويمكنك تعديل اختياراتك من الإعدادات." close={()=>setShowReceipt(false)}/>}
       {reportSent && <ReportReceipt demo={reportSent==='local'} close={()=>setReportSent(null)}/>}
       {availability.exclusive ? <Panel icon={<LockKeyhole/>} title="أنتما في تعارف حصري" description="توقّف ظهوركما في الاكتشاف، وأُغلقت طلبات التعارف والمحادثات الأخرى."/> : <>
@@ -2056,9 +2060,9 @@ export function Chat({
         <button type="button" className="cm-chat-person" aria-label={`عرض ملف ${connection.person.alias}${connection.person.familyManager ? '، التواصل مع ' + connection.person.familyManager : ''}`} onClick={event => openPartnerProfile(event.currentTarget)}>
           <PersonAvatar person={connection.person} source={source} className="cm-avatar" />
           <span className="cm-chat-person-copy"><strong>{connection.person.familyManager
-            ? <><span className="wd-family-chat-name">{chatName}</span><span className="wd-family-chat-compact"><bdi>{connection.person.alias}</bdi><span>بإدارة {connection.person.familyManager}</span></span></>
+            ? <><span className="wd-family-chat-name"><bdi>{connection.person.alias}</bdi></span><span className="wd-family-chat-compact"><bdi>{connection.person.alias}</bdi><span>بإدارة {connection.person.familyManager}</span></span></>
             : chatName} <VerifiedBadge claims={connection.person.manualVerifications} compact interactive={false}/> {exclusive && <ExclusiveBadge/>}</strong>
-            <small>{connection.person.familyManager && <span className="wd-family-chat-contact"><UsersRound size={13} aria-hidden="true"/>التواصل مع {connection.person.familyManager}</span>}
+            <small>{connection.person.familyManager && <span className="wd-family-chat-contact"><UsersRound size={13} aria-hidden="true"/>مع {connection.person.familyManager}</span>}
               {typing.peerTyping ? <span className="cm-typing" role="status">{connection.person.familyManager ? 'جارٍ الكتابة' : 'يكتب الآن'}<span className="cm-typing-dots" aria-hidden="true"><i/><i/><i/></span></span> : !connection.person.familyManager && <>{journey && source.progress ? <span className="cm-chat-stage-name">{journeyStages[Math.min(2,Math.max(0,journey.stage))]}</span> : 'عرض الملف'}<ChevronLeft size={11} aria-hidden="true"/></>}</small>
           </span>
         </button>

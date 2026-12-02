@@ -112,6 +112,7 @@ import { NotificationFeed, markViewedRequest } from '../notifications/Notificati
 import { pushThreadMute } from '../notifications/push';
 import './chat-polish.css';
 import './message-actions.css';
+import './chat-ambience.css';
 import './directory.css';
 import { publicStarterExcerpt, type PublicStarterKey } from '../profile/profilePrompts';
 import { MemberProfile as Profile } from '../profile/MemberProfile';
@@ -1987,7 +1988,8 @@ export function Chat({
         <button className="cm-guide-button" aria-label="خيارات المحادثة" aria-haspopup="dialog" onClick={() => setToolsOpen(true)}><MoreHorizontal size={21}/></button>
       </header>
 
-      <div className="cm-chat-stage">
+      <div className="cm-chat-stage" style={{ '--cm-closeness': Math.min(thread.rows.length, 60) / 60 } as React.CSSProperties}>
+        <div className="cm-chat-ambience" aria-hidden="true"><i/><i/></div>
         {conversationAllowed && !thread.accessDenied && (exclusive || journey?.exclusiveId) && <button type="button" className="cm-chat-exclusive-status" aria-haspopup="dialog" onClick={() => setGuide(true)}>
           {exclusive ? <CheckCheck size={15} aria-hidden="true"/> : <Clock3 size={14} aria-hidden="true"/>}
           <span>{exclusive ? 'اتفقتما على التعارف الحصري' : journey?.consentMine ? 'طلب الحصرية بانتظار الموافقة' : 'لديك طلب تعارف حصري'}</span>

@@ -1,0 +1,40 @@
+/*
+ * The conversation's ground: two soft glows, theirs (rose, on their side) and yours (wine, on yours),
+ * that drift toward each other as the conversation grows — وُدَين, two affections meeting — over a
+ * faint field of Najdi eight-point stars that fades out before it reaches the messages.
+ * Everything sits on a non-scrolling layer; the glows move by transform only, so the compositor does the work.
+ */
+.cm-chat-ambience { display: none; }
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-ambience {
+  display: block; position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict;
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-ambience::after {
+  content: ""; position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%2354152a' stroke-width='.9' stroke-opacity='.08' stroke-linejoin='round'%3E%3Crect x='10' y='10' width='12' height='12'/%3E%3Crect x='10' y='10' width='12' height='12' transform='rotate(45 16 16)'/%3E%3Crect x='42' y='42' width='12' height='12'/%3E%3Crect x='42' y='42' width='12' height='12' transform='rotate(45 48 48)'/%3E%3Ccircle cx='48' cy='16' r='1' fill='%2354152a' fill-opacity='.07' stroke='none'/%3E%3Ccircle cx='16' cy='48' r='1' fill='%2354152a' fill-opacity='.07' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px; background-position: center top;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, rgb(0 0 0 / 55%) 26%, transparent 58%);
+  mask-image: linear-gradient(to bottom, #000 0, rgb(0 0 0 / 55%) 26%, transparent 58%);
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-ambience > i {
+  position: absolute; width: 140%; height: 56%; border-radius: 50%; will-change: transform;
+}
+/* In RTL their messages sit on the left and yours on the right; each glow starts near its own side. */
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-ambience > i:first-child {
+  inset-block-start: 4%; left: -66%;
+  background: radial-gradient(closest-side, rgb(201 120 140 / 17%), transparent);
+  transform: translateX(calc(var(--cm-closeness, 0) * 21%));
+}
+.phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-ambience > i:last-child {
+  inset-block-start: 40%; right: -66%;
+  background: radial-gradient(closest-side, rgb(84 21 42 / 11%), transparent);
+  transform: translateX(calc(var(--cm-closeness, 0) * -21%));
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion="reduced"]) .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-ambience > i {
+    transition: transform 1.6s cubic-bezier(.25,.8,.3,1);
+  }
+}
+/* Members who ask for more contrast get the plain ground. */
+@media (prefers-contrast: more) {
+  .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-ambience { display: none; }
+}

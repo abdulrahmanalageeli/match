@@ -791,6 +791,11 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   function submit(event: FormEvent) {
     event.preventDefault();
     if (busy||photoBusy) return;
+    // «متابعة» tapped right after an answer: one step, never two. A pending auto-advance yields to the tap,
+    // and a tap landing just after an auto-advance (meant for the screen that already left) is ignored.
+    const tapped = Boolean((event.nativeEvent as SubmitEvent).submitter);
+    if (tapped && advanceTimer.current !== undefined) { window.clearTimeout(advanceTimer.current); advanceTimer.current = undefined; }
+    else if (tapped && performance.now() - autoAdvancedAt.current < 650) return;
     if (usesSteps && basicSlides.current?.advance()) return;
     if(initial && !initial.birthDate && p.birthDate && (chapter.key==='identity'||chapter.key==='review') && ageFromBirthday(p.birthDate)!==initial.age) {
       if(chapter.key==='review')move('identity',true);
@@ -895,6 +900,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   // itself, and a horizontal swipe does exactly what «متابعة» or «رجوع» does (same checks, same transitions).
   const slideNow = useRef(slideStep); slideNow.current = slideStep;
   const advanceTimer = useRef<number | undefined>(undefined);
+  const autoAdvancedAt = useRef(-Infinity);
   const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
   useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
   const guided = !editing && !editorHome && usesSteps && chapter.key !== 'review';
@@ -908,6 +914,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     const at = slideNow.current;
     window.clearTimeout(advanceTimer.current);
     advanceTimer.current = window.setTimeout(() => {
+      advanceTimer.current = undefined;
       const now = slideNow.current;
       if (!at || !now || now.chapter !== at.chapter || now.index !== at.index || !now.ready) return;
       if (!control.isConnected || (control.getAttribute('aria-pressed') ?? control.getAttribute('aria-checked')) !== 'true') return;
@@ -915,6 +922,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
       const questions = [...scope.querySelectorAll('[role=group], [role=radiogroup]')].filter(group => shown(group) && group.querySelector('button[aria-pressed], [role=radio]'));
       const typing = [...scope.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea')].some(shown);
       if (questions.length !== 1 || typing || document.querySelector('dialog[open]')) return;
+      autoAdvancedAt.current = performance.now();
       form.current?.requestSubmit();
     }, 420);
   }

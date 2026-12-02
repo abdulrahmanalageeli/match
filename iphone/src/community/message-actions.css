@@ -21,25 +21,23 @@
 .cm-chat[data-conversation-id] .cm-swipe-content > .cm-bubble-stack[data-reacted] > .cm-bubble { max-inline-size: 100%; min-inline-size: 64px; }
 .cm-message-row[data-joined] .cm-bubble-stack[data-reacted] { margin-block-start: 4px; }
 .cm-message-reactions {
-  position: absolute; inset-block-start: -9px; inset-inline-start: -14px;
+  position: absolute; inset-block-start: -7px; inset-inline-start: -4px;
   display: flex; inline-size: max-content; z-index: 1;
 }
-.cm-message-reactions[data-self] { inset-inline-start: auto; inset-inline-end: -14px; }
+.cm-message-reactions[data-self] { inset-inline-start: auto; inset-inline-end: -4px; }
 .cm-reaction-chip {
   display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0;
   background: transparent; color: var(--accent); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .cm-reaction-pill {
   display: inline-flex; align-items: center; justify-content: center; gap: 1px;
-  min-width: 30px; height: 26px; padding-inline: 6px; border-radius: 999px;
-  background: var(--surface, #fff); color: var(--ink);
-  box-shadow: 0 0 0 2px var(--cm-chat-ground, #fdfdfd), 0 2px 7px rgb(58 28 40 / 14%);
-  font-family: system-ui, -apple-system, sans-serif; font-size: 14px; line-height: 1;
+  min-width: 26px; height: 26px; padding-inline: 5px; border-radius: 999px;
+  background: #fff; color: var(--ink);
+  box-shadow: 0 0 0 .5px rgb(60 30 42 / 10%), 0 2px 6px rgb(40 20 30 / 18%);
+  font-family: system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1;
 }
 .cm-reaction-glyph { display: block; }
 .cm-reaction-glyph + .cm-reaction-glyph { margin-inline-start: -2px; }
-/* The member's own tapback takes the brand tint, as iMessage tints yours. */
-.cm-reaction-chip[data-mine] .cm-reaction-pill { background: linear-gradient(160deg, #f6e4e7, #efd3d9); box-shadow: 0 0 0 2px var(--cm-chat-ground, #fdfdfd), 0 2px 7px rgb(98 40 61 / 20%); }
 .cm-reaction-pill small { margin-inline-start: 3px; font: 700 11px/1 var(--font-ui); color: var(--accent); font-variant-numeric: tabular-nums; }
 .cm-reaction-pill[data-pending] { opacity: .6; }
 .cm-reaction-chip:disabled { cursor: default; }

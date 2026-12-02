@@ -56,7 +56,7 @@ try {
      assert.equal(await picked.innerText(),'❤️');
      const badge=reaction.locator('[data-heart]');
      assert.equal(await badge.textContent(),'❤️','the thread keeps the badge (hidden while its message is lifted into the menu)');
-     assert.notEqual(await badge.evaluate(node=>getComputedStyle(node).backgroundImage),'none','your own tapback carries the brand tint');
+     assert.equal(await badge.evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(255, 255, 255)','the tapback is a white disc on either bubble colour');
    }
    await page.locator('.cm-reaction-options').screenshot({path:resolve(output,'heart-picker.png'),animations:'disabled'});
    await picked.click();

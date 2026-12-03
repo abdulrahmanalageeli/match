@@ -158,16 +158,8 @@
 }
 html[data-nf-motion=reduced] :is(.wi-dialog.wi-dialog[open] .wi-hybrid[data-composed], .nf-session-fallback .wi-hybrid.wi-hybrid) :is(.wi-hybrid-option, .wi-hybrid-option-mark) { transition: none; }
 
-/* The header's corner throughout Luna (night entrance and light screens): the word «وُدَين» in the app's wordmark type, quiet, instead of a
-   glowing emblem above Luna's own mark. Still the same help button (its label and 44pt target are unchanged). */
-.wi-dialog.wi-dialog[data-registration] .nf-help-logo { inline-size: auto; min-inline-size: 44px; block-size: 44px; padding-inline: 4px; border-radius: 12px; }
-.wi-dialog.wi-dialog[data-registration] .nf-help-logo > :is(i, img) { display: none; }
-.wi-dialog.wi-dialog[data-registration] .nf-help-logo::after {
-  content: "وُدَين"; color: #54152a; font-family: "IBM Plex Sans Arabic", var(--font-ui); font-size: 1.1875rem; font-weight: 600; line-height: 1;
-}
-.wi-dialog.wi-dialog[data-registration] .nf-help-logo:active { transform: none; background: var(--l-fill); }
-.wi-dialog.wi-dialog[data-registration][data-night] .nf-help-logo::after { color: #f3dbe3; }
-.wi-dialog.wi-dialog[data-registration][data-night] .nf-help-logo:active { background: #ffffff14; }
+/* No help button in Luna's header: inside the session «مساعدة لونا» under each question is the help. */
+.wi-dialog.wi-dialog[data-registration] .nf-intake-header-actions:has(> .nf-help-logo:only-child) { display: none; }
 
 /* The header names Luna's part beside the stage: «جلسة التوافق · قصتك». */
 .wi-dialog.wi-dialog[data-registration] .wd-step-caption:has(> .wd-step-name) { justify-content: flex-start; gap: 6px; }

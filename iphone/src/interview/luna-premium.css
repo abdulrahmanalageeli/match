@@ -258,3 +258,50 @@
   .wi-dialog.wi-dialog .wi-complete .wi-receipt-highlights dd { font-size: .9375rem; line-height: 1.5; }
   .wi-dialog.wi-dialog .wi-complete .wi-confirmed-answers { gap: 8px; }
 }
+
+/* The composer: one surface, a send button whose ring fills with the answer, and quiet actions beneath. */
+.wi-dialog.wi-dialog:not([data-registration]) .wi-composer .wi-compose-row { gap: 8px; padding: 8px; border-radius: 24px; background: #fff; }
+.wi-dialog.wi-dialog .wi-composer .wi-compose-row textarea::placeholder { color: #a8999f; }
+.wi-dialog.wi-dialog .wi-composer .wi-send {
+  position: relative; border-radius: 50%;
+  background: transparent; color: var(--wl-accent); opacity: 1;
+  transition: background-color .25s ease, color .25s ease, transform .15s ease;
+}
+.wi-dialog.wi-dialog .wi-composer .wi-send:disabled { background: transparent; color: #c2adb6; }
+.wi-dialog.wi-dialog .wi-composer[data-filled] .wi-send:not(:disabled) { background: var(--wl-accent); color: #fff; box-shadow: 0 6px 14px -8px #54152a; }
+.wi-dialog.wi-dialog .wi-composer .wi-send > svg:not(.wi-send-ring) { position: relative; }
+.wi-send-ring { position: absolute; inset: -3px; inline-size: calc(100% + 6px); block-size: calc(100% + 6px); transform: rotate(-90deg); pointer-events: none; overflow: visible; }
+.wi-send-ring circle { fill: none; stroke-width: 1.5; stroke: #e7dbe0; }
+/* Empty: a full, faint ring. Started: the ring shows how much of the answer's room is used. */
+.wi-composer[data-filled] .wi-send-ring circle {
+  stroke: #c99aab; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--wi-fill, 0) * 100);
+  transition: stroke-dashoffset .3s ease, stroke .3s ease;
+}
+.wi-composer[data-near] .wi-send-ring circle { stroke: #b58449; }
+.wi-composer[data-over] .wi-send-ring circle { stroke: #a0303d; }
+
+.wi-dialog.wi-dialog .wi-composer .wi-compose-meta { justify-content: flex-start; gap: 0 18px; min-block-size: 40px; padding-inline: 10px; font-size: .8125rem; color: var(--wl-muted); }
+.wi-dialog.wi-dialog .wi-composer .wi-compose-meta > button { min-block-size: 40px; color: var(--wl-muted); font-size: .8125rem; font-weight: 500; }
+.wi-dialog.wi-dialog .wi-composer .wi-compose-meta > button:not(:disabled):active { color: var(--wl-accent); }
+.wi-dialog.wi-dialog .wi-composer .wi-compose-meta > button:disabled { opacity: .45; }
+.wi-dialog.wi-dialog .wi-composer .wi-compose-meta > [role=status]:empty { display: none; }
+.wi-dialog.wi-dialog .wi-composer .wi-compose-meta > .wi-later + #wi-answer-count,
+.wi-dialog.wi-dialog .wi-composer .wi-compose-meta > #wi-answer-count { margin-inline-start: auto; font-size: .75rem; font-variant-numeric: tabular-nums; }
+/* A quiet dot joins the two actions, so they read as one line of choices. */
+.wi-dialog.wi-dialog .wi-composer .wi-compose-meta > button + .wi-later { position: relative; }
+.wi-dialog.wi-dialog .wi-composer .wi-compose-meta > button + .wi-later::before { content: ""; position: absolute; inset-inline-start: -11px; top: 50%; inline-size: 3px; block-size: 3px; margin-top: -1.5px; border-radius: 50%; background: #cdbfc5; }
+/* The count stays for screen readers, and appears when the answer nears its limit. */
+.wi-dialog.wi-dialog .wi-composer:not([data-near]) #wi-answer-count { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wi-dialog.wi-dialog .wi-composer[data-near] #wi-answer-count { color: #9a6b2f; }
+.wi-dialog.wi-dialog .wi-composer[data-over] #wi-answer-count { color: #a0303d; font-weight: 700; }
+
+/* Luna's help: her mark beside the question, and the example as a quoted aside in her voice. */
+.wi-dialog.wi-dialog .wi-opening-example > button { gap: 6px; color: var(--wl-accent); font-size: .875rem; font-weight: 700; }
+.wi-dialog.wi-dialog .wi-opening-example > button svg { color: #b48c9a; }
+.wi-example-mark { inline-size: 15px; block-size: 17px; object-fit: contain; }
+.wi-dialog.wi-dialog .wi-example-content { padding: 2px 14px 4px; border: 0; border-inline-start: 2px solid #e2c9d2; border-radius: 0; background: transparent; color: #4b4045; line-height: 1.8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wi-dialog.wi-dialog .wi-composer .wi-send, .wi-composer .wi-send-ring circle { transition: none; }
+}
+html[data-nf-motion=reduced] .wi-dialog.wi-dialog .wi-composer .wi-send, html[data-nf-motion=reduced] .wi-composer .wi-send-ring circle { transition: none; }

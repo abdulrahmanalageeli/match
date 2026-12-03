@@ -66,7 +66,7 @@ test('free members browse, accept and communicate; only premium can initiate and
   assert.equal((await call(woman,"public.marriage_call_act($1,'accept')",[ring.id])).status,'active');
   assert.ok(await call(man,'public.marriage_call_token_grant($1)',[ring.id]));
   await call(man,"public.marriage_call_act($1,'end')",[ring.id]);
-  const invite=await call(woman,'public.marriage_family($1,$2)',['invite_link',{relationship:'father'}]);
+  const invite=await call(woman,'public.marriage_family($1,$2)',['invite',{connectionId:request,relationship:'father'}]);
   assert.ok(invite.token,'free members can invite family');
   await call(woman,'public.marriage_family($1,$2)',['consent',{connectionId:request,agree:true}]);
   await call(man,'public.marriage_family($1,$2)',['consent',{connectionId:request,agree:true}]);

@@ -1,6 +1,6 @@
 /** Layout placeholders only: no identities, messages, or permission state. */
 export function FamilyLoading({ view }: { view: 'hub' | 'chat' | 'portal' }) {
-  const label = view === 'chat' ? 'جارٍ فتح المساحة…' : view === 'portal' ? 'جارٍ فتح بوابة الأهل…' : 'جارٍ فتح جسر الأهل…';
+  const label = view === 'chat' ? 'جارٍ فتح الغرفة…' : 'جارٍ فتح غرفة الأهل…';
   return <div className={`fb-loading-state fb-loading-${view}`} role="status" aria-live="polite">
     <span className="fb-loading-label">{label}</span>
     <div aria-hidden="true">

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {createDatabase,addUser,asMember,asService} from './harness.mjs';
+import {openFamilyRoom} from './family-fixture.mjs';
 
 function fixture(db){
  const rpc=async(sql,args=[])=>(await db.query('select '+sql+' value',args)).rows[0].value;
@@ -15,17 +16,9 @@ function fixture(db){
   await call(u,'public.marriage_apply($1)',[{displayName:gender==='man'?'عضو تجريبي':'عضوة تجريبية',age:29,birthDate:'1997-01-01',gender,city:'الرياض',profession:'مهندس',bio:'ملف تجريبي',contact:u.email,preferredMinAge:25,preferredMaxAge:40,familyPreference:'',consentVersion:'2026-11-05',signupConsents:{version:'2026-11-06-onboarding',adult:true,terms:true,privacy:true,sensitiveProfile:true,assessment:true,photo:true}}]);
   await db.query("update marriage.members set review_status='approved',manual_access_until=now()+interval '1 day' where id=$1",[u.id]);return u;
  }
- async function guardian(){const u=await user();await family(u,'register',{displayName:'أحد الأهل',adult:true,consentVersion:'family-v1'});return u;}
  async function connect(a,b){const id=await call(a,'public.marriage_request($1)',[b.id]);await call(b,"public.marriage_act($1,'accept')",[id]);return id;}
- async function link(a,g){const inv=await family(a,'invite_link',{relationship:'father'});await family(g,'claim_link',{token:inv.token});const l=(await family(a,'state')).links.find(x=>x.status==='pending');await family(a,'approve_link',{linkId:l.id});await db.query("update marriage.family_links set admin_review='approved' where id=$1",[l.id]);return l.id;}
- async function activeRoom(a,b,g,{two=false}={}){
-  const connectionId=await connect(a,b),linkId=await link(a,g);
-  await family(a,'consent',{connectionId,agree:true});await family(b,'consent',{connectionId,agree:true});
-  const participantIds=two?['member:'+b.id,'family:'+g.id]:['member:'+a.id,'member:'+b.id,'family:'+g.id];
-  const made=await family(a,'create_room',{connectionId,title:'تنسيق الخطوة الرسمية',participantIds});const roomId=made.rooms[0].id;
-  await family(b,'approve_room',{roomId,agree:true});await family(g,'accept_room',{roomId,agree:true});return {connectionId,linkId,roomId};
- }
- return {rpc,call,family,user,member,guardian,connect,link,activeRoom};
+ async function activeRoom(a,b){const connectionId=await connect(a,b);return {connectionId,...await openFamilyRoom(db,a,b,connectionId)};}
+ return {rpc,call,family,user,member,connect,activeRoom};
 }
 
 
@@ -54,8 +47,8 @@ test('real deadlines require mutual agreement; reminders deduplicate and revoke 
 });
 test('family notifications target only readable rooms and revoke after personal leave',async()=>{
  const db=await createDatabase();try{
- const {member,guardian,activeRoom,family,call}=fixture(db),a=await member(),b=await member('woman'),g=await guardian();
- const {roomId}=await activeRoom(a,b,g);const iid=randomUUID();
+ const {member,activeRoom,family,call}=fixture(db),a=await member(),b=await member('woman');
+ const {roomId,g}=await activeRoom(a,b);const iid=randomUUID();
  await call(a,"public.marriage_push_register($1,'production',$2)",['d'.repeat(64),iid]);await call(a,'public.marriage_push_enable(true)');
  await family(g,'send',{roomId,body:'موعد للتنسيق',clientId:randomUUID()});
  const rpc=(name,args=[])=>asService(db,async()=>(await db.query(`select public.${name}(${args.map((_,i)=>'$'+(i+1)).join(',')}) v`,args)).rows[0].v);

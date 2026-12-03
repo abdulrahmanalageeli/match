@@ -86,8 +86,8 @@ const swipeExitMs = 180;
 // title also works on the narrowest pill without losing the event or next step.
 const compactTitles: Readonly<Record<string, string | undefined>> = {
   [updateEvents['introduction:declined'][0]]: 'اعتذر الطرف الآخر عن طلبك',
-  [updateEvents['family_room:invited'][0]]: 'دعوة لمحادثة عائلية',
-  [updateEvents['family_room:ready'][0]]: 'اتفقتم على محادثة الأهل',
+  [updateEvents['family_room:invited'][0]]: 'دعوة لإشراك الأهل',
+  [updateEvents['family_link:active'][0]]: 'انضمّ أحد أهلك',
   [updateEvents['analysis:invited'][0]]: 'دعوة لتحليل لونا المعمّق',
   [updateEvents['agreement:proposed'][0]]: 'الميثاق بانتظار توقيعك',
   [updateEvents['agreement:due'][0]]: 'ينتهي الميثاق خلال يوم',

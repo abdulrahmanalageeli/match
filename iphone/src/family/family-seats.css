@@ -1,0 +1,85 @@
+/* غرفة الأهل: the room as a majlis — your family on one side, theirs on the other.
+   Content stays on the page background; color marks identity and state only. */
+.fs-hero { display: grid; justify-items: center; text-align: center; gap: 6px; margin: 2px 0 26px; }
+.fs-hero .wd-logo-hero { margin-bottom: 6px; }
+.fs-hero h1 { margin: 0; font-size: var(--text-title); font-weight: var(--font-weight-heading); color: var(--ink); outline: none; }
+.fs-hero p { margin: 0; max-width: 30ch; color: var(--muted); font-size: var(--text-secondary); line-height: 1.8; }
+
+.fs-majlis { display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); gap: 0 clamp(12px, 4vw, 20px); align-items: start; }
+.fs-table { align-self: stretch; margin-top: 34px; background: linear-gradient(to bottom, transparent, var(--line) 12%, var(--line) 88%, transparent); }
+.fs-majlis[data-open] .fs-table { background: linear-gradient(to bottom, transparent, #c9a3b0 12%, #c9a3b0 88%, transparent); }
+.fs-side h2 { margin: 0 0 12px; font-size: var(--text-secondary); font-weight: 700; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-side:last-child h2 { color: var(--rose); }
+.fs-seats { display: grid; gap: 10px; }
+
+.fs-seat { display: flex; align-items: center; gap: 10px; min-height: 56px; width: 100%; padding: 4px 0; border: 0; background: none; font: inherit; color: inherit; text-align: start; }
+button.fs-seat { cursor: pointer; border-radius: 14px; -webkit-tap-highlight-color: transparent; }
+button.fs-seat:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.fs-avatar { flex: none; display: grid; place-items: center; width: 42px; height: 48px; border-radius: 21px 21px 9px 9px; font-size: 17px; font-weight: 700; color: #fff; }
+.fs-seat[data-kind="joined"][data-side="mine"] .fs-avatar { background: linear-gradient(160deg, #7a2e45, var(--accent) 70%); box-shadow: 0 6px 14px -8px #54152a99; }
+.fs-seat[data-kind="joined"][data-side="peer"] .fs-avatar { background: linear-gradient(160deg, #c799a6, var(--rose) 75%); box-shadow: 0 6px 14px -8px #ae778699; }
+.fs-seat[data-kind="waiting"] .fs-avatar { color: var(--rose); border: 1.5px dashed #cfa9b4; background: none; }
+.fs-seat[data-kind="open"] .fs-avatar { color: var(--accent); border: 1.5px dashed #a4687b; background: none; }
+.fs-seat[data-kind="empty"] .fs-avatar { border: 1.5px dashed var(--line); background: none; }
+.fs-copy { display: grid; min-width: 0; gap: 1px; }
+.fs-copy strong { font-size: 15px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-copy small { font-size: var(--text-caption); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-seat[data-kind="open"] strong { color: var(--accent); }
+.fs-seat[data-kind="empty"] .fs-copy { visibility: hidden; }
+.fs-seat[data-kind="waiting"] strong { color: #8a6f78; font-weight: 600; }
+
+.fs-waiting { display: grid; gap: 2px; }
+.fs-waiting-actions { display: flex; gap: 14px; padding-inline-start: 52px; }
+.fs-waiting-actions button { min-height: 32px !important; padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-caption); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #d5b9c2; }
+
+.fs-status { margin: 24px auto 0; max-width: 34ch; text-align: center; color: var(--muted); font-size: var(--text-secondary); line-height: 1.85; }
+.fs-open { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; }
+.fs-open .fb-unread { position: static; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-inline-start: 4px; border-radius: 11px; background: #fff; color: var(--accent); font-size: 12px; font-weight: 700; box-sizing: border-box; }
+
+.fs-privacy { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 4px; }
+.fs-privacy summary { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: var(--text-secondary); font-weight: 600; cursor: pointer; list-style: none; }
+.fs-privacy summary::-webkit-details-marker { display: none; }
+.fs-privacy summary svg { color: var(--rose); }
+.fs-privacy p { margin: 2px 0 10px; color: var(--muted); font-size: var(--text-secondary); line-height: 1.85; }
+.fs-stop { display: block; margin: 8px auto 0; border: 0; background: none; font: inherit; font-size: var(--text-secondary); color: #8d3b4f; padding: 8px 12px; }
+
+.fs-picker-lead { margin: 0 0 16px; color: var(--muted); font-size: var(--text-secondary); line-height: 1.8; }
+.fs-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.fs-choice { min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 15px; color: var(--ink); transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
+.fs-choices .fs-choice[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fs-send { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.fs-picker-note { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 0; color: var(--muted); font-size: var(--text-caption); }
+.fs-link { width: 100%; box-sizing: border-box; min-height: 46px; margin-bottom: 12px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); font: 13px/1 ui-monospace, monospace; color: var(--ink); }
+
+.fs-matches { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.fs-matches li { border-bottom: 1px solid var(--line); }
+.fs-matches button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); text-align: start; }
+.fs-matches button span { flex: 1; }
+.fs-matches svg { color: var(--rose); }
+
+@media (prefers-reduced-motion: reduce) { .fs-choice { transition: none; } }
+
+/* The relative's page */
+.fj-hero { margin-top: 10px; }
+.fj-hero h1 { max-width: 18ch; line-height: 1.5; }
+.fj-eyebrow { color: var(--rose) !important; font-weight: 600; font-size: var(--text-caption) !important; letter-spacing: .02em; }
+.fj-form { display: grid; gap: 14px; }
+.fj-field { display: grid; gap: 8px; font-size: var(--text-secondary); color: var(--ink); font-weight: 600; }
+.fj-field input { font: inherit; font-weight: 400; font-size: 17px; min-height: 52px; padding: 0 14px; border: 1px solid var(--control-line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); box-sizing: border-box; width: 100%; }
+.fj-field input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #54152a14; }
+.fj-field small { font-weight: 400; color: var(--muted); font-size: var(--text-caption); }
+.fj-fine { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 0; text-align: center; color: var(--muted); font-size: var(--text-caption); line-height: 1.7; }
+.fj-fine svg { flex: none; color: var(--rose); }
+.fj-form .fs-privacy summary { font-weight: 400; font-size: var(--text-caption); color: var(--muted); justify-content: center; }
+.fj-actions { display: flex; justify-content: center; gap: 22px; margin-top: 18px; }
+.fj-actions button { min-height: 44px; border: 0; background: none; font: inherit; font-size: var(--text-secondary); color: #8d3b4f; }
+.fs-status svg { vertical-align: -2px; color: var(--accent); }
+
+.fs-notice { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -12px 0 18px; color: var(--accent); font-size: var(--text-secondary); text-align: center; }
+.fs-waiting-actions button { white-space: nowrap; }
+.fs-seat[data-kind="waiting"] .fs-copy small { white-space: normal; line-height: 1.5; }
+@media (max-width: 374px) {
+  .fs-waiting-actions { padding-inline-start: 0; gap: 12px; }
+  .fs-avatar { width: 38px; height: 44px; border-radius: 19px 19px 8px 8px; font-size: 16px; }
+  .fs-copy strong { font-size: 14px; }
+}

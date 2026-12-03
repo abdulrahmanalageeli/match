@@ -287,7 +287,6 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
             {hasPreviousVerification&&<div className="st-verification-entry"><SettingRow icon={<BadgeCheck/>} title="طلبات التوثيق السابقة" action={()=>openPanel('verification')} disabled={busy||!member}/></div>}
             {onBeena&&<div className="st-beena-entry"><SettingRow icon={<BookOpen/>} title="بيننا · سؤال وجواب" detail={member?.beena?.story?.text.trim() ? member.beena.story.share ? "إجابتك ظاهرة في ملفك" : "إجابتك خاصة" : "أضف إجابتك"} action={onBeena} disabled={busy}/></div>}
             {source?.readiness&&<div className="st-readiness-entry"><SettingRow icon={<FileCheck2/>} title="جواز الجاهزية للزواج" detail="استعدادك للزواج وخيارات مشاركته" action={()=>openPanel('readiness')} disabled={busy}/></div>}
-            {source?.family&&<div className="st-family-entry"><SettingRow icon={<UsersRound/>} title="جسر الأهل" detail="دعوات الأسرة ومحادثاتها" action={()=>openPanel('family')} disabled={busy}/></div>}
             {member&&<div className="st-completion-entry"><SettingRow icon={<HeartHandshake/>} title="الخطوة الرسمية" detail="التقدّم أو الخطوبة أو الزواج" action={()=>setShowCompletion(true)} disabled={busy}/></div>}
           </div>
         </details>}

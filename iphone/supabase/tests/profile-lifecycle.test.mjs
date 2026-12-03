@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {createDatabase,addUser,asMember,asService} from './harness.mjs';
+import {openFamilyRoom} from './family-fixture.mjs';
 
 function fixture(db) {
  const rpc=async(sql,args=[])=>(await db.query('select '+sql+' value',args)).rows[0].value;
@@ -152,17 +153,10 @@ test('administrative suspension during member edit review ends accepted access',
 
 test('accepted family communication survives discovery pause and profile review but not revoked access',async()=>{
  const db=await createDatabase();try {
-  const {call,member,apply,connect,family}=fixture(db),a=await member(),b=await member('man'),g={id:randomUUID(),sessionId:randomUUID(),email:randomUUID()+'@example.test'};
-  await addUser(db,g);await db.query('update auth.users set raw_app_meta_data=$2 where id=$1',[g.id,{guardian_account:true}]);
-  await family(g,'register',{displayName:'أحد الأهل',adult:true,consentVersion:'family-v1'});
-  const id=await connect(a,b),inv=await family(a,'invite_link',{relationship:'father'});
-  await family(g,'claim_link',{token:inv.token});const link=(await family(a,'state')).links[0];await family(a,'approve_link',{linkId:link.id});
-  await db.query("update marriage.family_links set admin_review='approved' where id=$1",[link.id]);
-  await family(a,'consent',{connectionId:id,agree:true});await family(b,'consent',{connectionId:id,agree:true});
-  const made=await family(a,'create_room',{connectionId:id,title:'حديث عائلي',participantIds:['member:'+a.id,'member:'+b.id,'family:'+g.id]});const roomId=made.rooms[0].id;
-  await family(b,'approve_room',{roomId,agree:true});await family(g,'accept_room',{roomId,agree:true});
+  const {call,member,apply,connect,family}=fixture(db),a=await member(),b=await member('man');
+  const id=await connect(a,b),{g,roomId}=await openFamilyRoom(db,a,b,id);
   await call(a,'public.marriage_pause(true)');await apply(a,{displayName:'اسم لم يعتمد بعد'});
-  const visible=(await family(g,'state'));assert.equal(visible.rooms[0].status,'active');assert(!JSON.stringify(visible).includes('اسم لم يعتمد بعد'));
+  const visible=(await family(g,'match_state'));assert.equal(visible.rooms[0].status,'active');assert(!JSON.stringify(visible).includes('اسم لم يعتمد بعد'));
   await family(g,'send',{roomId,body:'رسالة عائلية مستمرة',clientId:randomUUID()});
   await call(b,"public.marriage_act($1,'block')",[id]);
   await assert.rejects(family(g,'send',{roomId,body:'لا ينبغي إرسالها',clientId:randomUUID()}));

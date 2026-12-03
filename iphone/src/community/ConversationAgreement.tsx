@@ -209,7 +209,7 @@ export function ConversationAgreement({source,requestId,onAllowed,onEnd,onJourne
       {onJourney&&<button className="btn-secondary" onClick={()=>{setExpanded(false);onJourney();}}>مراجعة التعارف الحصري</button>}
       {onEnd&&<button className="fb-text-button" onClick={()=>{setExpanded(false);onEnd();}}>{memberAr.endConnection}</button>}
     </div>}
-    <small>هذا الاتفاق يخص محادثتكما. لإيقاف وصول الأهل إلى غرفة قائمة، اسحب الموافقة من جسر الأهل.</small>{error&&<p role="alert">{error}</p>}
+    <small>هذا الاتفاق يخص محادثتكما. لإغلاق غرفة الأهل، اختر «إيقاف مشاركة الأهل» من جسر الأهل.</small>{error&&<p role="alert">{error}</p>}
     <HelpButton topic="journey" label="ما الذي يحدث بعد ذلك؟"/>
   </AgreementDetails>}
  </div>);

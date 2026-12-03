@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 import { isolateCommunityServices } from './fixtures/isolated-community-services.mjs';
-import { boundedFamilyPayload, createDemoFamily, familyInviteUrl, validFamilyToken, validFamilyCode, unwrapFamilyResult, familyLinkReady, familyLinkStatus } from '../src/family/model.ts';
+import { boundedFamilyPayload, createDemoFamily, familyChatRoom, familyInviteUrl, familyPublicOrigin, familyShareText, validFamilyToken, unwrapFamilyResult } from '../src/family/model.ts';
 
 const compile = async path => isolateCommunityServices(ts.transpileModule(await readFile(new URL(path, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
 const url = code => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
@@ -36,31 +36,37 @@ test('family invitation uses fragment only and rejects malformed tokens', () => 
   for (const invalid of ['123', 'g'.repeat(64), '<script>', token + 'x']) assert.equal(validFamilyToken(invalid), false);
   assert.throws(() => familyInviteUrl('short', 'https://example.test'));
 });
-test('native and local invitation origins safely fall back to the short code', () => {
+test('native and local origins fall back to the public web page; the secret stays in the fragment', () => {
   const token = 'ab'.repeat(32);
-  for (const base of ['', 'null', 'capacitor://localhost', 'http://localhost:5173', 'https://localhost', 'https://127.0.0.1', 'https://192.168.1.2', 'https://user:secret@example.test', 'javascript:alert(1)', 'https://example.test/?token=secret', 'https://example.test/#secret']) {
-    assert.equal(familyInviteUrl(token, base), null, base);
+  for (const base of ['', 'null', 'capacitor://localhost', 'http://localhost:5173', 'https://localhost', 'https://127.0.0.1', 'https://192.168.1.2', 'https://user:secret@example.test', 'javascript:alert(1)']) {
+    assert.equal(familyInviteUrl(token, base), familyPublicOrigin + '/?family=1#invite=' + token, base);
   }
-  assert.equal(familyInviteUrl(token, 'https://family.example.test'), 'https://family.example.test/?family=1#invite=' + token);
+  assert.equal(familyInviteUrl(token, 'https://family.example.test/path?x=1'), 'https://family.example.test/?family=1#invite=' + token);
+  assert.match(familyShareText('سارة'), /أهل سارة/); assert.doesNotMatch(familyShareText('سارة'), /ab{3}/);
 });
-test('guardian registration requires explicit consent and adult declaration without accepting roles or identity claims', () => {
-  const input = { displayName: '  اسم توضيحي  ', adult: true, consentVersion: 'family-v1', role: 'admin', nationalId: 'private' };
-  assert.deepEqual(boundedFamilyPayload('register', input), { displayName: 'اسم توضيحي', adult: true, consentVersion: 'family-v1' });
-  for (const change of [{ adult: false }, { consentVersion: null }, { displayName: 'ا' }, { displayName: 'أ'.repeat(61) }]) assert.throws(() => boundedFamilyPayload('register', { ...input, ...change }));
+test('invitations accept only known relationships and messages stay bounded', () => {
+  assert.deepEqual(boundedFamilyPayload('invite', { connectionId: 'match', relationship: 'mother', role: 'admin', replaceInviteId: 'old' }), { connectionId: 'match', relationship: 'mother', replaceInviteId: 'old' });
+  for (const relationship of ['cousin', '', undefined, '__proto__']) assert.throws(() => boundedFamilyPayload('invite', { connectionId: 'match', relationship }), /من تدعو/);
   assert.throws(() => boundedFamilyPayload('send', { body: ' '.repeat(20) }));
   assert.throws(() => boundedFamilyPayload('send', { body: 'x'.repeat(1001) }));
   assert.deepEqual(boundedFamilyPayload('send', { roomId: 'room', body: ' أهلا ', clientId: 'one', senderId: 'forged' }), { roomId: 'room', body: 'أهلا', clientId: 'one' });
+  assert.throws(() => unwrapFamilyResult({ error: 'انتهت صلاحية الدعوة', code: 'invalid_invite' }), /انتهت/);
+  const room = familyChatRoom({ id: 'r', status: 'waiting', canRead: false, unread: 0, participants: [] }, 'match');
+  assert.equal(room.status, 'pending'); assert.equal(room.canSend, false); assert.equal(room.title, 'غرفة الأهل');
 });
-test('local demo never invents a guardian identity, live invitation, or peer consent', async () => {
+test('local demo creates invitations but never invents a relative who joined', async () => {
   let active = true;
   const request = createDemoFamily(id => active && id === 'accepted' ? { id: 'peer', name: 'عضو تجريبي' } : null, () => 'عضو', () => {});
-  assert.deepEqual((await request('state')).links, []);
-  const state = await request('consent', { connectionId: 'accepted', agree: true });
-  assert.equal(state.bridge.mine, true); assert.equal(state.bridge.peer, false); assert.equal(state.bridge.enabled, false);
-  await assert.rejects(request('invite_link', { relationship: 'father' }), /معاينة محلية/);
-  await assert.rejects(request('create_room', { connectionId: 'accepted', participantIds: ['x', 'y'] }));
-  active = false; assert.equal((await request('state', { connectionId: 'accepted' })).bridge, null);
-  active = true; assert.equal((await request('state', { connectionId: 'accepted' })).bridge.mine, false);
+  const empty = await request('match_state', { connectionId: 'accepted' });
+  assert.equal(empty.available, true); assert.equal(empty.room, null); assert.deepEqual(empty.myFamily, []);
+  const invite = await request('invite', { connectionId: 'accepted', relationship: 'father' });
+  assert.match(invite.token, /^[0-9a-f]{64}$/); assert.equal(invite.state.room.status, 'waiting'); assert.equal(invite.state.invites.length, 1);
+  assert.deepEqual(invite.state.myFamily, []); assert.equal(invite.state.peerInvited, false);
+  await request('invite', { connectionId: 'accepted', relationship: 'mother' }); await request('invite', { connectionId: 'accepted', relationship: 'brother' });
+  await assert.rejects(request('invite', { connectionId: 'accepted', relationship: 'sister' }), /ثلاثة/);
+  await assert.rejects(request('send', { roomId: 'x', body: 'مرحبا' }), /معاينة محلية/);
+  active = false; assert.equal((await request('match_state', { connectionId: 'accepted' })).available, false);
+  active = true; assert.equal((await request('match_state', { connectionId: 'accepted' })).invites.length, 0);
 });
 test('member family RPC stays user-bound; family data never becomes a discovery profile', async t => {
   const calls = []; globalThis.window = { setTimeout, clearTimeout }; globalThis.__familyRpc = async (...args) => { calls.push(args); return {}; };
@@ -84,39 +90,33 @@ test('paired family RPC overrides injected action and carries the private sessio
   await source.family('state', { action: 'delete_family' });
   assert.deepEqual(calls, [{ action: 'family', session: 'private-session', payload: { action: 'state' } }]);
 });
-test('guardian uses isolated managed password auth, never permits mutable metadata to establish its role, and binds RPCs to the current user', async t => {
-  const calls = []; let sessionUser = 'guardian';
-  let guardian = true;
-  const fake = { auth: { getSession: async () => ({ data: { session: { user: { id: sessionUser } } } }), signInWithPassword: async value => { calls.push({ login: value }); return { data: { session: { user: { id: 'guardian' } }, user: { app_metadata: { guardian_account: guardian }, user_metadata: { guardian_account: true } } }, error: null }; }, signOut: async () => { calls.push({ logout: true }); return { error: null }; } }, rpc: (name, args) => ({ abortSignal: async () => { calls.push({ name, args }); return { data: {}, error: null }; } }) };
+test('a relative joins with a name only, keeps an isolated session, and RPCs stay bound to that relative', async t => {
+  const calls = []; let sessionUser = 'relative';
+  const fake = { auth: { getSession: async () => ({ data: { session: { user: { id: sessionUser } } } }), setSession: async value => { calls.push({ setSession: value }); return { data: { session: { user: { id: 'relative' } } }, error: null }; }, signOut: async () => { calls.push({ logout: true }); return { error: null }; } },
+    rpc: (name, args) => { calls.push({ name, args }); return { abortSignal: async () => ({ data: name === 'marriage_family_invite' ? { inviterName: 'عضو', relationship: 'father' } : { role: 'guardian', rooms: [] }, error: null }) }; } };
   globalThis.__familyCreateClient = (host, key, options) => { calls.push({ host, key, options }); return fake; };
-  globalThis.__familyEnv = {}; globalThis.window = { location: { origin: 'https://nisfayn-preview.vercel.app' } };
-  t.after(() => { delete globalThis.__familyCreateClient; delete globalThis.__familyEnv; delete globalThis.window; });
+  globalThis.__familyEnv = {};
+  const original = globalThis.fetch; let response = { ok: true, session: { access_token: 'a', refresh_token: 'r' } }, status = 200;
+  globalThis.fetch = async (target, init) => { calls.push({ fetch: String(target), body: JSON.parse(init.body), credentials: init.credentials }); return new Response(JSON.stringify(response), { status, headers: { 'Content-Type': 'application/json' } }); };
+  t.after(() => { delete globalThis.__familyCreateClient; delete globalThis.__familyEnv; globalThis.fetch = original; });
   const compiled = rewrite(await compile('../src/family/client.ts'))
     .replace(/import\s*\{[^}]+\}\s*from ['"]@supabase\/supabase-js['"];?/, 'const createClient=(...args)=>globalThis.__familyCreateClient(...args);')
     .replace(/import\s*\{[^}]+\}\s*from ['"]\.\.\/session['"];?/, 'const authStorage={};')
     .replace("'../deployment'", JSON.stringify(new URL('../src/deployment.ts', import.meta.url).href))
     .replaceAll('import.meta.env', 'globalThis.__familyEnv');
   const client = await import(url(compiled));
-  await client.signInGuardian(' Family_Name ', 'a-long-password');
-  assert.equal(calls[0].options.auth.storageKey, 'nisfayn-family-sb-wupkifqbwhhebwrgvwai.supabase.co');
-  assert.equal(calls[0].options.auth.detectSessionInUrl, false);
-  assert.equal(calls[1].login.email, await client.guardianLoginEmail('family_name')); assert.match(calls[1].login.email, /^[a-f0-9]{64}@guardian\.nisfayn\.invalid$/); assert.equal(calls[1].login.password, 'a-long-password');
-  await client.guardianFamilyRequest('guardian')('state');
-  assert.equal(calls[2].name, 'marriage_family');
-  sessionUser = 'someone-else'; await assert.rejects(client.guardianFamilyRequest('guardian')('state'), /انتهت جلسة/); assert.equal(calls.length, 3);
-  guardian = false; await assert.rejects(client.signInGuardian('family_name', 'a-long-password'), /غير مخصص/); assert.equal(calls.at(-1).logout, true);
-});
-test('human connection codes normalize safely and failed claims never look successful', () => {
-  assert.equal(validFamilyCode('abcd-efgh-2345'), true);
-  assert.deepEqual(boundedFamilyPayload('claim_link', { code: 'abcd-efgh-2345', actor: 'spoof' }), { code: 'ABCDEFGH2345' });
-  assert.equal(validFamilyCode('ABCD-EFGH-0000'), false);
-  assert.throws(() => unwrapFamilyResult({ error: 'تعذّر الربط', code: 'invalid_invite' }), /تعذّر الربط/);
-});
-test('family link readiness requires independent member consent and administration approval', () => {
-  for (const status of ['pending', 'active']) for (const adminReview of ['pending', 'approved', 'rejected', undefined]) {
-    assert.equal(familyLinkReady({ status, adminReview }), status === 'active' && adminReview === 'approved');
-  }
-  assert.equal(familyLinkStatus({ status: 'active', adminReview: 'pending' }), 'بانتظار مراجعة الإدارة');
-  assert.equal(familyLinkStatus({ status: 'pending', adminReview: 'approved' }), 'بانتظار موافقة العضو');
-  assert.equal(familyLinkStatus({ status: 'active', adminReview: 'rejected' }), 'لم تعتمد الإدارة الربط');
+  const token = 'AB'.repeat(32);
+  assert.equal(await client.familyInvitePreview('short'), null);
+  assert.equal((await client.familyInvitePreview(token)).relationship, 'father');
+  assert.equal(calls[0].options.auth.storageKey, 'nisfayn-family-sb-wupkifqbwhhebwrgvwai.supabase.co'); assert.equal(calls[0].options.auth.detectSessionInUrl, false);
+  assert.deepEqual(calls[1], { name: 'marriage_family_invite', args: { invite_token: token.toLowerCase() } });
+  assert.equal(await client.joinFamily(token, '  أبو فهد '), 'relative');
+  const sent = calls.find(call => call.fetch);
+  assert.match(sent.fetch, /\/functions\/v1\/family-join$/); assert.equal(sent.credentials, 'omit');
+  assert.deepEqual(sent.body, { token: token.toLowerCase(), displayName: 'أبو فهد', adult: true, consentVersion: 'family-v1' });
+  assert.deepEqual(calls.find(call => call.setSession).setSession, { access_token: 'a', refresh_token: 'r' });
+  await client.guardianFamilyRequest('relative')('match_state');
+  assert.equal(calls.at(-1).name, 'marriage_family');
+  sessionUser = 'someone-else'; const count = calls.length; await assert.rejects(client.guardianFamilyRequest('relative')('match_state'), /انتهت جلستك/); assert.equal(calls.length, count);
+  response = { error: 'انتهت صلاحية الدعوة أو استُخدمت.' }; status = 410; await assert.rejects(client.joinFamily(token, 'أبو فهد'), /انتهت صلاحية/);
 });

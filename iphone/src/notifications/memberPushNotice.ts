@@ -13,7 +13,7 @@ const updateCategories = {
 } as const satisfies Record<UpdateEvent extends `${infer Family}:${string}` ? Family : never, NoticeCategory>;
 const deliveryCopy = {
   request:['connections','وصلك طلب تعارف'], mutual:['connections','قُبل طلب التعارف'],
-  message:['message','وصلتك رسالة جديدة'], family:['family','وصلتك رسالة في جسر الأهل'],
+  message:['message','وصلتك رسالة جديدة'], family:['family','وصلتك رسالة في غرفة الأهل'],
   reminder:['reminder','تذكير بميثاق التعارف'], analysis:['analysis','لديك تحديث من لونا'],
   publication:['publication','وصلك جديد وُدَين'],
 } as const;

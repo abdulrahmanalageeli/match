@@ -1,50 +1,67 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FamilyBridgePanel, FamilyGuardianDashboard } from '../../src/family/FamilyBridge';
-import { demoCommunity, demoProfile, type CommunitySource } from '../../src/community/data';
-import type { FamilyRequest, FamilyState, FamilyRoom, FamilyMessage, FamilyParticipant } from '../../src/family/model';
-import '../../src/design.css'; import '../../src/screens.css'; import '../../src/motion.css';
+import { FamilyBridgePanel } from '../../src/family/FamilyBridge';
+import { GuardianPortal } from '../../src/family/GuardianPortal';
+import { demoCommunity, demoProfile } from '../../src/community/data';
+import type { FamilyMatchState, FamilyMessage, FamilyPendingInvite, FamilyRelationship, FamilyRequest, FamilySeat } from '../../src/family/model';
+import '../../src/design.css'; import '../../src/flows.css'; import '../../src/screens.css'; import '../../src/motion.css';
+import '../../src/community/community.css'; import '../../src/arrivalSurfaces.css'; import '../../src/typography.css'; import '../../src/accessibility.css';
 
-// Isolated synthetic in-memory actors. No account, guardian, or backend calls.
-type Actor = 'member' | 'peer' | 'guardian';
-const persons: Record<Actor, FamilyParticipant> = { member: { id: 'qa-member', name: 'عضو تجريبي', role: 'member', accepted: true }, peer: { id: 'qa-peer', name: 'شريك تجريبي', role: 'member', accepted: true }, guardian: { id: 'qa-family', name: 'والد تجريبي', role: 'family', accepted: false } };
-const params = new URLSearchParams(location.search), startActive = params.has('active');
-let consent: Record<'member'|'peer', boolean> = { member: startActive, peer: startActive };
-let linkedStatus: 'pending'|'active'|null = params.has('linked') || startActive ? 'active' : null;
-let adminReview: 'pending'|'approved'|'rejected' = linkedStatus === 'active' ? 'approved' : 'pending';
-let inviteAvailable = false;
-const syntheticCode = 'ABCD2345EFGH';
-let rooms: (FamilyRoom & { approvals: string[] })[] = [], messages: Record<string, FamilyMessage[]> = {};
-let readEvents = 0;
-if (startActive || params.has('pending')) {
-  rooms = [{ id: 'synthetic-active-room', title: 'مساحة اختبار محلية', connectionId: 'qa-match', createdAt: new Date().toISOString(), participants: Object.values(persons).map(person => ({ ...person, accepted: true })), approvals: ['member', 'peer'], status: 'active', needsApproval: false, needsAcceptance: false, canRead: true, canSend: true, unread: 0 }];
-  messages[rooms[0].id] = Array.from({ length: params.has('history') ? 60 : 2 }, (_, index) => ({ id: 'synthetic-message-' + index, body: `رسالة تجريبية ${index + 1} لمراجعة القراءة والمغادرة`, senderName: persons.peer.name, senderId: persons.peer.id, senderIsMe: false, createdAt: new Date(Date.now() - (60 - index) * 60000).toISOString(), clientId: 'synthetic-client-' + index }));
+// Synthetic, in-memory family room for visual and interaction checks. No account or backend.
+type World = { mine: boolean; peerInvited: boolean; myFamily: FamilySeat[]; peerFamily: FamilySeat[]; invites: FamilyPendingInvite[]; messages: FamilyMessage[];
+  relative: { session: string | null; used: boolean; name: string; left: boolean } };
+const params = new URLSearchParams(location.search), preset = params.get('preset') ?? 'empty';
+const token = 'ab'.repeat(32), expiresAt = new Date(Date.now() + 6 * 86_400_000).toISOString();
+const seat = (id: string, name: string, relationship: FamilyRelationship): FamilySeat => ({ id: 'family:' + id, name, relationship, joinedAt: new Date().toISOString() });
+const world: World = { mine: false, peerInvited: false, myFamily: [], peerFamily: [], invites: [], messages: [], relative: { session: null, used: false, name: '', left: false } };
+if (preset === 'waiting') { world.mine = true; world.invites = [{ id: 'i1', relationship: 'father', expiresAt }]; }
+if (preset === 'peer') { world.peerInvited = true; world.peerFamily = [seat('p1', 'أم سارة', 'mother')]; }
+if (preset === 'open' || preset === 'full') {
+  Object.assign(world, { mine: true, peerInvited: true, myFamily: [seat('m1', 'أبو فهد', 'father')], peerFamily: [seat('p1', 'أم سارة', 'mother')] });
+  world.messages = [
+    { id: 'm1', clientId: 'c1', body: 'السلام عليكم ورحمة الله، حياكم الله.', senderId: 'family:p1', senderName: 'أم سارة', senderIsMe: false, createdAt: new Date(Date.now() - 3_600_000).toISOString() },
+    { id: 'm2', clientId: 'c2', body: 'وعليكم السلام، الله يحييكم. يسعدنا التعارف.', senderId: 'family:m1', senderName: 'أبو فهد', senderIsMe: false, createdAt: new Date(Date.now() - 3_000_000).toISOString() },
+  ];
 }
-if (params.has('pending')) { rooms[0].status = 'pending'; rooms[0].approvals = ['peer']; }
-function current(actor: Actor): FamilyState {
-  return { role: actor === 'guardian' ? 'guardian' : 'member', participantId: persons[actor].id, account: { displayName: persons[actor].name }, invites: actor === 'member' && inviteAvailable ? [{ id: 'qa-invite', relationship: 'father', expiresAt: new Date(Date.now() + 86400000).toISOString() }] : [],
-    links: actor === 'peer' || !linkedStatus ? [] : [{ id: 'qa-link', memberName: actor === 'guardian' && linkedStatus === 'pending' ? 'بانتظار موافقة العضو' : persons.member.name, familyName: persons.guardian.name, relationship: 'father', status: linkedStatus, adminReview, owner: actor === 'member' }],
-    bridge: actor === 'guardian' ? null : { connectionId: 'qa-match', mine: consent[actor], peer: consent[actor === 'member' ? 'peer' : 'member'], enabled: consent.member && consent.peer, participants: Object.values(persons).filter(person => person.role === 'member' || linkedStatus === 'active' && adminReview === 'approved' && consent.member && consent.peer), memberIds: [persons.member.id, persons.peer.id] },
-    rooms: rooms.filter(room => actor !== 'guardian' || room.approvals.includes('member') && room.approvals.includes('peer') && room.participants.some(person => person.id === persons.guardian.id)).map(room => ({ ...room, needsApproval: actor !== 'guardian' && room.status === 'pending' && !room.approvals.includes(actor), needsAcceptance: actor === 'guardian' && room.status === 'pending' && room.participants.some(person => person.id === persons.guardian.id && !person.accepted), leftByMe: room.participants.some(person => person.id === persons[actor].id && person.left), canRead: room.status === 'active' && room.participants.some(person => person.id === persons[actor].id && !person.left), canSend: room.status === 'active' && room.participants.some(person => person.id === persons[actor].id && !person.left), unread: 0 })) };
+if (preset === 'full') { world.myFamily.push(seat('m2', 'عبدالله بن فهد الدوسري', 'brother')); world.invites = [{ id: 'i2', relationship: 'mother', expiresAt }]; world.peerFamily.push(seat('p2', 'أبو سارة', 'father')); }
+if (params.get('as') === 'relative' && preset !== 'invite' && preset !== 'used') { world.relative = { session: 'relative', used: true, name: 'أبو فهد', left: false }; Object.assign(world, { mine: true }); if (!world.myFamily.length) world.myFamily = [seat('relative', 'أبو فهد', 'father')]; }
+if (preset === 'used') world.relative.used = true;
+(window as unknown as { __familyWorld: unknown }).__familyWorld = { world, token };
+
+const active = () => world.mine && world.peerInvited;
+function state(): FamilyMatchState {
+  return { role: 'member', connectionId: 'qa-match', available: true, participantId: 'member:me', peerName: 'سارة', mine: world.mine, peerInvited: world.peerInvited,
+    room: world.mine || world.peerInvited ? { id: 'qa-room', status: active() ? 'active' : 'waiting', canRead: active(), unread: active() ? world.messages.filter(item => item.senderId !== 'member:me').length : 0,
+      participants: [{ id: 'member:me', name: 'فهد', role: 'member' }, { id: 'member:peer', name: 'سارة', role: 'member' }, ...[...world.myFamily, ...world.peerFamily].map(item => ({ id: item.id, name: item.name, role: 'family' as const }))] } : null,
+    myFamily: world.myFamily, peerFamily: world.peerFamily, invites: world.invites };
 }
-function api(actor: Actor): FamilyRequest { return async (action, payload = {}) => {
-  const delay = Math.min(3000, Math.max(0, Number(params.get('delay')) || 0));
-  if (delay && (action === 'state' || action === 'messages')) await new Promise(resolve => setTimeout(resolve, delay));
-  if (action === 'claim_link') { if (actor !== 'guardian' || !inviteAvailable || String(payload.code).replace(/[\s-]/g, '').toUpperCase() !== syntheticCode) throw Error('رمز الربط غير صالح أو انتهى استخدامه.'); linkedStatus = 'pending'; adminReview = 'pending'; inviteAvailable = false; }
-  if (action === 'approve_link' && actor === 'member' && linkedStatus === 'pending') linkedStatus = 'active';
-  if (action === 'revoke_link') { linkedStatus = null; rooms.forEach(room => { if (room.participants.some(person => person.role === 'family' && !person.left)) room.status = 'closed'; }); }
-  if (action === 'revoke_invite') inviteAvailable = false;
-  if (action === 'consent' && actor !== 'guardian') { consent[actor] = payload.agree === true; if (!consent[actor]) rooms.forEach(room => room.status = 'closed'); }
-  if (action === 'create_room') { if (actor === 'guardian' || !consent.member || !consent.peer || linkedStatus !== 'active' || adminReview !== 'approved') throw Error('يلزم اكتمال الموافقات ومراجعة الإدارة.'); const room: typeof rooms[number] = { id: crypto.randomUUID(), title: String(payload.title), connectionId: 'qa-match', createdAt: new Date().toISOString(), participants: Object.values(persons).filter(person => (payload.participantIds as string[]).includes(person.id)).map(person => ({ ...person })), status: 'pending', approvals: [actor], needsApproval: false, needsAcceptance: false, canRead: false, canSend: false, unread: 0 }; rooms.push(room); }
-  if (action === 'approve_room' || action === 'accept_room') { const room = rooms.find(item => item.id === payload.roomId)!; if (payload.agree === false) room.status = 'closed'; else { if (action === 'approve_room') room.approvals.push(actor); else room.participants.filter(person => person.id === persons[actor].id).forEach(person => person.accepted = true); if (room.approvals.includes('member') && room.approvals.includes('peer') && room.participants.every(person => person.accepted)) room.status = 'active'; } }
-  if (action === 'leave_room') { const room = rooms.find(item => item.id === payload.roomId), participant = room?.participants.find(person => person.id === persons[actor].id); if (!room || room.status !== 'active' || !participant?.accepted) throw Error('المغادرة متاحة للمشاركين الموافقين فقط.'); participant.left = true; if (room.participants.every(person => person.left)) room.status = 'closed'; }
-  if (action === 'close_room') rooms.filter(room => room.id === payload.roomId).forEach(room => room.status = 'closed');
-  if (action === 'messages' || action === 'send' || action === 'read') { const room = current(actor).rooms.find(item => item.id === payload.roomId); if (!room?.canRead) throw Error('ليس لديك إذن لقراءة هذه المساحة.'); const list = messages[room.id] ??= []; if (action === 'read') { readEvents += 1; window.dispatchEvent(new Event('family-qa-read')); } if (action === 'messages') return structuredClone(list).map(item => ({ ...item, senderIsMe: item.senderId === persons[actor].id })); if (action === 'send') { const prior = list.find(item => item.clientId === payload.clientId); if (prior) return prior.id; const item = { id: crypto.randomUUID(), body: String(payload.body), senderName: persons[actor].name, senderId: persons[actor].id, senderIsMe: true, createdAt: new Date().toISOString(), clientId: String(payload.clientId) }; list.push(item); return item.id; } }
-  if (action === 'invite_link') { inviteAvailable = true; return { token: 'a'.repeat(64), code: syntheticCode, inviteId: 'qa-invite', expiresAt: new Date(Date.now() + 86400000).toISOString() }; }
-  return structuredClone(current(actor));
-}; }
-function Fixture() { const [exited, setExited] = useState(false); const [readCount, setReadCount] = useState(readEvents); useEffect(() => { const update = () => setReadCount(readEvents); window.addEventListener('family-qa-read', update); return () => window.removeEventListener('family-qa-read', update); }, []); const [actor, setActor] = useState<Actor>('member'), [revision, setRevision] = useState(0); const request = useMemo(() => api(actor), [actor, revision]); const source = useMemo(() => ({ ...demoCommunity(() => demoProfile), family: request, familyTestMode: true, familyEligibleConnection: () => true } as CommunitySource), [request]);
-  if (exited) return <p role="status">تمت العودة من جسر الأهل</p>;
-  return <><p style={{ textAlign: 'center', fontSize: 12 }}>اختبار محلي: إقرارات القراءة <output>{readCount}</output> <button onClick={() => { const room = rooms.find(item => item.status === 'active'); if (room) (messages[room.id] ??= []).push({ id: crypto.randomUUID(), clientId: crypto.randomUUID(), body: 'رسالة واردة تجريبية جديدة', senderName: persons.peer.name, senderId: persons.peer.id, senderIsMe: false, createdAt: new Date().toISOString() }); }}>إضافة رسالة واردة تجريبية</button></p><nav aria-label="اختبار محلي فقط" style={{ display: 'flex', gap: 7, padding: 9, justifyContent: 'center', background: '#eee0d3', fontSize: 11 }}>{(['member','peer','guardian'] as Actor[]).map(item => <button key={item} onClick={() => { setActor(item); window.scrollTo(0,0); }}>{persons[item].name}</button>)}</nav><nav aria-label="محاكاة مراجعة الإدارة محليًا" style={{display:'flex',gap:8,padding:8,justifyContent:'center',fontSize:11}}>{(['pending','approved','rejected'] as const).map(value => <button key={value} onClick={() => { adminReview = value; if (value !== 'approved') rooms.forEach(room => { room.status = 'closed'; }); setRevision(current => current + 1); }}>{value === 'approved' ? 'اعتماد الإدارة تجريبيًا' : value === 'rejected' ? 'رفض الإدارة تجريبيًا' : 'إعادة للمراجعة تجريبيًا'}</button>)}</nav>{actor === 'guardian' ? <FamilyGuardianDashboard key={actor} request={request} onExit={() => setExited(true)} /> : <FamilyBridgePanel key={actor} source={source} initialRoom={params.has("deepLink") ? "synthetic-active-room" : undefined} connectionId="qa-match" name={persons[actor === 'member' ? 'peer' : 'member'].name} onBack={() => setExited(true)} />}</>;
+export function messagesFor(me: string): FamilyMessage[] { return world.messages.map(item => ({ ...item, senderIsMe: item.senderId === me })); }
+const member: FamilyRequest = async (action, payload = {}) => {
+  if (action === 'match_state') return state();
+  if (action === 'invite') {
+    world.invites = world.invites.filter(item => item.id !== payload.replaceInviteId);
+    if (world.myFamily.length + world.invites.length >= 3) throw Error('يمكنك دعوة ثلاثة من أهلك. أزل أحدهم أو ألغِ دعوة لم تُستخدم.');
+    world.invites.push({ id: crypto.randomUUID(), relationship: payload.relationship as FamilyRelationship, expiresAt }); world.mine = true;
+    return { token, expiresAt, inviteId: world.invites.at(-1)!.id, state: state() };
+  }
+  if (action === 'revoke_invite') { world.invites = world.invites.filter(item => item.id !== payload.inviteId); return state(); }
+  if (action === 'remove_relative') { world.myFamily = world.myFamily.filter(item => item.id !== payload.participantId); return state(); }
+  if (action === 'consent' && payload.agree === false) { Object.assign(world, { mine: false, peerInvited: false, myFamily: [], peerFamily: [], invites: [] }); return state(); }
+  if (action === 'messages') return messagesFor('member:me');
+  if (action === 'send') { world.messages.push({ id: crypto.randomUUID(), clientId: String(payload.clientId), body: String(payload.body), senderId: 'member:me', senderName: 'فهد', senderIsMe: true, createdAt: new Date().toISOString() }); return 'ok'; }
+  if (action === 'read') return 'ok';
+  throw Error('غير متاح في الاختبار المحلي.');
+};
+
+function Fixture() {
+  const [, setTick] = useState(0);
+  const source = useMemo(() => ({ ...demoCommunity(() => demoProfile), family: member, familyTestMode: true }), []);
+  const bump = () => setTick(value => value + 1);
+  const controls = <nav className="qa-controls" aria-label="أدوات الاختبار المحلي" style={{ display: 'flex', gap: 6, justifyContent: 'center', padding: 4, fontSize: 11, background: '#f4ecee' }}>
+    <button onClick={() => { const next = world.invites.shift(); if (next) { world.myFamily.push(seat(crypto.randomUUID(), next.relationship === 'mother' ? 'أم فهد' : 'أبو فهد', next.relationship)); bump(); } }}>انضمام قريب مدعو</button>
+    <button onClick={() => { world.peerInvited = true; world.peerFamily.push(seat(crypto.randomUUID(), 'أم سارة', 'mother')); bump(); }}>دعوة من الطرف الآخر</button>
+  </nav>;
+  if (params.get('as') === 'relative') return <GuardianPortal inviteToken={preset === 'invite' || preset === 'used' ? token : undefined} onExit={() => {}}/>;
+  return <>{params.has('controls') && controls}<FamilyBridgePanel source={source} onBack={() => {}} connectionId="qa-match" name="سارة"/></>;
 }
-createRoot(document.getElementById('root')!).render(<Fixture />);
+createRoot(document.getElementById('root')!).render(<Fixture/>);

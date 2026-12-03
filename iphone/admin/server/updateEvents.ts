@@ -4,9 +4,9 @@ export const updateEvents = {
   'introduction:withdrawn': ['سُحب طلب التعارف', 'history', 'silent'],
   'introduction:expired': ['انتهت مهلة طلب التعارف', 'history', 'silent'],
   'introduction:closed': ['انتهى التعارف', 'history', 'silent'],
-  'family_room:invited': ['دعوة لمحادثة عائلية تنتظر موافقتك', 'family_room', 'step'],
-  'family_room:ready': ['اكتملت الموافقات على المحادثة العائلية', 'family_room', 'step'],
-  'family_room:active': ['محادثتكم العائلية جاهزة', 'family_room', 'step'],
+  'family_room:invited': ['وصلتك دعوة لإشراك الأهل في تعارفكما', 'family_room', 'step'],
+  'family_room:ready': ['غرفة الأهل مفتوحة', 'family_room', 'step'],
+  'family_room:active': ['غرفة الأهل مفتوحة', 'family_room', 'step'],
   'analysis:invited': ['وصلتك دعوة لتحليل لونا المعمّق', 'analysis', 'step'],
   'analysis:shared': ['تحليل لونا المشترك جاهز', 'analysis', 'account'],
   'agreement:proposed': ['ميثاق التعارف بانتظار توقيعك', 'agreement', 'step'],
@@ -23,9 +23,9 @@ export const updateEvents = {
   'journey:confirmed': ['اتفقتوا على الخطوة الجاية', 'journey', 'step'],
   'rematch:invited': ['وصلك طلب للرجوع إلى التعارف', 'request', 'step'],
   'family_link:pending': ['لديك طلب ربط في جسر الأهل', 'family', 'step'],
-  'family_link:active': ['اكتمل الربط في جسر الأهل', 'family', 'step'],
+  'family_link:active': ['انضمّ أحد أهلك إلى غرفة الأهل', 'family', 'step'],
   'family_link:reviewed': ['فيه تحديث على طلب ربط الأهل', 'family', 'account'],
-  'family_link:expired': ['انتهت صلاحية رابط جسر الأهل', 'family', 'silent'],
+  'family_link:expired': ['انتهت صلاحية رابط دعوة الأهل', 'family', 'silent'],
   'missed_call:received': ['فاتتك مكالمة', 'chat', 'message'],
   'analysis:review': ['قراءة لونا بانتظار مراجعتك', 'analysis', 'account'],
   'interest:received': ['أبدى شخص اهتمامه بملفك', 'activity', 'celebration'],
@@ -63,9 +63,9 @@ export function isUpdateEvent(value: unknown): value is UpdateEvent {
 
 
 export function actionLabel(event: UpdateEvent) {
-  if (event === 'family_room:active') return 'فتح المحادثة العائلية';
-  if (event === 'family_room:ready') return 'عرض المساحة';
-  if (event === 'family_room:invited') return 'مراجعة المشاركين';
+  if (event === 'family_room:active') return 'فتح غرفة الأهل';
+  if (event === 'family_room:ready') return 'فتح غرفة الأهل';
+  if (event === 'family_room:invited') return 'دعوة أهلي';
   if (event === 'agreement:extension') return 'مراجعة التمديد';
   if (event === 'agreement:expired') return 'مراجعة التعارف الحصري والخيارات المتاحة';
   if (event === 'agreement:family_contact') return 'عرض رقم الأهل في الميثاق';

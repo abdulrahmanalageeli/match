@@ -171,7 +171,7 @@ export function JourneyLadderSheet({ source, connection, close, onEnd, reviewExc
           </div>
         </details>}
         {onCompletion && ladder.stage === 2 && <MotionPressButton className="nf-journey-tool" disabled={busy} onClick={onCompletion}><Heart size={19}/><span><strong>نحو بداية جديدة</strong><small>خيارات الاستمرار خارج التطبيق وخصوصية الحساب</small></span><ChevronLeft size={15}/></MotionPressButton>}
-        {openFamily && <MotionPressButton className="nf-journey-tool" disabled={busy} onClick={openFamily}><UsersRound size={19}/><span><strong>جسر الأهل</strong><small>راجعا الموافقات أولًا؛ لا تُرسل دعوة تلقائيًا.</small></span><ChevronLeft size={15}/></MotionPressButton>}
+        {openFamily && <MotionPressButton className="nf-journey-tool" disabled={busy} onClick={openFamily}><UsersRound size={19}/><span><strong>جسر الأهل</strong><small>ادعُ أهلك برابط إلى غرفة تجمع العائلتين.</small></span><ChevronLeft size={15}/></MotionPressButton>}
         <MotionPressButton className="nf-journey-tool" disabled={busy} onClick={openInsights}><Sparkles size={19}/><span><strong>حديث أقرب</strong><small>أفكار من توافقكما</small></span><ChevronLeft size={15}/></MotionPressButton>
         <div className="nf-journey-footer"><HelpButton topic="journey" label="كيف يعمل المسار؟"/>
           <button className="btn-text nf-journey-end" disabled={busy} onClick={onEnd}>إنهاء التعارف</button></div>

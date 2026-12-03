@@ -15,7 +15,7 @@ export function pushPayload(job: Pick<PushJob, 'requestId' | 'kind' | 'details'>
     publication: 'وصلك تحديث من وُدَين.',
     update: 'إشعار جديد',
     analysis: 'وصلك تحديث عن تحليل التوافق.',
-    family: 'وصلتك رسالة في جسر الأهل.',
+    family: 'وصلتك رسالة في غرفة الأهل.',
     reminder: 'وصلك تذكير خاص. افتح وُدَين لعرضه.',
     request: 'وصلك طلب تعارف جديد.',
     mutual: 'صار بينكم قبول. افتح وُدَين لمتابعة التعارف.',

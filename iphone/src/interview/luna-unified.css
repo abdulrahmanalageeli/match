@@ -159,3 +159,47 @@ html[data-nf-motion=reduced] .wi-dialog.wi-dialog[data-registration] .wi-hybrid[
   .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-card-help { margin-block-start: 4px; }
   .wi-dialog.wi-dialog[data-registration] .wi-chat .wi-bubble-guide { font-size: 1.0625rem; line-height: 1.7; }
 }
+
+/* Keyboard: registration's full-height Luna screen follows the visible viewport like every other Luna sheet
+   (interview.css), so the composer rides on the keyboard and her words stay in view instead of the page panning. */
+html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] {
+  inset-block-start: var(--nf-visual-top, 0px); inset-block-end: auto;
+  block-size: var(--nf-visual-height, 100dvh); max-block-size: var(--nf-visual-height, 100dvh);
+}
+/* With the keyboard up, the thread scrolls in the space above the composer instead of painting under it. */
+html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-chat { display: flex; flex-direction: column; overflow: hidden; min-block-size: 0; }
+html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-chat > .wi-thread { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-chat > .wi-composer { flex: none; }
+
+/* Short screens: «لوحتك» becomes one row (title, newest answer with «أُضيفت للتو», count) so the answers above it
+   are not covered. Its sheet, its count and its recent-answer feedback are unchanged. */
+@media (max-height: 700px) {
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card {
+    grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 0; padding-block: 10px; padding-inline: 16px 14px;
+  }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-head { display: contents; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-title { grid-column: 1; grid-row: 1; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-meter { display: none; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-count { grid-column: 3; grid-row: 1; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-head > svg { display: none; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card :is(.wi-portrait-lines, .wi-portrait-empty) { grid-column: 2; grid-row: 1; min-inline-size: 0; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-empty { font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-line { display: flex; align-items: center; gap: 6px; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-line small { display: none; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-line[data-fresh] small { display: inline-flex; flex: none; font-size: 0; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-line[data-fresh] small em { font-size: .6875rem; }
+  .wi-dialog.wi-dialog[data-registration] .wi-portrait-card .wi-portrait-line strong { min-inline-size: 0; font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .wi-dialog.wi-dialog[data-registration]:has(> .wi-portrait-card) .wi-hybrid,
+  dialog.wi-dialog.wi-dialog[data-registration]:has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 70px; }
+}
+/* While typing, the composer stays compact and Luna's tip steps aside, so her words keep the room. */
+html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-composer .wi-opening-example { display: none; }
+html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-composer .wi-compose-row textarea { min-block-size: 48px; max-block-size: 96px; }
+html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-composer .wi-compose-meta { min-block-size: 32px; }
+html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-chat > .wi-thread {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+}
+@media (max-height: 600px) {
+  html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-composer .wi-compose-row textarea { min-block-size: 40px; max-block-size: 72px; }
+  html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-composer .wi-compose-meta { display: none; }
+}

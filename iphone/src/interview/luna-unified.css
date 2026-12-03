@@ -1,13 +1,11 @@
 /* ─── Luna, one experience ───────────────────────────────────────────────────────────────────────────────
    The night introduction's art carried into the light registration screens: Luna's mark is a small
-   window onto her night (the ceramic sculpture over its dusk and halo), her words are typography on the
+   window onto her night (the ceramic sculpture in its glowing sphere, luna-mark.webp), her words are typography on the
    page rather than grey bubbles, and answers are tactile rows whose chosen state is unmistakable.
    Scoped to registration; loaded after every other Luna sheet. Motion is compositor-only. */
 
 .wi-dialog.wi-dialog[data-registration] {
-  --luna-art: url("/brand/sculptures/luna.webp") 50% 64% / auto 82% no-repeat;
-  --luna-halo: radial-gradient(circle at 50% 54%, #ffd9e5b8 0%, #ffd9e500 42%);
-  --luna-night: radial-gradient(circle at 50% 28%, #5a1729 0%, #2c0b16 70%, #24080f 100%);
+  --luna-mark: image-set(url("/brand/sculptures/luna-mark.webp") 1x, url("/brand/sculptures/luna-mark@2x.webp") 2x) center / cover no-repeat;
   --l-ink: #1f1418; --l-sub: #7d6c74; --l-wine: #5b1830; --l-wine-deep: #43101f; --l-fill: #f6f1f3; --l-fill-pressed: #ece2e6; --l-line: #efe7ea;
 }
 
@@ -16,16 +14,16 @@
 .wi-dialog.wi-dialog[data-registration]:not([data-night]) .wi-speaker::before,
 .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools > button.wi-link[aria-haspopup]::before {
   content: ""; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%;
-  background: var(--luna-art), var(--luna-halo), var(--luna-night); box-shadow: 0 0 0 1px #ffffff, 0 3px 8px -4px #43101f99;
+  background: var(--luna-mark); box-shadow: 0 0 0 1px #ffffff, 0 3px 8px -4px #43101f99;
 }
 .wi-dialog.wi-dialog[data-registration] .wi-luna-avatar {
-  inline-size: 32px; block-size: 32px; background: var(--luna-art), var(--luna-halo), var(--luna-night); box-shadow: 0 0 0 1.5px #fff, 0 4px 12px -6px #43101fa6;
+  inline-size: 32px; block-size: 32px; background: var(--luna-mark); box-shadow: 0 0 0 1.5px #fff, 0 4px 12px -6px #43101fa6;
 }
 .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-notes.wi-route-notes {
   inline-size: 44px; block-size: 44px; border-radius: 50%; background: transparent; position: relative;
 }
 .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-notes.wi-route-notes::before {
-  content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--luna-art), var(--luna-halo), var(--luna-night); box-shadow: 0 0 0 1.5px #fff, 0 3px 8px -4px #43101f99;
+  content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--luna-mark); box-shadow: 0 0 0 1.5px #fff, 0 3px 8px -4px #43101f99;
 }
 .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-notes.wi-route-notes i { inset-block-start: 7px; inset-inline-end: 7px; z-index: 1; box-shadow: 0 0 0 2px #fff; }
 
@@ -58,7 +56,7 @@
   gap: 10px; margin-block-start: 12px; padding: 0; border-radius: 0; background: none;
 }
 .wi-dialog.wi-dialog[data-registration] .wi-chat .wi-typing::before {
-  content: ""; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--luna-art), var(--luna-halo), var(--luna-night);
+  content: ""; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--luna-mark);
   box-shadow: 0 0 0 1px #fff, 0 3px 8px -4px #43101f99;
 }
 .wi-dialog.wi-dialog[data-registration] .wi-chat .wi-typing .wi-loading-dots { color: var(--l-wine); }

@@ -91,7 +91,7 @@ function OpeningExample({ nextStep = false, knowsDayToDay = false }: { nextStep?
   }, [expanded]);
   return <div className="wi-opening-example" data-expanded={expanded}>
     <button type="button" aria-controls={id} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-      <img className="wi-example-mark" src="/brand/wudayn-emblem-v2.png" width="15" height="17" alt=""/>{nextStep ? 'كيف أبدأ؟' : 'شوف كيف تختصر الأسئلة'}<ChevronDown size={15} aria-hidden="true"/>
+      <img className="wi-example-mark" src="/brand/sculptures/luna-mark.webp" width="18" height="18" alt=""/>{nextStep ? 'كيف أبدأ؟' : 'شوف كيف تختصر الأسئلة'}<ChevronDown size={15} aria-hidden="true"/>
     </button>
     <div id={id} className="wi-example-panel" aria-hidden={!expanded}>
       <div className="wi-example-clip">

@@ -1,0 +1,8 @@
+.wd-leave-reason { margin: 14px 0 4px; padding: 0; border: 0; min-width: 0; }
+.wd-leave-reason legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.wd-leave-reason legend small { margin-inline-start: 6px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.wd-leave-reason > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.wd-leave-reason button { min-height: 40px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14.5px; transition: background .15s, border-color .15s, color .15s; }
+.wd-leave-reason button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; font-weight: 700; }
+.wd-leave-reason button:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .wd-leave-reason button { transition: none; } }

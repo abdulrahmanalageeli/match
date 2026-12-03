@@ -23,6 +23,7 @@ import { socialSignIn } from './auth/social';
 import { SocialOnboarding } from './auth/SocialOnboarding';
 import { DeviceUnlockOffer } from './auth/DeviceUnlockOffer';
 import { SupportContact, SupportProvider } from './help/SupportContact';
+import { LeaveReasonChips } from './growth/LeaveReasonChips';
 import { createSupportSource } from './help/support';
 import { feedback } from './feedback/haptics';
 import { ViewerName, ViewerSearch } from './community/chatBridge';
@@ -241,6 +242,7 @@ export default function App({ recoveryLink, signupReturn, openLogin, ...props }:
 
 function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signupReturn}:{tester?:TestSession;onTesterExit?:()=>void;startAtLogin?:boolean;openLogin?:boolean;signupReturn?:SignupReturn|null}={}) {
   useEffect(initializeMatchSound, []);
+  useEffect(() => { void import('./growth').then(m => m.captureLanding()); }, []);
   const [view, setView] = useState<View>(startAtLogin || openLogin ? 'login' : 'main');
   const [publicationOpen,setPublicationOpen]=useState<{id:string;owner:string|null}|null>(null);
   const viewRef = useRef(view);
@@ -332,6 +334,8 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   // Luna's search opens with ideas written from the member's own city and interests.
   const searchProfile = demo ? sampleProfile : live?.profile;
   const searchScope = demo ? 'demo' : live?.user.id;
+  // Attribution is best-effort and only for real cloud accounts.
+  useEffect(() => { if (!demo && cloudSelected && live?.user.id) void import('./growth').then(m => m.syncAcquisition(live.user.id)); }, [demo, live?.user.id]);
   const viewerSearch = useMemo(() => searchScope ? { scope: searchScope, gender: searchProfile?.gender, city: searchProfile?.city?.trim() || undefined,
     interests: (searchProfile?.interestIds ?? []).map(id => (interestLabels as Record<string, string>)[id] ?? id).filter(label => /\p{Script=Arabic}/u.test(label)) } : undefined,
     [searchScope, searchProfile?.gender, searchProfile?.city, searchProfile?.interestIds]);
@@ -357,7 +361,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   useEffect(() => { if (view !== 'settings') setCompletionEntry(0); }, [view]);
   const [confirm, setConfirm] = useState<Confirmation>(null);
   const [reason, setReason] = useState("");
-  const [reportCategory, setReportCategory] = useState("");
+  const [reportCategory, setReportCategory] = useState(""), [leaveReason, setLeaveReason] = useState<string | null>(null);
   const [reportReceipt, setReportReceipt] = useState<{ owner: string | null; reference: string; demo: boolean } | null>(null);
   useEffect(() => { setReportReceipt(null); }, [token, demo, sampleSession]);
   const [price, setPrice] = useState<(MembershipOffer & {gender:'man'|'woman'})|null>(null);
@@ -1162,6 +1166,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
     void run(async () => {
       const t = tokenRef.current;
       if (!t) return;
+      if (cloudSelected) await import('./growth').then(m => m.recordLeaveReason('delete', leaveReason));
       if (liveDraftOwner.current) await clearSavedIntake(liveDraftOwner.current);
       await assessmentReviewStore.clear(liveDraftOwner.current ?? t);
       await request("/me", "DELETE", t);
@@ -1586,9 +1591,10 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
                   ? "سيُغلق الترشيح، ولن نقترح هذا العضو عليك مجددًا."
                   : "اختر سبب البلاغ ليتمكن الفريق من مراجعته. إضافة التفاصيل اختيارية؛ لا تحتاج إلى شرح قرارك للطرف الآخر. سيُغلق هذا الترشيح بعد الإبلاغ."}
           </p>
+          {confirm === "delete" && <LeaveReasonChips kind="delete" value={leaveReason} onChange={setLeaveReason} disabled={busy} />}
           {confirm === "report" && (<>
             <label className="nf-report-label">سبب البلاغ<select value={reportCategory} onChange={event => setReportCategory(event.target.value)} disabled={busy}>
-              <option value="">اختر السبب</option>{['إساءة أو ضغط غير مرغوب', 'انتحال أو معلومات مضللة', 'طلب مال أو اشتباه احتيال', 'مشاركة معلومات أو صور دون إذن', 'مشكلة أخرى'].map(category => <option key={category}>{category}</option>)}
+              <option value="">اختر السبب</option>{['إساءة أو ضغط غير مرغوب', 'يُشتبه أن العضو دون ١٨ عامًا', 'انتحال أو معلومات مضللة', 'طلب مال أو اشتباه احتيال', 'مشاركة معلومات أو صور دون إذن', 'مشكلة أخرى'].map(category => <option key={category}>{category}</option>)}
             </select></label>
             <label className="nf-report-label">تفاصيل إضافية · اختياري<textarea
               className="report-input"

@@ -1,4 +1,6 @@
 import {MemberBadge} from '../membership/MemberBadge';
+import { LeaveReasonChips } from '../growth/LeaveReasonChips';
+import { recordLeaveReason } from '../growth';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { callRpc } from "../cloud";
 import {
@@ -117,6 +119,7 @@ function ConfirmPreference({ action, demo, onCancel, onConfirm }: {
     return () => dialog?.close();
   }, []);
   const pause = action === "pause";
+  const [reason, setReason] = useState<string | null>(null);
   const label = pause ? "إيقاف الترشيحات مؤقتًا" : "تسجيل الخروج";
   return (
     <dialog className="st-dialog" dir="rtl" ref={ref} aria-labelledby="st-confirm-heading" aria-describedby="st-confirm-detail"
@@ -126,7 +129,8 @@ function ConfirmPreference({ action, demo, onCancel, onConfirm }: {
       <p id="st-confirm-detail">{pause
         ? "سيُغلق الترشيح المقترح ويُخفى ملفك عن الطلبات الجديدة. تبقى المحادثات المقبولة وجسر الأهل متاحة؛ يمكنك الاستئناف هنا متى شئت." + (demo ? "" : " يستمر اشتراك Apple حتى تلغيه.")
         : demo ? "ستنتهي هذه الجلسة وتعود إلى شاشة البداية." : "سيظل حسابك واشتراكك محفوظين ويمكنك تسجيل الدخول مجددًا."}</p>
-      <form method="dialog" onSubmit={event => { event.preventDefault(); onConfirm(); }}>
+      {pause && <LeaveReasonChips kind="pause" value={reason} onChange={setReason} />}
+      <form method="dialog" onSubmit={event => { event.preventDefault(); if (pause && !demo) void recordLeaveReason('pause', reason); onConfirm(); }}>
         <button className="btn-secondary" type="button" autoFocus onClick={onCancel}>تراجع</button>
         <button className="btn-primary" type="submit">{label}</button>
       </form>

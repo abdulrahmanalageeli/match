@@ -16,8 +16,8 @@ export type PublicMarriageBasics = {
   dressFlexibility?: 'keep' | 'open_to_discussion' | 'open_to_change' | 'prefer_not_to_say';
 };
 export type PublicAvatar = { style: NonNullable<PublicMarriageBasics['dressStyle']>; skinTone: NonNullable<PublicMarriageBasics['skinTone']> };
-export type MemberDetail = MemberRow & { repeatReview?: boolean; membershipTier?:string; membershipTesting?:string; membershipGrant?:{tier:string;expiresAt:string}; lunaSearch?:{blocked:boolean;requestsToday:number;lastUsedAt?:string}; bio: string; lookingFor?: string; lifeTogether?: string; valuesStatement?: string; education?: string; marriageIntent?: string; beenaStory?: { scenarioId: string; text: string }; marriageBasics?: PublicMarriageBasics; publicAvatar?: PublicAvatar | null; interests: string[]; familyPreference: string; preferredMinAge: number; preferredMaxAge: number; consentVersion: string | null; consentedAt: string | null; assessmentVersion: string; answeredTopics: number };
-export type ReportRow = { urgent?: boolean; hasEvidence?: boolean; isDummy?: boolean; reportId: string; reportedId: string; reportedName: string | null; reason: string; createdAt: string; resolvedAt: string | null; assignedTo: string | null; assignedName: string | null; revision: string };
+export type MemberDetail = MemberRow & { safetyHold?: { kind: 'suspected_minor'; since: string } | null; legalHold?: boolean | null; repeatReview?: boolean; membershipTier?:string; membershipTesting?:string; membershipGrant?:{tier:string;expiresAt:string}; lunaSearch?:{blocked:boolean;requestsToday:number;lastUsedAt?:string}; bio: string; lookingFor?: string; lifeTogether?: string; valuesStatement?: string; education?: string; marriageIntent?: string; beenaStory?: { scenarioId: string; text: string }; marriageBasics?: PublicMarriageBasics; publicAvatar?: PublicAvatar | null; interests: string[]; familyPreference: string; preferredMinAge: number; preferredMaxAge: number; consentVersion: string | null; consentedAt: string | null; assessmentVersion: string; answeredTopics: number };
+export type ReportRow = { minor?: boolean; urgent?: boolean; hasEvidence?: boolean; isDummy?: boolean; reportId: string; reportedId: string; reportedName: string | null; reason: string; createdAt: string; resolvedAt: string | null; assignedTo: string | null; assignedName: string | null; revision: string };
 export type AuditRow = { id: string; actorId: string | null; actorName: string; actorRole: string; action: string; targetType: string; targetId: string; reason: string; createdAt: string };
 export type Overview = { counts: { pendingApplications: number; openReports: number; suspendedMembers: number; approvedMembers: number; totalMembers: number }; daily: { day: string; event: string; total: number }[]; cohorts: { offer_week: string; version: string; band: string; returned: number; opened: number; requested: number; accepted: number; formal: number }[] };
 export type ReviewAction = 'approve' | 'suspend' | 'restore' | 'return_pending' | 'pause' | 'resume';
@@ -37,7 +37,23 @@ export type VerificationPage = { items: VerificationRow[]; counts: Record<Verifi
 export type VerificationEvidenceAccess = { url: string; expiresAt: string };
 export type SupportRow = { id: string; ownerId: string; category: string; subject: string; body: string; status: 'open' | 'in_review' | 'resolved'; response: string | null; revision: number; createdAt: string; updatedAt: string };
 export type SupportPage = { items: SupportRow[]; nextCursor: string | null };
+export type StaffAlert = { id: number; kind: 'urgent_report' | 'minor_report' | 'support' | 'safety_support' | 'ai_spend' | 'digest'; title: string; body: string; page: 'reports' | 'support' | 'operations' | 'overview'; createdAt: string; unread: boolean };
+export type StaffAlertInbox = { items: StaffAlert[]; unread: number; subscribed: boolean };
+export type SupportTemplate = { id: string; title: string; body: string };
+export type LegalHold = { held: boolean; reason?: string | null; placedAt?: string | null; placedBy?: string | null };
+export type Insights = {
+  aiThreshold: number; aiDays: { day: string; feature: string; calls: number }[];
+  leave: { kind: 'delete' | 'pause'; reason: string; count: number }[];
+  sources: { source: string; count: number }[]; campaigns: { campaign: string; source: string | null; count: number }[];
+  waiting: { reportsOpen: number; reportsOverdue: number; oldestReport: string | null; supportOpen: number; supportOverdue: number; oldestSupport: string | null };
+  span: number;
+};
 export interface AdminApi {
+  alerts?(action: 'list' | 'seen' | 'subscribe' | 'unsubscribe', payload?: unknown): Promise<StaffAlertInbox>;
+  insights?(days: number): Promise<Insights>;
+  aiThreshold?(threshold: number): Promise<{ aiThreshold: number }>;
+  legalHold?(id: string, action: 'view' | 'place' | 'release', reason?: string): Promise<LegalHold>;
+  supportTemplates?(action: 'list' | 'save' | 'delete', payload?: unknown): Promise<SupportTemplate[]>;
   membership?(id:string,tier:string,days:number,blocked:boolean,revision:string,reason:string,requestId:string):Promise<void>;
   interviewTranscript(id: string, purpose: string): Promise<InterviewTranscript | null>;
   interviewSummary(id: string): Promise<InterviewReviewSummary | null>;

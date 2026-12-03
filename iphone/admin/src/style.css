@@ -553,3 +553,53 @@ details>summary{cursor:pointer}
   .overview-top>.hero-card{grid-column:1/-1}
   .overview-grid{grid-template-columns:1fr}
 }
+
+/* ---------- Post-launch operations ---------- */
+.bell-button{position:relative}
+.bell-button i{position:absolute;top:2px;inset-inline-end:0;min-width:18px;height:18px;padding:0 4px;border-radius:var(--r-pill);background:var(--accent);border:2px solid var(--paper);color:#fff;font-size:10.5px;font-style:normal;font-weight:700;line-height:14px;text-align:center}
+.push-card{display:flex;align-items:center;gap:14px}
+.push-card>div{flex:1;min-width:0}.push-card h2{font-size:16px}.push-card p{font-size:14px;margin-top:2px}
+.alert-row time{flex:none;font-size:13px;color:var(--muted);white-space:nowrap}
+.alert-row.hot .row-icon{background:var(--rose-bg);color:var(--rose-ink)}
+.unread-dot{display:inline-block;width:8px;height:8px;margin-inline-end:8px;border-radius:50%;background:var(--accent);vertical-align:2px}
+.insights{display:grid;gap:24px}
+.insights .section-title{display:flex;align-items:center;gap:8px;margin:0 2px 10px}
+.insights-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+.insights-grid>div{display:grid;gap:20px}.insights-grid>div>.panel+.panel{margin-top:0}
+.stat.is-late strong{color:var(--rose-ink)}
+.fine-print.plain{border:0;padding-top:8px}
+.mini-title{margin:18px 0 8px;font-size:14px;color:var(--muted)}
+.bar-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.bar-list li{display:grid;grid-template-columns:minmax(120px,38%) 1fr auto;align-items:center;gap:12px;font-size:14px}
+.bar-label{display:grid;min-width:0}.bar-label small{color:var(--muted);font-size:12px}
+.bar-track{height:10px;border-radius:var(--r-pill);background:var(--blush-2);overflow:hidden}
+.bar-track span{display:block;height:100%;border-radius:inherit;background:var(--hero)}
+.bar-list b{min-width:28px;text-align:end;font-variant-numeric:tabular-nums}
+.meter{height:10px;border-radius:var(--r-pill);background:var(--blush-2);overflow:hidden;margin:2px 0 18px}
+.meter span{display:block;height:100%;border-radius:inherit;background:var(--hero)}
+.meter span[data-over]{background:#b23a55}
+.day-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:150px;padding-bottom:2px;border-bottom:1px solid var(--row)}
+.day-bars>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;min-width:0}
+.day-bars b{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.day-bars span{display:block;width:min(34px,70%);border-radius:8px 8px 3px 3px;background:var(--hero);max-height:calc(100% - 44px)}
+.day-bars span[data-over]{background:#b23a55}
+.day-bars small{font-size:12px;color:var(--muted)}
+.inline-form{display:flex;align-items:flex-end;gap:10px;margin-top:18px}.inline-form label{flex:1;max-width:220px}
+.mini-table{width:100%;border-collapse:collapse;font-size:14px}
+.mini-table th{text-align:start;font-size:12.5px;color:var(--muted);font-weight:700;padding:6px 0;border-bottom:1px solid var(--row)}
+.mini-table td{padding:8px 0;border-bottom:1px solid var(--row)}
+.filters.compact{margin:0 0 14px;padding:0;border-bottom:1px solid var(--row)}
+.pad{padding:12px 0}
+.template-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
+.template-chips>span{font-size:13px;font-weight:700;color:var(--muted);margin-inline-end:4px}
+.template-chips .choice{min-height:34px;padding:5px 12px;font-size:13.5px}
+.template-manager{margin-top:12px;font-size:14px}
+.template-manager summary{color:var(--accent);font-weight:700;min-height:36px;display:flex;align-items:center}
+.template-manager ul{list-style:none;margin:8px 0;padding:0}
+.template-manager li{padding:10px 0;border-top:1px solid var(--row)}
+.template-manager li p{color:var(--muted);font-size:13.5px;margin:2px 0}
+.template-manager form{margin-top:10px}
+.support-admin-ticket h3 .badge{margin-inline-start:8px;vertical-align:2px}
+.legal-hold h3 .badge{margin-inline-start:6px}
+@media(max-width:1100px){.insights-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.bar-list li{grid-template-columns:minmax(100px,40%) 1fr auto;gap:8px}.push-card{flex-wrap:wrap}.push-card>button{width:100%}.alert-row time{display:none}.inline-form label{max-width:none}}

@@ -1,7 +1,12 @@
 import { call, AdminError, verificationEvidence } from './client';
-import type { AdminApi, AuditRow, FamilyReviewRow, MemberDetail, ReportRow, SupportRow, VerificationRow, VerificationStatus } from './types';
+import type { Insights, StaffAlert, SupportTemplate, AdminApi, AuditRow, FamilyReviewRow, MemberDetail, ReportRow, SupportRow, VerificationRow, VerificationStatus } from './types';
 
 export const liveApi: AdminApi = {
+  alerts: (action, payload = {}) => call('wudayn_staff_alerts', { action, payload }),
+  insights: days => call('wudayn_admin_insights', { days }),
+  aiThreshold: threshold => call('wudayn_admin_ai_threshold', { threshold }),
+  legalHold: (id, action, reason) => call('wudayn_admin_legal_hold', { target: id, action, reason: reason ?? null }),
+  supportTemplates: (action, payload = {}) => call('wudayn_support_templates', { action, payload }),
   async membership(member_id,selected_tier,days,search_blocked,expected_revision,reason,request_id) { await call("marriage_admin_membership",{member_id,selected_tier,days,search_blocked,expected_revision,reason,request_id}); },
   interviewTranscript: (id, purpose) => call('wudayn_review_interview_transcript', { member:id, purpose }),
   interviewSummary: id => call('marriage_interview_admin_summary', { member: id }),
@@ -71,7 +76,48 @@ export function createDemoApi(storage?: Pick<Storage, 'getItem' | 'setItem'>): A
     if (previous && previous !== fingerprint) throw new AdminError('أعيد استخدام معرّف إجراء مختلف.');
     return { done: !!previous, save: () => { operations.set(requestId, fingerprint); persist(); } };
   };
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  let alertSeen = 0;
+  const alertRows: StaffAlert[] = [
+    { id: 3, kind: 'minor_report', title: 'بلاغ عاجل: اشتباه بعمر دون ١٨', body: 'أُخفي الحساب المبلَّغ عنه من الاستكشاف تلقائيًا حتى تراجعه. افتح البلاغات للمتابعة.', page: 'reports', createdAt: hoursAgo(0.4), unread: true },
+    { id: 2, kind: 'support', title: 'طلب مساعدة جديد', body: 'وصل طلب مساعدة جديد من أحد الأعضاء.', page: 'support', createdAt: hoursAgo(3), unread: true },
+    { id: 1, kind: 'digest', title: 'ملخص وُدَين اليومي', body: 'بلاغات مفتوحة: ٢ (متأخرة: ٠) · طلبات مساعدة: ١ · طلبات عضوية بانتظار المراجعة: ٥', page: 'overview', createdAt: hoursAgo(26), unread: false },
+  ];
+  let templates: SupportTemplate[] = [
+    { id: 't1', title: 'استعادة كلمة المرور', body: 'أهلًا بك، يمكنك استعادة كلمة المرور من شاشة الدخول عبر «نسيت كلمة المرور؟». لن نطلب منك كلمة المرور أو رمز الدخول هنا أبدًا.' },
+    { id: 't2', title: 'العضوية والدفع', body: 'أهلًا بك، تُدار الاشتراكات والدفع عبر Apple. يمكنك مراجعة الاشتراك من إعدادات iPhone ← اسمك ← الاشتراكات.' },
+    { id: 't3', title: 'مراجعة الصورة', body: 'أهلًا بك، صورتك قيد المراجعة للتأكد من مطابقتها لإرشادات وُدَين، وستصلك النتيجة داخل التطبيق.' },
+    { id: 't4', title: 'استلام بلاغ', body: 'شكرًا لتواصلك. وصلنا بلاغك وهو الآن لدى فريق السلامة للمراجعة، ولن نُعلم الطرف الآخر بهويتك.' },
+  ];
+  let aiThreshold = 2000;
+  const insightsDemo = (): Insights => {
+    const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() - (6 - i) * 86400_000).toISOString().slice(0, 10));
+    const base: Record<string, number[]> = { luna_interview: [180, 220, 260, 240, 310, 290, 340], opener: [40, 52, 61, 58, 70, 66, 81], luna_search: [12, 18, 25, 22, 30, 41, 38], deep_analysis: [2, 3, 3, 5, 4, 6, 7] };
+    return { aiThreshold, span: 30, aiDays: days.flatMap((day, i) => Object.entries(base).map(([feature, values]) => ({ day, feature, calls: values[i] }))),
+      leave: [{ kind: 'delete', reason: 'married', count: 6 }, { kind: 'delete', reason: 'no_matches', count: 4 }, { kind: 'pause', reason: 'talking_to_someone', count: 9 }, { kind: 'delete', reason: 'price', count: 2 }, { kind: 'pause', reason: 'need_time', count: 3 }],
+      sources: [{ source: 'friend_family', count: 41 }, { source: 'tiktok', count: 23 }, { source: 'instagram', count: 17 }, { source: 'snapchat', count: 11 }, { source: 'unknown', count: 9 }, { source: 'referral', count: 5 }],
+      campaigns: [{ campaign: 'launch_dec', source: 'tiktok', count: 14 }, { campaign: 'riyadh_event', source: 'event', count: 6 }],
+      waiting: { reportsOpen: reports.filter(r => !r.resolvedAt).length, reportsOverdue: 0, oldestReport: reports.find(r => !r.resolvedAt)?.createdAt ?? null, supportOpen: supportRows.filter(r => r.status !== 'resolved').length, supportOverdue: 0, oldestSupport: supportRows.find(r => r.status === 'open')?.createdAt ?? null } };
+  };
+  const holds = new Set<string>();
   return {
+    async alerts(action) {
+      if (action === 'seen') alertSeen = Date.now();
+      const items = alertRows.map(a => ({ ...a, unread: Date.parse(a.createdAt) > alertSeen && a.unread }));
+      return { items, unread: items.filter(a => a.unread).length, subscribed: false };
+    },
+    async insights() { return insightsDemo(); },
+    async aiThreshold(threshold) { aiThreshold = threshold; return { aiThreshold }; },
+    async legalHold(id, action, reason) {
+      if (action === 'place') holds.add(id); if (action === 'release') holds.delete(id);
+      return holds.has(id) ? { held: true, reason: reason ?? 'حفظ تجريبي', placedAt: new Date().toISOString(), placedBy: 'مدير التجربة' } : { held: false };
+    },
+    async supportTemplates(action, payload) {
+      const value = (payload ?? {}) as Partial<SupportTemplate>;
+      if (action === 'save' && value.title && value.body) templates = value.id ? templates.map(t => t.id === value.id ? { ...t, title: value.title!, body: value.body! } : t) : [...templates, { id: crypto.randomUUID(), title: value.title, body: value.body }];
+      if (action === 'delete') templates = templates.filter(t => t.id !== value.id);
+      return structuredClone(templates);
+    },
     async support(status, before) { return { items: structuredClone(supportRows.filter(row => (status === 'all' || row.status === status) && !before)), nextCursor: null }; },
     async supportReply(id, revision, status, response, requestId) {
       const row = supportRows.find(item => item.id === id); if (!row) throw new AdminError('الطلب غير متاح.');

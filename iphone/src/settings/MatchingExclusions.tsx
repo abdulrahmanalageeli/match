@@ -35,7 +35,7 @@ export function MatchingExclusions({ source, onBack }: { source: CommunitySource
       <section className="st-group" aria-label="الأشخاص المستبعدون">{rows.map(row => <div className="st-row" key={row.id}>
         <span className="st-icon" aria-hidden="true"><Ban/></span><span className="st-row-copy"><strong>{row.alias}</strong><small>{row.reason === 'blocked' ? 'حظرته' : 'عدم إعادة الترشيح'}{row.since && <> · <time dateTime={row.since}>{settingsDate(row.since)}</time></>}</small></span>
         {row.reason==='blocked' && source.reportPerson && <button type="button" disabled={sending} onClick={()=>{setReportId(row.id);setReason('إساءة أو ضغط غير مرغوب');setNote('');setStatus('');}}>الإبلاغ عن واقعة</button>}
-        {reportId===row.id && <div><label>سبب البلاغ<select value={reason} onChange={e=>setReason(e.target.value)}>{['إساءة أو ضغط غير مرغوب','تهديد فوري للسلامة','انتهاك الخصوصية','سبب آخر'].map(v=><option key={v}>{v}</option>)}</select></label>
+        {reportId===row.id && <div><label>سبب البلاغ<select value={reason} onChange={e=>setReason(e.target.value)}>{['إساءة أو ضغط غير مرغوب','تهديد فوري للسلامة', 'يُشتبه أن العضو دون ١٨ عامًا','انتهاك الخصوصية','سبب آخر'].map(v=><option key={v}>{v}</option>)}</select></label>
           <label>تفاصيل اختيارية<textarea value={note} maxLength={440} onChange={e=>setNote(e.target.value)}/></label>
           <button disabled={sending} onClick={()=>void submit()}>إرسال البلاغ</button><button disabled={sending} onClick={()=>setReportId(null)}>إلغاء</button></div>}
       </div>)}</section> : <p role="status">لا يوجد أشخاص في هذه القائمة حاليًا.</p>}

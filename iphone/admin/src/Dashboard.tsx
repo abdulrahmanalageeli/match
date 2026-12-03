@@ -11,21 +11,25 @@ const SupportAdmin = lazy(() => import('./Support').then(m => ({ default: m.Supp
 const DeletedPhoneBlock = lazy(() => import('./DeletedPhoneBlock').then(m => ({ default: m.DeletedPhoneBlock })));
 import {MembershipControls,MemberLookup} from './MembershipControls';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Activity, ArrowDownLeft, ArrowLeft, ArrowUpRight, BarChart3, MoreHorizontal, Bell, Check, CheckCircle2, ChevronLeft, ClipboardCheck, FileClock, Flag, Gavel, HeartHandshake, LayoutDashboard, LifeBuoy, LogOut, Megaphone, RefreshCw, SearchCheck, ShieldCheck, UserCog, Users, X } from 'lucide-react';
+import { Activity, ArrowDownLeft, ArrowLeft, ArrowUpRight, BarChart3, MoreHorizontal, BellRing, HeartPulse, Scale, Bell, Check, CheckCircle2, ChevronLeft, ClipboardCheck, FileClock, Flag, Gavel, HeartHandshake, LayoutDashboard, LifeBuoy, LogOut, Megaphone, RefreshCw, SearchCheck, ShieldCheck, UserCog, Users, X } from 'lucide-react';
 import { Brand } from './Auth';
+import { since, overdue } from './time';
+const StaffAlerts = lazy(() => import('./StaffAlerts').then(m => ({ default: m.StaffAlerts })));
+const Insights = lazy(() => import('./Insights').then(m => ({ default: m.Insights })));
 import heroEmblem from './assets/wudayn-emblem.webp?url';
 import { AccountControls } from './AccountControls';
 import { InterviewReview } from './InterviewReview';
 import { call, AdminError, friendly, mode } from './client';
 import type { Access, AdminApi, AuditRow, MemberDetail, MemberRow, Operations, Overview, ReportAction, ReportRow, ReviewAction, StaffRole } from './types';
 
-type Page = 'analytics' | 'memberOps' | 'publishing' | 'conduct' | 'overview' | 'applications' | 'reports' | 'audit' | 'operations' | 'family' | 'verification' | 'support';
-const titles: Record<Page, string> = { analytics:'مؤشرات الإطلاق', memberOps:'خدمة الأعضاء', publishing:'النشر والتحديثات', conduct:'التنبيهات والمراجعة', overview: 'نظرة عامة', applications: 'الحسابات والعضوية', reports: 'البلاغات', audit: 'سجل الإجراءات', operations: 'التشغيل والمتابعة', family: 'جسر الأهل', verification: 'التحقق والشارات', support: 'طلبات المساعدة' };
+type Page = 'alerts' | 'insights' | 'analytics' | 'memberOps' | 'publishing' | 'conduct' | 'overview' | 'applications' | 'reports' | 'audit' | 'operations' | 'family' | 'verification' | 'support';
+const titles: Record<Page, string> = { alerts:'تنبيهات الفريق', insights:'الصحة والنمو', analytics:'مؤشرات الإطلاق', memberOps:'خدمة الأعضاء', publishing:'النشر والتحديثات', conduct:'التنبيهات والمراجعة', overview: 'نظرة عامة', applications: 'الحسابات والعضوية', reports: 'البلاغات', audit: 'سجل الإجراءات', operations: 'التشغيل والمتابعة', family: 'جسر الأهل', verification: 'التحقق والشارات', support: 'طلبات المساعدة' };
 const roleNames: Record<string, string> = { support:'أخصائي دعم الأعضاء', owner: 'مالك مساحة الإدارة', reviewer: 'مراجع العضوية', moderator: 'مشرف السلامة', database: 'إدارة قاعدة البيانات', invitation: 'تفعيل حساب الفريق' };
 const actionNames: Record<string, string> = { membership_managed:"إدارة العضوية ولونا", approve: 'اعتماد العضوية', suspend: 'تعليق الحساب', restore: 'رفع التعليق', return_pending: 'إعادة للمراجعة', pause: 'إيقاف الظهور', resume: 'استئناف الظهور', edit_profile: 'تعديل الملف', grant_access: 'منح وصول مجاني', revoke_access: 'إلغاء الوصول المجاني', set_dummy: 'تغيير تصنيف الحساب', assign_self: 'استلام البلاغ', resolve: 'إغلاق البلاغ', reopen: 'إعادة فتح البلاغ', member_viewed: 'مراجعة الملف', staff_granted: 'تفعيل صلاحية', staff_changed: 'تعديل صلاحية', staff_removed: 'إزالة صلاحية', staff_invited: 'حجز صلاحية', staff_invitation_claimed: 'تفعيل الحجز', staff_invitation_changed: 'تحديث حجز الصلاحية', staff_invitation_removed: 'إزالة حجز الصلاحية' };
 Object.assign(actionNames, { family_link_approved: 'اعتماد ربط الأهل', family_link_rejected: 'رفض طلب ربط الأهل', family_link_revoked: 'سحب اعتماد ربط الأهل' });
 Object.assign(actionNames,{luna_transcript_reviewed:'مراجعة حوار لونا بإذن العضو',registration_phase_updated:'مرحلة التسجيل المبكر',membership_promotion:'تحديث عرض العضوية',release_policy_updated:'تعديل التحديثات والصيانة',publication_created:'نشر تحديث',publication_corrected:'تصحيح منشور',publication_withdrawn:'سحب منشور',luna_search_paused:'إيقاف بحث لونا',luna_search_resumed:'استعادة بحث لونا'});
 actionNames.release_phone_block = 'رفع حظر رقم حساب محذوف';
+Object.assign(actionNames, { legal_hold_place: 'تفعيل الحفظ القانوني', legal_hold_release: 'رفع الحفظ القانوني', legal_hold_view: 'الاطلاع على الحفظ القانوني', ai_threshold_updated: 'تعديل حد تنبيه الذكاء الاصطناعي' });
 actionNames.registration_review_cleared = 'إغلاق متابعة التسجيل';
 Object.assign(actionNames, { view_evidence: 'فتح رسالة مرفقة ببلاغ', verification_approve: 'اعتماد تحقق يدوي', verification_reject: 'رفض طلب التحقق', verification_request_changes: 'طلب استكمال التحقق', verification_revoke: 'سحب شارة التحقق', verification_evidence_viewed: 'فتح مستند تحقق خاص', verification_evidence_access: 'فتح مستند تحقق خاص' });
 const number = new Intl.NumberFormat('ar-SA');
@@ -125,6 +129,7 @@ function MemberSheet({ id, api, role, close, completed, onError, openOps, live }
         <ul>{(detail.applicationReviewReasons ?? []).map(code => <li key={code}>{registrationReasons[code] ?? 'يلزم التحقق من بيانات الطلب.'}</li>)}</ul>
         {detail.applicationReviewResolvedAt ? <small>{date(detail.applicationReviewResolvedAt)}</small> : canCloseRegistrationReview(detail, role) && <p>حساب العضو مفعّل أثناء المتابعة.</p>}
       </section>}
+      {detail.safetyHold && <p className="notice error" role="status">أُخفي هذا الملف من الاستكشاف تلقائيًا {since(detail.safetyHold.since)} بعد بلاغ اشتباه بعمر دون ١٨. راجع البلاغ، ثم اختر «استئناف الظهور» إن ثبت بلوغه، أو علّق الحساب.</p>}
       {detail.repeatReview && !detail.applicationReviewReasons?.includes('repeat_registration') && <p className="quiet-box">يتشارك هذا الحساب جهازًا أو رقمًا موثّقًا مع حساب موقوف. تحقّق من السياق قبل اتخاذ أي إجراء.</p>}
       <section className="profile-bio"><h3>النبذة الشخصية</h3><p>{detail.bio}</p><div className="interest-list">{detail.interests.map(interest => <span key={interest}>{interest}</span>)}</div></section>
       {(detail.education || detail.marriageIntent) && <dl className="member-facts">
@@ -158,11 +163,29 @@ function MemberSheet({ id, api, role, close, completed, onError, openOps, live }
         </>}
       </section>}
       {live && role==='owner' && <><button className="secondary" onClick={openOps}>فتح سجل العضو وخيارات الإصلاح</button><Lazy><MemberSignals memberId={id}/></Lazy></>}
+      {role === 'owner' && api.legalHold && <LegalHoldControl key={id + String(detail.legalHold)} id={id} api={api} held={Boolean(detail.legalHold)} onError={onError} />}
       {role === 'owner' && <MembershipControls live={live} member={detail} api={api} completed={completed}/>}
       {role === 'owner' && <AccountControls operationalGrants={live&&detail.accountSource!=='pair_test'} key={detail.revision} member={detail} api={api} busy={busy} setBusy={setBusy} completed={completed} onError={onError}/>}
       {error && <button className="text-button" disabled={busy} onClick={() => setAttempt(v => v + 1)}>تحديث الملف ومراجعته مجددًا</button>}
     </>}
   </Modal>;
+}
+
+function LegalHoldControl({ id, api, held: initial, onError }: { id: string; api: AdminApi; held: boolean; onError: (e: unknown) => void }) {
+  const [held, setHeld] = useState(initial), [reason, setReason] = useState(''), [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [open, setOpen] = useState(false);
+  async function change() {
+    if (busy || reason.trim().length < 5) return; setBusy(true); setMessage('');
+    try { const result = await api.legalHold!(id, held ? 'release' : 'place', reason.trim()); setHeld(result.held); setReason(''); setOpen(false); setMessage(result.held ? 'وُضع الحساب تحت الحفظ القانوني. لن يُحذف حتى ترفع الحفظ.' : 'رُفع الحفظ القانوني.'); }
+    catch (problem) { setMessage(friendly(problem)); onError(problem); }
+    finally { setBusy(false); }
+  }
+  return <section className="review-section legal-hold"><h3><Scale size={17} aria-hidden="true" /> الحفظ القانوني {held && <span className="badge rose">مفعّل</span>}</h3>
+    <p className="muted">{held ? 'لا يمكن حذف هذا الحساب، وتبقى الرسائل المرفقة بالبلاغات محفوظة. لا يظهر للعضو أي إشعار بذلك.' : 'عند طلب رسمي من جهة مختصة أو نزاع قائم: يمنع حذف الحساب ويحفظ الأدلة المرتبطة به. يُسجَّل اسمك والسبب.'}</p>
+    {message && <p className="notice" role="status">{message}</p>}
+    {open ? <><label>السبب<textarea rows={2} maxLength={500} value={reason} disabled={busy} onChange={event => setReason(event.target.value)} placeholder={held ? 'لماذا يُرفع الحفظ الآن؟' : 'مثال: طلب رسمي رقم … بتاريخ …'} /></label>
+      <div className="wd-admin-actions"><button className={held ? 'secondary' : 'primary danger'} disabled={busy || reason.trim().length < 5} onClick={() => void change()}>{held ? 'رفع الحفظ القانوني' : 'تفعيل الحفظ القانوني'}</button><button className="text-button" disabled={busy} onClick={() => setOpen(false)}>إلغاء</button></div></>
+      : <button className="secondary fit-button" onClick={() => setOpen(true)}>{held ? 'رفع الحفظ…' : 'تفعيل الحفظ…'}</button>}
+  </section>;
 }
 
 function ReportSheet({ report, api, close, completed, onError, onMember, canAct, canViewEvidence, reload }: { canViewEvidence: boolean; report: ReportRow; api: AdminApi; close: () => void; completed: () => void; onError: (e: unknown) => void; onMember: () => void; canAct: boolean; reload: () => void }) {
@@ -253,7 +276,16 @@ export function Dashboard({ api, staff, demo, onExit, onAccessChanged }: { api: 
   const [memberId, setMemberId] = useState<string | null>(null), [report, setReport] = useState<ReportRow | null>(null);
   const [auditInput,setAuditInput]=useState(''),[auditQuery,setAuditQuery]=useState('');
   const [opsId,setOpsId]=useState<string>();
-  const [counts, setCounts] = useState<Overview['counts'] | null>(null), [moreOpen, setMoreOpen] = useState(false);
+  const [counts, setCounts] = useState<Overview['counts'] | null>(null), [moreOpen, setMoreOpen] = useState(false), [unread, setUnread] = useState(0);
+  const refreshAlerts = useCallback(() => { if (api.alerts) void api.alerts('list').then(inbox => setUnread(inbox.unread), () => {}); }, [api]);
+  useEffect(() => { refreshAlerts(); const timer = window.setInterval(() => { if (!document.hidden) refreshAlerts(); }, 60_000); return () => window.clearInterval(timer); }, [refreshAlerts, revision]);
+  // Notifications open "#reports" etc.; only plain page names the role may see are honoured.
+  useEffect(() => {
+    const follow = () => { const next = window.location.hash.slice(1) as Page; if (next && next in titles && next !== page) navigate(next); };
+    follow(); window.addEventListener('hashchange', follow); return () => window.removeEventListener('hashchange', follow);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (window.location.hash.slice(1) !== page) history.replaceState(null, '', '#' + page); }, [page]);
   useEffect(() => {
     if (role === 'support') return;
     let active = true;
@@ -262,10 +294,10 @@ export function Dashboard({ api, staff, demo, onExit, onAccessChanged }: { api: 
   }, [api, role, revision]);
   const generation = useRef(0), mainHeading = useRef<HTMLHeadingElement>(null);
   const onError = useCallback((problem: unknown) => { if (problem instanceof AdminError && (problem.code === '42501' || problem.code === 'PGRST301')) onAccessChanged(); }, [onAccessChanged]);
-  const navigate = (next: Page) => { if (role==='support' && next!=='support') return; if ((next === 'reports' || next === 'support') && role === 'reviewer' || (next === 'family' || next === 'verification') && role === 'moderator') return; setPage(next); setError(''); setToast(''); setMemberId(null); setReport(null); window.scrollTo(0, 0); };
+  const navigate = (next: Page) => { if (role==='support' && next!=='support' && next!=='alerts') return; if (next === 'insights' && role !== 'owner') return; if ((next === 'reports' || next === 'support') && role === 'reviewer' || (next === 'family' || next === 'verification') && role === 'moderator') return; setPage(next); setError(''); setToast(''); setMemberId(null); setReport(null); window.scrollTo(0, 0); };
   useEffect(() => { mainHeading.current?.focus({ preventScroll: true }); document.querySelector('.sidebar .nav-item.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [page]);
   useEffect(() => {
-    if (['publishing','conduct','memberOps','analytics'].includes(page) || page === 'operations' || page === 'family' || page === 'verification' || page === 'support') { setMore(false); setLoading(false); return; }
+    if (['publishing','conduct','memberOps','analytics','alerts','insights'].includes(page) || page === 'operations' || page === 'family' || page === 'verification' || page === 'support') { setMore(false); setLoading(false); return; }
     const ticket = ++generation.current; setLoading(true); setError(''); setMore(false); setMembers([]); setReports([]); setAudit([]);
     const work = page === 'overview' ? api.overview() : page === 'applications' ? api.applications(filter) : page === 'reports' ? api.reports(reportFilter) : auditQuery&&!demo ? call<AuditRow[]>('wudayn_staff_search',{query:auditQuery}):api.audit();
     void work.then(result => {
@@ -291,24 +323,24 @@ export function Dashboard({ api, staff, demo, onExit, onAccessChanged }: { api: 
     finally { if (generation.current === ticket) setLoading(false); }
   }
   const completed = () => { setMemberId(null); setReport(null); setToast('حُفظ القرار وسُجّل في سجل الإجراءات.'); setRevision(v => v + 1); };
-  const icons: Record<Page, ReactNode> = { analytics: <BarChart3 />, overview: <LayoutDashboard />, applications: <Users />, verification: <ShieldCheck />, family: <HeartHandshake />, memberOps: <UserCog />, support: <LifeBuoy />, reports: <Flag />, conduct: <Gavel />, publishing: <Megaphone />, audit: <FileClock />, operations: <Activity /> };
-  const allowed: Page[] = role === 'support' ? ['support'] : [
-    ...(!demo && role === 'owner' ? ['analytics' as const] : []), 'overview', 'applications',
+  const icons: Record<Page, ReactNode> = { alerts: <BellRing />, insights: <HeartPulse />, analytics: <BarChart3 />, overview: <LayoutDashboard />, applications: <Users />, verification: <ShieldCheck />, family: <HeartHandshake />, memberOps: <UserCog />, support: <LifeBuoy />, reports: <Flag />, conduct: <Gavel />, publishing: <Megaphone />, audit: <FileClock />, operations: <Activity /> };
+  const allowed: Page[] = role === 'support' ? ['support', ...(api.alerts ? ['alerts' as const] : [])] : [
+    ...(!demo && role === 'owner' ? ['analytics' as const] : []), 'overview', ...(api.alerts ? ['alerts' as const] : []), 'applications',
     ...(role !== 'moderator' ? ['verification' as const, 'family' as const] : []),
     ...(!demo && role === 'owner' ? ['memberOps' as const] : []),
     ...(role !== 'reviewer' ? ['support' as const, 'reports' as const] : []),
     ...(!demo && role !== 'reviewer' ? ['conduct' as const] : []),
     ...(!demo && role === 'owner' ? ['publishing' as const] : []),
-    ...(role === 'owner' ? ['audit' as const] : []), 'operations'];
-  const shortTitles: Record<Page, string> = { ...titles, overview: 'الرئيسية', applications: 'الحسابات', verification: 'التحقق', support: 'المساعدة', operations: 'التشغيل', analytics: 'المؤشرات', memberOps: 'خدمة الأعضاء', publishing: 'النشر', conduct: 'التنبيهات', audit: 'السجل' };
-  const groups: [string, Page[]][] = [['اليوم', ['analytics', 'overview']], ['الأعضاء', ['applications', 'verification', 'family', 'memberOps', 'support']], ['السلامة', ['reports', 'conduct']], ['المنصة', ['publishing', 'audit', 'operations']]];
-  const badge: Partial<Record<Page, number>> = counts ? { applications: counts.pendingApplications, reports: counts.openReports } : {};
-  const refreshable = !['operations','analytics','memberOps','publishing','conduct'].includes(page);
+    ...(role === 'owner' && api.insights ? ['insights' as const] : []), ...(role === 'owner' ? ['audit' as const] : []), 'operations'];
+  const shortTitles: Record<Page, string> = { ...titles, alerts: 'التنبيهات', insights: 'الصحة', overview: 'الرئيسية', applications: 'الحسابات', verification: 'التحقق', support: 'المساعدة', operations: 'التشغيل', analytics: 'المؤشرات', memberOps: 'خدمة الأعضاء', publishing: 'النشر', conduct: 'التنبيهات', audit: 'السجل' };
+  const groups: [string, Page[]][] = [['اليوم', ['overview', 'alerts', 'analytics']], ['الأعضاء', ['applications', 'verification', 'family', 'memberOps', 'support']], ['السلامة', ['reports', 'conduct']], ['المنصة', ['insights', 'publishing', 'audit', 'operations']]];
+  const badge: Partial<Record<Page, number>> = { ...(counts ? { applications: counts.pendingApplications, reports: counts.openReports } : {}), ...(unread ? { alerts: unread } : {}) };
+  const refreshable = !['operations','analytics','memberOps','publishing','conduct','alerts','insights'].includes(page);
   return <div className="admin-layout wd-admin-shell">
-    <aside className="sidebar"><Brand /><nav aria-label="التنقل الرئيسي">{groups.map(([label, pages]) => { const items = pages.filter(item => allowed.includes(item)); return items.length ? <div key={label} role="group" aria-label={label} style={{ display: 'contents' }}><div className="nav-group" aria-hidden="true">{label}</div>{items.map(item => <button key={item} className={page === item ? 'nav-item active' : 'nav-item'} aria-current={page === item ? 'page' : undefined} onClick={() => navigate(item)}><span className="nav-icon" aria-hidden="true">{icons[item]}</span><span>{titles[item]}</span>{!!badge[item] && <em className={item === 'reports' ? 'nav-count alert' : 'nav-count'} aria-label={number.format(badge[item]!) + ' بانتظار'}>{number.format(badge[item]!)}</em>}</button>)}</div> : null; })}</nav><div className="sidebar-bottom"><span className="staff-avatar" aria-hidden="true">{initials(staff.displayName)}</span><div><strong>{staff.displayName}</strong><small>{roleNames[role]}</small></div><button className="icon-button" aria-label={demo ? 'إنهاء التجربة' : 'تسجيل الخروج'} title={demo ? 'إنهاء التجربة' : 'تسجيل الخروج'} onClick={onExit}><LogOut size={17} /></button></div></aside>
-    <main className="dashboard-main"><header className="workspace-top"><span className="crumbs"><span>مساحة الفريق</span></span><span className="top-actions"><span className={demo ? 'environment demo' : 'environment'}>{demo ? 'بيانات تجريبية' : mode === 'staging' ? 'بيئة الاختبار' : 'بيئة الإنتاج'}</span>{refreshable && <button className="secondary refresh-button" onClick={() => setRevision(v => v + 1)} disabled={loading} aria-label="تحديث البيانات"><RefreshCw size={15} className={loading ? 'spin' : undefined} /><span className="refresh-label">تحديث</span></button>}</span></header>
+    <aside className="sidebar"><Brand /><nav aria-label="التنقل الرئيسي">{groups.map(([label, pages]) => { const items = pages.filter(item => allowed.includes(item)); return items.length ? <div key={label} role="group" aria-label={label} style={{ display: 'contents' }}><div className="nav-group" aria-hidden="true">{label}</div>{items.map(item => <button key={item} className={page === item ? 'nav-item active' : 'nav-item'} aria-current={page === item ? 'page' : undefined} onClick={() => navigate(item)}><span className="nav-icon" aria-hidden="true">{icons[item]}</span><span>{titles[item]}</span>{!!badge[item] && <em className={item === 'reports' || item === 'alerts' ? 'nav-count alert' : 'nav-count'} aria-label={number.format(badge[item]!) + ' بانتظار'}>{number.format(badge[item]!)}</em>}</button>)}</div> : null; })}</nav><div className="sidebar-bottom"><span className="staff-avatar" aria-hidden="true">{initials(staff.displayName)}</span><div><strong>{staff.displayName}</strong><small>{roleNames[role]}</small></div><button className="icon-button" aria-label={demo ? 'إنهاء التجربة' : 'تسجيل الخروج'} title={demo ? 'إنهاء التجربة' : 'تسجيل الخروج'} onClick={onExit}><LogOut size={17} /></button></div></aside>
+    <main className="dashboard-main"><header className="workspace-top"><span className="crumbs"><span>مساحة الفريق</span></span><span className="top-actions">{api.alerts && <button className="icon-button bell-button" aria-label={unread ? `تنبيهات الفريق · ${number.format(unread)} جديدة` : 'تنبيهات الفريق'} onClick={() => navigate('alerts')}><Bell size={19} />{!!unread && <i>{number.format(unread)}</i>}</button>}<span className={demo ? 'environment demo' : 'environment'}>{demo ? 'بيانات تجريبية' : mode === 'staging' ? 'بيئة الاختبار' : 'بيئة الإنتاج'}</span>{refreshable && <button className="secondary refresh-button" onClick={() => setRevision(v => v + 1)} disabled={loading} aria-label="تحديث البيانات"><RefreshCw size={15} className={loading ? 'spin' : undefined} /><span className="refresh-label">تحديث</span></button>}</span></header>
       {demo && <div className="demo-banner"><span><SparkleMark /> تجربة مستقلة · حسابات وهمية، وتُحفظ قراراتها على هذا المتصفح عند توفر التخزين.</span><button onClick={onExit}>إنهاء التجربة<ArrowLeft size={14} /></button></div>}
-      <section className="page-title"><div><h1 ref={mainHeading} tabIndex={-1}>{titles[page]}</h1><p>{page==='support'?'استلم طلب العضو وتابع الرد معه من هنا.':page==='analytics'?'التسجيل، حضور الأعضاء، ونتائج العضوية.':page==='memberOps'?'ابحث عن الحساب وتابع المشكلة حتى تتأكد من حلها.':page==='publishing'?'جهّز المحتوى وحدّد لمن ومتى يظهر.':page==='conduct'?'تنبيهات الحسابات والتعهّدات وطلبات المراجعة.':page === 'overview' ? 'ما يحتاج عنايتك اليوم، في مكان واحد.' : page === 'applications' ? 'تُعتمد الطلبات المستوفية تلقائيًا، ويمكنك مراجعة الطلبات المُحالة للفريق هنا.' : page === 'family' ? 'روابط عائلية بموافقة العضو ومراجعة الفريق.' : page === 'verification' ? 'مراجعة خاصة، وشارة تصف بالضبط ما تم التحقق منه.' : page === 'reports' ? 'متابعة واضحة تحفظ خصوصية الأطراف وسلامتهم.' : page === 'audit' ? 'سجل موثّق للاطلاع والقرارات، متاح لمالك المساحة.' : 'مؤشرات محددة تساعدك على متابعة جاهزية الخدمة.'}</p></div></section>
+      <section className="page-title"><div><h1 ref={mainHeading} tabIndex={-1}>{titles[page]}</h1><p>{page==='alerts'?'البلاغات العاجلة وطلبات المساعدة والملخص اليومي، أولًا بأول.':page==='insights'?'أوقات الاستجابة، استخدام الذكاء الاصطناعي، ولماذا يغادر الأعضاء ومن أين يأتون.':page==='support'?'استلم طلب العضو وتابع الرد معه من هنا.':page==='analytics'?'التسجيل، حضور الأعضاء، ونتائج العضوية.':page==='memberOps'?'ابحث عن الحساب وتابع المشكلة حتى تتأكد من حلها.':page==='publishing'?'جهّز المحتوى وحدّد لمن ومتى يظهر.':page==='conduct'?'تنبيهات الحسابات والتعهّدات وطلبات المراجعة.':page === 'overview' ? 'ما يحتاج عنايتك اليوم، في مكان واحد.' : page === 'applications' ? 'تُعتمد الطلبات المستوفية تلقائيًا، ويمكنك مراجعة الطلبات المُحالة للفريق هنا.' : page === 'family' ? 'روابط عائلية بموافقة العضو ومراجعة الفريق.' : page === 'verification' ? 'مراجعة خاصة، وشارة تصف بالضبط ما تم التحقق منه.' : page === 'reports' ? 'متابعة واضحة تحفظ خصوصية الأطراف وسلامتهم.' : page === 'audit' ? 'سجل موثّق للاطلاع والقرارات، متاح لمالك المساحة.' : 'مؤشرات محددة تساعدك على متابعة جاهزية الخدمة.'}</p></div></section>
       {toast && <Notice>{toast}</Notice>}{error && <Notice error>{error} <button className="inline-button" onClick={() => setRevision(v => v + 1)}>إعادة المحاولة</button></Notice>}
       {page === 'overview' && (loading && !overview ? <Loading /> : overview && <OverviewPanel data={overview} navigate={navigate} role={role} />)}
       {!demo&&page==='analytics'&&role==='owner'&&<Lazy><LaunchAnalytics onMember={id=>{setOpsId(id);navigate('memberOps');}} onQueue={next=>navigate(next)}/></Lazy>}
@@ -320,15 +352,17 @@ export function Dashboard({ api, staff, demo, onExit, onAccessChanged }: { api: 
         {!members.length ? loading ? <Loading /> : !error && <Empty title="لا توجد ملفات في هذه القائمة">ستظهر هنا الملفات المطابقة لحالة المراجعة.</Empty> : <><div className="table-head" aria-hidden="true"><span>العضو</span><span>المهنة والتقديم</span><span>الحالة</span><span /></div><div className="member-list">{members.map(member => <button className="member-row" key={member.memberId} onClick={() => setMemberId(member.memberId)} aria-label={'مراجعة ملف ' + member.displayName}><span className="member-cell"><span className="avatar" aria-hidden="true">{initials(member.displayName)}</span><span className="row-person"><strong>{member.displayName}</strong><small>{number.format(member.age)} عامًا · {member.city}</small></span></span><span className="row-job">{member.profession}<small>{date(member.submittedAt)}</small></span><AccountTags member={member} /><ChevronLeft size={16} aria-hidden="true" /></button>)}</div></>}
       </section>}
       {page === 'reports' && <section className="panel queue-panel"><div className="panel-heading queue-heading"><div><h2>متابعة البلاغات</h2><p>إسناد واضح وسبب موثق لكل إجراء.</p></div><div className="filters" role="group" aria-label="حالة البلاغ">{['open', 'resolved'].map(value => <button key={value} aria-pressed={reportFilter === value} onClick={() => setReportFilter(value)}>{value === 'open' ? 'مفتوحة' : 'مغلقة'}</button>)}</div></div>
-        {!reports.length ? loading ? <Loading /> : !error && <Empty title="لا توجد بلاغات في هذه القائمة">تُحدَّث القائمة عند تسجيل بلاغ أو تغيير حالته.</Empty> : <div className="reports-list">{reports.map(row => <button className="report-row" key={row.reportId} onClick={() => setReport(row)}><span className="report-mark" aria-hidden="true"><Flag size={20} /></span><span><strong>{row.reportedName || 'عضو'}</strong>{row.isDummy && <span className="badge dummy report-dummy">وهمي · Dummy</span>}{row.urgent && <span className="badge rose">أولوية سلامة</span>}<p>{row.reason}</p><small>{date(row.createdAt)} · {row.assignedName ? 'لدى ' + row.assignedName : 'غير مسند'}</small></span><ChevronLeft size={18} /></button>)}</div>}
+        {!reports.length ? loading ? <Loading /> : !error && <Empty title="لا توجد بلاغات في هذه القائمة">تُحدَّث القائمة عند تسجيل بلاغ أو تغيير حالته.</Empty> : <div className="reports-list">{reports.map(row => <button className="report-row" key={row.reportId} onClick={() => setReport(row)}><span className="report-mark" aria-hidden="true"><Flag size={20} /></span><span><strong>{row.reportedName || 'عضو'}</strong>{row.isDummy && <span className="badge dummy report-dummy">وهمي · Dummy</span>}{row.minor ? <span className="badge rose">اشتباه بعمر دون ١٨ · مخفي من الاستكشاف</span> : row.urgent && <span className="badge rose">أولوية سلامة</span>}{!row.resolvedAt && overdue(row.createdAt, row.urgent) && <span className="badge gold">تجاوز مدة الاستجابة</span>}<p>{row.reason}</p><small>بانتظار {since(row.createdAt).replace(/^منذ /, 'منذ ')} · {row.assignedName ? 'لدى ' + row.assignedName : 'غير مسند'}</small></span><ChevronLeft size={18} /></button>)}</div>}
       </section>}
       {page==='audit'&&!demo&&<form className="panel wd-admin-form" onSubmit={e=>{e.preventDefault();setAuditQuery(auditInput.trim());}}><label>بحث في سجل الفريق<input type="search" dir="auto" value={auditInput} minLength={2} maxLength={150} placeholder="اسم الموظف، معرّف الحساب، الإجراء أو السبب" onChange={e=>setAuditInput(e.target.value)}/></label><div className="wd-admin-actions"><button className="secondary">بحث</button>{auditQuery&&<button type="button" className="text-button" onClick={()=>{setAuditInput('');setAuditQuery('');}}>مسح البحث</button>}</div></form>}
       {page === 'audit' && <section className="panel queue-panel"><div className="panel-heading"><span className="panel-icon"><FileClock size={21} /></span><div><h2>أثر كل قرار</h2><p>الفاعل والسبب والتوقيت، دون نسخ المحادثات أو الإجابات الخاصة.</p></div></div>{!audit.length ? loading ? <Loading /> : !error && <Empty title="لا توجد إجراءات لعرضها">تظهر هنا المراجعات والقرارات بعد تسجيلها.</Empty> : <ol className="audit-list">{audit.map(row => <li key={row.id}><span className="audit-dot" aria-hidden="true"><Check size={12} /></span><div><strong>{actionNames[row.action] || 'إجراء إداري'}</strong><p>{row.reason}</p><small>{row.actorName} · {roleNames[row.actorRole] || row.actorRole} · <bdi>{row.targetId}</bdi></small></div><time>{date(row.createdAt)}</time></li>)}</ol>}</section>}
+      {page === 'alerts' && api.alerts && <Lazy><StaffAlerts api={api} demo={demo} open={next => navigate(next)} onSeen={refreshAlerts} /></Lazy>}
+      {page === 'insights' && role === 'owner' && api.insights && <Lazy><Insights api={api} onError={onError} /></Lazy>}
       {page === 'operations' && <OperationsPanel api={api} role={role} demo={demo} onError={onError} />}
       {page === 'applications' && filter === 'suspended' && role !== 'reviewer' && !demo && <Lazy><DeletedPhoneBlock /></Lazy>}
       {page === 'family' && <Lazy><FamilyBridgeAdmin api={api} role={role} refresh={revision} onError={onError}/></Lazy>}
       {page === 'verification' && <Lazy><div className="operations"><PortraitReview refresh={revision} onError={onError}/><VerificationAdmin api={api} role={role} refresh={revision} onError={onError}/></div></Lazy>}
-      {page === 'support' && role !== 'reviewer' && <Lazy><SupportAdmin limited={role==='support'} api={api} refresh={revision} onError={onError}/></Lazy>}
+      {page === 'support' && role !== 'reviewer' && <Lazy><SupportAdmin limited={role==='support'} canEditTemplates={role==='owner'} api={api} refresh={revision} onError={onError}/></Lazy>}
       {more && <button className="secondary more-button" disabled={loading} onClick={() => void loadMore()}>{loading ? 'جارٍ التحميل…' : 'تحميل المزيد'}<ArrowDownLeft size={16} /></button>}
       <footer className="workspace-footer"><span>وُدَين · توافق ذكي للزواج</span><span><LockMark /> الوصول بحسب الدور، والقرار باسم صاحبه.</span></footer>
     </main>

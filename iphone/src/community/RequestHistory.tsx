@@ -72,7 +72,7 @@ export function RequestHistory({ source, title, targetId }: { source: CommunityS
             <button type="button" onClick={()=>setReviewId(row.id)}>تقييمي الخاص</button>}</>}
         {source.reportIncident && <button type="button" disabled={busy} onClick={()=>{setIncident({id:row.id,submission:crypto.randomUUID()});setReason('إساءة أو ضغط غير مرغوب');setNote('');setFeedback('');}}>الإبلاغ عن واقعة</button>}
         {incident?.id===row.id && <div className="cm-report-form"><label>سبب البلاغ<select value={reason} onChange={e=>setReason(e.target.value)}>
-          {['إساءة أو ضغط غير مرغوب','تهديد فوري للسلامة','انتهاك الخصوصية','احتيال','سبب آخر'].map(value=><option key={value}>{value}</option>)}</select></label>
+          {['إساءة أو ضغط غير مرغوب','تهديد فوري للسلامة', 'يُشتبه أن العضو دون ١٨ عامًا','انتهاك الخصوصية','احتيال','سبب آخر'].map(value=><option key={value}>{value}</option>)}</select></label>
           <label>تفاصيل اختيارية<textarea value={note} maxLength={440} onChange={e=>setNote(e.target.value)}/></label>
           <button type="button" disabled={busy} onClick={()=>void report()}>إرسال البلاغ وحظر العضو</button>
           <button type="button" disabled={busy} onClick={()=>setIncident(null)}>إلغاء</button></div>}

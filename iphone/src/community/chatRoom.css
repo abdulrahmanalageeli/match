@@ -1,9 +1,6 @@
 /* ── Chat, 2026-12 ─────────────────────────────────────────────────────────
-   List: a large title, each face ringed by the stage the two of you agreed on.
+   List: each face ringed by the stage the two of you agreed on.
    Prefix .cm-conversations-view[data-conversations] keeps notifications untouched. */
-.phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-page-title {
-  margin: 4px 2px 10px; color: var(--ink); font-size: 30px; font-weight: 700; line-height: 1.2; outline: none;
-}
 .phone-app .cm-shell .cm-conversations-view[data-conversations] .cm-list > .cm-request {
   min-height: 92px; padding: 12px 2px; gap: 13px; align-items: center; border-bottom: 1px solid #f3eef0;
 }

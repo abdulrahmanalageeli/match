@@ -5,7 +5,7 @@ import {
   ArrowRight, BadgeCheck, Ban, BookOpen, ChevronLeft, CirclePause, CirclePlay, Copy, CreditCard, Download, Eye, Feather, FileCheck2,
   HeartHandshake, LogOut, MapPin, Pencil, Route, ShieldCheck, Trash2, Type, UserRound, Volume2, Vibrate, Image, UsersRound,
 } from "../BrandIcons";
-import { Brand } from "../Brand";
+import { BarTitle, Brand } from "../Brand";
 import { AvatarPortrait } from "../avatars/AvatarPortrait";
 import type { AccountState, Profile } from "../types";
 import { useDevicePreferences, useSystemReducedMotion } from "./preferences";
@@ -257,9 +257,10 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
       <div className="screen-content st-content">
         <header className="st-top">
           <Brand />
-          {onBack && <button data-nf-back className="st-back" type="button" onClick={onBack} aria-label="رجوع"><ArrowRight size={18} aria-hidden="true" /> رجوع</button>}
+          {onBack ? <button data-nf-back className="st-back" type="button" onClick={onBack} aria-label="رجوع"><ArrowRight size={18} aria-hidden="true" /> رجوع</button>
+            : <BarTitle title="الإعدادات"/>}
         </header>
-        <h1 className="mi-sr-only">الإعدادات</h1>
+        {onBack && <h1 className="mi-sr-only">الإعدادات</h1>}
         <section className="st-member-card" aria-label="ملفي الشخصي">
           <div className="st-member-identity"><span className="st-member-avatar"><span className="st-member-avatar-mask">{member?.portrait?<PortraitPhoto portrait={member.portrait} source={source} alt=""/>:member?.publicAvatar?<AvatarPortrait avatar={member.publicAvatar} decorative/>:previewPhoto?<img src={previewPhoto} alt=""/>:firstLetter||<UserRound size={28}/>}</span><MemberBadge tier={state?.membership.tier} active={state?.membership.active}/></span><div><h2>{member?.displayName||'ملفي الشخصي'}</h2><VerifiedBadge claims={ownClaims}/><p>{member?.city&&<MapPin size={13}/>}<bdi>{location||'أضف تفاصيلك الأولى'}</bdi>{member?.age&&<span>· {new Intl.NumberFormat('ar-SA').format(member.age)} عامًا</span>}</p>{family&&<FamilyAccountNote line={family.line}/>}</div></div>
           <div className="st-member-actions">

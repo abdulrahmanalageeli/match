@@ -2,7 +2,7 @@ import memberAr from '../member-copy.ts';
 import {useMembershipAccess,MembershipPrompt} from '../membership/access';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { ArrowLeft, Check, LockKeyhole, MessageCircle, Ring, Search } from '../BrandIcons';
-import { Brand } from '../Brand';
+import { BarTitle, Brand } from '../Brand';
 import { PersonAvatar } from '../avatars/PersonAvatar';
 import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
@@ -64,9 +64,10 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
   const requests = pending.filter(row => (filter === 'all' || row.direction === filter) && (!search || row.person.alias.normalize('NFKC').includes(search)));
   const filters = [{id:'all',label:'الكل'}, {id:'incoming',label:'بانتظارك'}, {id:'outgoing',label:'المرسلة'}] as const;
   return <section className="screen-content cm-view mo-view">
-    <header className="cm-header"><Brand /></header>
-    <div className="mo-title"><h1 tabIndex={-1}>التوافقات</h1>
-      <p>{loading && !connections.length ? 'نجهّز مساحة التعارف…' : current.length ? `ارتباطاتك النشطة: ${number.format(current.length)} من ${number.format(capacity)}` : incoming ? `${number.format(incoming)} ${incoming === 1 ? 'طلب ينتظر' : 'طلبات تنتظر'} ردّك` : 'ابدأ من ترشيحاتك'}</p></div>
+    <header className="cm-header"><Brand />
+      <BarTitle title="التوافقات" chip={loading && !connections.length ? null : current.length
+        ? `${number.format(current.length)} من ${number.format(capacity)} نشطة` : incoming ? `${number.format(incoming)} بانتظارك` : null}/>
+    </header>
     {error && <div className="mo-empty" role="alert"><p>{error}</p><MotionPressButton className="btn-secondary" onClick={onRetry}>إعادة المحاولة</MotionPressButton></div>}
     {loading && !connections.length && !error ? <CommunitySkeleton variant="conversations" label="جارٍ تحضير مساحة التعارف…"/> : <>
       <section aria-labelledby="mo-current-title">

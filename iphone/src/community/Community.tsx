@@ -90,7 +90,7 @@ import {
   VolumeX,
   X,
 } from "../BrandIcons";
-import { Brand } from "../Brand";
+import { BarTitle, Brand } from "../Brand";
 import { MemberTabs } from "../Home";
 import { interests } from "../compatibility/model";
 import "./recommendationSpotlight.css";
@@ -1234,6 +1234,7 @@ function Discovery({
       <ScenePaths className="df-arrival-paths" parallax renderer="svg" />
       <header className="cm-header df-header">
         <Brand />
+        {/* No bar title here: the membership badge needs the room, and «ترشيحات لك / جميع الملفات» name the screen. */}
         <div className="wd-discovery-membership">
           <MembershipEntry/>
         </div>
@@ -2620,6 +2621,8 @@ function Requests({
   // Chat list: the agreed stage of each open conversation, one batched read.
   const acceptedKey = conversations ? list.filter(row => row.status === "accepted").map(row => row.id).join(",") : "";
   const manyConversations = conversations && list.filter(row => row.status === "accepted").length > 2;
+  const [feedSummary, setFeedSummary] = useState<string | null>(null);
+  const unreadChats = list.filter(row => row.status === 'accepted').reduce((sum, row) => sum + (row.unreadCount || 0), 0);
   const [stages, setStages] = useState<Map<string, StepProgress>>(() => new Map());
   useEffect(() => {
     if (!acceptedKey) return;
@@ -2800,11 +2803,11 @@ function Requests({
     </Sheet>}
   </>;
   if (!conversations) return <section className="screen-content cm-view cm-notifications-view">
-    <header className="cm-header"><Brand /></header>
+    <header className="cm-header"><Brand /><BarTitle title="الإشعارات" chip={feedSummary}/></header>
     {exitFeedback}
     {reportSent && <ReportReceipt demo={reportSent==='local'} close={()=>setReportSent(null)}/>}
     {notice && <Banner text={notice}/>}
-    <NotificationFeed compatibilityUpdates={compatibilityUpdates} onCompatibilityRead={onCompatibilityRead} curatedUpdate={curatedUpdate} onCuratedUpdate={onCuratedUpdate} pushOwner={pushOwner} openUpdate={openUpdate} initialInterest={openInterest} onIntentOpened={onConversationOpened} source={source} connections={list} loading={loading} error={error} onBrowse={onBrowse} onRetry={()=>void refresh()}
+    <NotificationFeed onSummary={setFeedSummary} compatibilityUpdates={compatibilityUpdates} onCompatibilityRead={onCompatibilityRead} curatedUpdate={curatedUpdate} onCuratedUpdate={onCuratedUpdate} pushOwner={pushOwner} openUpdate={openUpdate} initialInterest={openInterest} onIntentOpened={onConversationOpened} source={source} connections={list} loading={loading} error={error} onBrowse={onBrowse} onRetry={()=>void refresh()}
       onProfile={person => { setVisitPerson(person); void source.noteProfileOpen?.(person.id).catch(() => {}); }}
       onConversation={(id, openFeedback) => { if (list.some(row => row.id === id && row.status === 'accepted')) enterChat(id, null, false, openFeedback); else setNotice('هذا التعارف لم يعد متاحًا.'); }}
       onRequest={id => { listScroll.current = window.scrollY; navigation.current++; setSelected(id); setChat(false); setActionError(''); setNotice(''); window.scrollTo(0,0); }} />
@@ -2822,8 +2825,9 @@ function Requests({
       <ScenePaths className="df-arrival-paths" parallax renderer="svg" />
       <header className="cm-header">
         <Brand />
+        {conversations && <BarTitle title="المحادثات" chip={unreadChats ? `${ar.format(unreadChats)} غير مقروءة` : null}/>}
       </header>
-      <h1 className={conversations ? "cm-page-title" : "mi-sr-only"} tabIndex={-1}>{conversations ? "المحادثات" : "الإشعارات"}</h1>
+      {!conversations && <h1 className="mi-sr-only" tabIndex={-1}>الإشعارات</h1>}
       {pushOwner && <NativePushAction key={pushOwner} owner={pushOwner}/>}
       {reportSent && <ReportReceipt demo={reportSent==='local'} close={()=>setReportSent(null)}/>}
 

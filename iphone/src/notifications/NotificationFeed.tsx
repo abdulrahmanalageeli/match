@@ -45,7 +45,7 @@ function EventIcon({ item }: { item: FeedItem }) {
   return item.kind === 'match' ? <Heart {...props}/> : <Send {...props}/>;
 }
 
-export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRead, curatedUpdate, onCuratedUpdate, pushOwner, openUpdate, initialInterest, onIntentOpened, source, connections, onProfile, onConversation, onRequest, onBrowse, onRetry, loading: connectionsLoading = false, error: connectionError = '' }: {
+export function NotificationFeed({ onSummary, compatibilityUpdates = [], onCompatibilityRead, curatedUpdate, onCuratedUpdate, pushOwner, openUpdate, initialInterest, onIntentOpened, source, connections, onProfile, onConversation, onRequest, onBrowse, onRetry, loading: connectionsLoading = false, error: connectionError = '' }: {
   compatibilityUpdates?:CompatibilityUpdate[]; onCompatibilityRead?:(id:string,key:string)=>void;
   curatedUpdate?:{id:string;name:string;at:string}; onCuratedUpdate?:()=>void;
   pushOwner?:string|null; openUpdate?:(update:PushOpen)=>void|Promise<void>;
@@ -53,6 +53,8 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
   source: CommunitySource; connections: Connection[]; onProfile: (person: PublicPerson) => void;
   onConversation: (id: string, openFeedback?: boolean) => void; onRequest: (id: string) => void; loading?: boolean; error?: string;
   onBrowse?: () => void; onRetry?: () => void;
+  /** When given, the screen shows the title and count in its top bar; the feed reports the count. */
+  onSummary?: (chip: string | null) => void;
 }) {
   const [items, setItems] = useState<ActivityNotification[]>([]), [error, setError] = useState('');
   const [loading, setLoading] = useState(true), [retry, setRetry] = useState(0), [filter, setFilter] = useState<FeedCategory>('all');
@@ -190,9 +192,11 @@ export function NotificationFeed({ compatibilityUpdates = [], onCompatibilityRea
     finally { openingRef.current = false; setOpening(null); }
   }
   const unreadCount = unreadEntries.length;
+  const summary = loading || connectionsLoading || !unreadCount ? null : `${new Intl.NumberFormat('ar-SA').format(unreadCount)} غير مقروءة`;
+  useEffect(() => { onSummary?.(summary); }, [onSummary, summary]);
   return <section className="cm-notification-feed" aria-label="الإشعارات والتحديثات">
-    <div className="nf-feed-title"><h1 tabIndex={-1}>الإشعارات</h1>
-      <p>{loading || connectionsLoading ? 'نجمع آخر التحديثات…' : unreadCount === 1 ? 'إشعار واحد غير مقروء' : unreadCount === 2 ? 'إشعاران غير مقروءين' : unreadCount ? `${new Intl.NumberFormat('ar-SA').format(unreadCount)} ${unreadCount <= 10 ? 'إشعارات غير مقروءة' : 'إشعارًا غير مقروء'}` : 'قرأت كل جديد'}</p></div>
+    {!onSummary && <div className="nf-feed-title"><h1 tabIndex={-1}>الإشعارات</h1>
+      <p>{loading || connectionsLoading ? 'نجمع آخر التحديثات…' : unreadCount === 1 ? 'إشعار واحد غير مقروء' : unreadCount === 2 ? 'إشعاران غير مقروءين' : unreadCount ? `${new Intl.NumberFormat('ar-SA').format(unreadCount)} ${unreadCount <= 10 ? 'إشعارات غير مقروءة' : 'إشعارًا غير مقروء'}` : 'قرأت كل جديد'}</p></div>}
     <div className="nf-inbox-toolbar">
       <div className="nf-feed-filters" role="group" aria-label="حالة القراءة">
         <button type="button" aria-pressed={!unreadOnly} onClick={()=>setUnreadOnly(false)}>الكل</button>

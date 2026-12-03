@@ -178,9 +178,6 @@
 /* ── Matches, 2026-12 ─────────────────────────────────────────────────────
    One large title, the active introduction as the screen's single card with
    its agreed stage, a quiet slot for the next one, requests as plain rows. */
-.phone-app .cm-shell .mo-view .mo-title { padding: 4px 2px 16px; }
-.phone-app .cm-shell .mo-view .mo-title h1 { margin: 0; color: var(--ink); font-size: 30px; font-weight: 700; line-height: 1.2; outline: none; }
-.phone-app .cm-shell .mo-view .mo-title p { margin: 4px 0 0; color: var(--supporting-ink, #655d63); font-size: 13.5px; line-height: 1.6; }
 .phone-app .cm-shell .mo-view .mo-current-grid { gap: 12px; }
 .phone-app .cm-shell .mo-view .mo-current-card {
   grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px 12px; padding: 16px; overflow: hidden;
@@ -233,7 +230,6 @@
 @media (max-width: 360px) {
   .phone-app .cm-shell .mo-view .mo-current-card { grid-template-columns: 54px minmax(0, 1fr) auto; padding: 14px; }
   .phone-app .cm-shell .mo-view .mo-portrait-link { width: 54px; height: 54px; }
-  .phone-app .cm-shell .mo-view .mo-title h1 { font-size: 27px; }
   .phone-app .cm-shell .mo-connection-footer .mo-action-current { padding-inline: 10px; font-size: .88rem; gap: 6px; }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -161,3 +161,10 @@
 
 /* The emblem sits at the same place in every tab's header, so switching tabs never moves it. */
 .phone-app .cm-shell :is(.mo-view, .cm-notifications-view, .cm-conversations-view) > .cm-header > .nisfayn-brand { align-self: flex-start; }
+
+/* One bar: the screen's name sits in the top bar beside the emblem, with its count as a chip. */
+.phone-app :is(.cm-shell .cm-header, .st-top) > .cm-bar-heading { align-self: flex-start; margin-inline-end: auto; display: flex; align-items: center; gap: 8px; min-width: 0;
+  height: 47px; margin-inline-start: 14px; padding-inline-start: 14px; border-inline-start: 1px solid rgba(42, 26, 31, .14); }
+.phone-app .cm-bar-heading h1 { margin: 0; color: var(--ink); font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; outline: none; }
+.phone-app .cm-bar-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; white-space: nowrap;
+  background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--accent); font-size: .72rem; font-weight: 700; line-height: 1; }

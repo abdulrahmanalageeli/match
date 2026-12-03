@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { CheckCheck, ChevronDown, CircleAlert, CircleHelp, Fingerprint, Layers3, MessageCircle, Quote, RefreshCw, ScanLine, Send, ShieldCheck, SlidersHorizontal } from '../BrandIcons';
+import { CheckCheck, ChevronDown, CircleAlert, CircleHelp, Fingerprint, Layers3, MessageCircle, Quote, RefreshCw, ScanLine, Send, SlidersHorizontal } from '../BrandIcons';
 import { dimensionsForVersion, personalityPercentage, preferencePercentage, type MatchFit } from './model';
 import { readPreferenceEvidence, reciprocalTopicAgreement, type PreferenceTopicStatus } from './preference-evidence';
 import { analyzePersonality, currentPersonalityDomains, personalityDomains } from './personality-analysis';
@@ -185,7 +185,6 @@ function About({ order }: { order: number }) {
       <div><dt>الوقت</dt><dd>كيف تحبّان قضاء وقتكما بين العمل والأهل والراحة؟</dd></div>
       <div><dt>الحوار</dt><dd>متى تحبّان الرجوع للحديث بعد اختلاف؟</dd></div>
     </dl> },
-    { icon: <ShieldCheck size={16}/>, title: 'خصوصية اختياراتكما', body: <p>تبقى تفضيلات كل طرف وإجاباته عن الشخصية خاصة. يرى كلاكما القراءة فقط.</p> },
     { icon: <CircleHelp size={16}/>, title: 'كيف تُقرأ النسب؟', body: <p>يعني الاتفاق أن رغبة كل طرف تتوافق مع إجابة الآخر. وتصف نسبة الشخصية مدى تشابه إجاباتكما، لا أفضلية أحدكما.</p> },
   ];
   return <section className="pf-card pf-about" aria-label="عن هذه القراءة" style={{ '--i': order } as CSSProperties}>

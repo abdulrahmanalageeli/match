@@ -38,7 +38,7 @@ export function PersonalityAnalysis({fit,id,panelRef}:{fit:MatchFit;id:string;pa
             {discussion&&<article className="nf-personality-insight nf-personality-discussion"><span><MessageCircle size={17}/> مساحة لفهم أعمق</span><h4>{discussion.title}</h4><p>{discussion.interpretation}</p><blockquote>{discussion.prompt}</blockquote></article>}
           </div>
           <details className="nf-personality-method"><summary><CircleHelp size={18}/><span>كيف نقرأ انسجام الشخصية؟</span></summary>
-            <p>تصف النسبة مدى تشابه إجاباتكما عن الشخصية. تبقى إجابات كل طرف خاصة.</p>
+            <p>تصف النسبة مدى تشابه إجاباتكما عن الشخصية.</p>
           </details>
         </>:<div className="nf-personality-legacy"><h3>قراءة موجزة متاحة</h3><p>تفاصيل المحاور غير متاحة لهذا التقييم.</p>{legacyTopics.length>0&&<p><strong>مواضيع شملها التقييم: </strong>{legacyTopics.join('، ')}.</p>}</div>}
     </div>

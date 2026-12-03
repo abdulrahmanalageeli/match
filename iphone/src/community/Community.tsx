@@ -1483,7 +1483,7 @@ function ChatOpening({ person, source, since }: { person: PublicPerson; source: 
       <span className="cm-chat-opening-me">{me.avatar ? <AvatarPortrait avatar={me.avatar} decorative/> : me.photo ? <img src={me.photo} alt="" decoding="async"/> : <b>{initial || 'أنت'}</b>}</span>
     </span>
     <h2>بداية تعارفكما</h2>
-    <p>محادثة خاصة بينكما{day ? ` · أول رسالة ${day}` : ''}</p>
+    {day && <p>أول رسالة {day}</p>}
     {shared.length > 0 && <p className="cm-chat-opening-luna"><img src="/brand/wudayn-emblem-v2.png" width="18" height="20" alt="" decoding="async"/><span><b>لونا:</b> تتفقان في {shared.join(' و')}.</span></p>}
   </section>;
 }
@@ -2622,7 +2622,6 @@ function Requests({
   const acceptedKey = conversations ? list.filter(row => row.status === "accepted").map(row => row.id).join(",") : "";
   const manyConversations = conversations && list.filter(row => row.status === "accepted").length > 2;
   const [feedSummary, setFeedSummary] = useState<string | null>(null);
-  const unreadChats = list.filter(row => row.status === 'accepted').reduce((sum, row) => sum + (row.unreadCount || 0), 0);
   const [stages, setStages] = useState<Map<string, StepProgress>>(() => new Map());
   useEffect(() => {
     if (!acceptedKey) return;
@@ -2822,10 +2821,10 @@ function Requests({
   return (
     <section className="screen-content cm-view cm-conversations-view" data-conversations={conversations || undefined}>
       {exitFeedback}
-      <ScenePaths className="df-arrival-paths" parallax renderer="svg" />
+      {!conversations && <ScenePaths className="df-arrival-paths" parallax renderer="svg" />}
       <header className="cm-header">
         <Brand />
-        {conversations && <BarTitle title="المحادثات" chip={unreadChats ? `${ar.format(unreadChats)} غير مقروءة` : null}/>}
+        {conversations && <BarTitle title="المحادثات"/>}
       </header>
       {!conversations && <h1 className="mi-sr-only" tabIndex={-1}>الإشعارات</h1>}
       {pushOwner && <NativePushAction key={pushOwner} owner={pushOwner}/>}
@@ -2895,7 +2894,7 @@ function Requests({
               setNotice("");
               window.scrollTo(0, 0);
             }}
-            aria-label={`${row.status === "accepted" ? "فتح محادثة" : "عرض طلب"} ${row.person.alias}${row.person.familyManager ? '، حساب عائلي بإدارة ' + row.person.familyManager : ''}`}
+            aria-label={`${row.status === "accepted" ? "فتح محادثة" : "عرض طلب"} ${row.person.alias}${conversations && stages.get(row.id) ? '، ' + journeyStages[Math.min(2, Math.max(0, stages.get(row.id)!.stage))] : ''}${row.person.familyManager ? '، حساب عائلي بإدارة ' + row.person.familyManager : ''}`}
             aria-describedby={row.unreadCount ? "unread-" + row.id : undefined}
           >
             {conversations && row.status === "accepted" ? <StageRing progress={stages.get(row.id)}><PersonAvatar person={row.person} source={source} className="cm-avatar" /></StageRing>
@@ -2910,7 +2909,7 @@ function Requests({
                     ? "طلب تعارف وارد"
                     : "بانتظار الرد"}
               </span>
-              {conversations && stages.get(row.id) && <span className="cm-inbox-stage"><Route size={13} aria-hidden="true"/>{journeyStages[Math.min(2, Math.max(0, stages.get(row.id)!.stage))]}{stages.get(row.id)!.exclusive ? ' · تعارف حصري' : ''}</span>}
+              {conversations && stages.get(row.id) && <span className="cm-inbox-stage"><Route size={13} aria-hidden="true"/>{journeyStages[Math.min(2, Math.max(0, stages.get(row.id)!.stage))]}{stages.get(row.id)!.exclusive ? ' · تعارف حصري' : ''}<StageSteps stage={stages.get(row.id)!.stage}/></span>}
             </div>
             {row.status === "accepted" ? (
               <div className="cm-inbox-meta">
@@ -2924,9 +2923,14 @@ function Requests({
           </button>
         ))}
       </div>
-      {conversations && rows.length > 0 && <p className="cm-conversations-note"><LockKeyhole size={13} aria-hidden="true"/>محادثاتك خاصة، والحلقة حول الصورة تبيّن مرحلة تعارفكما.</p>}
     </section>
   );
+}
+
+/** The same agreed stage as a small three-part bar beside its name. */
+function StageSteps({ stage }: { stage: number }) {
+  const reached = Math.min(2, Math.max(0, stage));
+  return <span className="cm-stage-steps" aria-hidden="true">{[0, 1, 2].map(step => <i key={step} data-reached={step <= reached || undefined}/>)}</span>;
 }
 
 /** The stage two members agreed on, drawn as a ring around the face. Three stages, three thirds. */

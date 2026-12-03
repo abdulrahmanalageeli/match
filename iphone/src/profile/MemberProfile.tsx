@@ -338,7 +338,6 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     </div>
     <ProfilePhotoViewer key={person.id} ref={photoViewer} photos={viewerPhotos} protect={protectIdentity} title={displayName}
       origin={id=>id==='portrait'?portraitColumn.current?.querySelector<HTMLElement>('.mp-portrait')??null:galleryTiles.current.get(id)??null}/>
-    {preview&&<p className="mp-preview-footnote">إجابات التقييم وتفضيلات الشريك خاصة بك.</p>}
     {!preview&&children&&<footer className="mp-secondary">{children}</footer>}
   </article>;
 }

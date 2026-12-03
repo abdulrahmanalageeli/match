@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ArrowUpRight, CheckCheck, CircleHelp, Layers3, MessageCircle, ScanLine, ShieldCheck } from "../BrandIcons";
+import { ArrowUpRight, CheckCheck, CircleHelp, Layers3, MessageCircle, ScanLine } from "../BrandIcons";
 import { dimensionsForVersion, preferencePercentage, type MatchFit } from './model';
 import { readPreferenceEvidence, reciprocalTopicAgreement, type PreferenceTopicStatus } from './preference-evidence';
 import { MotionReveal } from '../motion/Reanimated';
@@ -81,10 +81,6 @@ export function PreferenceInsights({ fit }: { fit: MatchFit }) {
     {fit.practicalConcerns?.includes('age_range') && <p>العمر خارج النطاق المفضّل لأحد الطرفين على الأقل.</p>}
     {fit.practicalConcerns?.includes('children_intent') && <p>تختلف رغبتكما الشخصية في الإنجاب.</p>}
     {fit.practicalConcerns?.includes('location_unknown') && <p>نحتاج معرفة المدينتين لتقييم إمكانية السكن في مدينة مشتركة.</p>}
-    <details className="nf-pref-criteria">
-      <summary><ShieldCheck size={17} strokeWidth={1.5} aria-hidden="true"/><span>خصوصية اختياراتكما</span></summary>
-      <div><p>تبقى تفضيلات كل طرف خاصة.</p></div>
-    </details>
     <details className="nf-pref-method">
       <summary><CircleHelp size={17} strokeWidth={1.5} aria-hidden="true"/><span>قراءة ودّين</span></summary>
       <div><p>يعني الاتفاق أن رغبة كلّ طرف تتوافق مع إجابة الآخر.</p></div>

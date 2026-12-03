@@ -29,6 +29,7 @@ import {
   type ReactNode,
   type RefObject,
   type TouchEvent,
+  Fragment,
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { lockChatViewport } from "./chatViewport";
@@ -558,7 +559,7 @@ function DiscoveryPortrait({ person, source, priority = false, heading = false, 
       </div>
       <div className="df-identity-meta">{person.city && <span><MapPin size={13} />{person.city}</span>}
         {person.occupation && <span><BriefcaseBusiness size={13} />{person.occupation}</span>}
-        {timeline && marriageTimelineLabels[timeline] && <span><Clock3 size={13} />الزواج {marriageTimelineLabels[timeline]}</span>}</div>
+        {timeline && marriageTimelineLabels[timeline] && <span className="df-identity-when"><Clock3 size={13} />الزواج {marriageTimelineLabels[timeline]}</span>}</div>
       {person.interests.length>0&&<p className="df-identity-interests"><span>اهتمامات</span><span dir="auto">{person.interests.slice(0, 2).map(safeInterest).join(" · ")}</span></p>}
       {(!person.portrait||person.isDemo)&&!(person.isDemo&&(source.simulation||source.demoInteractions||source.familyTestMode))&&<small className="df-portrait-source">{person.isDemo ? photo ? 'شخصية توضيحية · صورة مولّدة' : 'حساب توضيحي' : avatar ? "صورة رمزية" : photo ? "شخصية توضيحية · صورة مولّدة" : <><LockKeyhole size={11} /> الصور تُشارك بخصوصية</>}</small>}
     </div>
@@ -573,8 +574,7 @@ function LunaReason({ fit, locked, concern, name, open }: { fit?: PublicPerson["
     aria-label={locked ? `لونا اختارت ${name} من حوارك. عرض العضوية لقراءة نقاط الاتفاق` : `لونا: ${reason!.line} ${reason!.shared.map(item => item.label).join('، ')}.${concern ? ' ' + concern : ''} عرض تفاصيل التوافق مع ${name}`}>
     <img src="/brand/wudayn-emblem-v2.png" width="22" height="24" alt="" decoding="async"/>
     <span className="df-luna-reason-copy">
-      <span className="df-luna-reason-line"><b>لونا:</b> {locked ? 'اخترت هذا الترشيح من حوارك. نقاط اتفاقكما تظهر مع العضوية المميزة.' : reason!.line}</span>
-      {reason && reason.shared.length > 0 && <span className="df-luna-reason-shared">{reason.shared.map(item => <span key={item.id}><Check size={12} strokeWidth={2.6} aria-hidden="true"/>{item.label}</span>)}</span>}
+      <span className="df-luna-reason-line"><b>لونا:</b> {locked ? 'اخترت هذا الترشيح من حوارك. نقاط اتفاقكما تظهر مع العضوية المميزة.' : reason!.shared.length ? <>{reason!.line.replace(/:$/, '')} {reason!.shared.slice(0, 2).map((item, index) => <Fragment key={item.id}>{index ? ' ' : ''}<strong>{index ? 'و' : ''}{item.label}</strong></Fragment>)}</> : reason!.line}</span>
       {concern && <span className="df-luna-reason-note">{concern}</span>}
     </span>
   </button>;

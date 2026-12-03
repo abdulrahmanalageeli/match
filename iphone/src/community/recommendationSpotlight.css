@@ -212,3 +212,23 @@
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .wd-private-portrait { --wd-privacy-mark-at: center 8%; --wd-privacy-mark-size: auto min(30%, 150px); }
 /* A shadow short enough to fade out inside the feed, so its edge never draws a line under the card. */
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation:not(.dr-compact) { box-shadow: 0 1px 2px #54152a14, 0 10px 18px -10px #54152a40; }
+
+/* Calmer: the facts read as one quiet line, not three pills, and Luna names the two things
+   you share inside her sentence. */
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta { gap: 0 !important; margin-top: 4px !important; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta > span {
+  height: auto; padding: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  color: #ffffffe0; font-size: 14px; line-height: 1.6;
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta > span svg { display: none; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta > span + span::before { content: "·"; margin-inline: 7px; color: #ffffff8c; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-copy { padding-top: 14px; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line strong { color: #fff; font-weight: 700; }
+
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta > span { white-space: nowrap; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line strong { white-space: nowrap; }
+/* Narrow phones: when is its own line, so no line ever starts with a dot. */
+@media (max-width: 359px) {
+  .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta > .df-identity-when { flex-basis: 100%; }
+  .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta > .df-identity-when::before { content: none; }
+}

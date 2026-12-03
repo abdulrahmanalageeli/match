@@ -3,7 +3,7 @@ import { placeDiscoveryPortrait } from '../session';
 
 // Read the same authorized (possibly blurred) image the ordinary portrait
 // would display. Never mount its pixels in the capture-visible DOM.
-async function thumbnail(url: string, max: number, signal: AbortSignal, crop?: { aspect: number; focus: number }) {
+async function thumbnail(url: string, max: number, signal: AbortSignal, crop?: { aspect: number; focus: number }, overlay?: Overlay) {
   // Use the already-authorized blob URL (or bundled asset) directly. Fetching
   // it into a second Blob copied the bitmap payload before every decode.
   if (signal.aborted) throw Error('Portrait request cancelled');
@@ -29,6 +29,7 @@ async function thumbnail(url: string, max: number, signal: AbortSignal, crop?: {
     if (!context) throw Error('Portrait unavailable');
     context.drawImage(img, (naturalWidth - width) / 2, (naturalHeight - height) * (crop?.focus ?? .5),
       width, height, 0, 0, canvas.width, canvas.height);
+    overlay?.paint(context, canvas.width, canvas.height);
     const jpeg = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('Portrait unavailable')), 'image/jpeg', .88);
     });
@@ -59,8 +60,8 @@ function portraitPixels(width: number, height: number, compact: boolean) {
 // portraits.
 const encoded = new Map<string, Promise<string>>();
 const encodedLimit = 20;
-function cachedThumbnail(url: string, max: number, signal: AbortSignal, crop?: { aspect: number; focus: number }) {
-  const key = [url, max, crop ? crop.aspect.toFixed(3) : '-', crop ? crop.focus.toFixed(3) : '-'].join('|');
+function cachedThumbnail(url: string, max: number, signal: AbortSignal, crop?: { aspect: number; focus: number }, overlay?: Overlay) {
+  const key = [url, max, crop ? crop.aspect.toFixed(3) : '-', crop ? crop.focus.toFixed(3) : '-', overlay?.key ?? '-'].join('|');
   const hit = encoded.get(key);
   if (hit) {
     encoded.delete(key);
@@ -69,7 +70,7 @@ function cachedThumbnail(url: string, max: number, signal: AbortSignal, crop?: {
   }
   // Encode independently of this card's request so a quick flick past a
   // portrait does not discard work another mount can reuse.
-  const work = thumbnail(url, max, new AbortController().signal, crop);
+  const work = thumbnail(url, max, new AbortController().signal, crop, overlay);
   encoded.set(key, work);
   work.catch(() => { if (encoded.get(key) === work) encoded.delete(key); });
   while (encoded.size > encodedLimit) encoded.delete(encoded.keys().next().value as string);
@@ -117,6 +118,8 @@ function placement(node: HTMLElement, compact: boolean, covers: CoverGeometry) {
   covers.rects.forEach(rect => { if (rect !== covers.footer) exclude(rect); });
   node.closest('.dr-row-avatar')?.querySelectorAll('.wd-member-badge,.dr-online-dot')
     .forEach(cover => exclude(cover.getBoundingClientRect()));
+  node.closest('.df-feed[data-spotlight] .df-recommendation:not(.dr-compact)')?.querySelectorAll('.df-member-heading .wd-member-badge,.df-portrait-fit')
+    .forEach(cover => exclude(cover.getBoundingClientRect()));
   const photoNumber = node.parentElement?.querySelector('.pg-photo-number');
   if (photoNumber) exclude(photoNumber.getBoundingClientRect());
   const centerX = Math.max(0, (Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2);
@@ -128,7 +131,7 @@ function placement(node: HTMLElement, compact: boolean, covers: CoverGeometry) {
     const underChrome = covers.rects.some(r => centerX >= r.left && centerX < r.right && centerY >= r.top && centerY < r.bottom);
     if (!underChrome && !card.contains(document.elementFromPoint(centerX, centerY))) return;
   }
-  const radius = profile ? parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0 : compact ? rect.width / 2 : 12;
+  const radius = profile ? parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0 : compact ? rect.width / 2 : parseFloat(getComputedStyle(node).borderTopLeftRadius) || 12;
   return { scrollOrigin: [window.scrollX, window.scrollY], box: [rect.x, rect.y, rect.width, rect.height], radius,
     footerHeight: covers.footer?.height ?? 0, cutouts };
 }
@@ -197,6 +200,81 @@ function unwatch(node: HTMLElement) {
 
 // The visible label uses the same protected native surface as a portrait.
 // Only the redaction and the label's layout occupy the capturable WebView.
+type Overlay = { key: string; paint: (ctx: CanvasRenderingContext2D, width: number, height: number) => void };
+
+/**
+ * UIKit draws the protected photo above the page, so words laid over it in HTML are hidden on
+ * iPhone. For the recommendation spotlight, the name and facts set on the photograph are painted
+ * into the protected bitmap itself, at the positions, fonts and colours the page gives them.
+ * The membership seal and score mark stay in HTML and are cut out of the photo instead.
+ */
+async function spotlightOverlay(node: HTMLElement): Promise<Overlay | undefined> {
+  const identity = node.closest('.df-feed[data-spotlight] .df-recommendation:not(.dr-compact)')?.querySelector<HTMLElement>('.df-portrait-identity');
+  if (!identity) return;
+  const box = node.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  type Run = { text: string; font: string; color: string; shadow: string; x: number; y: number; width: number; direction: CanvasDirection };
+  const runs: Run[] = [];
+  const walker = document.createTreeWalker(identity, NodeFilter.SHOW_TEXT);
+  for (let text = walker.nextNode() as Text | null; text; text = walker.nextNode() as Text | null) {
+    // Keep edge spaces: the text box measured below includes them.
+    const value = text.data.replace(/\s+/g, ' ');
+    const parent = text.parentElement;
+    if (!value.trim() || !parent || parent.closest('.wd-member-badge,.df-portrait-fit,[aria-hidden="true"] svg')) continue;
+    const style = getComputedStyle(parent);
+    if (style.visibility === 'hidden' || style.display === 'none') continue;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    // Bidirectional runs (Arabic words with digits) can report several boxes on one line.
+    const rects = [...range.getClientRects()].filter(rect => rect.width && rect.height);
+    if (!rects.length || rects.some(other => Math.abs(other.top - rects[0].top) > 2)) continue;
+    const left = Math.min(...rects.map(r => r.left)), right = Math.max(...rects.map(r => r.right));
+    const rect = new DOMRect(left, rects[0].top, right - left, rects[0].height);
+    runs.push({ text: value, font: [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '), color: style.color,
+      shadow: style.textShadow, x: rect.right - box.left, y: rect.top + rect.height / 2 - box.top, width: rect.width,
+      direction: style.direction === 'ltr' ? 'ltr' : 'rtl' });
+  }
+  // Separators between facts are drawn by CSS and have no text node of their own.
+  identity.querySelectorAll<HTMLElement>('.df-identity-meta > span + span').forEach(span => {
+    const style = getComputedStyle(span, '::before');
+    const content = style.content.replace(/^["']|["']$/g, '');
+    if (!content || content === 'none') return;
+    // In RTL the separator opens the span on its right, after its inline-start margin.
+    const rect = span.getBoundingClientRect();
+    const margin = parseFloat(style.marginInlineStart) || 0;
+    runs.push({ text: content, font: [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '), color: style.color,
+      shadow: 'none', x: rect.right - margin - box.left, y: rect.top + rect.height / 2 - box.top, width: 0, direction: 'rtl' });
+  });
+  if (!runs.length) return;
+  await Promise.all([...new Set(runs.map(run => run.font))].map(font => document.fonts.load(font).catch(() => undefined)));
+  const identityBox = identity.getBoundingClientRect();
+  const fadeTop = Math.max(0, Math.min(1, (identityBox.top - box.top - 70) / box.height));
+  return {
+    key: JSON.stringify([Math.round(box.width), Math.round(box.height), runs.map(run => [run.text, run.font, run.color, Math.round(run.x), Math.round(run.y)])]),
+    paint(ctx, width, height) {
+      const sx = width / box.width, sy = height / box.height;
+      const gradient = ctx.createLinearGradient(0, fadeTop * height, 0, height);
+      gradient.addColorStop(0, 'rgba(42,12,24,0)');
+      gradient.addColorStop(.45, 'rgba(42,12,24,.42)');
+      gradient.addColorStop(1, 'rgba(42,12,24,.82)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, fadeTop * height, width, height * (1 - fadeTop));
+      ctx.save();
+      ctx.scale(sx, sy);
+      ctx.textBaseline = 'middle';
+      for (const run of runs) {
+        ctx.font = run.font;
+        ctx.direction = run.direction;
+        ctx.textAlign = run.direction === 'rtl' ? 'right' : 'left';
+        ctx.fillStyle = run.color;
+        if (run.shadow && run.shadow !== 'none') { ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; } else ctx.shadowBlur = 0;
+        ctx.fillText(run.text, run.direction === 'rtl' ? run.x : run.x - run.width, run.y);
+      }
+      ctx.restore();
+    }
+  };
+}
+
 async function nameImage(node: HTMLElement, text: string, width: number, height: number) {
   const style = getComputedStyle(node);
   const font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' ');
@@ -258,7 +336,8 @@ function useProtectedItem(anchor: RefObject<HTMLSpanElement | null>, src: string
           const focus = position?.endsWith('%') ? parseFloat(position) / 100 : .5;
           const crop = illustrated ? undefined : { aspect: width / height, focus };
           const image = text ? await nameImage(node, text, width, height)
-            : src && await cachedThumbnail(src, portraitPixels(width, height, compact), current.signal, crop);
+            : src && await cachedThumbnail(src, portraitPixels(width, height, compact), current.signal, crop,
+              compact ? undefined : await spotlightOverlay(node));
           if (disposed || current.signal.aborted) return;
           bitmap = image;
           // Measure again on the next shared frame after asynchronous encoding.

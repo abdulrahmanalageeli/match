@@ -153,45 +153,44 @@
 .phone-app .cm-shell .df-discovery .df-luna-reason-note { display: inline-flex; align-items: baseline; gap: 6px; color: var(--supporting-ink, #655d63); font-size: 13px; line-height: 1.55; }
 .phone-app .cm-shell .df-discovery .df-luna-reason-note::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #c9a24a; transform: translateY(-1px); }
 
-/* C1 · photo-first: the photograph fills the top of the card and the words sit on a deep
-   wine panel directly beneath it. On iPhone the protected photo is drawn by UIKit above the
-   page, so nothing may be laid over the photo itself; the panel keeps every word visible. */
+/* C1 · photo-first: the name and facts sit on the photograph over a soft wine fade; Luna's
+   line and «الملف الكامل» follow on the card beneath it. On iPhone the protected photo is drawn
+   by UIKit above the page, so DiscoveryPhoto paints the same name and facts into the protected
+   bitmap; the seal and score mark are cut out of it and stay in HTML. */
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] {
   --wd-spotlight-h: min(max(400px, calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom))), 150vw);
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) {
-  display: flex; flex-direction: column; height: var(--wd-spotlight-h); overflow: hidden; background: #2a0c18;
+  display: flex; flex-direction: column; height: var(--wd-spotlight-h); overflow: hidden;
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-portrait {
   position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; aspect-ratio: auto; overflow: hidden;
+  margin: 6px 6px 0; border-radius: 20px;
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-portrait > .df-portrait-media {
-  position: relative; inset: auto; flex: 1 1 auto; align-self: stretch; width: 100%; min-height: 0; border-radius: 0;
+  position: relative; inset: auto; flex: 1 1 auto; align-self: stretch; width: 100%; min-height: 0; border-radius: 20px;
 }
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-portrait::after { content: none; }
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-media::after {
-  content: ""; position: absolute; inset: auto 0 0; z-index: 1; height: 26%; pointer-events: none;
-  background: linear-gradient(180deg, transparent, #2a0c18);
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-media .wd-private-portrait { border-radius: 20px; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-portrait::after {
+  inset: 34% 0 0; border-radius: 0 0 20px 20px; background: linear-gradient(180deg, transparent, #2a0c186b 45%, #2a0c18d1);
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-identity {
-  position: static; inset: auto; flex: none; padding: 14px 18px 0; background: none;
+  position: absolute; inset: auto 0 0; z-index: 2; padding: 0 16px 16px; background: none;
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-copy {
-  position: relative; z-index: 2; flex: none; padding: 10px 18px 16px; background: none; pointer-events: none;
+  position: relative; z-index: 2; flex: none; padding: 12px 18px 16px; background: none; pointer-events: none;
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-copy > .df-luna-reason { pointer-events: auto; }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason > img { display: none; }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-copy { gap: 8px; }
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line { color: #f6e8ec; font-size: 14px; line-height: 1.55; }
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line b { color: #fff; }
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-note { color: #f6e8ec; }
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason:focus-visible { outline-color: #fff; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line { color: #5b4b51; font-size: 14px; line-height: 1.55; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line b { color: var(--accent-fill); }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-copy > .df-open-profile {
-  min-height: 46px; margin-top: 12px; background: #fffffff2; color: var(--accent-fill); box-shadow: 0 10px 24px -10px #00000066;
+  min-height: 46px; margin-top: 12px;
 }
-/* The next recommendation's words wait until it is the one in view. */
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation :is(.df-card-copy, .df-portrait-identity) { transition: opacity .22s ease; }
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation[data-away] :is(.df-card-copy, .df-portrait-identity) { opacity: 0; }
+/* The next recommendation's line and button wait until it is the one in view. */
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation .df-card-copy { transition: opacity .22s ease; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation[data-away] .df-card-copy { opacity: 0; }
 /* Shown once, in place of the dots: there are more recommendations to swipe to. */
 .phone-app .cm-shell .df-discovery .df-swipe-hint {
   display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0;
@@ -217,7 +216,7 @@
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta > span svg { display: none; }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta > span + span::before { content: "·"; margin-inline: 7px; color: #ffffff8c; }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-copy { padding-top: 14px; }
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line strong { color: #fff; font-weight: 700; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line strong { color: var(--accent-fill); font-weight: 700; }
 
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-identity-meta > span { white-space: nowrap; }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line strong { white-space: nowrap; }

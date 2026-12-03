@@ -190,8 +190,8 @@ try{
    const seal=recommendation.locator('.df-member-heading .wd-member-badge[data-tier="'+tier+'"]');
    const photo=await recommendation.locator('.df-portrait-media').boundingBox();
    const mark=await seal.boundingBox();
-   // UIKit draws the protected photo above the page, so the identity and its seal sit whole beneath the photograph.
-   assert.ok(photo && mark && mark.x>=photo.x-1 && mark.x+mark.width<=photo.x+photo.width+1 && mark.y>=photo.y+photo.height-1,'the membership seal sits whole beneath the photograph');
+   // The spotlight sets identity on the photograph; the seal sits whole inside it, on its own light badge.
+   assert.ok(photo && mark && mark.x>=photo.x-1 && mark.x+mark.width<=photo.x+photo.width+1 && mark.y+mark.height<=photo.y+photo.height+1,'the membership seal sits whole on the photograph');
  }
  assert.equal(await weekly.locator('.df-portrait-placeholder, .df-portrait-media .cm-avatar').count(),0,'a loaded portrait has no monogram layer to surface during navigation');
  await page.screenshot({path:resolve(output,'recommended-390.png'),fullPage:true});
@@ -565,11 +565,11 @@ try{
    const mediaBox=await card.locator('.df-portrait-media').boundingBox();
    for(const edge of ['x','y','width','height']) assert.ok(Math.abs(photoBox[edge]-mediaBox[edge])<1,'the protected portrait must match its reserved photo slot');
    assert.ok(photoBox.x>=headerBox.x && photoBox.x+photoBox.width<=headerBox.x+headerBox.width,'privacy artwork remains inside the card');
-   // UIKit draws the protected photo above the page, so the name and metadata sit on the wine panel beneath it.
-   assert.ok(identityBox.x>=photoBox.x-1 && identityBox.x+identityBox.width<=photoBox.x+photoBox.width+1 && identityBox.y>=photoBox.y+photoBox.height-1,'the name and metadata sit beneath the photograph');
-   assert.equal(await card.locator('.df-portrait-identity').evaluate(node=>getComputedStyle(node).color),'rgb(255, 255, 255)','identity on the wine panel is set in white');
+   // The name and metadata are set on the photograph, over its dark lower edge.
+   assert.ok(identityBox.x>=photoBox.x-1 && identityBox.x+identityBox.width<=photoBox.x+photoBox.width+1 && identityBox.y+identityBox.height<=photoBox.y+photoBox.height+1 && identityBox.y>=photoBox.y+photoBox.height*.35,'the name and metadata sit on the photograph\'s lower part');
+   assert.equal(await card.locator('.df-portrait-identity').evaluate(node=>getComputedStyle(node).color),'rgb(255, 255, 255)','identity on the photograph is set in white');
    const sealBox=await card.locator('.df-member-heading .wd-member-badge').boundingBox();
-   assert.ok(sealBox && sealBox.y>=photoBox.y+photoBox.height-1 && Math.abs((sealBox.y+sealBox.height/2)-(identityBox.y+16))<24,'the membership seal sits on its light badge beside the name, beneath the photograph');
+   assert.ok(sealBox && sealBox.y>=photoBox.y+photoBox.height*.35 && sealBox.y+sealBox.height<=photoBox.y+photoBox.height+1,'the membership seal sits on its light badge beside the name, inside the portrait');
    // Mark and note: min(52%, 236px) tall at 20% of the free height; the note ends 91% down the artwork, above the name.
    const markHeight=Math.min(photoBox.height*.52,236), markTop=(photoBox.height-markHeight)*.2;
    assert.ok(markTop>0 && photoBox.y+markTop+markHeight*.91+16<=identityBox.y,'the privacy mark and its note stay clear of the name at '+width);
@@ -590,14 +590,14 @@ try{
      if(kind==='card') assert.ok(await portrait.evaluate(node=>{
        const card=node.closest('.df-recommendation'), photo=node.getBoundingClientRect();
        const name=card.querySelector('.df-identity-line h2').getBoundingClientRect();
-       // UIKit draws the protected photo above the page, so every word sits below it.
-       return name.top>=photo.bottom-1 && card.querySelector('.df-card-copy').getBoundingClientRect().top>=name.bottom-1;
-     }),'the name, Luna\'s line and the way in sit below the native image');
+       return name.left>=photo.left-1 && name.right<=photo.right+1 && name.bottom<=photo.bottom+1 &&
+         card.querySelector('.df-card-copy').getBoundingClientRect().top>=photo.bottom-1;
+     }),'the name sits on the native image, with the bio and actions below it');
    }
    assert.equal(await page.locator(container+' :is(img[src*="/portraits/"],.nf-avatar-portrait)').count(),0);
  }
  await verifyProtectedSources('card','.df-portrait-media');
- await page.getByRole('group',{name:'ترتيب الملفات'}).getByRole('button',{name:'جميع الملفات'}).click();
+ await page.getByRole('button',{name:'جميع الملفات'}).click();
  await verifyProtectedSources('row','.dr-row-image');
  assert.deepEqual(await page.evaluate(()=>[...window.__uncoveredSealTiers]),[],'row portraits carry no seal for the native overlay to cut around');
  assert.ok(await page.locator('.dr-person-row').evaluateAll(rows=>rows.every(row=>{

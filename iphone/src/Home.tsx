@@ -28,7 +28,7 @@ import { Brand } from "./Brand";
 import { FitDetails } from "./compatibility/FitDetails";
 import { useDevicePreferences, useSystemReducedMotion } from "./settings/preferences";
 import "./home.css";
-import { fitTabSwitch, prepareTabFit } from "./mobile/tabFit";
+import { glideTabSwitch } from "./mobile/tabGlide";
 import { useRelationshipCounts } from './community/useRelationshipCounts';
 import { feedback } from './feedback/haptics';
 
@@ -219,7 +219,6 @@ export function MemberTabs({
   const device = useDevicePreferences();
   const systemReduced = useSystemReducedMotion();
   const reduced = systemReduced || device.value.reducedMotion;
-  useEffect(() => { if (!reduced) prepareTabFit(); }, [reduced]);
   useLayoutEffect(() => {
     const origin = tabGlide;
     tabGlide = null;
@@ -286,7 +285,7 @@ export function MemberTabs({
               tabGlide = box && !reduced ? {
                 target: id, center: box.left + box.width / 2, started: performance.now(),
               } : null;
-              if (open) fitTabSwitch(event.currentTarget, open, reduced);
+              if (open) glideTabSwitch(event.currentTarget, open, reduced);
             }}>{label}</button>;
       })}
     </nav></>

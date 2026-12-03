@@ -1,6 +1,6 @@
 import { FeatureOverview, overviewSeen, rememberOverview } from './help/FeatureOverview';
 import memberAr from './member-copy.ts';
-import { tabFitCommitting } from './mobile/tabFit';
+import { tabGlideCommitting } from './mobile/tabGlide';
 import {MembershipAccess} from './membership/access';
 import { finalizeStagedPortrait, finalizePortraitStage, pendingPortraitStage } from './photos/stagedPortrait';
 import type { SignupVerification } from './auth/registrationDevice';
@@ -525,8 +525,8 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
     pendingScroll.current = remembered(tab(next)) ? tabScroll.current.get(tab(next)) ?? 0 : 0;
     const from = memberNavigationOrder[view], to = memberNavigationOrder[next];
     routeDirection.current = memberAccess && from !== undefined && to !== undefined ? Math.sign(to - from) : 0;
-    // The tab fit replaces the screen itself: no exit before it and no glide inside it.
-    const fitted = tabFitCommitting();
+    // The tab glide moves the screen itself: no exit before it and no entrance inside it.
+    const fitted = tabGlideCommitting();
     if (fitted) routeDirection.current = 0;
     const commit = () => {
       navigationVersion.current++;

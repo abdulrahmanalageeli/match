@@ -427,20 +427,18 @@ async function checkGiftReceipt(){
    assert.equal(await page.evaluate(()=>window.__interruptedExit),true,'the tab exit animation was interrupted');
   }
   const nav=page.getByRole('navigation',{name:'التنقل الرئيسي'});
-  // With the tab fit the new screen arrives as two halves: no exit, no glide.
-  await page.evaluate(()=>Promise.all(['him','her'].map(side=>{const image=new Image();image.src='/brand/wudayn-fit-'+side+'.webp';return image.decode();})));
-  await page.waitForTimeout(300);
-  await page.evaluate(()=>{window.__fitMotion=[];document.addEventListener('click',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    window.__fitMotion.push(document.documentElement.hasAttribute('data-nf-tab-fit'),
+  // With the tab glide the new screen slides in itself: no separate exit and no entrance.
+  await page.evaluate(()=>{window.__glideMotion=[];document.addEventListener('click',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    window.__glideMotion.push(document.documentElement.hasAttribute('data-nf-tab-glide'),
       document.getAnimations().some(animation=>animation.effect?.getKeyframes().some(frame=>/\.992|translate3d\(-?18px/.test(frame.transform||''))));})),{once:true});});
   await nav.getByRole('button',{name:'الإشعارات',exact:true}).tap();
-  await page.waitForFunction(()=>window.__fitMotion.length===2&&!document.documentElement.hasAttribute('data-nf-tab-fit'));
-  assert.deepEqual(await page.evaluate(()=>window.__fitMotion),[true,false],'the fit replaces the directional exit and glide');
+  await page.waitForFunction(()=>window.__glideMotion.length===2&&!document.documentElement.hasAttribute('data-nf-tab-glide'));
+  assert.deepEqual(await page.evaluate(()=>window.__glideMotion),[true,false],'the tab glide replaces the exit and entrance');
   await page.getByRole('heading',{name:'الإشعارات',exact:true}).waitFor();
   await nav.getByRole('button',{name:'استكشف',exact:true}).tap();
-  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-nf-tab-fit'));
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-nf-tab-glide'));
   await directory.waitFor();
-  // Where the fit cannot run, the directional exit remains, and it survives interruption.
+  // Where the tab glide cannot run, the directional exit remains, and it survives interruption.
   await page.evaluate(()=>{CSS.supports=()=>false;});
   await interruptExit('cancel',nav.getByRole('button',{name:'الإشعارات',exact:true}));
   await page.getByRole('heading',{name:'الإشعارات',exact:true}).waitFor();

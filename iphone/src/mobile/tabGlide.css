@@ -1,0 +1,6 @@
+/* Tab glide: a still, inert copy of the old screen recedes while the new one slides in. */
+.nf-tab-glide-layer { position: fixed !important; inset: 0 !important; margin: 0 !important; padding: 0 !important;
+  min-height: 0 !important; overflow: hidden !important; pointer-events: none; contain: strict;
+  background: none !important; box-shadow: none !important; }
+.nf-tab-glide-layer::before, .nf-tab-glide-layer::after { content: none !important; }
+.nf-tab-glide-layer > .nf-tab-glide-page { position: absolute; margin: 0; }

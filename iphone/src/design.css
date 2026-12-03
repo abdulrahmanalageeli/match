@@ -71,6 +71,9 @@
   :root, :root:has(.phone-app > :is(.wd-welcome, .wd-paywall, .wd-gift-page)), .pg-lightbox { scrollbar-color: auto; }
 }
 body { margin: 0; -webkit-font-smoothing: antialiased; }
+/* The phone app never scrolls sideways. Off-screen tab-glide content or a focused
+   visually-hidden heading must not drag the page (and its fixed tab bar) left. */
+html, body { overflow-x: clip; }
 body:has(.phone-app > :is(.app-screen, .flow-frame, .wd-welcome))::before {
   content: "";
   position: fixed;

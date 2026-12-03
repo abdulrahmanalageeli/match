@@ -168,3 +168,13 @@
 .phone-app .cm-bar-heading h1 { margin: 0; color: var(--ink); font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; outline: none; }
 .phone-app .cm-bar-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; white-space: nowrap;
   background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--accent); font-size: .72rem; font-weight: 700; line-height: 1; }
+/* Narrow phones (320): keep the bar title and its chip inside the bar. */
+.phone-app .cm-bar-chip { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px) {
+  .phone-app :is(.cm-shell .cm-header, .st-top) > .cm-bar-heading { margin-inline-start: 10px; padding-inline-start: 10px; gap: 6px; }
+  .phone-app .cm-bar-heading h1 { font-size: 18px; }
+  .phone-app :is(.cm-shell .cm-header, .st-top):has(> .cm-bar-heading) .nisfayn-brand-symbol { width: 28px; height: 33px; }
+  .phone-app :is(.cm-shell .cm-header, .st-top):has(> .cm-bar-heading) .wudayn-wordmark-ar { font-size: 21px; }
+  .phone-app :is(.cm-shell .cm-header, .st-top):has(> .cm-bar-heading) .wudayn-wordmark-en { font-size: 7px; }
+  .phone-app .cm-bar-chip { padding: 0 7px; font-size: .66rem; }
+}

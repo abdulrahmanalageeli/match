@@ -28,6 +28,7 @@ import { Brand } from "./Brand";
 import { FitDetails } from "./compatibility/FitDetails";
 import { useDevicePreferences, useSystemReducedMotion } from "./settings/preferences";
 import "./home.css";
+import { fitTabSwitch, prepareTabFit } from "./mobile/tabFit";
 import { useRelationshipCounts } from './community/useRelationshipCounts';
 import { feedback } from './feedback/haptics';
 
@@ -218,6 +219,7 @@ export function MemberTabs({
   const device = useDevicePreferences();
   const systemReduced = useSystemReducedMotion();
   const reduced = systemReduced || device.value.reducedMotion;
+  useEffect(() => { if (!reduced) prepareTabFit(); }, [reduced]);
   useLayoutEffect(() => {
     const origin = tabGlide;
     tabGlide = null;
@@ -278,13 +280,13 @@ export function MemberTabs({
         return active === id
           ? <button className="mi-tab mi-tab-active" key={id} data-tab={id} type="button" aria-current="page"
               onClick={() => { feedback('selection'); reselectTab(reduced); }}>{label}</button>
-          : <button className="mi-tab" key={id} data-tab={id} type="button" onClick={() => {
+          : <button className="mi-tab" key={id} data-tab={id} type="button" onClick={event => {
               feedback('selection');
               const box = marker.current?.getBoundingClientRect();
               tabGlide = box && !reduced ? {
                 target: id, center: box.left + box.width / 2, started: performance.now(),
               } : null;
-              open?.();
+              if (open) fitTabSwitch(event.currentTarget, open, reduced);
             }}>{label}</button>;
       })}
     </nav></>

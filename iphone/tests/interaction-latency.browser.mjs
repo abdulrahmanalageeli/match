@@ -173,14 +173,17 @@ try {
   console.log('Measured directory to profile');
   for(let i=0;i<=count;i++){
     const tab=i%2?'inbox':'chats', view=i%2?'.cm-notifications-view':'.cm-conversations-view';
+    // The tab fit covers the page with two snapshots; sample the next tap from a settled page.
+    await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-nf-tab-fit'));
     await release(page.locator('button[data-tab="'+tab+'"]'),[{metric:'tabSwitch',selector:view,other:'[data-tab="'+tab+'"][aria-current=page]'}],i>0);
   }
   const strip=page.locator('.mi-tabbar');
   await strip.evaluate(el=>{window.__edgeDock=el;window.__edgeDockY=el.getBoundingClientRect().top;});
-  for(const id of ['home','chats','inbox','discover']) {
-    const pt=await point(page.locator('button[data-tab="'+id+'"]'));
-    await page.touchscreen.tap(pt.x,pt.y);
-  }
+  await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-nf-tab-fit'));
+  // Taps that arrive while the fit is playing end it and are delivered where they landed.
+  const burst=[];
+  for(const id of ['home','chats','inbox','discover']) burst.push(await point(page.locator('button[data-tab="'+id+'"]')));
+  for(const pt of burst) await page.touchscreen.tap(pt.x,pt.y);
   await page.waitForTimeout(550);
   interruptions.rapidTabRetarget=await strip.evaluate(el=>({finalTab:el.querySelector('[aria-current=page]')?.dataset.tab,
     sameDock:el===window.__edgeDock,verticalDrift:Math.abs(el.getBoundingClientRect().top-window.__edgeDockY),

@@ -1,5 +1,6 @@
 import { FeatureOverview, overviewSeen, rememberOverview } from './help/FeatureOverview';
 import memberAr from './member-copy.ts';
+import { tabFitCommitting } from './mobile/tabFit';
 import {MembershipAccess} from './membership/access';
 import { finalizeStagedPortrait, finalizePortraitStage, pendingPortraitStage } from './photos/stagedPortrait';
 import type { SignupVerification } from './auth/registrationDevice';
@@ -524,6 +525,9 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
     pendingScroll.current = remembered(tab(next)) ? tabScroll.current.get(tab(next)) ?? 0 : 0;
     const from = memberNavigationOrder[view], to = memberNavigationOrder[next];
     routeDirection.current = memberAccess && from !== undefined && to !== undefined ? Math.sign(to - from) : 0;
+    // The tab fit replaces the screen itself: no exit before it and no glide inside it.
+    const fitted = tabFitCommitting();
+    if (fitted) routeDirection.current = 0;
     const commit = () => {
       navigationVersion.current++;
       setFromIntake(false);
@@ -535,7 +539,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
     const content = page?.querySelector<HTMLElement>(':scope > .screen-content, :scope > .flow-body, :scope > .cm-view') ?? page;
     const reduced = document.hidden || document.documentElement.dataset.nfMotion === 'reduced' ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (interrupted || fromNotification || !memberAccess || !routeDirection.current || !content?.animate || reduced) { commit(); return; }
+    if (interrupted || fromNotification || fitted || !memberAccess || !routeDirection.current || !content?.animate || reduced) { commit(); return; }
     const x = routeDirection.current * 10;
     const duration = 95;
     const navigationOwner = tokenRef.current;

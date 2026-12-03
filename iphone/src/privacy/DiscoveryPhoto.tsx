@@ -83,11 +83,12 @@ if (typeof window !== 'undefined') window.addEventListener('wudayn:privacy-cover
 // Keep at most a short strip on either side of the viewport warm during a flick.
 const preloadDistance = 240;
 const covers = '.mi-tabbar, .wd-tier-change, [role="alertdialog"], .mp-navigation, .mp-sections';
+// Native portraits sit above the page and cannot be shaped by the tab fit, so they wait for it.
 function visibleCoverRects() {
   const root = document.documentElement;
   const scope = root.dataset.captureScope;
   if ((scope !== 'discovery' && scope !== 'member-profile') || document.hidden ||
-      root.matches('[data-portrait-pending],[data-capture-pending],[data-capture-hidden],[data-capture-native-hidden]') ||
+      root.matches('[data-portrait-pending],[data-capture-pending],[data-capture-hidden],[data-capture-native-hidden],[data-nf-tab-fit]') ||
       document.querySelector('dialog[open],[aria-modal="true"]:not([hidden])') ||
       (window.visualViewport?.scale ?? 1) !== 1) return null;
   const rects: DOMRect[] = [];
@@ -165,7 +166,7 @@ function watch(node: HTMLElement, update: Update) {
     layout.observe(document.body);
     const changes = new MutationObserver(schedule);
     changes.observe(document.documentElement, {subtree: true, childList: true, attributes: true,
-      attributeFilter: ['class','open','hidden','style','data-capture-scope','data-capture-hidden','data-capture-native-hidden','data-capture-pending','data-portrait-pending']});
+      attributeFilter: ['class','open','hidden','style','data-capture-scope','data-capture-hidden','data-capture-native-hidden','data-capture-pending','data-portrait-pending','data-nf-tab-fit']});
     document.addEventListener('scroll', schedule, true);
     document.addEventListener('transitionrun', moving);
     document.addEventListener('animationstart', moving);

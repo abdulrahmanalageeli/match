@@ -217,6 +217,7 @@ begin
  return null;
 end $$;
 create trigger members_clear_safety_hold after update of paused on marriage.members for each row execute function marriage.clear_safety_hold();
+revoke all on function marriage.minor_report_reason(text),marriage.block_held_deletion(),marriage.report_follow_up(),marriage.support_follow_up(),marriage.clear_safety_hold() from public,anon,authenticated;
 
 -- --------------------------------------------------------- staff inbox
 create function marriage.staff_alerts_rpc(action text,payload jsonb) returns jsonb

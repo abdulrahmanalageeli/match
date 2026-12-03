@@ -158,6 +158,13 @@
 }
 html[data-nf-motion=reduced] :is(.wi-dialog.wi-dialog[open] .wi-hybrid[data-composed], .nf-session-fallback .wi-hybrid.wi-hybrid) :is(.wi-hybrid-option, .wi-hybrid-option-mark) { transition: none; }
 
+/* The header's help: in Luna's light screens the emblem stands as a plain control, matching the back arrow
+   opposite it, instead of a glowing turning ring above Luna's own mark. Same 44pt target, same label. */
+.wi-dialog.wi-dialog[data-registration]:not([data-night]) .nf-help-logo { inline-size: 44px; block-size: 44px; border-radius: 12px; }
+.wi-dialog.wi-dialog[data-registration]:not([data-night]) .nf-help-logo > i { display: none; }
+.wi-dialog.wi-dialog[data-registration]:not([data-night]) .nf-help-logo img { inline-size: 20px; block-size: 23px; }
+.wi-dialog.wi-dialog[data-registration]:not([data-night]) .nf-help-logo:active { transform: none; background: var(--l-fill); }
+
 /* The header names Luna's part beside the stage: «جلسة التوافق · قصتك». */
 .wi-dialog.wi-dialog[data-registration] .wd-step-caption:has(> .wd-step-name) { justify-content: flex-start; gap: 6px; }
 .wi-dialog.wi-dialog[data-registration] .wd-step-caption > .wd-step-name { display: inline-flex; align-items: center; gap: 6px; color: var(--l-wine); font-weight: 650; }

@@ -10,7 +10,11 @@ import UIKit
 final class WudaynDemoMediaPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "WudaynDemoMediaPlugin"
     let jsName = "WudaynDemoMedia"
-    let pluginMethods = ["inspectPhoto", "transcribe", "speak"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "inspectPhoto", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "transcribe", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise)
+    ]
     private var recording: AVSpeechSynthesizer?
     private var recognition: SFSpeechRecognitionTask?
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("wudayn-demo-replies", isDirectory: true)

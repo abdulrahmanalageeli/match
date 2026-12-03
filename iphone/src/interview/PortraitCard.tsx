@@ -130,8 +130,8 @@ export function PortraitCard({ lines, total, gender, onEdit, disabled = false, c
         <ChevronDown size={16} aria-hidden="true"/>
       </span>
       {lines.length ? <span className="wi-portrait-lines" aria-hidden="true">
-        {lines.slice(0, 1).map(line => <Line key={line.field.id} line={line} partnerWord={partnerWord} fresh={line.field.id === fresh}/>)}
-      </span> : <span className="wi-portrait-empty" aria-hidden="true">هنا تتشكّل صورتك، من إجاباتك أنت.</span>}
+        {lines.slice(0, 2).map(line => <Line key={line.field.id} line={line} partnerWord={partnerWord} fresh={line.field.id === fresh}/>)}
+      </span> : <span className="wi-portrait-empty" aria-hidden="true">هنا تتشكّل صورتك، من إجاباتك أنت.<small>كل إجابة تختارها تنضاف هنا، وتقدر تعدّلها متى ما تبي.</small></span>}
     </button>, host)}
     {open && <Sheet title="لوحتك" className="wi-context-sheet wi-portrait-sheet" localBack swipeToDismiss onClose={() => setOpen(false)}>
       <p className="wi-portrait-sheet-lead">من {number.format(lines.length)} إجابة اخترتها. اضغط أي سطر لتعدّله.</p>

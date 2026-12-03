@@ -67,6 +67,15 @@
 
 /* Short screens keep the card to a single line of text. */
 @media (max-height: 700px) { .wi-portrait-line strong { -webkit-line-clamp: 1; } }
+/* Tall screens: the card shows the two newest answers (the second quieter, under a hairline) and, while
+   empty, says what will gather here. Everywhere else it stays one answer. */
+.wi-portrait-card .wi-portrait-line + .wi-portrait-line, .wi-portrait-empty > small { display: none; }
+@media (min-height: 800px) {
+  .wi-portrait-card .wi-portrait-line + .wi-portrait-line { display: grid; padding-block-start: 9px; border-block-start: 1px solid #ffffff1f; opacity: .78; }
+  .wi-portrait-card .wi-portrait-line + .wi-portrait-line strong { -webkit-line-clamp: 1; }
+  .wi-portrait-empty > small { display: block; margin-block-start: 4px; font-size: .8125rem; line-height: 1.6; opacity: .82; }
+  :is(dialog, body):has(> .wi-portrait-card .wi-portrait-line + .wi-portrait-line) .wi-hybrid { padding-block-end: 188px; }
+}
 /* The questions scroll clear of the card. */
 :is(dialog, body):has(> .wi-portrait-card) .wi-hybrid { padding-block-end: 132px; }
 /* Anything scrolled into view (focus, an edited answer) stops above the card. */

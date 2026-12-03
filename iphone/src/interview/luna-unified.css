@@ -84,8 +84,8 @@
   .wi-dialog.wi-dialog[open] .wi-card-session { display: flex; flex-direction: column; min-block-size: 100%; }
   .wi-dialog.wi-dialog[open] .wi-card-session > .wi-hybrid[data-composed] { flex: 1 0 auto; display: flex; flex-direction: column; }
   .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] > .wi-hybrid-stage { flex: 1 0 auto; display: flex; flex-direction: column; }
-  /* Two parts of the spare space above the question, three below: centred, but still close to what Luna said. */
-  .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] > .wi-hybrid-stage::before { content: ''; order: 0; flex: 2 1 0; }
+  /* What space is left goes mostly below: one part above the question, three below, so it stays with what Luna said. */
+  .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] > .wi-hybrid-stage::before { content: ''; order: 0; flex: 1 1 0; }
   .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] > .wi-hybrid-stage::after { content: ''; order: 1; flex: 3 1 0; }
   .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] > .wi-hybrid-stage > :is(.wi-hybrid-recorded, .wi-luna-says) { order: -1; }
   /* Outside registration the stage keeps its grid (the topic title shares a row with «السابق»); the whole group centres, a little high. */
@@ -136,6 +136,20 @@
 .wi-dialog.wi-dialog[open] .wi-portrait-card {
   background-image: radial-gradient(circle, #ffe9f02e 1px, transparent 1.4px), radial-gradient(circle, #ffd7e31f .8px, transparent 1.2px), linear-gradient(180deg, #6a2140 0%, #571832 100%);
   background-size: 73px 59px, 41px 37px, auto; background-position: 11px 7px, 29px 21px, 0 0;
+}
+
+/* Tall screens (800pt and up): the same scene at the size of the screen. A larger question, taller rows and
+   more air between them, so the page is composed for this height instead of floating on it. */
+@media (min-height: 800px) {
+  .wi-dialog.wi-dialog[data-registration] .wi-luna-says { margin-block: 4px 0; padding-block-end: 22px; }
+  .wi-dialog.wi-dialog[data-registration] .wi-luna-says-text { font-size: 1.0625rem; line-height: 1.8; }
+  .wi-dialog.wi-dialog[open] .wi-hybrid[data-composed] .wi-field-side.wi-field-side { font-size: .875rem; margin-block-end: 6px; }
+  .wi-dialog.wi-dialog[open] .wi-hybrid[data-composed] .wi-hybrid-field > legend { margin-block-end: 20px; font-size: clamp(1.5rem, 2.9vh, 1.6875rem); line-height: 1.42; }
+  .wi-dialog.wi-dialog[open] .wi-hybrid[data-composed] .wi-hybrid-options.wi-hybrid-options { gap: 12px; }
+  .wi-dialog.wi-dialog[open] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option {
+    min-block-size: clamp(60px, 7.4vh, 70px); padding-inline: 20px; border-radius: 20px; font-size: 1.125rem;
+  }
+  .wi-dialog.wi-dialog[open] .wi-hybrid[data-composed] .wi-card-help { margin-block-start: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -202,6 +216,7 @@ html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-chat > .wi-co
   .wi-dialog.wi-dialog[open] .wi-portrait-card :is(.wi-portrait-lines, .wi-portrait-empty) { grid-column: 2; grid-row: 1; min-inline-size: 0; }
   .wi-dialog.wi-dialog[open] .wi-portrait-card .wi-portrait-empty { font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wi-dialog.wi-dialog[open] .wi-portrait-card .wi-portrait-line { display: flex; align-items: center; gap: 6px; }
+  .wi-dialog.wi-dialog[open] .wi-portrait-card .wi-portrait-line + .wi-portrait-line { display: none; }
   .wi-dialog.wi-dialog[open] .wi-portrait-card .wi-portrait-line small { display: none; }
   .wi-dialog.wi-dialog[open] .wi-portrait-card .wi-portrait-line[data-fresh] small { display: inline-flex; flex: none; font-size: 0; }
   .wi-dialog.wi-dialog[open] .wi-portrait-card .wi-portrait-line[data-fresh] small em { font-size: .6875rem; }

@@ -83,8 +83,9 @@ const planning = {field:'behavior',kind:'prefer',label:'التخطيط من بد
 test('introversion and charisma can match two indirect observations in real demo bios',()=>{
   const introversion={field:'trait',kind:'must',terms:['introversion'],label:'الانطوائية'};
   const charisma={field:'trait',kind:'must',terms:['charisma'],label:'الكاريزما'};
-  const amal=personas.find(person=>person.id==='wp04');
-  const abdulmajeed=personas.find(person=>person.id==='p15');
+  // Sentences from earlier demo bios: the logic is under test, not today's demo wording.
+  const amal={bio:'معلمة ابتدائي بالرياض. أحب البيت والجمعة الصغيرة مع أهلي. أفضل التعارف عن طريق الأهل من البداية.'};
+  const abdulmajeed={bio:'لي محل جوالات في الطائف، وأغلب صوري لإصلاحات محد مهتم يشوفها غيري. أحب اللمة وأطول السالفة إذا ضحك اللي قدامي. أحاول أخلي يوم بالأسبوع ما آخذ فيه شغل للبيت.'};
   const introReason=behaviorReasons({bio:amal.bio},[introversion]);
   const charismaReason=behaviorReasons({bio:abdulmajeed.bio},[charisma]);
   assert.match(introReason[0],/قد يناسب وصفك.*أحب البيت والجمعة الصغيرة مع أهلي/u);
@@ -125,14 +126,14 @@ test('an activity can be grounded in an actual demo bio even when the matching l
   assert.ok(!photographer.bio.includes('التصوير'));
   const card={bio:photographer.bio,interests:[]};
   assert.equal(profilePreferenceScore(card,[photography]),0);
-  assert.match(behaviorReasons(card,[photography]).join(' '),/أصور بيوت جدة القديمة/);
+  assert.match(behaviorReasons(card,[photography]).join(' '),/أصور البيوت القديمة/);
 
   const reader=personas.find(person=>person.id==='p10');
   const preferred=[activity('القراءة'),activity('المشي')];
   assert.equal(profilePreferenceScore({bio:reader.bio},preferred),2);
   assert.match(behaviorReasons({bio:reader.bio},preferred).join(' '),/أحب كتب التاريخ.*أمشي بعد العشا/);
   const novelReader=personas.find(person=>person.id==='wp01');
-  assert.match(behaviorReasons({bio:novelReader.bio},preferred).join(' '),/أقرأ آخر سطر من الرواية/);
+  assert.match(behaviorReasons({bio:novelReader.bio},preferred).join(' '),/أحب الروايات/);
 });
 
 test('an activity needs a published choice or affirmative self-evidence',()=>{
@@ -164,7 +165,7 @@ test('a direct first-person denial overrides only the contradicted activity',()=
 });
 
 test('bio behavior and selected activities combine with structured preferences on the same eligible card',async()=>{
-  const saud=personas.find(person=>person.id==='p02');
+  const saud={bio:'مهندس مدني بالرياض. أحب أرتب أموري من بدري، والجمعة عادة غدا عند الوالدة.'};
   const cooking=activity('الطبخ');
   const smoking={field:'smoking',kind:'must',terms:['never']};
   const language={field:'language',kind:'prefer',terms:['العربية']};

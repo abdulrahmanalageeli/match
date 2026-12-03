@@ -247,8 +247,10 @@ test('one Luna result combines a demo bio with a published interest while SQL ap
   const city={kind:'must',field:'city',label:'الرياض',terms:['الرياض']};
   const planning={kind:'prefer',field:'behavior',label:'يرتب أموره من بدري',terms:['أخطط من بدري']};
   const cooking={kind:'prefer',field:'activity',label:'الطبخ',terms:['الطبخ']};
-  const saud=personas.find(person=>person.id==='p02');
-  assert.ok(saud.interests.includes('cooking'));
+  const listed=personas.find(person=>person.id==='p02');
+  assert.ok(listed.interests.includes('cooking'));
+  // An earlier demo bio sentence keeps the grounding under test as the demo wording changes.
+  const saud={...listed,bio:'مهندس مدني بالرياض. أحب أرتب أموري من بدري، والجمعة عادة غدا عند الوالدة.'};
   const profile={id:saud.id,alias:saud.name,bio:saud.bio,city:saud.city,interests:['المشي','الطبخ']};
   const planningOnly={...profile,id:'bio-only',interests:[],valuesStatement:planning.terms[0]};
   const cookingOnly={...profile,id:'interest-only',bio:'وما أحب أرتب أموري من بدري.'};

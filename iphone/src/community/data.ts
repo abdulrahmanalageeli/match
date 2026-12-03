@@ -735,11 +735,16 @@ function validatePortraitReveal(blur: number, reveal?: { policy: PortraitRevealP
 export function demoCommunity(viewer: () => Profile, seedConnections = true, simulationOptions: DemoSimulationOptions = {}, readDirectory?: ReadDemoDirectory): CommunitySource & { simulation: DemoSimulationController; ownsConnection: (id: string) => boolean; exclusiveConnection: () => string | null; retireOtherConnections: () => void } {
   // Each simulator has its own projection. Only connected sessions consult staff policy.
   // Load saved records against the canonical roster before filtering visibility.
-  let examples = demoPeople, refreshAt = 0, refreshing: Promise<void> | undefined;
+  let examples = demoPeople, refreshAt = 0, refreshing: Promise<void> | undefined, policyRead = false;
   const pausedPersonas = new Set<string>();
   function available(id: string) {
     if (!readDirectory) return true;
-    if (Date.now() >= refreshAt) { void syncDirectory(); return false; }
+    if (Date.now() >= refreshAt) {
+      void syncDirectory();
+      // Until staff policy has been read once, nobody from the roster shows. After that a
+      // routine refresh keeps the last known roster, so an open chat never blinks away.
+      if (!policyRead) return false;
+    }
     return examples.some(row => row.id === id);
   }
   function syncDirectory(force=false): Promise<void> | undefined {
@@ -756,14 +761,14 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
         return [{ ...person, alias: entry.displayName ?? person.alias, bio: entry.bio ?? person.bio,
           profession: entry.profession ?? person.profession, occupation: entry.profession ?? person.occupation }];
       });
-      refreshAt = Date.now() + 15000;
+      refreshAt = Date.now() + 15000; policyRead = true;
       for (const record of records) {
         const entry = state[record.peer];
         if (record.status !== 'closed' && entry?.available === false && !entry.canChat) closeRecord(record, false);
       }
     }).catch(() => {
       // Keep saved conversations in storage. Omit simulator profiles until the policy can be read.
-      examples = []; refreshAt = Date.now() + 3000;
+      examples = []; refreshAt = Date.now() + 3000; policyRead = false;
     }).finally(() => { refreshing = undefined; });
     return refreshing;
   }

@@ -211,7 +211,7 @@ try {
   assert.match(await profilePortrait.evaluate(node=>getComputedStyle(node).backgroundImage), /wudayn-privacy-profile/);
   assert.equal(await page.locator('.mp-portrait img, .mp-portrait svg').count(), 0);
   assert.equal(await name.locator('span').evaluate(node=>getComputedStyle(node).visibility), 'hidden');
-  const gallery = page.getByRole('button',{name:'تكبير الصورة 1'});
+  const gallery = page.getByRole('button',{name:'تكبير الصورة ١'});
   await gallery.locator('.wd-private-portrait[data-portrait-state="ready"]').waitFor();
   assert.equal(await gallery.locator('img').count(), 0);
   await page.keyboard.press('PrintScreen');

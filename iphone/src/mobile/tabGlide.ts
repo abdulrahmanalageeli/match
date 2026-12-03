@@ -23,7 +23,15 @@ const currentPage = () =>
    an element with the page shell's classes, so every style that applies to the page applies
    to the copy too. A plain element, so the app's own queries for <main> never find it. */
 function copyOf(page: HTMLElement, background: string) {
+  // Read everything from the live page first, while its layout is still clean: reading after
+  // the copy is in the document forces a full layout of both, once per element.
   const box = page.getBoundingClientRect();
+  const sources = page.querySelectorAll('*'), keep: [number, number, number][] = [], drawings: [number, HTMLCanvasElement][] = [];
+  for (let index = 0; index < sources.length; index++) {
+    const source = sources[index];
+    if (source.scrollLeft || source.scrollTop) keep.push([index, source.scrollLeft, source.scrollTop]);
+    if (source instanceof HTMLCanvasElement && source.width && source.height) drawings.push([index, source]);
+  }
   const shell = page.parentElement!;
   const layer = document.createElement('div');
   layer.className = shell.className;
@@ -32,6 +40,8 @@ function copyOf(page: HTMLElement, background: string) {
   layer.inert = true;
   layer.style.zIndex = '1';
   const copy = page.cloneNode(true) as HTMLElement;
+  // Matched element by element with the page, before media is taken out of the copy.
+  const targets = keep.length || drawings.length ? copy.querySelectorAll('*') : null;
   copy.classList.add('nf-tab-glide-page');
   for (const element of [copy, ...copy.querySelectorAll<HTMLElement>('[id]')]) element.removeAttribute('id');
   for (const element of copy.querySelectorAll('video,audio,iframe')) element.remove();
@@ -39,12 +49,11 @@ function copyOf(page: HTMLElement, background: string) {
   layer.append(copy);
   shell.after(layer);
   // Horizontal rails and inner lists keep their scroll position; canvases keep their drawing.
-  const from = page.querySelectorAll('*'), to = copy.querySelectorAll('*');
-  for (let index = 0; index < from.length && index < to.length; index++) {
-    const source = from[index], target = to[index];
-    if (source.scrollLeft || source.scrollTop) { target.scrollLeft = source.scrollLeft; target.scrollTop = source.scrollTop; }
-    if (source instanceof HTMLCanvasElement && target instanceof HTMLCanvasElement && source.width && source.height) {
-      try { target.getContext('2d')?.drawImage(source, 0, 0); } catch { /* A tainted canvas stays blank. */ }
+  if (targets && targets.length === sources.length) {
+    for (const [index, left, top] of keep) { targets[index].scrollLeft = left; targets[index].scrollTop = top; }
+    for (const [index, source] of drawings) {
+      const target = targets[index];
+      if (target instanceof HTMLCanvasElement) try { target.getContext('2d')?.drawImage(source, 0, 0); } catch { /* A tainted canvas stays blank. */ }
     }
   }
   return { layer, copy };
@@ -86,18 +95,31 @@ export function glideTabSwitch(tab: HTMLElement, navigate: () => void, reduced: 
   if (!page || page === before) { old.layer.remove(); delete root.dataset.nfTabGlide; return; }
   // The page's own entrances (fades, rises) would fight the slide: it arrives settled.
   const mine = new Set<Animation>();
+  // The document's list of running animations, not a walk of the whole page: its cost follows
+  // how many animations run, not how big the tab is.
   const settleEntrances = () => {
-    for (const animation of page.getAnimations({ subtree: true })) {
+    for (const animation of document.getAnimations()) {
       if (mine.has(animation)) continue;
+      const target = (animation.effect as KeyframeEffect | null)?.target;
+      if (!target || !page.contains(target)) continue;
       const timing = animation.effect?.getComputedTiming();
       if (timing && Number.isFinite(timing.endTime) && (timing.endTime as number) < 4000) animation.finish();
     }
   };
   settleEntrances();
   // Tabs that fill in a little later start their entrances later; keep them settled throughout.
-  let settling = 0;
-  const keepSettled = () => { if (running !== end) return; settleEntrances(); settling = requestAnimationFrame(keepSettled); };
+  // A sweep forces a style pass, so it runs once more on the first frame and then only on a frame
+  // after new content has appeared in the tab, not on every frame of the slide.
+  let settling = 0, frame = 0, grew = false;
+  const keepSettled = () => {
+    if (running !== end) return;
+    frame++;
+    if (grew || frame === 1) { grew = false; settleEntrances(); }
+    settling = requestAnimationFrame(keepSettled);
+  };
   settling = requestAnimationFrame(keepSettled);
+  const growth = new MutationObserver(() => { grew = true; });
+  growth.observe(page, { childList: true, subtree: true });
   const shell = page.parentElement!;
   const saved = { position: page.style.position, zIndex: page.style.zIndex, overflow: shell.style.overflowX };
   Object.assign(page.style, { position: 'relative', zIndex: '3' });
@@ -160,6 +182,7 @@ export function glideTabSwitch(tab: HTMLElement, navigate: () => void, reduced: 
     delete root.dataset.nfTabGlide;
     replaced.disconnect();
     added.disconnect();
+    growth.disconnect();
     root.removeEventListener('pointerdown', end, true);
     document.removeEventListener('visibilitychange', covered);
     window.removeEventListener('pagehide', end);

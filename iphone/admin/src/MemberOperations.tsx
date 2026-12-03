@@ -51,7 +51,8 @@ export function MemberOperations({initialMemberId,demo=false,openProfile}:{initi
       const term=query.trim().toLowerCase(), lookupDemo=isDiscoveryId(term);
       const [live,states]=await Promise.all([
         lookupDemo ? Promise.resolve([]) : inspect<NonNullable<typeof hits>>('lookup',{query:query.trim()}),
-        call<DiscoveryState>('wudayn_admin_demo_directory'),
+        // Fictional profiles are a bonus to the search: if they cannot load, real members still come back.
+        call<DiscoveryState>('wudayn_admin_demo_directory').catch(() => ({} as DiscoveryState)),
       ]);
       const demos=discoveryRoster(states).filter(row=>lookupDemo?row.memberId===term:row.displayName.includes(term))
         .map(row=>({id:row.memberId,label:row.displayName,status:'حساب تجريبي'}));

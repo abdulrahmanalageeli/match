@@ -54,14 +54,15 @@ const member: FamilyRequest = async (action, payload = {}) => {
 };
 
 function Fixture() {
-  const [, setTick] = useState(0);
+  const [, setTick] = useState(0), [exited, setExited] = useState(false);
   const source = useMemo(() => ({ ...demoCommunity(() => demoProfile), family: member, familyTestMode: true }), []);
   const bump = () => setTick(value => value + 1);
   const controls = <nav className="qa-controls" aria-label="أدوات الاختبار المحلي" style={{ display: 'flex', gap: 6, justifyContent: 'center', padding: 4, fontSize: 11, background: '#f4ecee' }}>
     <button onClick={() => { const next = world.invites.shift(); if (next) { world.myFamily.push(seat(crypto.randomUUID(), next.relationship === 'mother' ? 'أم فهد' : 'أبو فهد', next.relationship)); bump(); } }}>انضمام قريب مدعو</button>
     <button onClick={() => { world.peerInvited = true; world.peerFamily.push(seat(crypto.randomUUID(), 'أم سارة', 'mother')); bump(); }}>دعوة من الطرف الآخر</button>
   </nav>;
+  if (exited) return <p role="status">تمت العودة من جسر الأهل</p>;
   if (params.get('as') === 'relative') return <GuardianPortal inviteToken={preset === 'invite' || preset === 'used' ? token : undefined} onExit={() => {}}/>;
-  return <>{params.has('controls') && controls}<FamilyBridgePanel source={source} onBack={() => {}} connectionId="qa-match" name="سارة"/></>;
+  return <>{params.has('controls') && controls}<FamilyBridgePanel source={source} onBack={() => setExited(true)} connectionId="qa-match" name="سارة"/></>;
 }
 createRoot(document.getElementById('root')!).render(<Fixture/>);

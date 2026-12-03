@@ -34,14 +34,17 @@ window.fetch=async(input,init)=>{
  const b=JSON.parse(String(init?.body||'{}'));let result:any={...state};
  if(b.action==='notifications')result=[];
  if(alerts && b.action==='family') {
-   if(b.payload?.action==='approve_room'&&b.payload.roomId===targetRoom)roomApproved=true;
    const active=actor==='reham', createdAt=new Date().toISOString();
    const rooms=['c0000000-0000-4000-8000-000000000044',targetRoom].map((id,index)=>({
      id,title:index?'موعد اللقاء العائلي':'مساحة أخرى',status:active?'active':'pending',
      connectionId:'tester-pair',createdAt,needsApproval:!active&&!roomApproved,needsAcceptance:false,
      canRead:active,canSend:active,unread:0,participants:[],
    }));
-   result=b.payload?.action==='messages'?[]:{
+   result=b.payload?.action==='messages'?[]:b.payload?.action==='match_state'?{
+     role:'member',connectionId:'tester-pair',available:true,participantId:'test:'+actor,peerName:actor==='reham'?'عبدالرحمن':'رهام',
+     mine:active,peerInvited:true,room:{id:targetRoom,status:active?'active':'waiting',canRead:active,unread:0,participants:[]},
+     myFamily:active?[{id:'family:qa-father',name:'أبو فهد',relationship:'father'}]:[],peerFamily:[{id:'family:qa-mother',name:'أم سارة',relationship:'mother'}],invites:[],
+   }:{
      role:'member',participantId:'test:'+actor,account:{displayName:profile.displayName},links:[],rooms,
    };
  }

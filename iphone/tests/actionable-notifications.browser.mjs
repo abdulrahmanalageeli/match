@@ -59,17 +59,18 @@ try {
     await page.locator('.cm-notification-row[data-unread=true]').filter({hasText:'تم تمديد التعارف'}).waitFor();
     const room='c0000000-0000-4000-8000-000000000055';
     const roomEvent=actor==='reham'?'family_room:active':'family_room:invited';
-    const roomTitle=actor==='reham'?'محادثتكم العائلية جاهزة':'دعوة لمحادثة عائلية تنتظر موافقتك';
+    const roomTitle=actor==='reham'?'غرفة الأهل مفتوحة':'وصلتك دعوة لإشراك الأهل في تعارفكما';
     await page.evaluate(({room,roomEvent})=>window.qaAlerts.add(roomEvent,'c0000000-0000-4000-8000-000000000099',room),{room,roomEvent});
     await page.locator('.cm-notification-row').filter({hasText:roomTitle}).click({timeout:30000});
     if(actor==='reham'){
-      await page.getByRole('heading',{name:'موعد اللقاء العائلي',exact:true}).waitFor();
+      // An open room opens straight into its conversation.
       await page.locator('.fb-chat textarea').waitFor();
+      await page.getByRole('heading',{name:'غرفة الأهل',exact:true}).waitFor();
     }
     else {
-      await page.waitForFunction(id=>document.activeElement?.id==='fb-room-'+id,room);
-      await page.locator('#fb-room-'+room).getByRole('button',{name:'أوافق على المشاركين'}).click();
-      await page.locator('#fb-room-'+room).getByText('بانتظار بقية الموافقات').waitFor();
+      // The other side invited first: the room waits for one of this member's family.
+      await page.getByText('وصلتك دعوة لإشراك الأهل من رهام').waitFor();
+      await page.getByRole('button',{name:'ادعُ أحدًا من أهلك'}).waitFor();
     }
     await context.close();
     console.log(actor+': feed-only match, agreement and family-room links passed.');

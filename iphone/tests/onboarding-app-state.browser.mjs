@@ -427,21 +427,21 @@ async function checkGiftReceipt(){
    assert.equal(await page.evaluate(()=>window.__interruptedExit),true,'the tab exit animation was interrupted');
   }
   const nav=page.getByRole('navigation',{name:'التنقل الرئيسي'});
-  // With the tab fit the screen is replaced inside one view transition: no exit, no glide.
+  // With the tab fit the new screen arrives as two halves: no exit, no glide.
   await page.evaluate(()=>Promise.all(['him','her'].map(side=>{const image=new Image();image.src='/brand/wudayn-fit-'+side+'.webp';return image.decode();})));
   await page.waitForTimeout(300);
   await page.evaluate(()=>{window.__fitMotion=[];document.addEventListener('click',()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
     window.__fitMotion.push(document.documentElement.hasAttribute('data-nf-tab-fit'),
       document.getAnimations().some(animation=>animation.effect?.getKeyframes().some(frame=>/\.992|translate3d\(-?18px/.test(frame.transform||''))));})),{once:true});});
   await nav.getByRole('button',{name:'الإشعارات',exact:true}).tap();
-  await page.getByRole('heading',{name:'الإشعارات',exact:true}).waitFor();
   await page.waitForFunction(()=>window.__fitMotion.length===2&&!document.documentElement.hasAttribute('data-nf-tab-fit'));
   assert.deepEqual(await page.evaluate(()=>window.__fitMotion),[true,false],'the fit replaces the directional exit and glide');
+  await page.getByRole('heading',{name:'الإشعارات',exact:true}).waitFor();
   await nav.getByRole('button',{name:'استكشف',exact:true}).tap();
-  await directory.waitFor();
   await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-nf-tab-fit'));
-  // Without view transitions the directional exit remains, and it survives interruption.
-  await page.evaluate(()=>{document.startViewTransition=undefined;});
+  await directory.waitFor();
+  // Where the fit cannot run, the directional exit remains, and it survives interruption.
+  await page.evaluate(()=>{CSS.supports=()=>false;});
   await interruptExit('cancel',nav.getByRole('button',{name:'الإشعارات',exact:true}));
   await page.getByRole('heading',{name:'الإشعارات',exact:true}).waitFor();
   await interruptExit('pause',nav.getByRole('button',{name:'استكشف',exact:true}));

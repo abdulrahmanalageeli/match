@@ -1,56 +1,15 @@
-/* Tab switch: the next screen arrives as two pieces cut along the line between the two
-   figures of the emblem. His piece comes from the left, hers from the right, and they
-   lock together over the tab being opened. The screen underneath is the real one: only
-   its two reveal edges and the two figures move, so nothing is rendered twice. */
-:root[data-nf-tab-fit] {
-  --nf-fit-close: 440ms;
+/* Tab fit: the next tab arrives as two real halves of the screen. The live page is the
+   left half (his) and a short-lived, inert copy of it the right half (hers). Each is cut
+   along the emblem's seam and slides in from its side until they lock over the tab being
+   opened. The shapes are drawn by scripts/tab-fit-shapes.py. */
+:root {
   --nf-fit-left: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%22280%22 viewBox=%220 0 40 280%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M0 0H20.0V120C20.000 124.000 20.400 126.800 20.400 130.200C20.400 134.400 19.280 140.000 19.480 145.600C19.600 147.600 17.600 147.800 16.960 150.000C16.480 151.600 17.200 153.600 17.280 160.000V280H0Z%22/%3E%3C/svg%3E");
   --nf-fit-right: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%22280%22 viewBox=%220 0 40 280%22 preserveAspectRatio=%22none%22%3E%3Cpath d=%22M40 0H19.86V120C19.860 124.000 20.260 126.800 20.260 130.200C20.260 134.400 19.140 140.000 19.340 145.600C19.460 147.600 17.460 147.800 16.820 150.000C16.340 151.600 17.060 153.600 17.140 160.000V280H40Z%22/%3E%3C/svg%3E");
 }
-:root[data-nf-tab-fit]::view-transition { pointer-events: none; }
-:root[data-nf-tab-fit] .mi-tabbar { view-transition-name: nf-tabbar; }
-:root[data-nf-tab-fit]::view-transition-group(nf-tabbar),
-:root[data-nf-tab-fit]::view-transition-new(nf-tabbar) { animation: none; }
-:root[data-nf-tab-fit]::view-transition-old(nf-tabbar) { display: none; }
-:root[data-nf-tab-fit]::view-transition-image-pair(root) { isolation: auto; }
-:root[data-nf-tab-fit]::view-transition-old(root) {
-  animation: nf-tab-fit-recede var(--nf-fit-close) cubic-bezier(.45,0,.15,1) both;
-  mix-blend-mode: normal;
-}
-:root[data-nf-tab-fit]::view-transition-new(root) {
-  animation: nf-tab-fit-close var(--nf-fit-close) cubic-bezier(.45,0,.15,1) both;
-  mix-blend-mode: normal;
-  /* Each piece is a plain block plus one shaped edge; the edges are the only curved part.
-     The last, empty layer always covers the screen: with every layer off screen, the
-     mask is dropped and the whole new screen shows for a few frames. */
-  -webkit-mask-image: linear-gradient(#000 0 0), var(--nf-fit-left), linear-gradient(#000 0 0), var(--nf-fit-right), linear-gradient(transparent 0 0);
-  mask-image: linear-gradient(#000 0 0), var(--nf-fit-left), linear-gradient(#000 0 0), var(--nf-fit-right), linear-gradient(transparent 0 0);
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: var(--nf-fit-left-width) 100%, var(--nf-fit-size) calc(var(--nf-fit-size) * 7), 100vw 100%, var(--nf-fit-size) calc(var(--nf-fit-size) * 7), 100% 100%;
-  mask-size: var(--nf-fit-left-width) 100%, var(--nf-fit-size) calc(var(--nf-fit-size) * 7), 100vw 100%, var(--nf-fit-size) calc(var(--nf-fit-size) * 7), 100% 100%;
-}
-@keyframes nf-tab-fit-recede { to { opacity: .3; transform: scale(.985); } }
-@keyframes nf-tab-fit-close {
-  from {
-    -webkit-mask-position: calc(0px - var(--nf-fit-left-travel)) 0, calc(var(--nf-fit-edge-x) - var(--nf-fit-left-travel)) var(--nf-fit-edge-y), calc(var(--nf-fit-right-x) + var(--nf-fit-right-travel)) 0, calc(var(--nf-fit-edge-x) + var(--nf-fit-right-travel)) var(--nf-fit-edge-y), 0 0;
-    mask-position: calc(0px - var(--nf-fit-left-travel)) 0, calc(var(--nf-fit-edge-x) - var(--nf-fit-left-travel)) var(--nf-fit-edge-y), calc(var(--nf-fit-right-x) + var(--nf-fit-right-travel)) 0, calc(var(--nf-fit-edge-x) + var(--nf-fit-right-travel)) var(--nf-fit-edge-y), 0 0;
-  }
-  to {
-    -webkit-mask-position: 0 0, var(--nf-fit-edge-x) var(--nf-fit-edge-y), var(--nf-fit-right-x) 0, var(--nf-fit-edge-x) var(--nf-fit-edge-y), 0 0;
-    mask-position: 0 0, var(--nf-fit-edge-x) var(--nf-fit-edge-y), var(--nf-fit-right-x) 0, var(--nf-fit-edge-x) var(--nf-fit-edge-y), 0 0;
-  }
-}
-
-/* The two figures ride the edges of their pieces and meet as the pieces lock. The page is
-   handed back at that moment; the figures then dissolve as ordinary elements above it. */
+.nf-tab-fit-layer { position: fixed !important; inset: 0 !important; margin: 0 !important; padding: 0 !important;
+  min-height: 0 !important; overflow: hidden !important; pointer-events: none; contain: strict;
+  background: none !important; box-shadow: none !important; }
+.nf-tab-fit-layer::before, .nf-tab-fit-layer::after { content: none !important; }
+.nf-tab-fit-layer > .nf-tab-fit-page { position: absolute; margin: 0; }
 .nf-tab-fit-figures { position: fixed; z-index: 40; pointer-events: none; user-select: none; }
-.nf-tab-fit-figures > img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.nf-tab-fit-figures > img[data-side="him"] { view-transition-name: nf-fit-him; }
-.nf-tab-fit-figures > img[data-side="her"] { view-transition-name: nf-fit-her; }
-.nf-tab-fit-figures[data-leaving] { animation: nf-tab-fit-leave 190ms cubic-bezier(.3,0,.4,1) both; }
-:root[data-nf-tab-fit]::view-transition-new(nf-fit-him) { animation: nf-tab-fit-him var(--nf-fit-close) cubic-bezier(.45,0,.15,1) both; }
-:root[data-nf-tab-fit]::view-transition-new(nf-fit-her) { animation: nf-tab-fit-her var(--nf-fit-close) cubic-bezier(.45,0,.15,1) both; }
-@keyframes nf-tab-fit-leave { to { opacity: 0; transform: scale(1.06); } }
-@keyframes nf-tab-fit-him { from { transform: translateX(calc(0px - var(--nf-fit-left-travel))); } }
-@keyframes nf-tab-fit-her { from { transform: translateX(var(--nf-fit-right-travel)); } }
+.nf-tab-fit-figures > img { position: absolute; inset: 0; width: 100%; height: 100%; will-change: transform; }

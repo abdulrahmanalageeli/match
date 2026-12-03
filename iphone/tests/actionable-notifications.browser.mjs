@@ -24,7 +24,9 @@ try {
     const url=new URL('tests/fixtures/profile-qa.html?alerts&actor='+actor,server.resolvedUrls.local[0]).href;
     await page.goto(url,{waitUntil:'commit',timeout:90000});
     await page.getByRole('button',{name:'تخطّي الجولة'}).click({timeout:60000});
-    const alertsTab=()=>page.getByRole('button',{name:'الإشعارات',exact:true}).click();
+    // The tab fit briefly shows a copy of the screen beside the real one; act on the settled screen.
+    const alertsTab=async()=>{await page.getByRole('button',{name:'الإشعارات',exact:true}).click();
+      await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-nf-tab-fit'));};
     assert.equal(await page.locator('.nf-activity-toast, .nf-match[open]').count(),0);
     await alertsTab();
     await page.locator('.cm-notification-row').filter({hasText:'تم قبول طلب التعارف'}).click();

@@ -26,65 +26,73 @@ try {
     return { context, page, errors };
   }
   const settled = page => page.waitForFunction(() => !document.documentElement.hasAttribute('data-nf-tab-fit') &&
-    !document.querySelector('.nf-tab-fit-figures'));
+    !document.querySelector('.nf-tab-fit-layer'));
+  const playing = page => page.waitForFunction(() => document.querySelector('.nf-tab-fit-figures'));
   const centre = async (page, tab) => {
     const box = await page.locator(`button[data-tab="${tab}"]`).boundingBox();
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
+  const clean = page => page.evaluate(() => {
+    const page = document.querySelector('.phone-app main > .screen-content');
+    return { mask: page.style.maskImage || page.style.webkitMaskImage || '', position: page.style.position, z: page.style.zIndex,
+      visibility: page.style.visibility, overflow: page.parentElement.style.overflowX, width: innerWidth,
+      mains: document.querySelectorAll('.phone-app > main').length + document.querySelectorAll('.nf-tab-fit-layer').length };
+  });
 
   const { context, page, errors } = await open('no-preference');
-  // 1. The meeting point follows the tab: left tab on the left, middle in the middle, right on the right.
+  // 1. Two real halves of the new screen meet over the tab: left tab on the left, middle in the middle, right on the right.
   const seams = {};
   for (const tab of ['settings', 'inbox', 'discover']) {
     const point = await centre(page, tab);
     await page.touchscreen.tap(point.x, point.y);
-    await page.waitForFunction(() => document.getAnimations().some(animation => animation.animationName === 'nf-tab-fit-close'));
+    await playing(page);
     seams[tab] = await page.evaluate(() => {
-      const style = document.documentElement.style, number = name => parseFloat(style.getPropertyValue(name));
-      const figures = [...document.querySelectorAll('.nf-tab-fit-figures > img')];
-      return { seam: number('--nf-fit-edge-x') + number('--nf-fit-size') / 2, figures: figures.map(figure => figure.dataset.side).join(),
-        hidden: figures.every(figure => figure.closest('[aria-hidden=true]')), active: document.querySelector('[aria-current=page]')?.dataset.tab,
-        names: document.getAnimations().map(animation => animation.animationName).filter(name => name?.startsWith('nf-tab-fit')).sort().join() };
+      const figures = document.querySelector('.nf-tab-fit-figures');
+      const layers = [...document.querySelectorAll('.nf-tab-fit-layer')];
+      const live = document.querySelector('.phone-app main > .screen-content');
+      return { seam: parseFloat(figures.style.left) + parseFloat(figures.style.width) / 2,
+        figures: [...figures.querySelectorAll('img')].map(image => image.dataset.side).join(),
+        hidden: layers.every(layer => layer.getAttribute('aria-hidden') === 'true' && layer.inert !== false),
+        copies: layers.filter(layer => layer.querySelector('.nf-tab-fit-page')).length,
+        liveCut: Boolean(live.style.maskImage || live.style.webkitMaskImage), width: innerWidth,
+        active: document.querySelector('[aria-current=page]')?.dataset.tab };
     });
     assert.equal(seams[tab].active, tab);
     assert.equal(seams[tab].figures, 'him,her');
-    assert(seams[tab].hidden, 'figures stay out of the accessibility tree');
-    assert.equal(seams[tab].names, 'nf-tab-fit-close,nf-tab-fit-her,nf-tab-fit-him,nf-tab-fit-recede');
-    // The page is handed back when the pieces close; the figures then dissolve above a live page.
-    await page.waitForFunction(() => document.querySelector('.nf-tab-fit-figures[data-leaving]'));
-    assert.equal(await page.evaluate(() => document.elementFromPoint(195, 300) !== document.documentElement), true);
+    assert(seams[tab].hidden, 'copies and figures stay out of the accessibility tree');
+    assert.equal(seams[tab].copies, 2, 'the old screen and her half');
+    assert(seams[tab].liveCut, 'the live page is his half');
+    assert.equal(seams[tab].width, 390, 'the sliding halves never widen the page');
     await settled(page);
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('style') || ''), '');
+    assert.deepEqual(await clean(page), { mask: '', position: '', z: '', visibility: '', overflow: '', width: 390, mains: 1 });
   }
   assert(seams.settings.seam < 150 && seams.settings.seam > 78, 'left tab meets on the left, figures fully on screen');
   assert.equal(seams.inbox.seam, 195);
   assert(seams.discover.seam > 240 && seams.discover.seam < 312, 'right tab meets on the right, figures fully on screen');
 
-  // 2. A tap on another tab while the fit plays ends it and still opens that tab.
+  // 2. A tap on another tab while the fit plays ends it and opens that tab.
   let point = await centre(page, 'home');
   const chats = await centre(page, 'chats');
   await page.touchscreen.tap(point.x, point.y);
-  await page.waitForFunction(() => document.getAnimations().some(animation => animation.animationName === 'nf-tab-fit-close'));
-  assert.equal(await page.evaluate(([x, y]) => document.elementFromPoint(x, y) === document.documentElement, [chats.x, chats.y]), true);
+  await playing(page);
   await page.touchscreen.tap(chats.x, chats.y);
   await page.waitForFunction(() => document.querySelector('[aria-current=page]')?.dataset.tab === 'chats', null, { timeout: 2000 });
   await settled(page);
+  assert.deepEqual(await clean(page), { mask: '', position: '', z: '', visibility: '', overflow: '', width: 390, mains: 1 });
 
-  // 3. A tap on the page itself during the fit reaches the control under the finger.
-  point = await centre(page, 'settings');
-  await page.touchscreen.tap(point.x, point.y);
-  await page.waitForTimeout(700); // past the hurried window, so the next change plays the fit
-  await settled(page);
+  // 3. A tap on the page itself during the fit ends it and reaches the control under the finger.
   point = await centre(page, 'inbox');
   await page.touchscreen.tap(point.x, point.y);
-  await page.waitForFunction(() => document.getAnimations().some(animation => animation.animationName === 'nf-tab-fit-close'));
+  await playing(page);
   await page.evaluate(() => { window.__hit = ''; document.addEventListener('click', event => {
-    if (!event.isTrusted) window.__hit = event.target.closest('button, a, [role=tab]')?.textContent?.trim() || event.target.tagName; }, true); });
+    window.__hit = event.target.closest('button, a, [role=tab]')?.textContent?.trim() || event.target.tagName; }, true); });
   const control = await page.evaluate(() => {
-    const element = [...document.querySelectorAll('.cm-notifications-view button, .cm-notifications-view [role=tab]')]
+    const element = [...document.querySelectorAll('.phone-app main .cm-notifications-view :is(button, [role=tab])')]
       .find(item => { const box = item.getBoundingClientRect(); return box.width > 20 && box.top > 60 && box.bottom < 700; });
+    // Where the control will be once the halves lock: the live half is still sliding in.
+    const shift = new DOMMatrix(getComputedStyle(element.closest('.screen-content')).transform).m41;
     const box = element.getBoundingClientRect();
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2, text: element.textContent.trim() };
+    return { x: box.left - shift + box.width / 2, y: box.top + box.height / 2, text: element.textContent.trim() };
   });
   await page.touchscreen.tap(control.x, control.y);
   await page.waitForFunction(() => window.__hit !== '', null, { timeout: 2000 });
@@ -104,7 +112,7 @@ try {
   assert.equal(await calm.page.evaluate(() => window.__fit), false);
   assert.deepEqual(calm.errors, []);
   await calm.context.close();
-  console.log('tab fit: meeting point', JSON.stringify({ settings: seams.settings.seam, inbox: seams.inbox.seam, discover: seams.discover.seam }), 'taps delivered, reduced motion plain');
+  console.log('tab fit: two halves meet at', JSON.stringify({ settings: seams.settings.seam, inbox: seams.inbox.seam, discover: seams.discover.seam }), 'taps delivered, reduced motion plain');
 } finally {
   await browser.close();
   await server.close();

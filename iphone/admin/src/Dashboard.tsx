@@ -1,18 +1,21 @@
-import { PublicationAdmin } from './PublicationAdmin';
-import { LaunchAnalytics, MemberSignals } from './LaunchAnalytics';
-import { MemberOperations } from './MemberOperations';
-import { ConductAdmin } from './ConductAdmin';
+import { lazy, Suspense } from 'react';
+const PublicationAdmin = lazy(() => import('./PublicationAdmin').then(m => ({ default: m.PublicationAdmin })));
+const LaunchAnalytics = lazy(() => import('./LaunchAnalytics').then(m => ({ default: m.LaunchAnalytics })));
+const MemberSignals = lazy(() => import('./LaunchAnalytics').then(m => ({ default: m.MemberSignals })));
+const MemberOperations = lazy(() => import('./MemberOperations').then(m => ({ default: m.MemberOperations })));
+const ConductAdmin = lazy(() => import('./ConductAdmin').then(m => ({ default: m.ConductAdmin })));
+const FamilyBridgeAdmin = lazy(() => import('./FamilyBridge').then(m => ({ default: m.FamilyBridgeAdmin })));
+const VerificationAdmin = lazy(() => import('./Verification').then(m => ({ default: m.VerificationAdmin })));
+const PortraitReview = lazy(() => import('./PortraitReview').then(m => ({ default: m.PortraitReview })));
+const SupportAdmin = lazy(() => import('./Support').then(m => ({ default: m.SupportAdmin })));
+const DeletedPhoneBlock = lazy(() => import('./DeletedPhoneBlock').then(m => ({ default: m.DeletedPhoneBlock })));
 import {MembershipControls,MemberLookup} from './MembershipControls';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Activity, ArrowDownLeft, ArrowLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronLeft, ClipboardCheck, FileClock, Flag, HeartHandshake, LayoutDashboard, LogOut, RefreshCw, SearchCheck, ShieldCheck, Users, X } from 'lucide-react';
+import { Activity, ArrowDownLeft, ArrowLeft, ArrowUpRight, BarChart3, MoreHorizontal, Bell, Check, CheckCircle2, ChevronLeft, ClipboardCheck, FileClock, Flag, Gavel, HeartHandshake, LayoutDashboard, LifeBuoy, LogOut, Megaphone, RefreshCw, SearchCheck, ShieldCheck, UserCog, Users, X } from 'lucide-react';
 import { Brand } from './Auth';
+import heroEmblem from './assets/wudayn-emblem.webp?url';
 import { AccountControls } from './AccountControls';
-import { FamilyBridgeAdmin } from './FamilyBridge';
-import { VerificationAdmin } from './Verification';
-import { SupportAdmin } from './Support';
 import { InterviewReview } from './InterviewReview';
-import { PortraitReview } from './PortraitReview';
-import { DeletedPhoneBlock } from './DeletedPhoneBlock';
 import { call, AdminError, friendly, mode } from './client';
 import type { Access, AdminApi, AuditRow, MemberDetail, MemberRow, Operations, Overview, ReportAction, ReportRow, ReviewAction, StaffRole } from './types';
 
@@ -30,7 +33,8 @@ const date = (value: string | null) => value ? new Intl.DateTimeFormat('ar-SA-u-
 const initials = (name: string | null) => name?.trim().slice(0, 1) || 'ن';
 
 function Empty({ title, children }: { title: string; children?: ReactNode }) { return <div className="empty"><span><CheckCircle2 size={27} /></span><h3>{title}</h3><p>{children}</p></div>; }
-function Loading() { return <div className="list-loading" role="status"><span className="loading-line" />جارٍ تحميل البيانات…</div>; }
+function Loading() { return <div className="list-loading" role="status" aria-label="جارٍ تحميل البيانات"><span className="skeleton" /><span className="skeleton" /><span className="skeleton" /></div>; }
+function Lazy({ children }: { children: ReactNode }) { return <Suspense fallback={<Loading />}>{children}</Suspense>; }
 function Notice({ error, children }: { error?: boolean; children: ReactNode }) { return <p className={error ? 'notice error' : 'notice'} role={error ? 'alert' : 'status'}>{children}</p>; }
 const registrationReasons: Record<string, string> = {
   repeat_registration: 'ارتباط برقم جوال أو جهاز سبق ربطه بحساب موقوف. تحقّق من السياق قبل اتخاذ قرار.',
@@ -50,15 +54,15 @@ function canCloseRegistrationReview(row: MemberRow, role: StaffRole) {
 function Badge({ member }: { member: MemberRow }) { return <span className={'badge ' + (member.suspended ? 'rose' : member.status === 'approved' ? 'green' : 'gold')}>{member.suspended ? 'معلّق' : member.status === 'approved' ? (member.applicationDecision === 'automatic' ? 'معتمد تلقائيًا' : 'معتمد') : member.status === 'pending' ? (member.applicationDecision === 'awaiting_photo' ? 'بانتظار الصورة' : 'بانتظار المراجعة') : 'مسودة'}</span>; }
 function AccountTags({ member }: { member: MemberRow }) { return <span className="account-tags"><Badge member={member}/>{member.isDummy && <span className="badge dummy">وهمي · Dummy</span>}{member.paused && <span className="badge gold">الظهور متوقف</span>}</span>; }
 
-function Modal({ title, close, busy, children }: { title: string; close: () => void; busy?: boolean; children: ReactNode }) {
+function Modal({ title, close, busy, children, sheet }: { title: string; close: () => void; busy?: boolean; children: ReactNode; sheet?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const element = ref.current!, previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     element.showModal(); heading.current?.focus({ preventScroll: true });
     return () => { element.close(); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
-  return <dialog ref={ref} className="detail-sheet" dir="rtl" aria-labelledby="detail-title" onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
-    <header className="sheet-head"><div><span className="eyebrow">وُدَين · مراجعة بعناية</span><h2 id="detail-title" ref={heading} tabIndex={-1}>{title}</h2></div><button className="icon-button" aria-label="إغلاق التفاصيل" onClick={close} disabled={busy}><X size={20} /></button></header>
+  return <dialog ref={ref} className={sheet ? 'detail-sheet more-sheet' : 'detail-sheet'} dir="rtl" aria-labelledby="detail-title" onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+    <header className="sheet-head"><h2 id="detail-title" ref={heading} tabIndex={-1}>{title}</h2><button className="icon-button close-button" aria-label="إغلاق" onClick={close} disabled={busy}><X size={20} /></button></header>
     <div className="sheet-body">{children}</div>
   </dialog>;
 }
@@ -110,8 +114,8 @@ function MemberSheet({ id, api, role, close, completed, onError, openOps, live }
   return <Modal title={detail?.displayName || 'مراجعة الملف'} close={close} busy={busy}>
     {error && <Notice error>{error}</Notice>}
     {!detail ? error ? <button className="secondary" onClick={() => setAttempt(v => v + 1)}>إعادة المحاولة</button> : <Loading /> : <>
-      <div className="member-identity"><span className="avatar large-avatar">{initials(detail.displayName)}</span><div><h3>{detail.displayName}</h3><p>{number.format(detail.age)} عامًا · {detail.city}</p></div><AccountTags member={detail} /></div>
-      <p className="muted">معرّف العضو · <code dir="ltr" style={{overflowWrap:"anywhere",userSelect:"all"}}>{detail.memberId}</code></p>
+      <div className="member-identity"><span className="avatar large-avatar" aria-hidden="true">{initials(detail.displayName)}</span><div><h3>{detail.displayName}</h3><p>{number.format(detail.age)} عامًا · {detail.city}</p><code dir="ltr" className="member-id">{detail.memberId}</code></div></div>
+      <AccountTags member={detail} />
       {detail.accountSource === 'pair_test' && <p className="notice">حساب اختبار خاص. تُطبّق القرارات على الحساب المستخدم في تطبيق الاختبار، ويظل موسومًا بأنه وهمي.</p>}
       {role !== 'moderator' && <InterviewReview key={id} id={id} api={api} onError={onError} />}
       <dl className="member-facts"><div><dt>الوصول للتعارف</dt><dd>{detail.accessActive ? 'مفعّل' : 'غير مفعّل'}</dd></div><div><dt>تاريخ انتهاء الوصول</dt><dd>{date(detail.accessUntil || null)}</dd></div><div><dt>انتهاء منحة الوصول المجاني</dt><dd>{date(detail.manualAccessUntil || null)}</dd></div></dl>
@@ -148,12 +152,12 @@ function MemberSheet({ id, api, role, close, completed, onError, openOps, live }
       {!!actions.length && <section className="review-section"><h3>قرار المراجعة</h3><div className="choice-row">{actions.map(choice => <button key={choice} className={action === choice ? 'choice selected' : 'choice'} onClick={() => setAction(choice)} disabled={busy}>{actionNames[choice]}</button>)}</div>
         {action === 'restore' && <p className="muted">يعود الملف للمراجعة. المحادثات السابقة تبقى مغلقة.</p>}{action === 'return_pending' && <p className="muted">يحتاج الحساب اعتمادًا جديدًا قبل العودة للتعارف.</p>}{action === 'pause' && <p className="muted">يتوقف ظهور الحساب في الاكتشاف.</p>}
         {action === 'approve' && <label className="check-label"><input type="checkbox" checked={verified} onChange={e => setVerified(e.target.checked)} disabled={busy} />تحققت من أهلية العضو والعمر وفق إجراء الفريق.</label>}
-        {conductSuspension ? <ConductAdmin key={id} memberId={id} initialKind="suspension" onIssued={completed}/> : <>
+        {conductSuspension ? <Lazy><ConductAdmin key={id} memberId={id} initialKind="suspension" onIssued={completed}/></Lazy> : <>
         <label>سبب القرار<textarea rows={3} value={reason} maxLength={500} onChange={e => setReason(e.target.value)} placeholder="اذكر سببًا واضحًا للمراجعة…" disabled={busy} /></label><small className="muted">يسجَّل اسمك والسبب مع القرار.</small>
         <button className={action === 'suspend' ? 'primary danger' : 'primary'} disabled={busy || reason.trim().length < 3 || (action === 'approve' && !verified)} onClick={() => void submit()}>{busy ? 'جارٍ حفظ القرار…' : 'تأكيد ' + actionNames[action]}<Check size={17} /></button>
         </>}
       </section>}
-      {live && role==='owner' && <><button className="secondary" onClick={openOps}>فتح سجل العضو وخيارات الإصلاح</button><MemberSignals memberId={id}/></>}
+      {live && role==='owner' && <><button className="secondary" onClick={openOps}>فتح سجل العضو وخيارات الإصلاح</button><Lazy><MemberSignals memberId={id}/></Lazy></>}
       {role === 'owner' && <MembershipControls live={live} member={detail} api={api} completed={completed}/>}
       {role === 'owner' && <AccountControls operationalGrants={live&&detail.accountSource!=='pair_test'} key={detail.revision} member={detail} api={api} busy={busy} setBusy={setBusy} completed={completed} onError={onError}/>}
       {error && <button className="text-button" disabled={busy} onClick={() => setAttempt(v => v + 1)}>تحديث الملف ومراجعته مجددًا</button>}
@@ -190,17 +194,40 @@ function ReportSheet({ report, api, close, completed, onError, onMember, canAct,
   </Modal>;
 }
 
-function OverviewPanel({ data, navigate }: { data: Overview; navigate: (page: Page) => void }) {
+function OverviewPanel({ data, navigate, role }: { data: Overview; navigate: (page: Page) => void; role: StaffRole }) {
   const accepted = data.cohorts.reduce((sum, row) => sum + Number(row.accepted), 0), formal = data.cohorts.reduce((sum, row) => sum + Number(row.formal), 0);
+  const tasks = [
+    ...(role !== 'moderator' ? [{ page: 'applications' as Page, count: data.counts.pendingApplications, title: 'طلبات بانتظار المراجعة', hint: 'تحقق من الأهلية ووضوح الملف قبل القرار.', icon: <ClipboardCheck /> }] : []),
+    ...(role !== 'reviewer' ? [{ page: 'reports' as Page, count: data.counts.openReports, title: 'بلاغات تحتاج متابعة', hint: 'أسند البلاغ لنفسك، ووثّق سبب كل إجراء.', icon: <Flag /> }] : []),
+  ];
+  const total = tasks.reduce((sum, task) => sum + task.count, 0), first = tasks.find(task => task.count > 0);
   return <>
-    <section className="welcome-banner"><div><span className="eyebrow">العناية بالتفاصيل تصنع الثقة</span><h2>بدايات جديدة،<br />تستحق مراجعتك.</h2><p>طلبات واضحة، قرارات موثقة، ومساحة آمنة للتعارف الجاد.</p><button onClick={() => navigate('applications')}>ابدأ مراجعة الطلبات<ArrowLeft size={18} /></button></div><div className="banner-emblem"><img src="/brand/wudayn-heart.png" alt="" /></div></section>
-    <div className="stats-grid"><Stat icon={<ClipboardCheck />} value={data.counts.pendingApplications} label="طلبات بانتظار المراجعة" onClick={() => navigate('applications')} /><Stat icon={<Flag />} value={data.counts.openReports} label="بلاغات تحتاج متابعة" onClick={() => navigate('reports')} /><Stat icon={<Users />} value={data.counts.approvedMembers} label="عضويات معتمدة" /><Stat icon={<ShieldCheck />} value={data.counts.suspendedMembers} label="حسابات معلّقة" /></div>
-    <div className="overview-grid"><section className="panel"><div className="panel-heading"><span className="panel-icon"><SearchCheck size={20} /></span><div><h2>جودة البدايات</h2><p>مؤشرات الترشيحات المسجّلة خلال آخر ١٣ أسبوعًا</p></div></div><div className="outcome-stats"><div><strong>{number.format(accepted)}</strong><span>قبول متبادل</span></div><div><strong>{number.format(formal)}</strong><span>اتفاق على خطوة رسمية</span></div></div><p className="fine-print">الأعداد من ترشيحات ظهرت فعليًا. تعكس تفاعل الأعضاء، ولا تمثل احتمال نجاح الزواج.</p></section>
-      <section className="panel checklist"><h2>مراجعة بعناية</h2><p><span>١</span>تحقق من الأهلية ووضوح الملف.</p><p><span>٢</span>امنح البلاغات سببًا وقرارًا موثقين.</p><p><span>٣</span>اطّلع على المعلومات اللازمة للمهمة فقط.</p></section></div>
+    <div className="overview-top">
+      <section className="hero-card" aria-labelledby="hero-title">
+      <div><span className="hero-kicker">يحتاج عنايتك اليوم</span><h2 id="hero-title">{total ? <><b>{number.format(total)}</b> {total === 1 ? 'مهمة مفتوحة' : 'مهام مفتوحة'}</> : 'لا توجد مهام مفتوحة'}</h2>
+        <p>{tasks.map(task => `${number.format(task.count)} ${task.page === 'applications' ? 'طلب' : 'بلاغ'}`).join(' · ') || 'كل شيء في مكانه.'}</p>
+        {first && <button className="hero-action" onClick={() => navigate(first.page)}>ابدأ بـ{first.page === 'applications' ? 'الطلبات' : 'البلاغات'}<ArrowLeft size={17} aria-hidden="true" /></button>}</div>
+      <img src={heroEmblem} alt="" aria-hidden="true" width="132" height="132" />
+    </section>
+      <Stat icon={<Users />} value={data.counts.approvedMembers} label="عضويات معتمدة" />
+      <Stat icon={<ShieldCheck />} value={data.counts.suspendedMembers} label="حسابات معلّقة" />
+    </div>
+    <div className="overview-grid">
+      <div>
+        <h2 className="section-title">المهام</h2>
+        <div className="list-card">{tasks.map(task => <button key={task.page} className="list-row" onClick={() => navigate(task.page)}><span className="row-icon" aria-hidden="true">{task.icon}</span><span><strong>{task.title}</strong><small>{task.hint}</small></span>{task.count > 0 ? <em className="nav-count alert">{number.format(task.count)}</em> : <Check size={16} className="row-done" aria-label="لا شيء معلّق" />}<ChevronLeft size={18} aria-hidden="true" /></button>)}</div>
+      </div>
+      <div>
+        <h2 className="section-title">جودة البدايات</h2>
+        <section className="panel"><div className="outcome-stats"><div><strong>{number.format(accepted)}</strong><span>قبول متبادل</span></div><div><strong>{number.format(formal)}</strong><span>اتفاق على خطوة رسمية</span></div></div><p className="fine-print">ترشيحات ظهرت فعليًا خلال آخر ١٣ أسبوعًا. تعكس تفاعل الأعضاء، ولا تمثّل احتمال نجاح الزواج.</p></section>
+        <h2 className="section-title">مبادئ المراجعة</h2>
+        <section className="panel checklist"><p><span>١</span>تحقق من الأهلية ووضوح الملف.</p><p><span>٢</span>امنح البلاغات سببًا وقرارًا موثقين.</p><p><span>٣</span>اطّلع على المعلومات اللازمة للمهمة فقط.</p></section>
+      </div>
+    </div>
   </>;
 }
 function Stat({ icon, value, label, onClick }: { icon: ReactNode; value: number; label: string; onClick?: () => void }) {
-  const contents = <><span className="stat-icon">{icon}</span><strong>{number.format(value)}</strong><span>{label}</span>{onClick && <ChevronLeft className="stat-arrow" size={15} />}</>;
+  const contents = <><span className="stat-icon" aria-hidden="true">{icon}</span><strong>{number.format(value)}</strong><span>{label}</span>{onClick && <ChevronLeft className="stat-arrow" size={15} aria-hidden="true" />}</>;
   return onClick ? <button className="stat" onClick={onClick}>{contents}</button> : <div className="stat">{contents}</div>;
 }
 
@@ -226,17 +253,24 @@ export function Dashboard({ api, staff, demo, onExit, onAccessChanged }: { api: 
   const [memberId, setMemberId] = useState<string | null>(null), [report, setReport] = useState<ReportRow | null>(null);
   const [auditInput,setAuditInput]=useState(''),[auditQuery,setAuditQuery]=useState('');
   const [opsId,setOpsId]=useState<string>();
+  const [counts, setCounts] = useState<Overview['counts'] | null>(null), [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => {
+    if (role === 'support') return;
+    let active = true;
+    void api.overview().then(value => { if (active) setCounts(value.counts); }, () => { /* Counts are a convenience; the page itself reports errors. */ });
+    return () => { active = false; };
+  }, [api, role, revision]);
   const generation = useRef(0), mainHeading = useRef<HTMLHeadingElement>(null);
   const onError = useCallback((problem: unknown) => { if (problem instanceof AdminError && (problem.code === '42501' || problem.code === 'PGRST301')) onAccessChanged(); }, [onAccessChanged]);
   const navigate = (next: Page) => { if (role==='support' && next!=='support') return; if ((next === 'reports' || next === 'support') && role === 'reviewer' || (next === 'family' || next === 'verification') && role === 'moderator') return; setPage(next); setError(''); setToast(''); setMemberId(null); setReport(null); window.scrollTo(0, 0); };
-  useEffect(() => { mainHeading.current?.focus({ preventScroll: true }); }, [page]);
+  useEffect(() => { mainHeading.current?.focus({ preventScroll: true }); document.querySelector('.sidebar .nav-item.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [page]);
   useEffect(() => {
     if (['publishing','conduct','memberOps','analytics'].includes(page) || page === 'operations' || page === 'family' || page === 'verification' || page === 'support') { setMore(false); setLoading(false); return; }
     const ticket = ++generation.current; setLoading(true); setError(''); setMore(false); setMembers([]); setReports([]); setAudit([]);
     const work = page === 'overview' ? api.overview() : page === 'applications' ? api.applications(filter) : page === 'reports' ? api.reports(reportFilter) : auditQuery&&!demo ? call<AuditRow[]>('wudayn_staff_search',{query:auditQuery}):api.audit();
     void work.then(result => {
       if (generation.current !== ticket) return;
-      if (page === 'overview') setOverview(result as Overview);
+      if (page === 'overview') { setOverview(result as Overview); setCounts((result as Overview).counts); }
       else if (page === 'applications') setMembers(result as MemberRow[]);
       else if (page === 'reports') setReports(result as ReportRow[]);
       else setAudit(result as AuditRow[]);
@@ -257,37 +291,49 @@ export function Dashboard({ api, staff, demo, onExit, onAccessChanged }: { api: 
     finally { if (generation.current === ticket) setLoading(false); }
   }
   const completed = () => { setMemberId(null); setReport(null); setToast('حُفظ القرار وسُجّل في سجل الإجراءات.'); setRevision(v => v + 1); };
-  const nav: { page: Page; icon: ReactNode }[] = role==='support'?[{page:'support',icon:<Bell/>}]:[...(!demo&&role==='owner'?[{page:'analytics' as const,icon:<Activity/>}]:[]),{ page: 'overview', icon: <LayoutDashboard /> }, { page: 'applications', icon: <Users /> }, ...(role !== 'moderator' ? [{ page: 'verification' as const, icon: <ShieldCheck /> }, { page: 'family' as const, icon: <HeartHandshake /> }] : []), ...(role !== 'reviewer' ? [{ page: 'reports' as const, icon: <Flag /> }, { page: 'support' as const, icon: <Bell /> }] : []), ...(role === 'owner' ? [{ page: 'audit' as const, icon: <FileClock /> }] : []), { page: 'operations', icon: <Activity /> },
-    ...(!demo&&role==='owner'?[{page:'memberOps' as const,icon:<Users/>},{page:'publishing' as const,icon:<Bell/>}]:[]),
-    ...(!demo&&role!=='reviewer'?[{page:'conduct' as const,icon:<ShieldCheck/>}]:[])];
+  const icons: Record<Page, ReactNode> = { analytics: <BarChart3 />, overview: <LayoutDashboard />, applications: <Users />, verification: <ShieldCheck />, family: <HeartHandshake />, memberOps: <UserCog />, support: <LifeBuoy />, reports: <Flag />, conduct: <Gavel />, publishing: <Megaphone />, audit: <FileClock />, operations: <Activity /> };
+  const allowed: Page[] = role === 'support' ? ['support'] : [
+    ...(!demo && role === 'owner' ? ['analytics' as const] : []), 'overview', 'applications',
+    ...(role !== 'moderator' ? ['verification' as const, 'family' as const] : []),
+    ...(!demo && role === 'owner' ? ['memberOps' as const] : []),
+    ...(role !== 'reviewer' ? ['support' as const, 'reports' as const] : []),
+    ...(!demo && role !== 'reviewer' ? ['conduct' as const] : []),
+    ...(!demo && role === 'owner' ? ['publishing' as const] : []),
+    ...(role === 'owner' ? ['audit' as const] : []), 'operations'];
+  const shortTitles: Record<Page, string> = { ...titles, overview: 'الرئيسية', applications: 'الحسابات', verification: 'التحقق', support: 'المساعدة', operations: 'التشغيل', analytics: 'المؤشرات', memberOps: 'خدمة الأعضاء', publishing: 'النشر', conduct: 'التنبيهات', audit: 'السجل' };
+  const groups: [string, Page[]][] = [['اليوم', ['analytics', 'overview']], ['الأعضاء', ['applications', 'verification', 'family', 'memberOps', 'support']], ['السلامة', ['reports', 'conduct']], ['المنصة', ['publishing', 'audit', 'operations']]];
+  const badge: Partial<Record<Page, number>> = counts ? { applications: counts.pendingApplications, reports: counts.openReports } : {};
+  const refreshable = !['operations','analytics','memberOps','publishing','conduct'].includes(page);
   return <div className="admin-layout wd-admin-shell">
-    <aside className="sidebar"><Brand /><nav aria-label="التنقل الرئيسي">{nav.map(item => <button key={item.page} className={page === item.page ? 'nav-item active' : 'nav-item'} aria-current={page === item.page ? 'page' : undefined} onClick={() => navigate(item.page)}>{item.icon}<span>{titles[item.page]}</span>{page === item.page && <i />}</button>)}</nav><div className="sidebar-bottom"><span className="staff-avatar">{initials(staff.displayName)}</span><div><strong>{staff.displayName}</strong><small>{roleNames[role]}</small></div><button className="icon-button" aria-label={demo ? 'إنهاء التجربة' : 'تسجيل الخروج'} onClick={onExit}><LogOut size={17} /></button></div></aside>
-    <main className="dashboard-main"><header className="workspace-top"><span><ShieldCheck size={15} /> مساحة الفريق</span><span className={demo ? 'environment demo' : 'environment'}>{demo ? 'بيانات تجريبية' : mode === 'staging' ? 'بيئة الاختبار' : 'بيئة الإنتاج'}</span></header>
+    <aside className="sidebar"><Brand /><nav aria-label="التنقل الرئيسي">{groups.map(([label, pages]) => { const items = pages.filter(item => allowed.includes(item)); return items.length ? <div key={label} role="group" aria-label={label} style={{ display: 'contents' }}><div className="nav-group" aria-hidden="true">{label}</div>{items.map(item => <button key={item} className={page === item ? 'nav-item active' : 'nav-item'} aria-current={page === item ? 'page' : undefined} onClick={() => navigate(item)}><span className="nav-icon" aria-hidden="true">{icons[item]}</span><span>{titles[item]}</span>{!!badge[item] && <em className={item === 'reports' ? 'nav-count alert' : 'nav-count'} aria-label={number.format(badge[item]!) + ' بانتظار'}>{number.format(badge[item]!)}</em>}</button>)}</div> : null; })}</nav><div className="sidebar-bottom"><span className="staff-avatar" aria-hidden="true">{initials(staff.displayName)}</span><div><strong>{staff.displayName}</strong><small>{roleNames[role]}</small></div><button className="icon-button" aria-label={demo ? 'إنهاء التجربة' : 'تسجيل الخروج'} title={demo ? 'إنهاء التجربة' : 'تسجيل الخروج'} onClick={onExit}><LogOut size={17} /></button></div></aside>
+    <main className="dashboard-main"><header className="workspace-top"><span className="crumbs"><span>مساحة الفريق</span></span><span className="top-actions"><span className={demo ? 'environment demo' : 'environment'}>{demo ? 'بيانات تجريبية' : mode === 'staging' ? 'بيئة الاختبار' : 'بيئة الإنتاج'}</span>{refreshable && <button className="secondary refresh-button" onClick={() => setRevision(v => v + 1)} disabled={loading} aria-label="تحديث البيانات"><RefreshCw size={15} className={loading ? 'spin' : undefined} /><span className="refresh-label">تحديث</span></button>}</span></header>
       {demo && <div className="demo-banner"><span><SparkleMark /> تجربة مستقلة · حسابات وهمية، وتُحفظ قراراتها على هذا المتصفح عند توفر التخزين.</span><button onClick={onExit}>إنهاء التجربة<ArrowLeft size={14} /></button></div>}
-      <section className="page-title"><div><h1 ref={mainHeading} tabIndex={-1}>{titles[page]}</h1><p>{page==='support'?'استلم طلب العضو وتابع الرد معه من هنا.':page==='analytics'?'التسجيل، حضور الأعضاء، ونتائج العضوية.':page==='memberOps'?'ابحث عن الحساب وتابع المشكلة حتى تتأكد من حلها.':page==='publishing'?'جهّز المحتوى وحدّد لمن ومتى يظهر.':page==='conduct'?'تنبيهات الحسابات والتعهّدات وطلبات المراجعة.':page === 'overview' ? 'ما يحتاج عنايتك اليوم، في مكان واحد.' : page === 'applications' ? 'تُعتمد الطلبات المستوفية تلقائيًا، ويمكنك مراجعة الطلبات المُحالة للفريق هنا.' : page === 'family' ? 'روابط عائلية بموافقة العضو ومراجعة الفريق.' : page === 'verification' ? 'مراجعة خاصة، وشارة تصف بالضبط ما تم التحقق منه.' : page === 'reports' ? 'متابعة واضحة تحفظ خصوصية الأطراف وسلامتهم.' : page === 'audit' ? 'سجل موثّق للاطلاع والقرارات، متاح لمالك المساحة.' : 'مؤشرات محددة تساعدك على متابعة جاهزية الخدمة.'}</p></div>{!['operations','analytics','memberOps','publishing','conduct'].includes(page) && <button className="secondary refresh-button" onClick={() => setRevision(v => v + 1)} disabled={loading}><RefreshCw size={16} />تحديث</button>}</section>
+      <section className="page-title"><div><h1 ref={mainHeading} tabIndex={-1}>{titles[page]}</h1><p>{page==='support'?'استلم طلب العضو وتابع الرد معه من هنا.':page==='analytics'?'التسجيل، حضور الأعضاء، ونتائج العضوية.':page==='memberOps'?'ابحث عن الحساب وتابع المشكلة حتى تتأكد من حلها.':page==='publishing'?'جهّز المحتوى وحدّد لمن ومتى يظهر.':page==='conduct'?'تنبيهات الحسابات والتعهّدات وطلبات المراجعة.':page === 'overview' ? 'ما يحتاج عنايتك اليوم، في مكان واحد.' : page === 'applications' ? 'تُعتمد الطلبات المستوفية تلقائيًا، ويمكنك مراجعة الطلبات المُحالة للفريق هنا.' : page === 'family' ? 'روابط عائلية بموافقة العضو ومراجعة الفريق.' : page === 'verification' ? 'مراجعة خاصة، وشارة تصف بالضبط ما تم التحقق منه.' : page === 'reports' ? 'متابعة واضحة تحفظ خصوصية الأطراف وسلامتهم.' : page === 'audit' ? 'سجل موثّق للاطلاع والقرارات، متاح لمالك المساحة.' : 'مؤشرات محددة تساعدك على متابعة جاهزية الخدمة.'}</p></div></section>
       {toast && <Notice>{toast}</Notice>}{error && <Notice error>{error} <button className="inline-button" onClick={() => setRevision(v => v + 1)}>إعادة المحاولة</button></Notice>}
-      {page === 'overview' && (loading ? <Loading /> : overview && <OverviewPanel data={overview} navigate={navigate} />)}
-      {!demo&&page==='analytics'&&role==='owner'&&<LaunchAnalytics onMember={id=>{setOpsId(id);navigate('memberOps');}} onQueue={next=>navigate(next)}/>}
-      {!demo&&page==='memberOps'&&role==='owner'&&<MemberOperations key={opsId??'lookup'} initialMemberId={opsId} demo={demo}/>}
-      {!demo&&page==='publishing'&&role==='owner'&&<PublicationAdmin staffId={staff.userId}/>}
-      {!demo&&page==='conduct'&&(role==='owner'||role==='moderator')&&<ConductAdmin/>}
+      {page === 'overview' && (loading && !overview ? <Loading /> : overview && <OverviewPanel data={overview} navigate={navigate} role={role} />)}
+      {!demo&&page==='analytics'&&role==='owner'&&<Lazy><LaunchAnalytics onMember={id=>{setOpsId(id);navigate('memberOps');}} onQueue={next=>navigate(next)}/></Lazy>}
+      {!demo&&page==='memberOps'&&role==='owner'&&<Lazy><MemberOperations key={opsId??'lookup'} initialMemberId={opsId} demo={demo}/></Lazy>}
+      {!demo&&page==='publishing'&&role==='owner'&&<Lazy><PublicationAdmin staffId={staff.userId}/></Lazy>}
+      {!demo&&page==='conduct'&&(role==='owner'||role==='moderator')&&<Lazy><ConductAdmin/></Lazy>}
       {page === 'applications' && <MemberLookup open={setMemberId}/>}
       {page === 'applications' && <section className="panel queue-panel"><div className="panel-heading queue-heading"><div><h2>دليل الحسابات</h2><p>الحسابات الحقيقية والوهمية، مع حالة العضوية والوصول.</p></div><div className="filters" role="group" aria-label="حالة العضوية">{(role === 'moderator' ? ['suspended'] : ['all', 'pending', 'approved', 'suspended', 'draft', 'dummy', 'registration_review', ...(demo ? [] : ['repeat_review'])]).map(value => <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{{ all: 'الكل', pending: 'طلبات معلّقة', approved: 'معتمدة', suspended: 'معلّقة', draft: 'مسودات', dummy: 'وهمية', registration_review: 'متابعة التسجيل', repeat_review: 'مؤشرات تسجيل متكرر' }[value]}</button>)}</div></div>
-        {!members.length ? loading ? <Loading /> : !error && <Empty title="لا توجد ملفات في هذه القائمة">ستظهر هنا الملفات المطابقة لحالة المراجعة.</Empty> : <div className="member-list">{members.map(member => <button className="member-row" key={member.memberId} onClick={() => setMemberId(member.memberId)} aria-label={'مراجعة ملف ' + member.displayName}><span className="avatar">{initials(member.displayName)}</span><span className="row-person"><strong>{member.displayName}</strong><small>{number.format(member.age)} عامًا · {member.city}</small></span><span className="row-job">{member.profession}<small>{date(member.submittedAt)}</small></span><AccountTags member={member} /><ChevronLeft size={17} /></button>)}</div>}
+        {!members.length ? loading ? <Loading /> : !error && <Empty title="لا توجد ملفات في هذه القائمة">ستظهر هنا الملفات المطابقة لحالة المراجعة.</Empty> : <><div className="table-head" aria-hidden="true"><span>العضو</span><span>المهنة والتقديم</span><span>الحالة</span><span /></div><div className="member-list">{members.map(member => <button className="member-row" key={member.memberId} onClick={() => setMemberId(member.memberId)} aria-label={'مراجعة ملف ' + member.displayName}><span className="member-cell"><span className="avatar" aria-hidden="true">{initials(member.displayName)}</span><span className="row-person"><strong>{member.displayName}</strong><small>{number.format(member.age)} عامًا · {member.city}</small></span></span><span className="row-job">{member.profession}<small>{date(member.submittedAt)}</small></span><AccountTags member={member} /><ChevronLeft size={16} aria-hidden="true" /></button>)}</div></>}
       </section>}
       {page === 'reports' && <section className="panel queue-panel"><div className="panel-heading queue-heading"><div><h2>متابعة البلاغات</h2><p>إسناد واضح وسبب موثق لكل إجراء.</p></div><div className="filters" role="group" aria-label="حالة البلاغ">{['open', 'resolved'].map(value => <button key={value} aria-pressed={reportFilter === value} onClick={() => setReportFilter(value)}>{value === 'open' ? 'مفتوحة' : 'مغلقة'}</button>)}</div></div>
-        {!reports.length ? loading ? <Loading /> : !error && <Empty title="لا توجد بلاغات في هذه القائمة">تُحدَّث القائمة عند تسجيل بلاغ أو تغيير حالته.</Empty> : <div className="reports-list">{reports.map(row => <button className="report-row" key={row.reportId} onClick={() => setReport(row)}><span className="report-mark"><Flag size={20} /></span><span><strong>{row.reportedName || 'عضو'}</strong>{row.isDummy && <span className="badge dummy report-dummy">وهمي · Dummy</span>}{row.urgent && <span className="badge rose">أولوية سلامة</span>}<p>{row.reason}</p><small>{date(row.createdAt)} · {row.assignedName ? 'لدى ' + row.assignedName : 'غير مسند'}</small></span><ChevronLeft size={18} /></button>)}</div>}
+        {!reports.length ? loading ? <Loading /> : !error && <Empty title="لا توجد بلاغات في هذه القائمة">تُحدَّث القائمة عند تسجيل بلاغ أو تغيير حالته.</Empty> : <div className="reports-list">{reports.map(row => <button className="report-row" key={row.reportId} onClick={() => setReport(row)}><span className="report-mark" aria-hidden="true"><Flag size={20} /></span><span><strong>{row.reportedName || 'عضو'}</strong>{row.isDummy && <span className="badge dummy report-dummy">وهمي · Dummy</span>}{row.urgent && <span className="badge rose">أولوية سلامة</span>}<p>{row.reason}</p><small>{date(row.createdAt)} · {row.assignedName ? 'لدى ' + row.assignedName : 'غير مسند'}</small></span><ChevronLeft size={18} /></button>)}</div>}
       </section>}
       {page==='audit'&&!demo&&<form className="panel wd-admin-form" onSubmit={e=>{e.preventDefault();setAuditQuery(auditInput.trim());}}><label>بحث في سجل الفريق<input type="search" dir="auto" value={auditInput} minLength={2} maxLength={150} placeholder="اسم الموظف، معرّف الحساب، الإجراء أو السبب" onChange={e=>setAuditInput(e.target.value)}/></label><div className="wd-admin-actions"><button className="secondary">بحث</button>{auditQuery&&<button type="button" className="text-button" onClick={()=>{setAuditInput('');setAuditQuery('');}}>مسح البحث</button>}</div></form>}
-      {page === 'audit' && <section className="panel queue-panel"><div className="panel-heading"><span className="panel-icon"><FileClock size={21} /></span><div><h2>أثر كل قرار</h2><p>الفاعل والسبب والتوقيت، دون نسخ المحادثات أو الإجابات الخاصة.</p></div></div>{!audit.length ? loading ? <Loading /> : !error && <Empty title="لا توجد إجراءات لعرضها">تظهر هنا المراجعات والقرارات بعد تسجيلها.</Empty> : <ol className="audit-list">{audit.map(row => <li key={row.id}><span className="audit-dot"><Check size={12} /></span><div><strong>{actionNames[row.action] || 'إجراء إداري'}</strong><p>{row.reason}</p><small>{row.actorName} · {roleNames[row.actorRole] || row.actorRole} · <bdi>{row.targetId}</bdi></small></div><time>{date(row.createdAt)}</time></li>)}</ol>}</section>}
+      {page === 'audit' && <section className="panel queue-panel"><div className="panel-heading"><span className="panel-icon"><FileClock size={21} /></span><div><h2>أثر كل قرار</h2><p>الفاعل والسبب والتوقيت، دون نسخ المحادثات أو الإجابات الخاصة.</p></div></div>{!audit.length ? loading ? <Loading /> : !error && <Empty title="لا توجد إجراءات لعرضها">تظهر هنا المراجعات والقرارات بعد تسجيلها.</Empty> : <ol className="audit-list">{audit.map(row => <li key={row.id}><span className="audit-dot" aria-hidden="true"><Check size={12} /></span><div><strong>{actionNames[row.action] || 'إجراء إداري'}</strong><p>{row.reason}</p><small>{row.actorName} · {roleNames[row.actorRole] || row.actorRole} · <bdi>{row.targetId}</bdi></small></div><time>{date(row.createdAt)}</time></li>)}</ol>}</section>}
       {page === 'operations' && <OperationsPanel api={api} role={role} demo={demo} onError={onError} />}
-      {page === 'applications' && filter === 'suspended' && role !== 'reviewer' && !demo && <DeletedPhoneBlock />}
-      {page === 'family' && <FamilyBridgeAdmin api={api} role={role} refresh={revision} onError={onError}/>}
-      {page === 'verification' && <><PortraitReview refresh={revision} onError={onError}/><VerificationAdmin api={api} role={role} refresh={revision} onError={onError}/></>}
-      {page === 'support' && role !== 'reviewer' && <SupportAdmin limited={role==='support'} api={api} refresh={revision} onError={onError}/>}
+      {page === 'applications' && filter === 'suspended' && role !== 'reviewer' && !demo && <Lazy><DeletedPhoneBlock /></Lazy>}
+      {page === 'family' && <Lazy><FamilyBridgeAdmin api={api} role={role} refresh={revision} onError={onError}/></Lazy>}
+      {page === 'verification' && <Lazy><div className="operations"><PortraitReview refresh={revision} onError={onError}/><VerificationAdmin api={api} role={role} refresh={revision} onError={onError}/></div></Lazy>}
+      {page === 'support' && role !== 'reviewer' && <Lazy><SupportAdmin limited={role==='support'} api={api} refresh={revision} onError={onError}/></Lazy>}
       {more && <button className="secondary more-button" disabled={loading} onClick={() => void loadMore()}>{loading ? 'جارٍ التحميل…' : 'تحميل المزيد'}<ArrowDownLeft size={16} /></button>}
       <footer className="workspace-footer"><span>وُدَين · توافق ذكي للزواج</span><span><LockMark /> الوصول بحسب الدور، والقرار باسم صاحبه.</span></footer>
     </main>
+    <nav className="tabbar" aria-label="التنقل السريع">{allowed.slice(0, allowed.length > 5 ? 4 : 5).map(item => <button key={item} className={page === item ? 'active' : undefined} aria-current={page === item ? 'page' : undefined} onClick={() => navigate(item)}><span className="tab-icon" aria-hidden="true">{icons[item]}{!!badge[item] && <i>{number.format(badge[item]!)}</i>}</span><span>{shortTitles[item]}</span></button>)}{allowed.length > 5 && <button className={allowed.slice(4).includes(page) ? 'active' : undefined} aria-haspopup="dialog" onClick={() => setMoreOpen(true)}><span className="tab-icon" aria-hidden="true"><MoreHorizontal /></span><span>{allowed.slice(4).includes(page) ? shortTitles[page] : 'المزيد'}</span></button>}</nav>
+    {moreOpen && <Modal title="كل الأقسام" close={() => setMoreOpen(false)} sheet>{groups.map(([label, pages]) => { const items = pages.filter(item => allowed.includes(item)); return items.length ? <section key={label} className="list-section"><h3>{label}</h3><div className="list-card">{items.map(item => <button key={item} className="list-row" aria-current={page === item ? 'page' : undefined} onClick={() => { setMoreOpen(false); navigate(item); }}><span className="row-icon" aria-hidden="true">{icons[item]}</span><span><strong>{titles[item]}</strong></span>{!!badge[item] && <em className="nav-count alert">{number.format(badge[item]!)}</em>}<ChevronLeft size={18} aria-hidden="true" /></button>)}</div></section> : null; })}</Modal>}
     {memberId && <MemberSheet live={!demo} openOps={()=>{setOpsId(memberId);navigate('memberOps');}} key={memberId} id={memberId} api={api} role={role} close={() => setMemberId(null)} completed={completed} onError={onError} />}
     {report && <ReportSheet key={report.reportId} report={report} canViewEvidence={role === 'owner' || report.assignedTo === staff.userId} api={api} close={() => setReport(null)} completed={completed} onError={onError} canAct={role === 'owner' || !report.assignedTo || report.assignedTo === staff.userId} reload={() => { setReport(null); setRevision(v => v + 1); }} onMember={() => { setMemberId(report.reportedId); setReport(null); }} />}
   </div>;

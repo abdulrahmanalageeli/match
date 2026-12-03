@@ -14,7 +14,7 @@
   position: relative;
   padding: .6rem .1rem .65rem;
   border: 0;
-  color: #74636a;
+  color: var(--muted);
   background: transparent;
   font: inherit;
   font-size: .9rem;
@@ -36,20 +36,20 @@
 .la-presets {
   padding: 3px;
   border-radius: 10px;
-  background: #eee7e1;
+  background: var(--line);
 }
 .la-presets button {
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #776369;
+  color: var(--muted);
   padding: .3rem .85rem;
   min-height: 36px;
   font: inherit;
   font-size: .84rem;
 }
 .la-presets button[aria-pressed=true] {
-  background: #fffcf8;
+  background: var(--surface);
   color: var(--burgundy);
   box-shadow: 0 1px 4px #44202b18;
   font-weight: 700;
@@ -58,7 +58,7 @@
 .la-calendar summary {
   gap: .5rem;
   min-height: 42px;
-  color: #67565d;
+  color: var(--muted);
   cursor: pointer;
   font-size: .83rem;
   list-style: none;
@@ -77,9 +77,9 @@
   min-width: 0;
   min-height: 43px;
   padding: .45rem .7rem;
-  border: 1px solid #e1d6d2;
+  border: 1px solid var(--line-strong);
   border-radius: .65rem;
-  background: #fffdfa;
+  background: var(--surface);
   color: inherit;
   font: inherit;
 }
@@ -93,7 +93,7 @@
   padding: .8rem;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: #fffcf9;
+  background: var(--surface);
   box-shadow: var(--shadow);
 }
 .la-calendar .la-controls label { flex: 1 1 7rem; }
@@ -103,12 +103,12 @@
   margin: 0;
   padding: clamp(1rem, 2.1vw, 1.6rem) .25rem;
   background: #551b32;
-  color: #fff7ef;
+  color: var(--subtle);
   border-radius: 18px;
 }
 .la-totals > div { display: grid; align-content: start; padding-inline: clamp(.65rem, 2.4vw, 2rem); }
 .la-totals > div + div { border-inline-start: 1px solid #f9dce02e; }
-.la-totals dt { font-size: clamp(.75rem, 1vw, .92rem); color: #f0dbe0; }
+.la-totals dt { font-size: clamp(.75rem, 1vw, .92rem); color: var(--line); }
 .la-totals dd {
   margin: .45rem 0 0;
   line-height: 1;
@@ -119,17 +119,17 @@
 .la-scroll { overflow-x: auto; max-width: 100%; overscroll-behavior-inline: contain; }
 .la-table { min-width: 25rem; width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .la-table :is(td, th) { padding: .74rem .65rem; text-align: start; }
-.la-table thead { background: #f5efea; color: #70565f; font-size: .8rem; }
+.la-table thead { background: var(--line); color: var(--muted); font-size: .8rem; }
 .la-table thead th:first-child { border-start-start-radius: 8px; }
 .la-table thead th:last-child { border-start-end-radius: 8px; }
 .la-table th:first-child { width: 42%; }
-.la-table tbody tr + tr { border-block-start: 1px solid #ede4df; }
+.la-table tbody tr + tr { border-block-start: 1px solid var(--line); }
 .la-table tbody th { font-weight: 400; font-size: .91rem; }
 .la-table tbody td:nth-child(2) { color: var(--burgundy); font-weight: 700; }
-.la-table tbody tr:hover { background: #faf5f0; }
-.la-table td small, .la-person small { display: block; color: #77656c; font-size: .76rem; }
+.la-table tbody tr:hover { background: var(--subtle); }
+.la-table td small, .la-person small { display: block; color: var(--muted); font-size: .76rem; }
 .la-page .la-table-heading { margin: 0 0 1rem; }
-.la-footnote { margin: 0; color: #75636a; font-size: .78rem; }
+.la-footnote { margin: 0; color: var(--muted); font-size: .78rem; }
 .la-person { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; border-bottom: 1px solid var(--border); padding-block: .85rem; }
 .la-person > div { flex: 1; min-width: 10rem; }
 .la-person small[dir=ltr] { text-align: start; overflow-wrap: anywhere; }
@@ -143,10 +143,10 @@
     border: 0;
     padding: 3px;
     border-radius: 12px;
-    background: #f0e9e3;
+    background: var(--line);
   }
   .la-navigation button { min-height: 40px; font-size: .79rem; padding: .4rem .15rem; border-radius: 9px; }
-  .la-navigation button[aria-pressed=true] { background: #fffcf8; box-shadow: 0 1px 4px #44202b18; }
+  .la-navigation button[aria-pressed=true] { background: var(--surface); box-shadow: 0 1px 4px #44202b18; }
   .la-navigation button[aria-pressed=true]::after { display: none; }
   .la-calendar .la-controls { position: static; width: 100%; box-shadow: none; }
   .la-period:has(.la-calendar[open]) .la-calendar { width: 100%; }

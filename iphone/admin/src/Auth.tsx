@@ -2,11 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, CheckCircle2, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { client, configurationError, friendly } from './client';
 
-import heartLogo from '../../public/brand/wudayn-heart.png?url';
-import wordmark from '../../public/brand/wudayn-wordmark.png?url';
+import emblem from './assets/wudayn-emblem.webp?url';
 
 export function Brand({ large = false }: { large?: boolean }) {
-  return <div className={large ? 'brand large' : 'brand'}><img src={heartLogo} alt="" /><img src={wordmark} alt="وُدَين" /><span>مساحة الإدارة</span></div>;
+  return <div className={large ? 'brand large' : 'brand'}><img src={emblem} alt="" width={large ? 52 : 36} height={large ? 52 : 36} decoding="async" /><span className="wordmark" aria-label="وُدَين · Wudayn AI"><span lang="ar">وُدَين</span><span lang="en" dir="ltr" aria-hidden="true">WUDAYN AI</span></span><span className="brand-tag">الإدارة</span></div>;
 }
 
 export function Login({ onDemo }: { onDemo: () => void }) {
@@ -24,7 +23,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
     finally { setBusy(false); }
   }
   return <main className="login-layout">
-    <section className="login-story"><Brand large /><div><span className="eyebrow">مساحة موثوقة، لبدايات تستحق.</span><h1>كل بداية جادة<br />تستحق عناية.</h1><p>راجع طلبات العضوية، وتابع البلاغات، واحفظ لكل قرار سياقه. من مساحة واحدة، صُمّمت لوُدَين.</p></div><span className="story-foot"><ShieldCheck size={18} /> وصول مخصص للفريق · تحقق بخطوتين</span></section>
+    <section className="login-story"><Brand large /><div><span className="eyebrow">مساحة موثوقة، لبدايات تستحق.</span><h1>كل بداية جادة <br />تستحق عناية.</h1><p>راجع طلبات العضوية، وتابع البلاغات، واحفظ لكل قرار سياقه. من مساحة واحدة، صُمّمت لوُدَين.</p></div><span className="story-foot"><ShieldCheck size={18} /> وصول مخصص للفريق · تحقق بخطوتين</span></section>
     <section className="login-panel"><div className="login-card"><span className="login-symbol"><LockKeyhole size={25} /></span><p className="eyebrow">أهلًا بك في وُدَين</p><h2>{signup ? 'إعداد حساب الإدارة' : 'تسجيل الدخول'}</h2><p className="muted">{signup ? 'استخدم البريد المحجوز لك. إنشاء الحساب وحده لا يمنح صلاحية الإدارة.' : 'استخدم حساب الفريق، ثم أكمل التحقق بخطوتين.'}</p>
       {configurationError && <p className="notice error" role="alert">{configurationError}</p>}
       {!client && !configurationError && <p className="notice">هذه نسخة تجريبية مستقلة. يمكنك استكشاف الواجهة ببيانات خيالية.</p>}

@@ -37,5 +37,5 @@ export function MembershipControls({member,api,completed,live=false}:{live?:bool
 
 export function MemberLookup({open}:{open:(id:string)=>void}) {
   const [id,setId]=useState('');
-  return <form className="panel" onSubmit={event=>{event.preventDefault();open(id.trim());}}><label>فتح عضو بالمعرّف<input dir="ltr" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" placeholder="معرّف العضو من الإعدادات" value={id} onChange={event=>setId(event.target.value.trim())}/></label><button className="secondary">فتح الملف</button></form>;
+  return <form className="panel member-lookup" onSubmit={event=>{event.preventDefault();open(id.trim());}}><label>فتح عضو بالمعرّف<input dir="ltr" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" placeholder="معرّف العضو من الإعدادات" value={id} onChange={event=>setId(event.target.value.trim())}/></label><button className="secondary">فتح الملف</button></form>;
 }

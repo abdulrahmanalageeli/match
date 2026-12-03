@@ -582,12 +582,6 @@ function LunaReason({ fit, locked, concern, name, open }: { fit?: PublicPerson["
 
 const SWIPE_HINT_KEY = 'wudayn:spotlight-swipe-hint';
 
-/** «٣ ترشيحات هذا الأسبوع», in the number's own Arabic form. */
-function weekCount(count: number) {
-  const n = ar.format(count);
-  return count === 1 ? 'ترشيح واحد هذا الأسبوع' : count === 2 ? 'ترشيحان هذا الأسبوع' : count <= 10 ? `${n} ترشيحات هذا الأسبوع` : `${n} ترشيحًا هذا الأسبوع`;
-}
-
 /** Which recommendation is in view; observed, never polled on scroll. */
 function SpotlightDots({ feed, count }: { feed: RefObject<HTMLDivElement | null>; count: number }) {
   const [active, setActive] = useState(0);
@@ -1361,11 +1355,10 @@ function Discovery({
       </div>
       {order !== "all" && people.length > 1 && <SpotlightDots feed={spotlightRef} count={people.length}/>}
       {more && <button className="btn-secondary dr-more" disabled={loadingMore} onClick={()=>void loadMore()}>{loadingMore?"جارٍ التحميل…":"اكتشف المزيد"}<ArrowDown size={16}/></button>}
-      {order !== "all" && people.length > 1 && !loading && <p className="df-week-line">{weekCount(people.length)} · <button type="button" aria-label="عرض جميع الملفات" onClick={() => setOrder("all")}>جميع الملفات</button></p>}
       {order === "all" && !!list.length && !loading && !more && <footer className="df-feed-end"><h2>{order === 'all' ? 'وصلت إلى نهاية الملفات المتاحة' : 'هذه ترشيحاتك لهذا الأسبوع'}</h2>
         <p>{order === "all" ? "يمكنك تعديل التصفية لرؤية ملفات أخرى تناسب تفضيلاتك." : "اختر «جميع الملفات» لرؤية المزيد، أو عدّل التصفية لتوسيع بحثك."}</p>
         </footer>}
-      <div className="df-discovery-help"><HelpButton topic="discovery" label="كيف أبدأ؟ وما معنى التوافق؟"/></div>
+      {order === "all" && <div className="df-discovery-help"><HelpButton topic="discovery" label="كيف أبدأ؟ وما معنى التوافق؟"/></div>}
       </DirectoryPullContent>
       </>}
       {reportTarget&&<SafetySheet action="report" busy={rowBusy!==null} error={rowError} apply={reason=>void rowAction(reportTarget,'report',reason)} close={()=>{if(!rowBusy)setReportTarget(null);}}/>}

@@ -204,15 +204,11 @@
   html:not([data-nf-motion=reduced]) .phone-app .cm-shell .df-discovery .df-swipe-hint i svg { animation: df-swipe-nudge 1.6s cubic-bezier(.32,.72,0,1) .6s 3; }
   @keyframes df-swipe-nudge { 0%, 100% { transform: none; } 40% { transform: translateX(-6px); } }
 }
-/* This week's count, with the way to everyone else */
-.phone-app .cm-shell .df-discovery .df-week-line { margin: 10px 0 0; text-align: center; color: var(--supporting-ink, #6f6266); font-size: 13px; }
-.phone-app .cm-shell .df-discovery .df-week-line button {
-  min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent-fill); font: inherit; font-weight: 700;
-}
-
 /* The photograph is the scene here; the decorative paths would only compete with it. */
 .phone-app .cm-shell .df-discovery .df-arrival-paths { display: none; }
 
 /* While a photo is protected from capture, its mark sits higher and smaller: the words now
    cover the photograph's lower half. */
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .wd-private-portrait { --wd-privacy-mark-at: center 8%; --wd-privacy-mark-size: auto min(30%, 150px); }
+/* A shadow short enough to fade out inside the feed, so its edge never draws a line under the card. */
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation:not(.dr-compact) { box-shadow: 0 1px 2px #54152a14, 0 10px 18px -10px #54152a40; }

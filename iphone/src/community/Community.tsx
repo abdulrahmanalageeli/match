@@ -593,8 +593,10 @@ function SpotlightDots({ feed, count }: { feed: RefObject<HTMLDivElement | null>
       for (const entry of entries) {
         const card = entry.target as HTMLElement;
         // A card at the edge shows only its photograph; its words arrive with it.
-        card.toggleAttribute('data-away', !entry.isIntersecting);
-        if (entry.isIntersecting) setActive(cards.indexOf(card));
+        if (!entry.isIntersecting) continue;
+        const index = cards.indexOf(card);
+        setActive(index);
+        cards.forEach((other, at) => other.toggleAttribute('data-away', at !== index));
       }
     }, { root, threshold: .6 });
     cards.forEach(card => observer.observe(card));
@@ -605,7 +607,6 @@ function SpotlightDots({ feed, count }: { feed: RefObject<HTMLDivElement | null>
 
 function PersonCard({
   person,
-  hint,
   source,
   open,
   explain,
@@ -613,7 +614,6 @@ function PersonCard({
   compact = false,
   index = 0,
 }: {
-  hint?: boolean;
   compact?: boolean; index?: number;
   person: PublicPerson;
   source: CommunitySource;
@@ -651,7 +651,6 @@ function PersonCard({
       data-weekly-person={person.id} aria-label={`عرض ملف ${person.alias}${person.familyManager ? '، حساب عائلي بإدارة ' + person.familyManager : ''}`} aria-describedby={descriptionId}/>
     <div className="cm-person-top cm-weekly-identity df-card-portrait">
       <DiscoveryPortrait person={person} source={source} priority={priority} fit={markOnPortrait ? portraitMark : undefined}/>
-      {hint && <span className="df-swipe-hint" aria-hidden="true"><i><ArrowLeft size={18} strokeWidth={2.2}/>اسحب للترشيح التالي</i></span>}
     </div>
     <div className="df-card-copy" id={descriptionId}>
       {compact && <span className="dr-card-state" data-full={person.atCapacity||undefined}><i/>{person.connectionStatus === "accepted" ? "تعارف متبادل" : person.connectionStatus === "pending" ? "طلب قيد الانتظار" : person.atCapacity ? "مكتمل التعارف حاليًا" : "متاح للتعارف"}</span>}
@@ -1347,13 +1346,14 @@ function Discovery({
             person={item}
             source={source}
             priority={index < 2} index={index}
-            hint={swipeHint && index === 0 && people.length > 1}
             open={button => openProfile(item, button)}
             explain={()=>setFitPerson(item)}
           />
         ))}
       </div>
-      {order !== "all" && people.length > 1 && <SpotlightDots feed={spotlightRef} count={people.length}/>}
+      {order !== "all" && people.length > 1 && (swipeHint
+        ? <p className="df-swipe-hint" aria-hidden="true"><ArrowLeft size={16} strokeWidth={2.2}/>اسحب للترشيح التالي</p>
+        : <SpotlightDots feed={spotlightRef} count={people.length}/>)}
       {more && <button className="btn-secondary dr-more" disabled={loadingMore} onClick={()=>void loadMore()}>{loadingMore?"جارٍ التحميل…":"اكتشف المزيد"}<ArrowDown size={16}/></button>}
       {order === "all" && !!list.length && !loading && !more && <footer className="df-feed-end"><h2>{order === 'all' ? 'وصلت إلى نهاية الملفات المتاحة' : 'هذه ترشيحاتك لهذا الأسبوع'}</h2>
         <p>{order === "all" ? "يمكنك تعديل التصفية لرؤية ملفات أخرى تناسب تفضيلاتك." : "اختر «جميع الملفات» لرؤية المزيد، أو عدّل التصفية لتوسيع بحثك."}</p>

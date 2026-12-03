@@ -374,7 +374,8 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
   const art: ChapterArtName | null = relationScreen ? (p.gender === 'man' ? 'family-men' : 'family-women')
     : chapter === 'identity' && !scene && (grouped || visibleIndex === 1 || visibleIndex === 2) ? 'residence'
     : chapter === 'identity' && visibleIndex === 3 ? 'status'
-    : chapter === 'story' && !grouped && visibleIndex === 0 && p.gender === 'woman' ? 'work-woman'
+    : chapter === 'story' && !grouped && visibleIndex === 0 ? (p.gender === 'man' ? 'work-man' : 'work-woman')
+    : chapter === 'story' && !grouped && visibleIndex === 2 && !draftReady ? 'bio'
     : null;
   const logo = <LogoHero size={bothNames ? 'large' : officialName ? 'hero' : genderScreen ? 'large' : nameScreen || relationScreen ? 'medium' : 'small'} lean={genderScreen ? p.gender : undefined}/>;
   const birthdayAge = chapter === 'identity' && shows(1) ? ageFromBirthday(p.birthDate ?? '') : null;
@@ -390,7 +391,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       axis="x" distance={pushes ? 0 : (direction === 'next' ? -1 : 1) * (nameScreen ? 56 : 16)}
       fromOpacity={pushes ? 1 : nameScreen ? 0.7 : 0.84} duration={pushes ? 1 : nameScreen ? 310 : 270}>
       <div className="wd-slide-heading">
-        {art ? <ChapterArt name={art} compact={relationScreen} fallback={art === 'status' || art === 'work-woman' ? undefined : logo}/> : logo}
+        {art ? <ChapterArt name={art} compact={relationScreen} fallback={art === 'status' || art === 'work-woman' || art === 'work-man' ? undefined : logo}/> : logo}
         {voice && (genderScreen || relationScreen) && <p className="wd-family-eyebrow"><UsersRound size={14} aria-hidden="true"/>حساب عائلي</p>}
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         <span className="wd-step-count" role="progressbar" aria-label="خطوات هذا القسم" aria-valuemin={1} aria-valuemax={count}

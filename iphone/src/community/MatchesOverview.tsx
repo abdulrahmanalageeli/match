@@ -8,6 +8,7 @@ import { FamilyManagedIdentity } from '../family/FamilyManagedIdentity';
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import { preferencePercentage } from '../compatibility/model';
 import '../compatibility/score-tile.css';
+import { ChapterArt } from '../onboarding/ChapterArt';
 import { CommunitySkeleton } from './CommunitySkeleton';
 import { RequestHistory } from './RequestHistory';
 import type { CommunitySource, Connection, StepProgress } from './data';
@@ -123,8 +124,8 @@ export function MatchesOverview({ source, connections, loading, error, onRetry, 
             </div>
           </MotionReveal>;
         })}
-          {current.length < capacity && !loading && !error && <article className="mo-empty-slot" aria-label="مساحة لارتباط جديد">
-            <span className="mo-slot-symbol" aria-hidden="true"><Ring size={24} strokeWidth={1.3}/></span>
+          {current.length < capacity && !loading && !error && <article className="mo-empty-slot" aria-label="مساحة لارتباط جديد" data-open={!current[0].person.exclusive || undefined}>
+            {current[0].person.exclusive ? <span className="mo-slot-symbol" aria-hidden="true"><Ring size={24} strokeWidth={1.3}/></span> : <ChapterArt name="introduction" compact/>}
             <div><strong>مساحة لارتباط جديد</strong>
               <p>{current[0].person.exclusive ? 'غير متاحة أثناء الارتباط الحصري.' : `تتيح عضويتك ${number.format(capacity)} ارتباطات متزامنة.`}</p>
             </div>

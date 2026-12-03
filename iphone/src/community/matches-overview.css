@@ -248,3 +248,14 @@
 }
 .phone-app .cm-shell .mo-view .mo-portrait.nf-person-avatar > .wd-member-badge { top: -9px; right: -9px; }
 .phone-app .cm-shell .mo-view .mo-request-avatar.nf-person-avatar > .wd-member-badge { top: -6px; right: -6px; }
+
+/* A free place shows the two waiting seats instead of an outlined box: open, not empty. */
+.phone-app .cm-shell .mo-view .mo-empty-slot[data-open] {
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; min-height: 0;
+  padding: 2px 0 6px; border: 0; border-radius: 0; background: transparent; text-align: center;
+}
+.phone-app .cm-shell .mo-view .mo-empty-slot[data-open] .wd-chapter-art { width: min(100%, 360px); margin: 0 auto 2px; }
+.phone-app .cm-shell .mo-view .mo-empty-slot[data-open] .wd-chapter-art img { max-height: 112px; }
+@media (max-height: 700px) {
+  .phone-app .cm-shell .mo-view .mo-empty-slot[data-open] .wd-chapter-art img { max-height: 76px; }
+}

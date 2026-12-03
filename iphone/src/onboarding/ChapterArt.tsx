@@ -2,7 +2,7 @@ import './ChapterArt.css';
 import type { ReactNode } from 'react';
 
 export type ChapterArtName =
-  | 'family-women' | 'family-men' | 'residence' | 'status' | 'work-woman'
+  | 'family-women' | 'family-men' | 'residence' | 'status' | 'work-woman' | 'work-man' | 'bio'
   | 'story' | 'priorities' | 'introduction' | 'completion' | 'formal-step' | 'submitted';
 
 /**

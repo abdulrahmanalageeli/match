@@ -200,7 +200,7 @@ export function NotificationFeed({ onSummary, compatibilityUpdates = [], onCompa
     <div className="nf-inbox-toolbar">
       <div className="nf-feed-filters" role="group" aria-label="حالة القراءة">
         <button type="button" aria-pressed={!unreadOnly} onClick={()=>setUnreadOnly(false)}>الكل</button>
-        <button type="button" aria-pressed={unreadOnly} onClick={()=>setUnreadOnly(true)}>غير المقروءة{unreadEntries.length>0&&<span>{new Intl.NumberFormat('ar-SA').format(unreadEntries.length)}</span>}</button>
+        <button type="button" aria-pressed={unreadOnly} onClick={()=>setUnreadOnly(true)}>غير المقروءة</button>
       </div>
       <label className="nf-inbox-category">
         <SlidersHorizontal size={15} aria-hidden="true"/>

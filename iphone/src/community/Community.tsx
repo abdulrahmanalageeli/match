@@ -580,6 +580,14 @@ function LunaReason({ fit, locked, concern, name, open }: { fit?: PublicPerson["
   </button>;
 }
 
+const SWIPE_HINT_KEY = 'wudayn:spotlight-swipe-hint';
+
+/** «٣ ترشيحات هذا الأسبوع», in the number's own Arabic form. */
+function weekCount(count: number) {
+  const n = ar.format(count);
+  return count === 1 ? 'ترشيح واحد هذا الأسبوع' : count === 2 ? 'ترشيحان هذا الأسبوع' : count <= 10 ? `${n} ترشيحات هذا الأسبوع` : `${n} ترشيحًا هذا الأسبوع`;
+}
+
 /** Which recommendation is in view; observed, never polled on scroll. */
 function SpotlightDots({ feed, count }: { feed: RefObject<HTMLDivElement | null>; count: number }) {
   const [active, setActive] = useState(0);
@@ -588,7 +596,12 @@ function SpotlightDots({ feed, count }: { feed: RefObject<HTMLDivElement | null>
     if (!root || typeof IntersectionObserver === 'undefined') return;
     const cards = [...root.querySelectorAll<HTMLElement>(':scope > .df-recommendation')];
     const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) if (entry.isIntersecting) setActive(cards.indexOf(entry.target as HTMLElement));
+      for (const entry of entries) {
+        const card = entry.target as HTMLElement;
+        // A card at the edge shows only its photograph; its words arrive with it.
+        card.toggleAttribute('data-away', !entry.isIntersecting);
+        if (entry.isIntersecting) setActive(cards.indexOf(card));
+      }
     }, { root, threshold: .6 });
     cards.forEach(card => observer.observe(card));
     return () => observer.disconnect();
@@ -598,6 +611,7 @@ function SpotlightDots({ feed, count }: { feed: RefObject<HTMLDivElement | null>
 
 function PersonCard({
   person,
+  hint,
   source,
   open,
   explain,
@@ -605,6 +619,7 @@ function PersonCard({
   compact = false,
   index = 0,
 }: {
+  hint?: boolean;
   compact?: boolean; index?: number;
   person: PublicPerson;
   source: CommunitySource;
@@ -642,6 +657,7 @@ function PersonCard({
       data-weekly-person={person.id} aria-label={`عرض ملف ${person.alias}${person.familyManager ? '، حساب عائلي بإدارة ' + person.familyManager : ''}`} aria-describedby={descriptionId}/>
     <div className="cm-person-top cm-weekly-identity df-card-portrait">
       <DiscoveryPortrait person={person} source={source} priority={priority} fit={markOnPortrait ? portraitMark : undefined}/>
+      {hint && <span className="df-swipe-hint" aria-hidden="true"><i><ArrowLeft size={18} strokeWidth={2.2}/>اسحب للترشيح التالي</i></span>}
     </div>
     <div className="df-card-copy" id={descriptionId}>
       {compact && <span className="dr-card-state" data-full={person.atCapacity||undefined}><i/>{person.connectionStatus === "accepted" ? "تعارف متبادل" : person.connectionStatus === "pending" ? "طلب قيد الانتظار" : person.atCapacity ? "مكتمل التعارف حاليًا" : "متاح للتعارف"}</span>}
@@ -819,6 +835,8 @@ function Discovery({
   useEffect(()=>{if(!premium)setFilters(current=>current.minFit?{...current,minFit:undefined}:current);},[premium]);
   const [order, setOrder] = useState<"recommended" | "all">(remembered.order);
   const spotlightRef = useRef<HTMLDivElement>(null);
+  // The first time recommendations appear, the photo says once that there are more to swipe to.
+  const [swipeHint, setSwipeHint] = useState(() => { try { return !localStorage.getItem(SWIPE_HINT_KEY); } catch { return false; } });
   const [preferenceRevision,setPreferenceRevision]=useState(0);
   const [filterOpen, setFilterOpen] = useState(false);
   const [query, setQuery] = useState(remembered.query);
@@ -836,6 +854,14 @@ function Discovery({
     return () => clearTimeout(timer);
   }, [query]);
   const [list, setList] = useState<PublicPerson[]>([]);
+  useEffect(() => {
+    if (!swipeHint || order === 'all') return;
+    const feed = spotlightRef.current;
+    const done = () => { setSwipeHint(false); try { localStorage.setItem(SWIPE_HINT_KEY, '1'); } catch { /* private mode */ } };
+    feed?.addEventListener('scroll', done, { once: true, passive: true });
+    window.addEventListener('pointerdown', done, { once: true, capture: true });
+    return () => { feed?.removeEventListener('scroll', done); window.removeEventListener('pointerdown', done, true); };
+  }, [swipeHint, order, list.length]);
   const listRef=useRef(list);listRef.current=list;
   const [showReceipt, setShowReceipt] = useState(profileSaved);
   const [selected, setSelected] = useState<string | null>(null);
@@ -1327,6 +1353,7 @@ function Discovery({
             person={item}
             source={source}
             priority={index < 2} index={index}
+            hint={swipeHint && index === 0 && people.length > 1}
             open={button => openProfile(item, button)}
             explain={()=>setFitPerson(item)}
           />
@@ -1334,7 +1361,8 @@ function Discovery({
       </div>
       {order !== "all" && people.length > 1 && <SpotlightDots feed={spotlightRef} count={people.length}/>}
       {more && <button className="btn-secondary dr-more" disabled={loadingMore} onClick={()=>void loadMore()}>{loadingMore?"جارٍ التحميل…":"اكتشف المزيد"}<ArrowDown size={16}/></button>}
-      {!!list.length && !loading && !more && <footer className="df-feed-end"><h2>{order === 'all' ? 'وصلت إلى نهاية الملفات المتاحة' : 'هذه ترشيحاتك لهذا الأسبوع'}</h2>
+      {order !== "all" && people.length > 1 && !loading && <p className="df-week-line">{weekCount(people.length)} · <button type="button" aria-label="عرض جميع الملفات" onClick={() => setOrder("all")}>جميع الملفات</button></p>}
+      {order === "all" && !!list.length && !loading && !more && <footer className="df-feed-end"><h2>{order === 'all' ? 'وصلت إلى نهاية الملفات المتاحة' : 'هذه ترشيحاتك لهذا الأسبوع'}</h2>
         <p>{order === "all" ? "يمكنك تعديل التصفية لرؤية ملفات أخرى تناسب تفضيلاتك." : "اختر «جميع الملفات» لرؤية المزيد، أو عدّل التصفية لتوسيع بحثك."}</p>
         </footer>}
       <div className="df-discovery-help"><HelpButton topic="discovery" label="كيف أبدأ؟ وما معنى التوافق؟"/></div>

@@ -7,7 +7,7 @@
   overflow: hidden;
   background:
     url('/brand/wudayn-privacy-nocapture.webp') right 12px top 12px / 40px no-repeat,
-    url('/brand/wudayn-privacy-discovery-mark.webp') center 20% / auto min(52%, 236px) no-repeat,
+    url('/brand/wudayn-privacy-discovery-mark.webp') var(--wd-privacy-mark-at, center 20%) / var(--wd-privacy-mark-size, auto min(52%, 236px)) no-repeat,
     radial-gradient(circle at 50% 33%, #ecbea075 0%, #be6c8052 26%, #6e223e00 62%),
     linear-gradient(180deg, #fff0e614 0%, #fff0e600 36%),
     radial-gradient(ellipse 95% 90% at 50% 45%, #0000 55%, #14030a6b 100%),

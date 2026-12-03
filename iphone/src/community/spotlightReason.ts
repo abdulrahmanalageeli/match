@@ -43,7 +43,7 @@ function readReason(fit: MatchFit): SpotlightReason {
   if (!shared.length) return { line: 'تتضح نقاط اتفاقكما لما يكمل الطرفان جلسة التوافق.', shared };
   const count = arabicCount.format(shared.length);
   return {
-    line: shared.length === 1 ? 'تتفقان في أمر مهم:' : shared.length === 2 ? 'تتفقان في أمرين مهمّين:' : `تتفقان في ${count} ${shared.length <= 10 ? 'أمور' : 'أمرًا'} تهمّكما، أبرزها:`,
+    line: shared.length === 1 ? 'تتفقان في أمر مهم:' : shared.length === 2 ? 'تتفقان في أمرين مهمّين:' : `${count} ${shared.length <= 10 ? 'أمور مشتركة' : 'أمرًا مشتركًا'}، أبرزها:`,
     shared: shared.slice(0, 3),
   };
 }

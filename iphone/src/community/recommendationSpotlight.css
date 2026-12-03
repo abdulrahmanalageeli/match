@@ -152,3 +152,67 @@
 /* A practical difference is said plainly, after what you share */
 .phone-app .cm-shell .df-discovery .df-luna-reason-note { display: inline-flex; align-items: baseline; gap: 6px; color: var(--supporting-ink, #655d63); font-size: 13px; line-height: 1.55; }
 .phone-app .cm-shell .df-discovery .df-luna-reason-note::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #c9a24a; transform: translateY(-1px); }
+
+/* C1 · the photograph carries the whole recommendation: who they are, what Luna sees you
+   share and the way in, all on the photo over a deep fade. The card leaves room below for
+   the dots and this week's count, so it never fills the screen. */
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] {
+  --wd-spotlight-h: min(max(380px, calc(100dvh - 352px - env(safe-area-inset-top) - env(safe-area-inset-bottom))), 128vw);
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) {
+  display: flex; flex-direction: column; justify-content: flex-end; height: var(--wd-spotlight-h);
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-portrait {
+  position: static; aspect-ratio: auto; overflow: visible; flex: none;
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-portrait::after {
+  inset: 34% 0 0; background: linear-gradient(180deg, transparent, #2a0c1866 38%, #2a0c18d1 72%, #2a0c18eb);
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-identity {
+  position: relative; inset: auto; padding: 0 18px;
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-copy {
+  position: relative; z-index: 2; padding: 10px 18px 16px; background: none; pointer-events: none;
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-copy > .df-luna-reason { pointer-events: auto; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason > img { display: none; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-copy { gap: 8px; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line { color: #f6e8ec; font-size: 14px; line-height: 1.55; text-shadow: 0 1px 10px #0000004d; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-line b { color: #fff; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-shared > span {
+  border-color: #ffffff47; background: #ffffff1f; color: #fff; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason-note { color: #f6e8ec; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-luna-reason:focus-visible { outline-color: #fff; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-card-copy > .df-open-profile {
+  min-height: 46px; margin-top: 12px; background: #fffffff2; color: var(--accent-fill); box-shadow: 0 10px 24px -10px #00000066;
+}
+/* The next recommendation shows at the edge as its photograph only; its words arrive with it. */
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation :is(.df-card-copy, .df-portrait-identity, .df-portrait-fit, .df-swipe-hint) { transition: opacity .22s ease; }
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] > .df-recommendation[data-away] :is(.df-card-copy, .df-portrait-identity, .df-portrait-fit) { opacity: 0; }
+/* Shown once: there are more recommendations to swipe to. Any touch or swipe retires it. */
+.phone-app .cm-shell .df-discovery .df-swipe-hint {
+  position: absolute; inset: 0; z-index: 1; display: flex; justify-content: center; padding-top: 30%; pointer-events: none;
+  background: #2a0c1840;
+}
+.phone-app .cm-shell .df-discovery .df-swipe-hint i {
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 22px; font-style: normal;
+  border: 1px solid #ffffff73; background: #ffffff2e; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  color: #fff; font-size: 15px; font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .phone-app .cm-shell .df-discovery .df-swipe-hint i svg { animation: df-swipe-nudge 1.6s cubic-bezier(.32,.72,0,1) .6s 3; }
+  @keyframes df-swipe-nudge { 0%, 100% { transform: none; } 40% { transform: translateX(-6px); } }
+}
+/* This week's count, with the way to everyone else */
+.phone-app .cm-shell .df-discovery .df-week-line { margin: 10px 0 0; text-align: center; color: var(--supporting-ink, #6f6266); font-size: 13px; }
+.phone-app .cm-shell .df-discovery .df-week-line button {
+  min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent-fill); font: inherit; font-weight: 700;
+}
+
+/* The photograph is the scene here; the decorative paths would only compete with it. */
+.phone-app .cm-shell .df-discovery .df-arrival-paths { display: none; }
+
+/* While a photo is protected from capture, its mark sits higher and smaller: the words now
+   cover the photograph's lower half. */
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .wd-private-portrait { --wd-privacy-mark-at: center 8%; --wd-privacy-mark-size: auto min(30%, 150px); }

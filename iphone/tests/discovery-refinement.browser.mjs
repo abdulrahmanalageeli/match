@@ -570,8 +570,8 @@ try{
    assert.equal(await card.locator('.df-portrait-identity').evaluate(node=>getComputedStyle(node).color),'rgb(255, 255, 255)','identity on the photograph is set in white');
    const sealBox=await card.locator('.df-member-heading .wd-member-badge').boundingBox();
    assert.ok(sealBox && sealBox.y>=photoBox.y+photoBox.height*.35 && sealBox.y+sealBox.height<=photoBox.y+photoBox.height+1,'the membership seal sits on its light badge beside the name, inside the portrait');
-   // Mark and note: min(52%, 236px) tall at 20% of the free height; the note ends 91% down the artwork, above the name.
-   const markHeight=Math.min(photoBox.height*.52,236), markTop=(photoBox.height-markHeight)*.2;
+   // Mark and note: in the spotlight the words cover the lower half, so the mark is min(30%, 150px) tall at 8% of the free height; the note ends 91% down the artwork, above the name.
+   const markHeight=Math.min(photoBox.height*.30,150), markTop=(photoBox.height-markHeight)*.08;
    assert.ok(markTop>0 && photoBox.y+markTop+markHeight*.91+16<=identityBox.y,'the privacy mark and its note stay clear of the name at '+width);
    assert.ok(await card.evaluate(node=>{
      const header=getComputedStyle(node.querySelector('.df-card-portrait')).backgroundColor;
@@ -591,13 +591,13 @@ try{
        const card=node.closest('.df-recommendation'), photo=node.getBoundingClientRect();
        const name=card.querySelector('.df-identity-line h2').getBoundingClientRect();
        return name.left>=photo.left-1 && name.right<=photo.right+1 && name.bottom<=photo.bottom+1 &&
-         card.querySelector('.df-card-copy').getBoundingClientRect().top>=photo.bottom-1;
-     }),'the name sits on the native image, with the bio and actions below it');
+         card.querySelector('.df-card-copy').getBoundingClientRect().top>=name.bottom-1;
+     }),'the name sits on the native image, with Luna\'s line and the way in below it');
    }
    assert.equal(await page.locator(container+' :is(img[src*="/portraits/"],.nf-avatar-portrait)').count(),0);
  }
  await verifyProtectedSources('card','.df-portrait-media');
- await page.getByRole('button',{name:'جميع الملفات'}).click();
+ await page.getByRole('group',{name:'ترتيب الملفات'}).getByRole('button',{name:'جميع الملفات'}).click();
  await verifyProtectedSources('row','.dr-row-image');
  assert.deepEqual(await page.evaluate(()=>[...window.__uncoveredSealTiers]),[],'row portraits carry no seal for the native overlay to cut around');
  assert.ok(await page.locator('.dr-person-row').evaluateAll(rows=>rows.every(row=>{

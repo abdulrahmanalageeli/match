@@ -1,14 +1,6 @@
-/* Tab glide: a still, inert copy of the old screen recedes while the new one slides in. */
-.nf-tab-glide-layer { position: fixed !important; inset: 0 !important; margin: 0 !important; padding: 0 !important;
-  min-height: 0 !important; overflow: hidden !important; pointer-events: none; contain: strict;
-  background: none !important; box-shadow: none !important; }
-.nf-tab-glide-layer::before, .nf-tab-glide-layer::after { content: none !important; }
-.nf-tab-glide-layer > .nf-tab-glide-page { position: absolute; margin: 0; }
-.nf-tab-glide-sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: 2; pointer-events: none; }
-.nf-tab-glide-sheet::before { content: ''; position: absolute; inset-block: 0; width: 18px; pointer-events: none; }
-.nf-tab-glide-sheet[data-from="left"]::before { left: 100%; background: linear-gradient(to right, rgba(74, 20, 38, .07), transparent); }
-.nf-tab-glide-sheet[data-from="right"]::before { right: 100%; background: linear-gradient(to left, rgba(74, 20, 38, .07), transparent); }
-.nf-tab-glide-cap { position: fixed; inset-inline: 0; top: 0; z-index: 2; pointer-events: none; }
-/* The header and the tab bar change state in place, with no transition of their own. */
+/* Tab glide: only the new tab's content moves (see tabGlide.ts).
+   The header and the tab bar change state in place, with no transition of their own. */
 :root[data-nf-tab-glide] .mi-tabbar, :root[data-nf-tab-glide] .mi-tabbar *,
 :root[data-nf-tab-glide] .phone-app main > * > header, :root[data-nf-tab-glide] .phone-app main > * > header * { transition: none !important; }
+/* The tab bar shows its own selection; the browser's tap flash would be the one thing in it that moves. */
+.mi-tabbar .mi-tab { -webkit-tap-highlight-color: transparent; }

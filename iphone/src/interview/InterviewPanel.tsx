@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowUp, Check, ChevronDown, HeartHandshake, LockKeyhole, Pe
 import { MotionPressButton } from '../motion/Reanimated';
 import { Sheet } from '../community/Sheet';
 import { LogoHero } from '../onboarding/LogoHero';
+import { ChapterArt } from '../onboarding/ChapterArt';
 import { feedback } from '../feedback/haptics';
 import { InterviewError, requestInterview, type InterviewAuth } from './api';
 import { launchEvent } from '../launchEvents';
@@ -815,7 +816,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             {snapshot.structuredConfirmation && <div className="wi-bubble wi-bubble-guide"><p>هذا ملخصك الخاص من {number(doc.confirmed.length)} إجابة مؤكدة.</p></div>}
             <div className="wi-bubble wi-bubble-guide"><p>نكمل تفاصيلك؟ تقدر ترجع لي أي وقت من ملفك.</p></div>
           </> : <>
-          <LogoHero size="medium"/>
+          {snapshot.structuredConfirmation ? <ChapterArt name="completion"/> : <LogoHero size="medium"/>}
           <h1 id="wi-title" ref={heading} tabIndex={-1}>{snapshot.structuredConfirmation ? 'ملامح اختياراتك' : 'تمّ حفظ ملخصك'}</h1>
           {snapshot.structuredConfirmation && <p className="wi-lead">هذا ملخصك الخاص من {number(doc.confirmed.length)} إجابة مؤكدة.</p>}
           </>}
@@ -980,7 +981,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
               {speaker}
               <div className="wi-bubble wi-bubble-guide"><h1 ref={heading} tabIndex={-1} aria-label={openingLine}>{typingOpening ? typedWords(openingLine, arrival) : openingLine}</h1></div>
             </div> : <div className="wi-opening-note wi-story-heading">
-              <LogoHero size="small"/>
+              <ChapterArt name="story"/>
               <h1 ref={heading} tabIndex={-1}>ابدأ من قصتك.</h1><p>تقدر تبدأ بجملة، ونكمّل سوا.</p>
             </div>)}
             {doc.turns.map((turn,index) => {

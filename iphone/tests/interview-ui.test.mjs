@@ -66,6 +66,7 @@ function mount(initial, intercept = () => null) {
     if (name === '../BrandIcons') return icons;
     if (name === '../community/Sheet') return { Sheet: 'sheet' };
     if (name === '../onboarding/LogoHero') return { LogoHero: 'logo-hero' };
+    if (name === '../onboarding/ChapterArt') return { ChapterArt: 'chapter-art' };
     if (name === '../ui/Sculpture') return { Sculpture: 'sculpture' };
     if (name === '../motion/Reanimated') return { MotionReveal: 'motion-section', MotionPressButton: 'motion-button' };
     if (name === '../feedback/haptics') return { feedback: noop };

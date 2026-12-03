@@ -1,3 +1,4 @@
+import { ChapterArt } from './onboarding/ChapterArt';
 import { confirmSignupSms } from './auth/SignupSms';
 import type { SignupVerification } from './auth/registrationDevice';
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -344,6 +345,7 @@ export function Pending({
   );
   return (
     <Frame title="حالة الطلب" back={back} className="nf-signup-status">
+      <ChapterArt name="submitted"/>
       <h1><ShieldCheck size={23} aria-hidden="true"/> طلبك قيد المراجعة</h1>
       <p className="flow-intro">
         تتحدّث حالة طلبك هنا تلقائيًا.

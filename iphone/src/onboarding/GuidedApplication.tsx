@@ -13,6 +13,7 @@ import { SignupBasicsSlides, signupSlideCount, prefersReducedMotion, viewTransit
 import { RegistrationProgress, type RegistrationStep } from './RegistrationProgress';
 import { CriteriaSteps } from './CriteriaSteps';
 import { LogoHero } from './LogoHero';
+import { ChapterArt } from './ChapterArt';
 import { JourneyPreview, type JourneyStage } from './JourneyPreview';
 import { flushSync } from 'react-dom';
 import { MensPhotoChoice } from './MensPhotoChoice';
@@ -1013,7 +1014,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 <path d="M-10 23 Q20 9 53 24 T115 27 Q137 16 165 19" />
                 <path d="M-10 30 Q21 18 53 31 T116 33 Q142 23 165 26" />
               </svg>
-              {!editing ? <LogoHero size="small"/> : <div className="nf-intake-heading-tools"><div className="nf-intake-seal" aria-hidden="true"><Icon size={21} strokeWidth={1.55} /></div></div>}
+              {!editing ? chapter.key === 'preferences' ? <ChapterArt name="introduction" fallback={<LogoHero size="small"/>}/> : chapter.key === 'readiness' ? <ChapterArt name="formal-step"/> : <LogoHero size="small"/> : <div className="nf-intake-heading-tools"><div className="nf-intake-seal" aria-hidden="true"><Icon size={21} strokeWidth={1.55} /></div></div>}
               {assessmentStep && editing ? <details className="nf-intake-section-guide"><summary aria-label={`عن هذا القسم: ${chapter.title}`}><h1 ref={heading} tabIndex={-1}>{chapter.title}</h1><ChevronLeft size={14} aria-hidden="true"/></summary><p>{chapter.note}</p></details> : <>
                 <h1 ref={heading} tabIndex={-1}>{editing ? (chapter.key==='story' && storyPart==='work' ? 'العمل والدراسة' : editorTitles[chapter.key]) : chapter.key === 'review' ? 'ملفك قبل الإرسال' : chapter.key === 'identity' && !editing ? 'نبدأ بك' : chapter.key === 'preferences' && p.gender === 'woman' ? 'كيف تودّين أن يبدأ التعارف؟' : chapter.title}</h1>
                 {!editing && chapter.key !== 'preferences' && chapter.key !== 'avatar' && <p>{chapter.key==='identity'?'هذه التفاصيل تظهر في ملفك.':chapter.note}</p>}

@@ -1,5 +1,6 @@
 import { PrivateWritingNotes, type WritingNotes } from './PrivateWritingNotes';
 import { MemberNameFields } from './MemberNameFields';
+import { ChapterArt, type ChapterArtName } from './ChapterArt';
 import { LogoHero } from './LogoHero';
 import { dimensionsForVersion } from '../compatibility/practical-catalog';
 import { familyContext } from './familyContext';
@@ -369,6 +370,13 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
     : question && !showingPrivacy ? detailSubtitle(question.key,p.gender)
     : chapter === 'story' && shows(1) && !draftReady ? 'وش تحب يعرف عنك الطرف الآخر؟' : consentHint;
   const complete=interacted&&!slideIssue&&!showingPrivacy;
+  // A painted scene opens the steps with room for it; the name and gender screens keep the emblem's join.
+  const art: ChapterArtName | null = relationScreen ? (p.gender === 'man' ? 'family-men' : 'family-women')
+    : chapter === 'identity' && !scene && (grouped || visibleIndex === 1 || visibleIndex === 2) ? 'residence'
+    : chapter === 'identity' && visibleIndex === 3 ? 'status'
+    : chapter === 'story' && !grouped && visibleIndex === 0 && p.gender === 'woman' ? 'work-woman'
+    : null;
+  const logo = <LogoHero size={bothNames ? 'large' : officialName ? 'hero' : genderScreen ? 'large' : nameScreen || relationScreen ? 'medium' : 'small'} lean={genderScreen ? p.gender : undefined}/>;
   const birthdayAge = chapter === 'identity' && shows(1) ? ageFromBirthday(p.birthDate ?? '') : null;
   const birthdayInvalid = Boolean(error) && invalidPart === 1;
   const publicAge = birthdayAge !== null && birthdayAge >= 18 && birthdayAge <= 110 ? birthdayAge : null;
@@ -382,7 +390,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       axis="x" distance={pushes ? 0 : (direction === 'next' ? -1 : 1) * (nameScreen ? 56 : 16)}
       fromOpacity={pushes ? 1 : nameScreen ? 0.7 : 0.84} duration={pushes ? 1 : nameScreen ? 310 : 270}>
       <div className="wd-slide-heading">
-        <LogoHero size={bothNames ? 'large' : officialName ? 'hero' : genderScreen ? 'large' : nameScreen || relationScreen ? 'medium' : 'small'} lean={genderScreen ? p.gender : undefined}/>
+        {art ? <ChapterArt name={art} compact={relationScreen} fallback={art === 'status' || art === 'work-woman' ? undefined : logo}/> : logo}
         {voice && (genderScreen || relationScreen) && <p className="wd-family-eyebrow"><UsersRound size={14} aria-hidden="true"/>حساب عائلي</p>}
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         <span className="wd-step-count" role="progressbar" aria-label="خطوات هذا القسم" aria-valuemin={1} aria-valuemax={count}

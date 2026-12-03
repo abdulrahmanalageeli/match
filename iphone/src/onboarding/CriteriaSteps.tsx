@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, us
 import { flushSync } from 'react-dom';
 import { criterionLabels, requiredPartnerCriteria, validPartnerCriteria, type MarriageBasics, type PartnerCriteria } from '../compatibility/marriage';
 import { feedback as haptic } from '../feedback/haptics';
+import { ChapterArt } from './ChapterArt';
 import { LogoHero } from './LogoHero';
 import { ChevronLeft, LockKeyhole } from '../BrandIcons';
 import { PartnerCriteriaFields } from './MarriageFields';
@@ -136,7 +137,7 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
   return <section ref={container} className="wd-signup-slides wd-criteria-steps" aria-label="معايير الشريك" data-chapter="criteria" data-question={step}>
     <div className="wd-slide-content">
       <div className="wd-slide-heading">
-        <LogoHero size="small"/>
+        {index === 0 && step !== 'done' ? <ChapterArt name="priorities" fallback={<LogoHero size="small"/>}/> : <LogoHero size="small"/>}
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         {note && <p className="wd-slide-kicker">{note}</p>}
       </div>

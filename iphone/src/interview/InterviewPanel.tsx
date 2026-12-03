@@ -49,18 +49,31 @@ function messageChanges(before: InterviewSnapshot, after: InterviewSnapshot, hyb
   ].filter(p => previous.get(p.id) !== p.signature);
 }
 
-function renderLunaMessage(text: string, animate = false, singleClass?: string) {
+/** Luna types right to left, word by word; the whole message takes at most about a second. */
+const typingPace = (text: string) => Math.min(26, 1150 / Math.max(1, text.length));
+/** How long a message takes to type, so the next one can wait for it. */
+export const typingDuration = (text: string) => text.replace(/\s+/gu, '').length * typingPace(text);
+
+/** The words of a message, each revealed in turn, starting after `start` milliseconds. */
+function typedWords(text: string, start = 0, pace = typingPace(text)) {
+  let offset = start;
+  return text.split(/(\s+)/u).map((word, index) => {
+    if (!word.trim()) return word;
+    const delay = offset;
+    offset += word.length * pace;
+    return <span key={index} className="wi-type-word" style={{animationDelay: `${delay}ms`, animationDuration: `${offset - delay}ms`, animationTimingFunction: `steps(${word.length}, end)`}}>{word}</span>;
+  });
+}
+
+function renderLunaMessage(text: string, animate = false, singleClass?: string, start = 0) {
   const paragraphs = text.split(/\u2029|\n\s*\n/);
-  const msPerCharacter = Math.min(26, 1150 / Math.max(1, text.length));
-  let offset = 0;
+  const pace = typingPace(text);
+  let offset = start;
   function contents(paragraph: string) {
     if (!animate) return paragraph;
-    return paragraph.split(/(\s+)/u).map((word, index) => {
-      if (!word.trim()) return word;
-      const delay = offset;
-      offset += word.length * msPerCharacter;
-      return <span key={index} className="wi-type-word" style={{animationDelay: `${delay}ms`, animationDuration: `${offset - delay}ms`, animationTimingFunction: `steps(${word.length}, end)`}}>{word}</span>;
-    });
+    const words = typedWords(paragraph, offset, pace);
+    offset += paragraph.replace(/\s+/gu, '').length * pace;
+    return words;
   }
   if (paragraphs.length !== 2) return <p className={singleClass}>{contents(text)}</p>;
   return <><p className="wi-reflection">{contents(paragraphs[0])}</p><p className="wi-next-question">{contents(paragraphs[1])}</p></>;
@@ -677,6 +690,13 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   }, [currentPrompt]);
   // Registration: the question screen stays calm. Luna's reflection greets the member once,
   // then her notes (profile suggestions, what she heard, next step, delete) live in one sheet.
+  // In registration each prompt rises in before it types (see luna-premium.css), so typing waits for it to land.
+  // On the first screen Luna's opening line types first, and her question follows once it is written.
+  const openingLine = 'خلّينا نبدأ من قصتك. تقدر تبدأ بجملة، ونكمّل سوا.';
+  const arrival = registration ? 380 : 0;
+  const typingOpening = Boolean(registration && typewriterPrompt && typewriterPrompt === doc?.currentQuestion?.text && doc?.status === 'active' && doc.turns.length === 0);
+  const questionRise = typingOpening ? arrival + typingDuration(openingLine) + 120 : 90;
+  const questionStart = registration ? questionRise + 380 : 0;
   const lunaNotes = Boolean(registration && hybrid && !direct && hybridReady && doc);
   const notesPending = Boolean(hasFollowUp || suggestedRefinement || profileProposals.length);
   const reflection = !direct && doc?.status === 'review' && hybridReady && doc.currentQuestion && (hasFollowUp || !/[؟?]/u.test(doc.currentQuestion.text))
@@ -954,7 +974,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           <div className="wi-thread" ref={thread} role="log" aria-label="رسائل الجلسة" aria-relevant="additions" aria-live="polite" onScroll={event=>{const el=event.currentTarget;followConversation.current=el.scrollHeight-el.scrollTop-el.clientHeight<90;}}>
             {openingTurn && (registration ? <div className="wi-opening-bubbles">
               {speaker}
-              <div className="wi-bubble wi-bubble-guide"><h1 ref={heading} tabIndex={-1}>خلّينا نبدأ من قصتك. تقدر تبدأ بجملة، ونكمّل سوا.</h1></div>
+              <div className="wi-bubble wi-bubble-guide"><h1 ref={heading} tabIndex={-1} aria-label={openingLine}>{typingOpening ? typedWords(openingLine, arrival) : openingLine}</h1></div>
             </div> : <div className="wi-opening-note wi-story-heading">
               <LogoHero size="small"/>
               <h1 ref={heading} tabIndex={-1}>ابدأ من قصتك.</h1><p>تقدر تبدأ بجملة، ونكمّل سوا.</p>
@@ -975,7 +995,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
                 : <span key={change.id} className="wi-capture-chip"><small>{change.title}</small><strong>{change.value}</strong></span>)}</div></div>}
             </div>;})}
             {nextStepTurn && <div className="wi-opening-note wi-next-step-note"><h1>كيف تتصوّر التعارف الجاد؟</h1><p>خطوتك الجاية بكلماتك. هذا السؤال اختياري.</p></div>}
-            <div className="wi-bubble wi-bubble-guide wi-current-question" key={doc.currentQuestion?.text} data-settled={responding || undefined}><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>{renderLunaMessage(doc.currentQuestion?.text ?? 'وش تحب تضيف عن اللي تبحث عنه؟', typewriterPrompt === doc.currentQuestion?.text)}</div>
+            <div className="wi-bubble wi-bubble-guide wi-current-question" key={doc.currentQuestion?.text} data-settled={responding || undefined} style={registration ? { ['--wi-rise-delay' as string]: `${Math.round(questionRise)}ms` } : undefined}><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>{renderLunaMessage(doc.currentQuestion?.text ?? 'وش تحب تضيف عن اللي تبحث عنه؟', typewriterPrompt === doc.currentQuestion?.text, undefined, questionStart)}</div>
             {openingTurn && hybridEnabled && <p className="wi-opening-benefit wi-prompt-benefit">بتراجع اقتراحات لونا وتكمّل اللي بقي.</p>}
             {showPendingReply && <div className="wi-bubble wi-bubble-member wi-new-answer"><p dir="auto">{pendingReply.text}</p><small>جارٍ الإرسال</small></div>}
             {responding && <div className="wi-typing" role="status" aria-label="وُدَين يكتب"><TypingDots/><span>لونا تكتب…</span></div>}

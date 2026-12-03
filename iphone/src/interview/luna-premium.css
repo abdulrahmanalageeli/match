@@ -167,7 +167,7 @@
     animation: wi-arrive 420ms cubic-bezier(.2,.8,.2,1) both;
   }
   html:not([data-nf-motion=reduced]) .wi-dialog[data-registration][open] .wi-thread > .wi-current-question {
-    animation: wi-arrive 380ms 90ms cubic-bezier(.2,.8,.2,1) both;
+    animation: wi-arrive 380ms var(--wi-rise-delay, 90ms) cubic-bezier(.2,.8,.2,1) both;
   }
 }
 

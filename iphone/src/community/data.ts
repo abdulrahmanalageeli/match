@@ -1,3 +1,4 @@
+import type { ReadDemoDirectory } from './demoDirectoryPolicy';
 import {rememberSupportDirectory} from '../help/support';
 import type { LunaResults } from './lunaSearchClient';
 import { captureForPhoto, verifyUploadedPhoto } from '../photos/verifyPhoto';
@@ -29,8 +30,9 @@ import { createDemoReadiness, normalizeReadinessDraft, type ReadinessRequest } f
 import { boundedFamilyPayload, createDemoFamily, unwrapFamilyResult, type FamilyRequest } from '../family/model';
 import { createDemoSimulation, type DemoSimulationController, type DemoSimulationOptions, type SimulationRecord } from './simulation';
 import { demoMembershipTier } from './simulationRhythm.ts';
+import { bundledDemoVoice, demoAlbumCaptions } from './demoChatMedia.ts';
 
-export type GalleryPhoto = { id: string; path?: string };
+export type GalleryPhoto = { id: string; path?: string; caption?: string };
 export type PublicPerson = {
   lunaPreferenceScore?: number;
   familyManager?: string;
@@ -116,6 +118,10 @@ export function withOwnReaction(reactions: readonly MessageReaction[] | undefine
 }
 export type Message = {
   id: string;
+  /** Only a bundled fictional asset can be restored across sessions. */
+  demoAsset?: string;
+  /** Replies to private local media must stay out of model history and storage. */
+  privateMediaReply?: boolean;
   missedCall?: true;
   senderIsMe: boolean;
   body: string;
@@ -613,12 +619,12 @@ export const demoProfile: Profile = {
     partner_match_disagreement_style: "B",
   },
 };
-const demoPhotoIds = new Set(['p01', 'p02', 'p04', 'p06', 'p08', 'p11', 'p14', 'wp01', 'wp02', 'wp06', 'wp12']);
+const malePortraitIds = new Set(['p01', 'p02', 'p04', 'p06', 'p08', 'p11', 'p14']);
 export const demoPeople = demoAssessmentSeeds.map(({ id, seed, index, genderIndex }) => {
   const woman = genderIndex === 1;
-  const photo = demoPhotoIds.has(id) ? `/demo/portraits/${id}-everyday.webp` : undefined;
+  const photo = woman ? `/demo/portraits/${id}-profile.webp` : malePortraitIds.has(id) ? `/demo/portraits/${id}-everyday.webp` : undefined;
   const tone = (['tone_4','tone_5','tone_2','tone_8','tone_1','tone_6'] as const)[(index + (woman ? 0 : 1)) % 6];
-  const dress = (['hijab','niqab','uncovered','hijab','hijab','uncovered','hijab','niqab','hijab','uncovered','niqab','hijab','hijab','uncovered','hijab','hijab','niqab','hijab'] as const)[index];
+  const dress = (['hijab','niqab','uncovered','hijab','hijab','uncovered','hijab','niqab','hijab','uncovered','niqab','hijab','hijab','uncovered','hijab','hijab','niqab','hijab','hijab','hijab'] as const)[index];
   const noChildren = seed.children === 'B';
   const partnerCriteria: PartnerCriteria = {
     sharedLanguage: {mode: 'prefer'},
@@ -636,15 +642,15 @@ export const demoPeople = demoAssessmentSeeds.map(({ id, seed, index, genderInde
   };
   const surveyAnswers = demoSurvey(seed, index, assessmentVersion);
   const originCities = woman
-    ? ['الطائف','الرياض','جدة','القصيم','الرياض','المدينة المنورة','جدة','الخبر','أبها','الدمام','بريدة','جدة','حائل','الخرج','الطائف','الرياض','المدينة المنورة','الأحساء']
+    ? ['الطائف','الرياض','جدة','القصيم','الرياض','المدينة المنورة','جدة','الخبر','أبها','الدمام','بريدة','جدة','حائل','الخرج','الطائف','الرياض','المدينة المنورة','الأحساء','الأحساء','ينبع']
     : ['الرياض','الأحساء','جدة','الطائف','الرياض','المدينة المنورة','جدة','الخبر','أبها','الدمام','بريدة','مكة المكرمة','حائل','الرياض','الطائف','الدمام','جدة','بريدة'];
   const tribeName = (woman ? ['عتيبة', 'بني تميم'] : ['عنزة', 'بني تميم'])[index % 2];
   const tribal = index % 3 !== 2;
   const expensePlans = {A:'husband_essentials',B:'equal',C:'proportional',D:'discuss'} as const;
   const housingPlans = {A:'independent',B:'discuss',C:'with_family',D:'discuss'} as const;
   const marriageBasics: MarriageBasics = {
-    heightCm: woman ? [165,169,162,167,164,166,160,171,158,163,155,168,161,172,159,166,161,168][index] : [179,183,174,181,176,178,172,180,185,175,170,177,182,168,175,178,181,174][index],
-    weightKg: woman ? [59,64,55,62,58,60,54,67,52,65,68,71,63,75,74,60,59,63][index] : [78,85,72,82,76,80,69,87,84,75,83,71,98,69,92,77,82,73][index],
+    heightCm: woman ? [165,169,162,167,164,166,160,171,158,163,155,168,161,172,159,166,161,168,164,160][index] : [179,183,174,181,176,178,172,180,185,175,170,177,182,168,175,178,181,174][index],
+    weightKg: woman ? [59,64,55,62,58,60,54,67,52,65,68,71,63,75,74,60,59,63,67,56][index] : [78,85,72,82,76,80,69,87,84,75,83,71,98,69,92,77,82,73][index],
     nationality: seed.nationality ?? (woman ? 'سعودية' : 'سعودي'),
     originCity: originCities[index],
     spokenLanguages: index % 4 === 3 ? ['العربية'] : ['العربية','الإنجليزية'],
@@ -697,7 +703,7 @@ export const demoPeople = demoAssessmentSeeds.map(({ id, seed, index, genderInde
     preferredMinAge:Math.max(22,seed.age-7),preferredMaxAge:Math.min(48,seed.age+9),
     partnerCriteria,
     marriageBasics,
-    publicAvatar:woman&&!photo?{style:dress,skinTone:tone} as PublicAvatar:null,
+    publicAvatar:null,
     demoPhoto:photo,
   };
 });
@@ -710,7 +716,6 @@ export const demoPeople = demoAssessmentSeeds.map(({ id, seed, index, genderInde
     marriageBasics: { ...demoProfile.marriageBasics, spokenLanguages: ['العربية', 'الإنجليزية'], preferredLanguage: 'العربية', languageOpenness: 'flexible' as const },
   });
 }
-const examples = demoPeople;
 
 const demoPortraitFiles = new Map<string, { file: Blob; clearBlob?: Blob; policy: PortraitRevealPolicy }>();
 function validatePortraitUpload(file: Blob, blur: number) {
@@ -727,7 +732,41 @@ function validatePortraitReveal(blur: number, reveal?: { policy: PortraitRevealP
   return policy;
 }
 
-export function demoCommunity(viewer: () => Profile, seedConnections = true, simulationOptions: DemoSimulationOptions = {}): CommunitySource & { simulation: DemoSimulationController; ownsConnection: (id: string) => boolean; exclusiveConnection: () => string | null; retireOtherConnections: () => void } {
+export function demoCommunity(viewer: () => Profile, seedConnections = true, simulationOptions: DemoSimulationOptions = {}, readDirectory?: ReadDemoDirectory): CommunitySource & { simulation: DemoSimulationController; ownsConnection: (id: string) => boolean; exclusiveConnection: () => string | null; retireOtherConnections: () => void } {
+  // Each simulator has its own projection. Only connected sessions consult staff policy.
+  // Load saved records against the canonical roster before filtering visibility.
+  let examples = demoPeople, refreshAt = 0, refreshing: Promise<void> | undefined;
+  const pausedPersonas = new Set<string>();
+  function available(id: string) {
+    if (!readDirectory) return true;
+    if (Date.now() >= refreshAt) { void syncDirectory(); return false; }
+    return examples.some(row => row.id === id);
+  }
+  function syncDirectory(force=false): Promise<void> | undefined {
+    if (!readDirectory || !force && Date.now() < refreshAt) return;
+    if (!refreshing) refreshing = readDirectory().then(state => {
+      pausedPersonas.clear();
+      examples = demoPeople.flatMap(person => {
+        const entry = state[person.id];
+        if (!entry) return [person];
+        if (!entry.available) {
+          if (!entry.canChat) return [];
+          pausedPersonas.add(person.id);
+        }
+        return [{ ...person, alias: entry.displayName ?? person.alias, bio: entry.bio ?? person.bio,
+          profession: entry.profession ?? person.profession, occupation: entry.profession ?? person.occupation }];
+      });
+      refreshAt = Date.now() + 15000;
+      for (const record of records) {
+        const entry = state[record.peer];
+        if (record.status !== 'closed' && entry?.available === false && !entry.canChat) closeRecord(record, false);
+      }
+    }).catch(() => {
+      // Keep saved conversations in storage. Omit simulator profiles until the policy can be read.
+      examples = []; refreshAt = Date.now() + 3000;
+    }).finally(() => { refreshing = undefined; });
+    return refreshing;
+  }
   function demoAssessmentFor(person: (typeof examples)[number], member: Profile, recommended = false) {
     const peer = member.assessmentVersion === assessmentVersion ? { ...person, ...person.currentAssessment } : person;
     if (recommended || !simulationOptions.useAvailableTesterBasics) return peer;
@@ -765,7 +804,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
         {
           id: "welcome",
           senderIsMe: false,
-          body: peerPrefix ? "هلا، أنا دايم أحتار بين مكتبة ومعرض إذا فضيت. وش تختار لو عندك ساعتين؟" : "هلا، أنا أحب المتاحف إذا سافرت. فيه مكان زرته وتحسين يستاهل الزيارة؟",
+          body: demoAssessmentSeeds.find(person => person.id === peerPrefix + 'p04')!.seed.opener,
           createdAt: new Date().toISOString(),
         },
       ],
@@ -788,14 +827,46 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
   const missedCalls = new Map<string, Message[]>();
   let exclusiveId: string | null = null;
   const galleryPhotos: (GalleryPhoto & { url: string })[] = [];
+  function rosterGallery(subject: string): GalleryPhoto[] {
+    const member = viewer();
+    const person = examples.find(candidate => candidate.id === subject && candidate.gender !== member.gender);
+    if (!(member.age >= 18 && member.age <= 110) || !person || !available(subject) ||
+        pausedPersonas.has(subject) && !records.some(row => row.peer === subject && row.status === 'accepted') ||
+        hiddenPeople.has(subject) || blockedPeople.has(subject) ||
+        records.some(row => row.peer === subject && row.status === 'closed' && !row.allowRematch) ||
+        (exclusiveId && !records.some(row => row.id === exclusiveId && row.peer === subject))) return [];
+    const captions = demoAlbumCaptions[subject] ?? [];
+    return captions.map((caption, index) => ({
+      id: `demo-gallery:${subject}:${index + 1}`, path: `/demo/portraits/gallery/${subject}-${index + 1}.webp`, caption,
+    }));
+  }
   const storageKey = simulationOptions.storageKey ? `${simulationOptions.storageKey}:${viewer().gender}` : undefined;
+  function bundledMessage(row:Message) {
+    return !row.senderIsMe && !row.attachment?.viewOnce && row.attachment?.id===row.id &&
+      (row.attachment.kind==='audio' ? row.demoAsset==='voice-introduction' :
+        row.attachment.kind==='photo' && (row.demoAsset==='gallery-1' || row.demoAsset==='gallery-2'));
+  }
+  async function bundledFile(personId:string,key:string) {
+    if (key==='voice-introduction') return bundledDemoVoice(personId);
+    const slot=key==='gallery-1' ? 1 : key==='gallery-2' ? 2 : undefined;
+    const photo=slot && rosterGallery(personId)[slot-1];
+    if (!photo || !photo.path) return;
+    const response=await fetch(photo.path);
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) return;
+    const file=await response.blob();
+    return file.size ? file : undefined;
+  }
   let persistedSimulation: import('./simulation').DemoSimulationHistory | undefined;
   function persist() {
     if (!storageKey || !simulation) return;
     try {
       if (typeof localStorage === 'undefined') return;
       localStorage.setItem(storageKey, JSON.stringify({version:1, records:records.slice(0,40),
-        messages:[...messages].map(([id,rows])=>{const text=rows.filter(row=>!row.attachment);return [id,text.length>100?[...text.slice(0,4),...text.slice(-96)]:text];}),
+        messages:[...messages].map(([id,rows])=>{
+          const sessionOnly=new Set(rows.filter(row=>row.privateMediaReply || row.attachment && !bundledMessage(row)).map(row=>row.id));
+          const saved=rows.filter(row=>!sessionOnly.has(row.id)).map(row=>row.reply && sessionOnly.has(row.reply.id) ? {...row,reply:null} : row);
+          return [id,saved.length>100?[...saved.slice(0,4),...saved.slice(-96)]:saved];
+        }),
         hidden:[...hiddenPeople],blocked:[...blockedPeople],interested:[...interestedPeople],read:[...readThrough],steps:[...steps],agreements:[...agreements],callPermissions:[...callPermissions],
         missedCalls: [...missedCalls], exclusiveId,activity:activityRows.slice(-40),seen:[...celebrationsSeen],simulation:simulation.snapshot()}));
     } catch { /* Quota/private browsing must not break the test app. */ }
@@ -810,7 +881,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
         records.splice(0,records.length,...restored); messages.clear();
         for (const item of saved.messages.slice(0,40)) {
           if (!Array.isArray(item)||!records.some(row=>row.id===item[0])||!Array.isArray(item[1])) continue;
-          messages.set(item[0],item[1].filter((m:Message)=>m&&typeof m.id==='string'&&typeof m.body==='string'&&m.body.length<=1000&&typeof m.createdAt==='string'&&typeof m.senderIsMe==='boolean'&&!m.attachment).slice(-100));
+          messages.set(item[0],item[1].filter((m:Message)=>m&&typeof m.id==='string'&&typeof m.body==='string'&&m.body.length<=1000&&typeof m.createdAt==='string'&&typeof m.senderIsMe==='boolean'&&!m.privateMediaReply&&(!m.attachment||bundledMessage(m))).slice(-100));
         }
         for (const [key,set] of [['hidden',hiddenPeople],['blocked',blockedPeople],['interested',interestedPeople]] as const) {
           for (const id of Array.isArray(saved[key])?saved[key]:[]) if(validPerson(id))set.add(id);
@@ -835,7 +906,8 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
             eventCount:sim.eventCount,
             log:sim.log.filter((event:import('./simulation').DemoSimulationEvent)=>event&&typeof event.id==='string'&&typeof event.detail==='string'&&Number.isFinite(Date.parse(event.at))&&typeof event.kind==='string').slice(-30),
             plannedActivity:plan && validPerson(plan.personId) && typeof plan.id === 'string' && Number.isFinite(plan.dueAt) && (connectionPlan || ['profile_visit','interest','request'].includes(plan.kind)) ? plan : undefined,
-            preparedReply:connectionPlan && plan.kind==='reply' && draft?.planId===plan.id && typeof draft.turn==='string' && typeof draft.body==='string' && draft.body.length>0 && draft.body.length<=1000 && ['reply','ai_reply','reply_fallback'].includes(draft.kind) ? draft : undefined,
+            preparedReply:connectionPlan && plan.kind==='reply' && draft?.planId===plan.id && typeof draft.turn==='string' && typeof draft.body==='string' && draft.body.length>0 && draft.body.length<=1000 && ['reply','ai_reply','reply_fallback'].includes(draft.kind)
+              ? {planId:plan.id,turn:draft.turn,body:draft.body,kind:draft.kind} : undefined,
             socialHistory:Array.isArray(sim.socialHistory) ? sim.socialHistory.filter((r:{personId:string;stage:number;at:number})=>r && validPerson(r.personId) && [1,2,3].includes(r.stage) && Number.isFinite(r.at)).slice(0,examples.length) : [],
           };
         }
@@ -847,9 +919,11 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
     const last = list.findIndex((row) => row.id === readThrough.get(id));
     return list.slice(last + 1).filter((row) => !row.senderIsMe && !row.deletedAt).length;
   }
-  function candidates(recommended = false) {
+  function candidates(recommended = false, includePausedConnections = false) {
     const member = { ...viewer(), relocationCities, id: "demo-viewer" };
-    const people = examples.map(person => demoAssessmentFor(person, member, recommended));
+    const people = examples.filter(person => !pausedPersonas.has(person.id) ||
+      includePausedConnections && records.some(row => row.peer === person.id && row.status === 'accepted'))
+      .map(person => demoAssessmentFor(person, member, recommended));
     return rankPreferences(member, people).flatMap(({ person, ...fit }) => {
       const kind = recommended ? recommendationKind(member, person) : 'strict';
       if (!kind) return [];
@@ -891,7 +965,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
     };
   }
   function open(id: string) {
-    const r = records.find((r) => r.id === id && r.status !== "closed");
+    const r = records.find((r) => r.id === id && r.status !== "closed" && available(r.peer));
     if (!r) throw new CloudError("هذا الطلب غير متاح.", 403);
     return r;
   }
@@ -906,7 +980,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
   }
   function mediaMessage(id: string, attachmentId: string) {
     const message = threadRows(id).find(row => row.attachment?.id === attachmentId && !row.deletedAt);
-    if (!message?.attachment || !mediaFiles.has(attachmentId)) throw Error('الملف غير متاح.');
+    if (!message?.attachment || !mediaFiles.has(attachmentId) && !bundledMessage(message)) throw Error('الملف غير متاح.');
     return message;
   }
   function closeOtherConnections(keep: string | null, now: string) {
@@ -957,6 +1031,9 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
   }
   function cancelRequest(record: Local, allowRematch: boolean) {
     if (record.status !== 'accepted' && (record.direction !== 'outgoing' || record.status !== 'pending')) throw Error('هذا الإجراء غير متاح.');
+    closeRecord(record, allowRematch);
+  }
+  function closeRecord(record: Local, allowRematch: boolean) {
     record.status = 'closed';
     record.allowRematch = allowRematch;
     record.updatedAt = new Date().toISOString();
@@ -1029,9 +1106,21 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
     }
   }
   simulation = createDemoSimulation({
-    people:()=>candidates(),records,messages,online:onlinePeople,typing:typingPeople,chatReady,
+    people:()=>candidates(false,true),records,messages,online:onlinePeople,typing:typingPeople,chatReady,
+    storeMedia:(id,file)=>mediaFiles.set(id,file),
+    refreshMediaAccess:readDirectory ? ()=>syncDirectory(true)! : undefined,
+    media:{
+      async observe(row) {
+        const file=row.attachment && mediaFiles.get(row.attachment.id);
+        if (!file || row.attachment?.viewOnce) return;
+        return (await import('./demoDeviceMedia')).observeDemoAttachment(file,row.attachment!.kind);
+      },
+      gallery:(personId,index)=>bundledFile(personId,'gallery-'+index),
+      voice:bundledDemoVoice,
+      async say(personId,line) { return (await import('./demoDeviceMedia')).speakDemoReply(personId,line); },
+    },
     conversationAllowed:id=>!exclusiveId||exclusiveId===id,advanceRelationship,
-    available:id=>!hiddenPeople.has(id)&&!blockedPeople.has(id)&&!records.some(r=>r.peer===id&&r.status==='closed'&&!r.allowRematch),
+    available:id=>available(id)&&!hiddenPeople.has(id)&&!blockedPeople.has(id)&&!records.some(r=>r.peer===id&&r.status==='closed'&&!r.allowRematch),
     exclusive:()=>Boolean(exclusiveId),
     canRequestAt:(id,at)=>{
       const peer=examples.find(person=>person.id===id);
@@ -1051,7 +1140,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
   const profileReading = createProfileReading(id => {
     const member = viewer();
     const peer = examples.find(person => person.id === id && person.gender !== member.gender);
-    if (!peer || hiddenPeople.has(id) || blockedPeople.has(id)) throw Error('الملف غير متاح.');
+    if (!peer || !available(id) || hiddenPeople.has(id) || blockedPeople.has(id)) throw Error('الملف غير متاح.');
     const person = demoAssessmentFor(peer, member);
     return { member, person, fit: describeFit({...member,id:'demo-viewer'},person).fit };
   }, notify, simulationOptions.generateReading, () => simulationOptions.membershipTier?.()==='seriousness');
@@ -1065,13 +1154,14 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       notify();
     },
     ownsConnection: id => records.some(r => r.id === id),
-    exclusiveConnection: () => exclusiveId,
+    exclusiveConnection: () => records.some(row => row.id === exclusiveId && available(row.peer)) ? exclusiveId : null,
     retireOtherConnections() {
       if (closeOtherConnections(null, new Date().toISOString())) notify();
     },
     watch(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     async notifications(){
-      const visible = activityRows.filter(row => !blockedPeople.has(row.person.id));
+      if (readDirectory) await syncDirectory();
+      const visible = activityRows.filter(row => available(row.person.id) && !blockedPeople.has(row.person.id));
       if (!visible.length) return [];
       const byId = new Map(candidates().map(person => [person.id, person]));
       return visible.reverse().map(row => ({...row, person:byId.get(row.person.id) ?? row.person}));
@@ -1082,11 +1172,11 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
     readinessTestMode: true,
     familyTestMode: true,
     family: createDemoFamily(id => {
-      const record = records.find(item => item.id === id && item.status === 'accepted' && !blockedPeople.has(item.peer));
+      const record = records.find(item => item.id === id && item.status === 'accepted' && available(item.peer) && !blockedPeople.has(item.peer));
       const peer = record && candidates().find(item => item.id === record.peer);
       return peer ? { id: peer.id, name: peer.alias } : null;
     }, () => viewer().displayName, notify),
-    readiness: createDemoReadiness(id => records.some(record => record.id === id && record.status === 'accepted' && !blockedPeople.has(record.peer)), notify),
+    readiness: createDemoReadiness(id => records.some(record => record.id === id && record.status === 'accepted' && available(record.peer) && !blockedPeople.has(record.peer)), notify),
     async portraitState(photo) {
       const stored = demoPortraitFiles.get(photo.id);
       if (!stored) throw Error('الصورة غير متاحة في هذه الجلسة.');
@@ -1122,21 +1212,30 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       if (previous) demoPortraitFiles.delete(previous.id);
       notify();
     },
-    async setInterest(id, interested) { if(interested && exclusiveId)throw Error('أنت في تعارف حصري.');if(!examples.some(p=>p.id===id))throw Error('العضو غير متاح.');if(interested)interestedPeople.add(id);else interestedPeople.delete(id);notify(); },
+    async setInterest(id, interested) {
+      if (readDirectory) await syncDirectory();
+      if (interested && exclusiveId) throw Error('أنت في تعارف حصري.');
+      if (!available(id) || pausedPersonas.has(id) || !examples.some(p => p.id === id)) throw Error('العضو غير متاح.');
+      if (interested) interestedPeople.add(id); else interestedPeople.delete(id);
+      notify();
+    },
     async dismissPerson(id) { hiddenPeople.add(id); notify(); },
     async reportPerson(id,reason) { if(reason.trim().length<3)throw Error('اكتب سبب البلاغ من ٣ أحرف على الأقل.');hiddenPeople.add(id);blockedPeople.add(id);for(const r of records.filter(r=>r.peer===id)){r.status='closed';r.allowRematch=false;}notify(); },
     async unreadCount() {
-      return records.reduce((count, row) => count + (row.status === "accepted" ? unread(row.id) : 0), 0);
+      if (readDirectory) await syncDirectory();
+      return records.reduce((count, row) => count + (row.status === "accepted" && available(row.peer) ? unread(row.id) : 0), 0);
     },
     async progress(id) { return progress(id); },
     async agreement(id) { return agreement(id); },
     async familyContact(id) {
+      if (readDirectory) await syncDirectory();
       const record = records.find(r => r.id === id);
-      return record && !blockedPeople.has(record.peer) ? familyPhones.get(id) ?? null : null;
+      return record && available(record.peer) && !blockedPeople.has(record.peer) ? familyPhones.get(id) ?? null : null;
     },
     async closeIntroduction(id, choice) {
+      if (readDirectory) await syncDirectory();
       const record = records.find(r => r.id === id);
-      if (!record || blockedPeople.has(record.peer)) throw Error('التعارف غير متاح.');
+      if (!record || !available(record.peer) || blockedPeople.has(record.peer)) throw Error('التعارف غير متاح.');
       if (record.status === 'closed' && record.closureContext === choice.context &&
           record.allowRematch === choice.allowRematch) {
         if (choice.familyPhone !== undefined) confirmFamilyPhone(record, choice.familyPhone, true);
@@ -1150,8 +1249,9 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       cancelRequest(record, choice.allowRematch);
     },
     async shareFamilyContact(id, phone, {closeNow = false, allowRematch = false} = {}) {
+      if (readDirectory) await syncDirectory();
       const record = records.find(r => r.id === id);
-      if (!record) throw Error('مشاركة الرقم غير متاحة.');
+      if (!record || !available(record.peer)) throw Error('مشاركة الرقم غير متاحة.');
       confirmFamilyPhone(record, phone, closeNow);
       if (record.status === 'closed') return;
       if (closeNow) cancelRequest(record, allowRematch);
@@ -1189,8 +1289,22 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       else {if(current.status!=='pending'||current.direction!=='incoming')throw Error('لا توجد دعوة واردة.');callPermissions.set(id,{status:action==='accept'?'accepted':'declined'});}
       notify();simulation.wake();return callPermissions.get(id)!;
     },
-    async gallery(subject) { return subject ? [] : galleryPhotos; },
-    async galleryUrl(photo) { const p = galleryPhotos.find(p => p.id === photo.id); if (!p) throw Error("الصورة غير متاحة."); return URL.createObjectURL(await (await fetch(p.url)).blob()); },
+    async gallery(subject) {
+      if (readDirectory) await syncDirectory();
+      return subject ? rosterGallery(subject) : galleryPhotos;
+    },
+    async galleryUrl(photo) {
+      if (readDirectory) await syncDirectory();
+      if (photo.id.startsWith('demo-gallery:')) {
+        const subject = photo.id.split(':')[1];
+        const item = rosterGallery(subject).find(item => item.id === photo.id);
+        if (item?.path) return item.path;
+        throw Error("الصورة غير متاحة.");
+      }
+      const p = galleryPhotos.find(p => p.id === photo.id);
+      if (!p) throw Error("الصورة غير متاحة.");
+      return URL.createObjectURL(await (await fetch(p.url)).blob());
+    },
     async addGallery(file) { if (galleryPhotos.length >= 3) throw Error("الحد الأقصى ثلاث صور."); galleryPhotos.push({id: crypto.randomUUID(), url: URL.createObjectURL(file)}); notify(); },
     async removeGallery(photo) { const i=galleryPhotos.findIndex(p=>p.id===photo.id); if(i>=0){URL.revokeObjectURL(galleryPhotos[i].url);galleryPhotos.splice(i,1);}notify(); },
     async rewindStep(id, stage, agree) {
@@ -1284,6 +1398,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       if (next > last) { readThrough.set(id, throughId); notify(); }
     },
     async discover(f) {
+      if (readDirectory) await syncDirectory();
       if (exclusiveId) return [];
       const recommended = f.mode !== 'all';
       let options = candidates(recommended).filter(
@@ -1306,6 +1421,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       return options.slice(f.offset ?? cursor, (f.offset ?? cursor) + 24);
     },
     async inbox() {
+      if (readDirectory) await syncDirectory();
       const member = { ...viewer(), relocationCities, id: "demo-viewer" };
       return records.flatMap((r) => {
         if (r.status === "closed") return [];
@@ -1338,6 +1454,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       return [...excluded.values()].sort((a, b) => (b.since ?? '').localeCompare(a.since ?? ''));
     },
     async request(memberId) {
+      if (readDirectory) await syncDirectory();
       if (simulationOptions.membershipTier?.() === 'free') throw Error('المبادرة بطلب تعارف تتطلب عضوية مميزة أو وسام الجدية.');
       if (exclusiveId) throw new Error('أنت في تعارف حصري.');
       if (blockedPeople.has(memberId)) throw new Error('هذا العضو غير متاح.');
@@ -1358,6 +1475,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       return id;
     },
     async demoAcceptOutgoing(id) {
+      if (readDirectory) await syncDirectory();
       const invitation = open(id);
       if (invitation.direction !== "outgoing") throw new Error("هذا الطلب غير مرسل.");
       if (invitation.status === "accepted") return;
@@ -1371,6 +1489,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       notify(); simulation.wake();
     },
     async act(id, action, reason, allowRematch = false) {
+      if (readDirectory) await syncDirectory();
       const r = open(id);
       if (action === "report" && !reason?.trim())
         throw new Error("اكتب سبب البلاغ.");
@@ -1395,6 +1514,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       typingPeople.delete(id); notify(); simulation.wake();
     },
     async thread(id, beforeId) {
+      if (readDirectory) await syncDirectory();
       const list = withMissedCalls(threadRows(id), missedCalls.get(id) ?? []);
       const end = beforeId ? list.findIndex((m) => m.id === beforeId) : list.length;
       return end <= 0 ? [] : list.slice(Math.max(0, end - messagePageSize), end);
@@ -1429,6 +1549,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       notify();
     },
     async sendMedia(id, file, kind, clientId, duration, viewOnce = false, replyToId, atSeconds) {
+      if (readDirectory) await syncDirectory(true);
       requireChat(id);
       if (!file.size || file.size > 8 * 1024 * 1024 || (kind === 'photo' ? file.type !== 'image/jpeg' : !file.type.startsWith('audio/'))) throw Error('اختر ملفًا صالحًا بحجم لا يتجاوز ٨ ميغابايت.');
       if (viewOnce && kind !== 'photo') throw Error('العرض لمرة واحدة متاح للصور فقط.');
@@ -1440,11 +1561,16 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       messages.set(id, list); notify(); simulation.wake(); return clientId;
     },
     async mediaUrl(id, attachmentId) {
+      if (readDirectory) await syncDirectory(true);
       const message = mediaMessage(id, attachmentId);
       if (message.attachment?.viewOnce) throw Error('افتح الصورة من زر العرض لمرة واحدة.');
-      return URL.createObjectURL(mediaFiles.get(attachmentId)!);
+      const file=mediaFiles.get(attachmentId) ?? (message.demoAsset && await bundledFile(open(id).peer,message.demoAsset));
+      if (!file) throw Error('الملف غير متاح.');
+      mediaMessage(id,attachmentId);
+      return URL.createObjectURL(file);
     },
     async confirmMediaViewed(id, attachmentId) {
+      if (readDirectory) await syncDirectory(true);
       const message = threadRows(id).find(row => row.attachment?.id === attachmentId);
       if (message?.attachment?.openedAt && !message.senderIsMe && !message.deletedAt) {
         message.attachment.viewedAt ??= new Date().toISOString();
@@ -1452,6 +1578,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       }
     },
     async openMedia(id, attachmentId) {
+      if (readDirectory) await syncDirectory(true);
       const message = mediaMessage(id, attachmentId);
       if (!message.attachment?.viewOnce || message.senderIsMe || message.attachment.openedAt) throw Error('الصورة لم تعد متاحة للفتح.');
       const file = mediaFiles.get(attachmentId)!;
@@ -1460,6 +1587,7 @@ export function demoCommunity(viewer: () => Profile, seedConnections = true, sim
       return URL.createObjectURL(file);
     },
     async send(id, body, clientId, replyToId, atSeconds) {
+      if (readDirectory) await syncDirectory();
       requireChat(id);
       if (
         open(id).status !== "accepted" ||

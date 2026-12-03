@@ -110,6 +110,7 @@ final class MarriageBridgeController: CAPBridgeViewController {
         bridge?.registerPluginInstance(PrivateSessionPlugin())
         bridge?.registerPluginInstance(PrivatePhotoPlugin())
         bridge?.registerPluginInstance(WudaynReportExportPlugin())
+        bridge?.registerPluginInstance(WudaynDemoMediaPlugin())
         bridge?.registerPluginInstance(NisfaynPushPlugin())
         bridge?.registerPluginInstance(NisfaynVoicePlugin())
         bridge?.registerPluginInstance(NisfaynFeedbackPlugin())

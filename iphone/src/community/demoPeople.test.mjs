@@ -6,6 +6,7 @@ import {assessmentVersion,dimensionsForVersion,comparePreferences,interests} fro
 import {personalityQuestionsFor,partnerTraitQuestions,partnerTraitRanges,legacyPersonalityOptions as personalityOptions} from '../compatibility/personality.ts';
 import {applicableDimensions,hasPartnerQuestion,practicalAnswerKeys} from '../compatibility/practical-catalog.ts';
 import personas from './demoPersonas.json' with {type:'json'};
+import galleryCaptions from './demoGalleryCaptions.json' with {type:'json'};
 import {demoEvidence} from '../../api/_lib/demo-deep-evidence.mjs';
 import {beenaProgress, sharedBeenaStory} from '../beena/model.ts';
 
@@ -22,13 +23,13 @@ import {demoAssessmentSeeds,demoSurvey} from ${JSON.stringify(new URL('./demoAss
 const compiled=ts.transpileModule(fixtures,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const {demoPeople,demoProfile}=await import('data:text/javascript;base64,'+Buffer.from(imports+compiled).toString('base64'));
 
-test('fictional roster contains 18 distinct adults per gender with complete valid assessments',()=>{
-  assert.equal(demoPeople.length,36);
-  assert.equal(new Set(demoPeople.map(p=>p.id)).size,36);
-  assert.equal(new Set(demoPeople.map(p=>p.bio)).size,36);
+test('fictional roster contains 18 men and 20 women with distinct profiles and complete valid assessments',()=>{
+  assert.equal(demoPeople.length,38);
+  assert.equal(new Set(demoPeople.map(p=>p.id)).size,demoPeople.length);
+  assert.equal(new Set(demoPeople.map(p=>p.bio)).size,demoPeople.length);
   for(const gender of ['man','woman']){
     const pool=demoPeople.filter(p=>p.gender===gender);
-    assert.deepEqual(pool.map(p=>p.id),Array.from({length:18},(_,i)=>(gender==='man'?'p':'wp')+String(i+1).padStart(2,'0')));
+    assert.deepEqual(pool.map(p=>p.id),Array.from({length:gender==='man'?18:20},(_,i)=>(gender==='man'?'p':'wp')+String(i+1).padStart(2,'0')));
     assert.equal(pool.filter(person=>person.familyManager).length,3);
     assert(pool.filter(p=>p.membershipTier==='free').length>pool.length/2);
     assert.deepEqual(new Set(pool.map(p=>p.membershipTier)),new Set(['free','premium','seriousness']));
@@ -83,12 +84,11 @@ test('roster spans every measured personality dimension and realistic life situa
   assert(demoPeople.some(p=>p.surveyAnswers.children_plan==='C'));
 });
 
-test('demo portraits remain valid and optional while server persona briefs match source profiles',async()=>{
-  for(const gender of ['man','woman']){
-    const pool=demoPeople.filter(p=>p.gender===gender);
-    assert(pool.some(p=>p.demoPhoto) && pool.some(p=>!p.demoPhoto));
-    if(gender==='woman')assert(pool.filter(p=>!p.demoPhoto).every(p=>p.publicAvatar?.style));
-  }
+test('every woman has a portrait, established male portraits stay intact, and each gallery is individual',async()=>{
+  const men=demoPeople.filter(p=>p.gender==='man' && p.demoPhoto);
+  assert.deepEqual(men.map(p=>p.id),['p01','p02','p04','p06','p08','p11','p14']);
+  assert(men.every(p=>p.demoPhoto===`/demo/portraits/${p.id}-everyday.webp`));
+  assert(demoPeople.filter(p=>p.gender==='woman').every(p=>p.demoPhoto===`/demo/portraits/${p.id}-profile.webp`));
   const provenance=JSON.parse(await readFile(new URL('../../public/demo/portraits/provenance.json',import.meta.url),'utf8'));
   for(const p of demoPeople.filter(p=>p.demoPhoto)){
     const asset=provenance.assets.find(a=>p.demoPhoto.endsWith('/'+a.file));
@@ -96,6 +96,20 @@ test('demo portraits remain valid and optional while server persona briefs match
     assert.equal(asset?.fictional,true);
     await access(new URL('../../public'+p.demoPhoto,import.meta.url));
   }
+  assert.deepEqual(Object.keys(galleryCaptions).sort(),demoPeople.map(person=>person.id).sort());
+  for (const [id,captions] of Object.entries(galleryCaptions)) {
+    assert(captions.length >= 2 && captions.length <= 3,id);
+    for (const [index,caption] of captions.entries()) {
+      const file = `gallery/${id}-${index+1}.webp`;
+      const asset = provenance.assets.find(asset => asset.file === file);
+      assert.equal(asset?.profileId,id,file);
+      assert.equal(asset.subject,caption,file);
+      await access(new URL('../../public/demo/portraits/'+file, import.meta.url));
+    }
+  }
+});
+
+test('the server speaks from the same individual or family brief shown in the profile',()=>{
   assert.equal(new Set(personas.map(p=>p.opener)).size, demoPeople.length);
   assert.equal(new Set(personas.map(p=>p.style)).size, demoPeople.length);
   for(const brief of personas){

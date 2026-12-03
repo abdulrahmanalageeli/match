@@ -12,6 +12,48 @@ const detail=(db,u,id)=>rpc(db,u,'public.marriage_admin_member($1)',[id]);
 const manage=(db,u,id,action,changes,revision,operation=randomUUID(),aal='aal2')=>rpc(db,u,'public.marriage_admin_manage($1,$2,$3,$4,$5,$6)',[id,action,changes,revision,'سبب إداري موثّق',operation],aal);
 const review=(db,u,id,action,revision)=>rpc(db,u,'public.marriage_admin_review($1,$2,$3,$4,$5)',[id,action,revision,'قرار مراجعة موثّق',randomUUID()]);
 
+test('demo directory moderation is scoped, durable, audited, and excluded from member identity',async()=>{
+ const db=await createDatabase();
+ try {
+  const owner=await staff(db), reviewer=await staff(db,'reviewer'), moderator=await staff(db,'moderator');
+  const list=(who,id=null)=>rpc(db,who,'public.wudayn_admin_demo_directory($1)',[id]);
+  const change=(who,decision,revision,changes={},op=randomUUID(),aal='aal2')=>rpc(db,who,
+    'public.wudayn_admin_demo_action($1,$2,$3,$4,$5,$6)',['wp16',decision,changes,revision,'اختبار صلاحيات الإجراء',op],aal);
+  const projection=async()=>{await db.exec('set role anon');try{return (await db.query('select public.wudayn_demo_directory_state() s')).rows[0].s;}finally{await db.exec('reset role');}};
+  await db.exec('set role anon');
+  try {
+    await assert.rejects(db.query('select public.wudayn_admin_demo_directory()'));
+    await assert.rejects(db.query('select * from marriage.discovery_demo_members'));
+  } finally {await db.exec('reset role');}
+  assert.equal(Object.keys(await list(owner)).length,38);
+  assert.equal(Object.keys(await list(moderator)).length,0);
+  assert.deepEqual(await projection(),{});
+  await assert.rejects(change(owner,'pause','1',{},randomUUID(),'aal1'));
+  await assert.rejects(change(reviewer,'suspend','1'));
+  await assert.rejects(list(moderator,'wp16'));
+  await assert.rejects(change(owner,'edit_profile','1',{displayName:'غادة',profession:'مهندسة',bio:'أحب الرسم',admin:true}));
+  const edit={displayName:'غادة',profession:'مهندسة',bio:'أحب الرسم'}, op=randomUUID();
+  await change(owner,'edit_profile','1',edit,op);
+  await change(owner,'edit_profile','1',edit,op);
+  assert.deepEqual((await projection()).wp16,{available:true,...edit});
+  await assert.rejects(change(owner,'pause','1'));
+  await assert.rejects(change(owner,'pause','2',{},op));
+  await change(owner,'suspend','2');
+  assert.deepEqual((await projection()).wp16,{available:false});
+  assert.equal((await list(moderator,'wp16')).wp16.suspended,true);
+  await change(moderator,'restore','3');
+  assert.deepEqual((await projection()).wp16,{available:false});
+  await change(reviewer,'approve','4');
+  assert.deepEqual((await projection()).wp16,{available:true,...edit});
+  await change(owner,'pause','5');
+  assert.deepEqual((await projection()).wp16,{available:false,canChat:true,...edit});
+  await change(owner,'resume','6');
+  assert.deepEqual((await projection()).wp16,{available:true,...edit});
+  assert.equal((await db.query("select count(*)::int n from marriage.staff_audit where result->>'memberId'='demo-wp16' and action='edit_profile'")).rows[0].n,1);
+  assert.equal((await db.query('select count(*)::int n from marriage.discovery_demo_members d join auth.users u on d.audit_id=u.id')).rows[0].n,0);
+ } finally {await db.close();}
+});
+
 test('persistent tagged testers share reviewed, audited controls and every pair capability respects restrictions',async()=>{
  const db=await createDatabase();try{
   const owner=await staff(db),reviewer=await staff(db,'reviewer'),moderator=await staff(db,'moderator');

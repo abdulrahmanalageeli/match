@@ -49,7 +49,7 @@ export async function requestAi(input: AiRequest, testSession?: string): Promise
 /** Only the private Abdulrahman simulation may send its fictional transcript.
  * Real-member suggestions keep using the separate data-free opener above. */
 export async function requestSimulationReply(personaId: string, messages: SimulationMessage[], testSession: string): Promise<string> {
-  if (!/^(?:w)?p(?:0[1-9]|1[0-8])$/.test(personaId) || !/^[0-9a-f]{64}$/.test(testSession)
+  if (!/^(?:p(?:0[1-9]|1[0-8])|wp(?:0[1-9]|1\d|20))$/.test(personaId) || !/^[0-9a-f]{64}$/.test(testSession)
     || !Array.isArray(messages) || messages.length > 32
     || messages.some(message => !message || typeof message.senderIsMe !== 'boolean' || typeof message.body !== 'string'
       || !message.body.trim() || message.body.length > 2000 || Object.keys(message).some(key => key !== 'senderIsMe' && key !== 'body'))
@@ -63,6 +63,7 @@ export async function requestSimulationReply(personaId: string, messages: Simula
     signal: AbortSignal.timeout(25000),
   });
   const result = await response.json().catch(() => null);
+  if (result?.code === 'demo_unavailable') throw Object.assign(new Error('الملف غير متاح.'),{demoUnavailable:true});
   checkLunaNotice(result);
   if (!response.ok || typeof result?.text !== 'string' || !result.text.trim() || result.text.length > 450) {
     // The simulation decides whether to pause or show a local fallback. Never

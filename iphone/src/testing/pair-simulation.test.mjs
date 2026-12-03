@@ -23,9 +23,32 @@ const dataUrl=moduleUrl(resolveImports(data.source,data.file)+"\nclass CloudErro
 const pair=await compile('./pair.ts');
 const pairUrl=moduleUrl(resolveImports(pair.source.replace("'../community/data'",JSON.stringify(dataUrl)),pair.file));
 const {pairSource,testProfile}=await import(pairUrl);
-const {demoPeople,withOwnReaction,searchMessageRows}=await import(dataUrl);
+const {demoPeople,demoCommunity,withOwnReaction,searchMessageRows}=await import(dataUrl);
 const testerDirectory=await compile('../community/testingDiscovery.ts');
 const {withTestingDiscovery}=await import(moduleUrl(resolveImports(testerDirectory.source.replace("'./data'",JSON.stringify(dataUrl)),testerDirectory.file)));
+
+test('connected simulator honors staff profile edits and stops direct contact after suspension',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()});
+  const viewer={...testProfile('abdulrahman'),...demoPeople[0],...demoPeople[0].currentAssessment,partnerCriteria:{}};
+  let state={wp03:{available:true,displayName:'اسم منشور',profession:'مهندسة',bio:'نبذة عدّلها الفريق'}};
+  let requests=0;
+  const source=demoCommunity(()=>viewer,true,{membershipTier:()=>'seriousness'},async()=>{requests++;return state;});
+  const [person]=await source.discover({mode:'all',subjectId:'wp03'});
+  assert.equal(person.alias,'اسم منشور'); assert.equal(person.bio,'نبذة عدّلها الفريق');
+  assert((await source.inbox()).some(row=>row.person.alias==='اسم منشور')); assert.equal(requests,1);
+  state={wp04:{available:false,canChat:true}}; t.mock.timers.tick(16000);
+  assert.deepEqual(await source.discover({mode:'all',subjectId:'wp04'}),[]);
+  assert((await source.inbox()).some(row=>row.person.id==='wp04'));
+  assert((await source.thread('demo-mutual')).length);
+  state={wp03:{available:false},wp04:{available:false}}; t.mock.timers.tick(16000);
+  assert.deepEqual(await source.discover({mode:'all',subjectId:'wp03'}),[]);
+  assert.deepEqual(await source.gallery('wp03'),[]);
+  assert.deepEqual(await source.inbox(),[]);
+  assert((await source.discover({mode:'all'})).some(row=>row.id!=='wp03' && row.id!=='wp04'));
+  await assert.rejects(source.request('wp03'));
+  await assert.rejects(source.send('demo-mutual','رسالة','attempt'));
+  assert.equal(requests,3);
+});
 
 test('a paid tester can read all fictional directory scores with optional profile basics omitted',async()=>{
   const seed=demoPeople.find(person=>person.id==='p01');
@@ -41,7 +64,7 @@ test('a paid tester can read all fictional directory scores with optional profil
   const cards=await directory('authorized-fixture-owner');
   assert.equal(cards[0],realCard);
   const roster=cards.filter(person=>person.isDemo);
-  assert.equal(roster.length,18);
+  assert.equal(roster.length,20);
   for(const alias of ['لولوة','دانة'])assert(roster.some(person=>person.alias===alias));
   for(const person of roster)assert(Number.isInteger(person.fit.percentage),person.alias);
   assert((await directory()).filter(person=>person.isDemo).every(person=>person.fit.percentage===null));
@@ -91,6 +114,20 @@ function harness(t,overrides={}){
   return {source,account,profile,calls,remote,notifications,aiCalls,reopen:()=>pairSource(account,()=>profile).source};
 }
 async function acceptFictional(source,id){const request=await source.request(id);await source.demoAcceptOutgoing(request);return request;}
+
+test('family and individual gallery URLs recheck access and never send fictional photo IDs to the paired server',async t=>{
+  const h=harness(t,{actor:'abdulrahman'});
+  for (const id of ['wp16','wp20']) {
+    const photos=await h.source.gallery(id);
+    assert.equal(photos.length,id==='wp16'?3:2);
+    assert.equal(await h.source.galleryUrl({...photos[0],path:'https://example.invalid/private'}),`/demo/portraits/gallery/${id}-1.webp`);
+    await h.source.reportPerson(id,'اختبار');
+    assert.deepEqual(await h.source.gallery(id),[]);
+    await assert.rejects(h.source.galleryUrl(photos[0]));
+  }
+  assert.deepEqual(await h.source.gallery('p06'),[]);
+  assert(h.calls.every(call=>call.action==='state'));
+});
 
 async function signAsReham(source,id) {
   await source.agree(id,'propose',{days:7,signed:true});
@@ -367,7 +404,7 @@ test('Abdulrahman can explore both fictional pools with a partially saved assess
     const source=h.reopen();
     const people=await source.discover({mode:'all'});
     const roster=people.filter(person=>person.isDemo);
-    assert.equal(roster.length,18);
+    assert.equal(roster.length,gender==='man'?20:18);
     assert(roster.every(person=>person.fit.version==='marriage-v4'&&
       person.fit.assessmentComplete&&Number.isInteger(person.fit.percentage)));
     assert.equal(people.find(person=>person.id==='reham').fit.percentage,null);
@@ -398,7 +435,7 @@ test('fictional discovery uses Abdulrahman’s complete assessment and honors ac
     ...fixture,...fixture.currentAssessment,preferredMinAge:25,preferredMaxAge:25
   }}});
   const directory=(await h.source.discover({mode:'all'})).filter(person=>person.isDemo);
-  assert.equal(directory.length,18);
+  assert.equal(directory.length,20);
   const people=(await h.source.discover({mode:'all',eligibleOnly:true})).filter(person=>person.isDemo);
   assert.deepEqual(people.map(person=>person.id),directory.map(person=>person.id));
   const filtered=await h.source.discover({mode:'all',minAge:25,maxAge:25});
@@ -412,7 +449,7 @@ for (const actor of ['reham','abdulrahman']) {
     const h=harness(t,{actor});
     const peers=(await h.source.discover({mode:'all'})).filter(person=>person.isDemo);
     const readings=h.source.profileReading;
-    assert.equal(peers.length,18);
+    assert.equal(peers.length,actor==='abdulrahman'?20:18);
     const reports=new Set();
     for (const person of peers) {
       const accepted=await readings.request(person.id,'request');

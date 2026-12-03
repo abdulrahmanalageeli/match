@@ -1,3 +1,4 @@
+import { discoveryRoster, directoryPage, isDiscoveryId, type DiscoveryState } from './discoveryRoster.ts';
 import { call, AdminError, verificationEvidence } from './client';
 import type { Insights, StaffAlert, SupportTemplate, AdminApi, AuditRow, FamilyReviewRow, MemberDetail, ReportRow, SupportRow, VerificationRow, VerificationStatus } from './types';
 
@@ -13,11 +14,24 @@ export const liveApi: AdminApi = {
   support: (status, before) => call('marriage_support', { action: 'admin_list', payload: { status, before } }),
   supportReply: (id, revision, status, response, requestId) => call('marriage_support', { action: 'admin_reply', payload: { id, revision, status, response, requestId } }),
   overview: () => call('marriage_admin_overview'),
-  applications: (status, before) => call('marriage_admin_applications', { status_filter: status, before_id: before || null }),
-  member: id => call('marriage_admin_member', { member_id: id }),
-  async review(id, action, revision, reason, requestId) { await call('marriage_admin_review', { member_id: id, action, expected_revision: revision, reason, request_id: requestId }); },
+  applications: (status, before) => directoryPage(status, before,
+    (filter, cursor) => call('marriage_admin_applications', { status_filter: filter, before_id: cursor ?? null }),
+    () => call('wudayn_admin_demo_directory')),
+  async member(id) {
+    if (!isDiscoveryId(id)) return call('marriage_admin_member', { member_id: id });
+    const key = id.slice(5);
+    const states = await call<DiscoveryState>('wudayn_admin_demo_directory', { persona_key: key });
+    const row = discoveryRoster(states).find(member => member.memberId === id);
+    if (!row) throw new AdminError('الملف غير متاح.');
+    return row;
+  },
+  async review(id, action, revision, reason, requestId) {
+    if (isDiscoveryId(id)) return call('wudayn_admin_demo_action', { persona_key: id.slice(5), decision: action, changes: {}, expected_revision: revision, reason, request_id: requestId });
+    await call('marriage_admin_review', { member_id: id, action, expected_revision: revision, reason, request_id: requestId }); },
   async clearRegistrationReview(id, revision, reason) { await call('marriage_admin_clear_registration_review', { member_id: id, expected_revision: revision, reason }); },
-  async manage(id, action, changes, revision, reason, requestId) { await call('marriage_admin_manage', { member_id: id, action, changes, expected_revision: revision, reason, request_id: requestId }); },
+  async manage(id, action, changes, revision, reason, requestId) {
+    if (isDiscoveryId(id)) return call('wudayn_admin_demo_action', { persona_key: id.slice(5), decision: action, changes, expected_revision: revision, reason, request_id: requestId });
+    await call('marriage_admin_manage', { member_id: id, action, changes, expected_revision: revision, reason, request_id: requestId }); },
   reportExcerpt: id => call("marriage_report_excerpt", {target:id}),
   reports: (status, before) => call('marriage_admin_reports', { status_filter: status, before_id: before || null }),
   async reportAction(id, action, revision, reason, requestId) { await call('marriage_admin_report_action', { report_id: id, action, expected_revision: revision, reason, request_id: requestId }); },
@@ -33,19 +47,17 @@ export const liveApi: AdminApi = {
 export const demoOwner = { authorized: true, userId: 'demo-owner', role: 'owner' as const, displayName: 'مدير التجربة', mfaRequired: false };
 export function createDemoApi(storage?: Pick<Storage, 'getItem' | 'setItem'>): AdminApi {
   if (!storage) { try { storage = window.localStorage; } catch { /* The demo still works when browser storage is disabled. */ } }
-  const storageKey = 'nisfayn.admin.demo-data.v2';
+  const storageKey = 'wudayn.admin.discovery-roster.v1';
   const day = (back: number) => new Date(Date.now() - back * 86400000).toISOString();
   const supportRows: SupportRow[] = [{ id: '60000000-0000-4000-8000-000000000001', ownerId: 'demo-family-account', category: 'access', subject: 'مساعدة تجريبية في ربط الأهل', body: 'هذا طلب وهمي لتجربة متابعة المساعدة داخل التطبيق.', status: 'open', response: null, revision: 1, createdAt: day(0), updatedAt: day(0) }];
-  const names = ['نورة', 'فهد', 'سارة', 'عبدالله', 'ريم', 'خالد', 'هند', 'محمد'];
-  const jobs = ['مصممة منتجات', 'مهندس معماري', 'باحثة', 'طبيب', 'محللة أعمال', 'مهندس برمجيات', 'معلمة', 'محاسب'];
-  const members: MemberDetail[] = names.map((displayName, i) => ({ memberId: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`, displayName, age: 26 + i, gender: i % 2 ? 'man' : 'woman', city: 'الرياض', profession: jobs[i], status: i < 5 ? 'pending' : 'approved', suspended: i === 7, submittedAt: day(i / 3), revision: '1', bio: 'أقدّر الوضوح والتفاهم، وأبحث عن بداية جادة نشارك فيها الاهتمامات وتفاصيل الحياة.', interests: ['القراءة', 'السفر'], familyPreference: 'بعد التعارف الأول', preferredMinAge: 25, preferredMaxAge: 38, consentVersion: '2026-11-06-assessment', consentedAt: day(i / 3), assessmentVersion: 'marriage-v1', answeredTopics: 24 + i % 7 }));
-  members[0].marriageBasics = { heightCm: 165, weightKg: 60, nationality: 'سعودية', tribalBackground: 'tribal', tribeName: 'قبيلة تجريبية', maritalStatus: 'never_married', childrenCount: 0, smoking: 'never', skinTone: 'tone_4', dressStyle: 'hijab', dressFlexibility: 'keep' };
-  members[0].publicAvatar = { style: 'hijab', skinTone: 'tone_3' };
+  const members = discoveryRoster();
+  // Staff training scenarios use the real simulator roster and remain local.
+  members.slice(0, 5).forEach(row => { row.status = 'pending'; });
+  members[7].suspended = true;
   members[6].applicationDecision = 'automatic';
   members[6].applicationReviewReasons = ['open_safety_report'];
-  members[1].marriageBasics = { heightCm: 178, weightKg: 78, nationality: 'سعودية', tribalBackground: 'non_tribal', maritalStatus: 'divorced', childrenCount: 1, smoking: 'sometimes' };
   const reports: ReportRow[] = [6, 7].map((index, i) => ({ reportId: `10000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`, reportedId: members[index].memberId, reportedName: members[index].displayName, reason: i ? 'بلاغ تجريبي عن تواصل غير مرغوب بعد طلب التوقف.' : 'بلاغ تجريبي يحتاج إلى مراجعة أسلوب التواصل.', createdAt: day(i / 2), resolvedAt: null, assignedTo: null, assignedName: null, revision: '1' }));
-  const familyLinks: FamilyReviewRow[] = ['محمد العتيبي', 'أم نورة', 'خالد الدوسري', 'أم ريم'].map((guardianName, index) => ({ id: `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, guardianId: `30000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, guardianName, memberId: members[index].memberId, memberName: members[index].displayName, relationship: index % 2 ? 'والدة' : 'والد', memberStatus: index === 1 ? 'pending' : 'active', adminReview: index < 2 ? 'pending' : index === 2 ? 'approved' : 'rejected', submittedAt: day(index / 4), memberApprovedAt: index === 1 ? null : day(index / 5), reviewedAt: index < 2 ? null : day(index / 6), reviewedByName: index < 2 ? null : demoOwner.displayName, reason: index < 2 ? null : 'قرار توضيحي لحسابات خيالية فقط.', revision: '1' }));
+  const familyLinks: FamilyReviewRow[] = members.filter(row => row.familyManager).map((person, index) => ({ id: `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, guardianId: `30000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, guardianName: person.familyManager + ' · ' + person.displayName, memberId: person.memberId, memberName: person.displayName, relationship: person.familyManager!, memberStatus: index === 1 ? 'pending' : 'active', adminReview: index < 2 ? 'pending' : index === 2 ? 'approved' : 'rejected', submittedAt: day(index / 4), memberApprovedAt: index === 1 ? null : day(index / 5), reviewedAt: index < 2 ? null : day(index / 6), reviewedByName: index < 2 ? null : demoOwner.displayName, reason: index < 2 ? null : 'قرار توضيحي لحسابات خيالية فقط.', revision: '1' }));
   const audit: AuditRow[] = [];
   const verificationFixtures: Pick<VerificationRow, 'kind' | 'status' | 'claimSnapshot'>[] = [
     { kind: 'marital_status', status: 'pending', claimSnapshot: { maritalStatus: 'never_married' } },
@@ -56,7 +68,7 @@ export function createDemoApi(storage?: Pick<Storage, 'getItem' | 'setItem'>): A
   ];
   const verificationRequests: VerificationRow[] = verificationFixtures.map((fixture, index) => ({ id: `40000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, memberId: members[index].memberId, memberName: members[index].displayName, isDummy: true, isTest: true, accountSource: 'member', kind: fixture.kind, status: fixture.status, claimSnapshot: fixture.claimSnapshot, memberNote: 'طلب توضيحي ببيانات وهمية فقط.', submittedAt: day(index / 3), reviewedAt: index < 2 ? null : day(index / 6), reviewedByName: index < 2 ? null : demoOwner.displayName, reason: index < 2 ? null : index === 2 ? 'يرجى تقديم صورة مكتملة للمؤهل.' : 'قرار توضيحي لطلب وهمي فقط.', expiresAt: index === 3 ? day(-90) : null, revision: 1, evidence: [{ id: `50000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, fileName: 'مستند توضيحي وهمي.svg', mimeType: 'image/svg+xml', sizeBytes: 480, available: true }] }));
   const operations = new Map<string, string>();
-  members.forEach(row => { row.isDummy = true; row.accountSource = 'member'; row.paused = false; row.accessUntil = null; row.manualAccessUntil = null; row.accessActive = false; });
+  members.forEach(row => { row.paused = false; row.accessUntil = null; row.manualAccessUntil = null; row.accessActive = false; });
   try {
     const saved = JSON.parse(storage?.getItem(storageKey) || 'null');
     if (saved?.version === 2 && Array.isArray(saved.members) && saved.members.length === members.length && saved.members.every((row: MemberDetail) => members.some(seed => seed.memberId === row.memberId) && typeof row.revision === 'string') && Array.isArray(saved.reports) && Array.isArray(saved.audit) && Array.isArray(saved.operations)) {
@@ -173,7 +185,7 @@ export function createDemoApi(storage?: Pick<Storage, 'getItem' | 'setItem'>): A
         const days = Number(changes.days); if (!Number.isInteger(days) || days < 1 || days > 365) throw new AdminError('المدة من يوم واحد إلى ٣٦٥ يومًا.');
         row.manualAccessUntil = new Date(Date.now() + days * 86400000).toISOString(); row.accessUntil = row.manualAccessUntil; row.accessActive = true;
       } else if (action === 'revoke_access') { row.manualAccessUntil = null; row.accessUntil = null; row.accessActive = false; }
-      else if (action === 'set_dummy') { if (typeof changes.isDummy !== 'boolean' || row.accountSource === 'pair_test') throw new AdminError('لا يمكن تغيير تصنيف حساب الاختبار الخاص.'); row.isDummy = changes.isDummy; }
+      else if (action === 'set_dummy') { if (typeof changes.isDummy !== 'boolean' || row.accountSource === 'pair_test' || row.accountSource === 'discovery_demo') throw new AdminError('لا يمكن تغيير تصنيف حساب الاختبار الخاص.'); row.isDummy = changes.isDummy; }
       row.revision = String(Number(row.revision) + 1); log(action, 'member', id, reason); op.save();
     },
     async reports(status, before) { return structuredClone(reports.filter(r => (status === 'open' ? !r.resolvedAt : !!r.resolvedAt) && (!before || r.reportId < before)).sort((a, b) => b.reportId.localeCompare(a.reportId)).slice(0, 50).map(row => { const reported = member(row.reportedId); return { ...row, reportedName: reported.displayName, isDummy: reported.isDummy }; })); },

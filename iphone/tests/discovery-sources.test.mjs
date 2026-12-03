@@ -42,15 +42,26 @@ const completeFit = { version: 'marriage-v2', assessmentComplete: true, provisio
   personality: { version: 'personality-v1', complete: true, covered: 10, total: 10, percentage: 88 } };
 const person = { id: 'one', alias: 'عضو', age: 29, city: 'الرياض', occupation: '', bio: '', interests: ['القراءة'], fit: completeFit };
 
-test('fixture avatars survive discovery and pair cards without overriding photos or explicit privacy', async () => {
+test('warm media access preserves a discovery pause and immediately respects a staff suspension', async () => {
+  const state={};
+  const source=demoCommunity(()=>({...demoProfile,gender:'man'}),true,{}, async()=>state);
+  const audio=new Blob(['session fixture'],{type:'audio/mp4'});
+  await source.sendMedia('demo-mutual',audio,'audio','voice',1);
+  state.wp04={available:false,canChat:true};
+  const url=await source.mediaUrl('demo-mutual','voice');
+  assert.equal((await (await fetch(url)).blob()).size,audio.size);
+  URL.revokeObjectURL(url);
+  state.wp04={available:false};
+  await assert.rejects(source.mediaUrl('demo-mutual','voice'));
+  await assert.rejects(source.sendMedia('demo-mutual',audio,'audio','second',1));
+});
+
+test('fictional portraits render for every dress style while the paired tester controls her own avatar', async () => {
   const source=demoCommunity(()=>({...demoProfile,gender:'man'}),false);
   const rows=await source.discover({mode:'all'});
   assert(rows.length>0);
-  assert(rows.every(row=>row.demoPhoto||row.publicAvatar));
-  assert(rows.some(row=>row.publicAvatar?.style==='hijab'));
-  assert(rows.some(row=>row.publicAvatar?.style==='niqab'));
-  assert(rows.some(row=>row.publicAvatar?.style==='uncovered'));
-  assert(rows.filter(row=>row.demoPhoto).every(row=>!row.publicAvatar));
+  assert(rows.every(row=>row.demoPhoto && !row.publicAvatar));
+  assert.deepEqual(new Set(rows.map(row=>row.marriageBasics.dressStyle)),new Set(['hijab','niqab','uncovered']));
   assert.equal(testPerson('reham').publicAvatar.style,'hijab');
   assert.equal(testPerson('reham',{publicAvatar:null}).publicAvatar,null);
 });
@@ -220,10 +231,13 @@ test('verified member testers can use the same bot workflow in either discovery 
       lunaSearch:async(alias,filters)=>({people:[],options:{...filters,lunaFields:{},luna:[{field:'alias',kind:'must',terms:[alias]}]}})};
     const directory=withTestingDiscovery(remote,()=>profile,'verified-'+gender,()=>'premium');
     const people=await directory.discover({mode:'all'});
-    assert.equal(people.length,18);
+    assert.equal(people.length,gender==='man'?20:18);
     const families=people.filter(row=>row.familyManager);
     assert.equal(families.length,3);
     const person=families.find(row=>row.eligible!==false);
+    const gallery=await directory.gallery(person.id);
+    assert(gallery.length>=2 && gallery.length<=3);
+    assert.equal(await directory.galleryUrl(gallery[1]),`/demo/portraits/gallery/${person.id}-2.webp`);
     for (const mode of ['all','recommended']) {
       const target=mode==='all' ? person : (await directory.discover({mode}))[0];
       const result=await directory.lunaSearch(target.alias,{mode});

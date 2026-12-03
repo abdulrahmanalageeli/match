@@ -5,7 +5,7 @@ type DemoSeed = {
   beena: BeenaProfile;
   alias: string; age: number; city: string; occupation: string; education: string;
   familyManager?: string;
-  bio: string; lookingFor: string; values: string; home: string; interests: string[];
+  bio: string; lookingFor: string; values: string; home: string; interests: string[]; opener: string;
   /** In catalog order: social energy, initiative, depth, openness, closeness,
    * reassurance, support, planning, novelty, conflict pace, directness, quiet. */
   traits: number[];

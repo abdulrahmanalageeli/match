@@ -27,7 +27,7 @@ export function AccountControls({ member, api, busy, setBusy, completed, onError
     <p className="muted">تُحفظ التغييرات باسمك مع سبب الإجراء.</p>
     <form onSubmit={event => void submit(event)}>
       <label>الإجراء<select value={action} disabled={busy} onChange={event => { setAction(event.target.value as ManageAction); setError(''); }}>
-        {(Object.keys(actionLabels) as ManageAction[]).filter(value => (!operationalGrants || !['grant_access','revoke_access'].includes(value)) && (value !== 'set_dummy' || member.accountSource !== 'pair_test') && (value !== 'revoke_access' || Boolean(member.manualAccessUntil))).map(value => <option key={value} value={value}>{actionLabels[value]}</option>)}
+        {(Object.keys(actionLabels) as ManageAction[]).filter(value => (member.accountSource !== 'discovery_demo' || value === 'edit_profile') && (!operationalGrants || !['grant_access','revoke_access'].includes(value)) && (value !== 'set_dummy' || member.accountSource !== 'pair_test') && (value !== 'revoke_access' || Boolean(member.manualAccessUntil))).map(value => <option key={value} value={value}>{actionLabels[value]}</option>)}
       </select></label>
       {action === 'edit_profile' && <>
         <label>الاسم الظاهر<input required minLength={1} maxLength={60} value={displayName} disabled={busy} onChange={event => setDisplayName(event.target.value)} /></label>

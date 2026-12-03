@@ -1,0 +1,9 @@
+{
+  "purpose": "Original fictional demo conversations. No recordings of members were used.",
+  "scripts": "Wudayn-authored Arabic lines. Each family-managed profile uses its relative as the speaker.",
+  "source": "https://huggingface.co/oddadmix/tiny-voca-arabic-v2.1",
+  "modelRevision": "8562a4eabc31f6d01f3c65ac96df4ad9f6af254b",
+  "modelSha256": "5e4d26c9188345142080dd84f1382678e8ec066798bdf36607a42ad23ab2d1ca",
+  "modelLicense": "Apache-2.0",
+  "audio": "Synthesized offline with synthetic Arabic voices, individually vocalized text and persona-specific casting. Mono 24 kHz AAC."
+}

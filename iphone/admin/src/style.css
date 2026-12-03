@@ -603,3 +603,4 @@ details>summary{cursor:pointer}
 .legal-hold h3 .badge{margin-inline-start:6px}
 @media(max-width:1100px){.insights-grid{grid-template-columns:1fr}}
 @media(max-width:640px){.bar-list li{grid-template-columns:minmax(100px,40%) 1fr auto;gap:8px}.push-card{flex-wrap:wrap}.push-card>button{width:100%}.alert-row time{display:none}.inline-form label{max-width:none}}
+.account-tags .badge.dummy{font-size:11px;font-weight:700;color:#514363;background:#f3edf7;line-height:1.5}

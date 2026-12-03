@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { call, client, friendly } from './client';
+import { discoveryRoster, isDiscoveryId, type DiscoveryState } from './discoveryRoster.ts';
 import {MemberSignals} from './LaunchAnalytics';
 import {personalityQuestionsFor} from '../../src/compatibility/personality';
 import './MemberOperations.css';
@@ -38,18 +39,29 @@ const idPattern='[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-
 const numberFormat = new Intl.NumberFormat('ar-SA');
 function Facts({items}:{items:[string,string|number][]}){return <dl className="mo-facts">{items.map(([key,value])=><div key={key}><dt>{key}</dt><dd><bdi>{typeof value==='number'?numberFormat.format(value):value}</bdi></dd></div>)}</dl>}
 
-export function MemberOperations({initialMemberId,demo=false}:{initialMemberId?:string|null;demo?:boolean}){
+export function MemberOperations({initialMemberId,demo=false,openProfile}:{initialMemberId?:string|null;demo?:boolean;openProfile:(id:string)=>void}){
   const [query,setQuery]=useState(''),[selected,select]=useState(initialMemberId??''),[hits,setHits]=useState<{id:string;label:string;status:string}[]|null>(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   useEffect(()=>{select(initialMemberId??'');},[initialMemberId]);
+  const open = (id:string) => isDiscoveryId(id) ? openProfile(id) : select(id);
   if(demo)return <section className="panel"><h2>متابعة الحسابات</h2><p className="muted">تتطلب إجراءات المتابعة اتصالًا ببيئة الأعضاء.</p></section>;
   return <div className="mo-stack mo-workspace"><section className="panel mo-search"><form className="mo-inline" onSubmit={async e=>{
     e.preventDefault();if(busy)return;setBusy(true);setError('');setHits(null);select('');
-    try{const rows=await inspect<NonNullable<typeof hits>>('lookup',{query:query.trim()});setHits(rows);if(rows.length===1)select(rows[0].id);}
+    try{
+      const term=query.trim().toLowerCase(), lookupDemo=isDiscoveryId(term);
+      const [live,states]=await Promise.all([
+        lookupDemo ? Promise.resolve([]) : inspect<NonNullable<typeof hits>>('lookup',{query:query.trim()}),
+        call<DiscoveryState>('wudayn_admin_demo_directory'),
+      ]);
+      const demos=discoveryRoster(states).filter(row=>lookupDemo?row.memberId===term:row.displayName.includes(term))
+        .map(row=>({id:row.memberId,label:row.displayName,status:'حساب تجريبي'}));
+      const rows=[...live,...demos];
+      setHits(rows);if(rows.length===1)open(rows[0].id);
+    }
     catch(problem){setError(friendly(problem));}finally{setBusy(false);}
   }}><label>البحث عن حساب<span className="mo-query"><Search size={18} aria-hidden="true"/><input required minLength={2} maxLength={254} dir="auto" placeholder="الاسم أو المعرّف أو البريد أو الجوال" value={query} onChange={e=>setQuery(e.target.value)}/></span></label><button className="primary" disabled={busy}>بحث</button></form>
   {error&&<p className="notice error" role="alert">{error}</p>}{hits?.length===0&&<p role="status">لم يظهر حساب بهذه البيانات.</p>}
-  {hits&&hits.length>1&&<div className="mo-results">{hits.map(hit=><button className="secondary" key={hit.id} onClick={()=>select(hit.id)}>{hit.label} · {label(hit.status)}<small dir="ltr">{hit.id}</small></button>)}</div>}</section>
+  {hits&&(hits.length>1 || hits.length===1 && isDiscoveryId(hits[0].id))&&<div className="mo-results">{hits.map(hit=><button className="secondary" key={hit.id} onClick={()=>open(hit.id)}>{hit.label} · {label(hit.status)}<small dir="ltr">{hit.id}</small></button>)}</div>}</section>
   {selected&&<MemberWorkspace key={selected} id={selected} onDeleted={()=>{select('');setHits(null);setQuery('');}}/>}
   <StaffAccess/></div>;
 }

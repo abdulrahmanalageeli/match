@@ -9,6 +9,7 @@ import { feedback } from '../feedback/haptics';
 import { HelpButton } from '../help/HelpCenter';
 import { DiscoveryPhoto, ProtectedProfileName } from '../privacy/DiscoveryPhoto';
 
+const digits = new Intl.NumberFormat('ar-SA-u-nu-arab');
 type ImageItem = GalleryPhoto & { url: string };
 /** Lets a profile show gallery photos in its own viewer, alongside the portrait. */
 export type GalleryViewerLink = { photos(items: ViewerPhoto[]): void; open(id: string): void; tile(id: string, el: HTMLElement | null): void };
@@ -33,8 +34,8 @@ export function ProfileGallery({ source, subject, name, editable = false, protec
     }, { rootMargin: '0px 0px -12% 0px' });
     seen.current.observe(el);
   }, []);
-  const viewerPhotos: ViewerPhoto[] = photos.map((p, i) => ({ id: p.id, src: p.url, alt: 'صورة من الملف ' + (i + 1) }));
-  const shared = viewerPhotos.map(p => p.id + p.src).join('|');
+  const viewerPhotos: ViewerPhoto[] = photos.map((p, i) => ({ id: p.id, src: p.url, alt: 'صورة من الملف ' + digits.format(i + 1), caption: p.caption }));
+  const shared = JSON.stringify(viewerPhotos);
   useEffect(() => { viewer?.photos(viewerPhotos); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shared, viewer]);
   const [remove, setRemove] = useState<string | null>(null);
@@ -76,7 +77,10 @@ export function ProfileGallery({ source, subject, name, editable = false, protec
         if (!valid()) return;
         if (downloads.some(result => result.status === 'rejected')) throw new Error('Gallery unavailable');
         const available = [...retained, ...fresh];
-        const ordered = list.map(photo => available.find(p => p.id === photo.id)!);
+        const ordered = list.map(photo => {
+          const item = available.find(p => p.id === photo.id)!;
+          return item.caption === photo.caption ? item : { ...item, caption: photo.caption };
+        });
         if (ordered.some((p,i) => p !== current[i])) {
           current = ordered;
           setAlbum({source, subject, items: ordered});
@@ -121,7 +125,7 @@ export function ProfileGallery({ source, subject, name, editable = false, protec
     {loading&&!photos.length?<div className="pg-loading" role="status"><LoaderCircle size={20}/> تحميل المعرض</div>:<div className="pg-strip">
       {photos.map((p,i)=><div className="pg-tile" key={p.id}>
         <button type="button" className="pg-open" ref={el=>{if(el)tiles.current.set(p.id,el);else tiles.current.delete(p.id);viewer?.tile(p.id,el);}}
-          onClick={()=>{feedback('selection');if(viewer)viewer.open(p.id);else setSelectedId(p.id);}} aria-label={'تكبير الصورة '+(i+1)}>
+          onClick={()=>{feedback('selection');if(viewer)viewer.open(p.id);else setSelectedId(p.id);}} aria-label={p.caption ? 'تكبير الصورة، '+p.caption : 'تكبير الصورة '+digits.format(i+1)}>
           {protectProfile ? <DiscoveryPhoto src={p.url} name={name || 'الملف'}/> : <img src={p.url} alt={'صورة من الملف '+(i+1)} loading="lazy"/>}
           <span className="pg-photo-number">0{i+1}</span>
         </button>

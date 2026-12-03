@@ -139,7 +139,7 @@ test('an active chat acknowledges local media between visits without scheduling 
     await new Promise(resolve=>setImmediate(resolve));
     assert.notEqual(h.simulation.nextActivity()?.kind,'reply');
   }
-  assert.equal(rows.length,2);assert.match(rows[1].body,/ما أقدر أشوف/);assert.equal(calls,0);
+  assert.equal(rows.length,2);assert.match(rows[1].body,/وش قصتها/);assert.equal(calls,0);
 });
 
 test('a scheduled answer supersedes an ambient visit, survives restart, and commits the same message only once',async t=>{
@@ -355,7 +355,37 @@ test('attachments receive an honest local response and never trigger model/media
   let called=false;const h=harness({aiReply:async()=>{called=true;return 'seen';}});
   h.records.push(record());h.messages.set('conversation',[{id:'photo',body:'صورة',senderIsMe:true,createdAt:'',attachment:{kind:'photo',id:'private'}}]);
   for(let i=0;i<4;i++)await h.simulation.step();
-  assert(!called);assert.match(h.messages.get('conversation').at(-1).body,/ما أقدر أشوف/);
+  assert(!called);assert.match(h.messages.get('conversation').at(-1).body,/وش قصتها/);
+});
+
+test('gallery and voice requests produce playable attachments once and never mistake a refusal for consent', async () => {
+  const h=harness();
+  const received=new Map();
+  const photo=new Blob(['demo photo'],{type:'image/webp'});
+  const voice=new Blob(['demo audio'],{type:'audio/mp4'});
+  let observations=0;
+  h.world.storeMedia=(id,file)=>received.set(id,file);
+  h.world.media={gallery:async()=>photo,voice:async()=>voice,say:async()=>undefined,observe:async()=>{observations++;return {labels:['coffee']};}};
+  const rows=[];h.records.push(record('p16'));Object.assign(h.people[0],{id:'p16',familyManager:'والدته'});h.messages.set('conversation',rows);
+  async function send(body,attachment) {
+    rows.push({id:crypto.randomUUID(),senderIsMe:true,body,attachment,createdAt:new Date().toISOString()});
+    for(let i=0;i<6 && rows.at(-1).senderIsMe;i++) await h.simulation.step();
+    assert.equal(rows.at(-1).senderIsMe,false);
+    return rows.at(-1);
+  }
+  let reply=await send('ممكن ترسلين صورة من هواياته؟');
+  assert.equal(reply.demoAsset,'gallery-1');assert.equal(received.get(reply.attachment.id),photo);
+  reply=await send('أرسلي صورة ثانية');assert.equal(reply.demoAsset,'gallery-2');
+  reply=await send('أرسلي صورة ثالثة');assert(!reply.attachment);
+  reply=await send('أرسلي صورة ولدك');assert(!reply.attachment);assert.match(reply.body,/قرار/);
+  reply=await send('أرسلي فويس');assert.equal(reply.attachment.kind,'audio');assert.equal(received.get(reply.attachment.id),voice);
+  reply=await send('ما أبي فويس');assert(!reply.attachment);
+  reply=await send('أبي أعرف وش رأيك بالتصوير؟');assert(!reply.attachment);
+  reply=await send('صورة',{id:'file',kind:'photo'});assert.match(reply.body,/القهوة/);assert(reply.privateMediaReply);
+  reply=await send('صورة',{id:'once',kind:'photo',viewOnce:true});assert(!reply.body.includes('القهوة'));assert.equal(observations,1);
+  h.world.media.observe=async()=>({transcript:'كيف دوامه؟'});
+  reply=await send('رسالة صوتية',{id:'local-voice',kind:'audio'});
+  assert(reply.privateMediaReply);assert(!simulationHistory(rows).some(entry=>entry.body===reply.body));
 });
 
 test('simulated requests can decline as well as accept, respecting acceptance capacity',async()=>{

@@ -9,7 +9,9 @@
   <key>NSFaceIDUsageDescription</key>
   <string>يمكنك استخدام Face ID لحماية فتح وُدَين ومحادثاتك الخاصة.</string>
   <key>NSMicrophoneUsageDescription</key>
-  <string>يستخدم وُدَين الميكروفون للمكالمات الصوتية التي تبدأها أو توافق عليها داخل التطبيق.</string>
+  <string>يستخدم وُدَين الميكروفون لتسجيل رسالة صوتية أو إجراء مكالمة تختارها.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>بإذنك، يفهم وُدَين التسجيل الذي ترسله في المحادثة التجريبية على جهازك. يبقى التسجيل ونصه على الآيفون.</string>
   <key>NSCameraUsageDescription</key>
   <string>يستخدم وُدَين الكاميرا لالتقاط صورة لوجهك ومطابقتها مع صورة ملفك. تبقى لقطة المطابقة خاصة.</string>
   <key>NisfaynAPNsEnvironment</key>

@@ -4,7 +4,7 @@ import { feedback } from '../feedback/haptics';
 import { useCapturePrivacy } from '../privacy/CapturePrivacy';
 import './photo-viewer.css';
 
-export type ViewerPhoto = { id: string; src: string; alt: string };
+export type ViewerPhoto = { id: string; src: string; alt: string; caption?: string };
 type Size = { w: number; h: number };
 type Zoom = { s: number; x: number; y: number };
 type Mode = 'idle' | 'pending' | 'pan' | 'page' | 'dismiss' | 'pinch';
@@ -393,12 +393,15 @@ export function PhotoViewer({ photos, startId, origin, protect = false, title, o
       {photos.length > 1 && <span className="pv-count" aria-live="polite">{digits.format(index + 1)} من {digits.format(photos.length)}</span>}
       <button ref={closeButton} type="button" className="pv-close" onClick={close} aria-label="إغلاق الصورة"><X size={20}/></button>
     </header>
-    {photos.length > 1 && <nav className="pv-strip" aria-label="الصور">
-      {photos.map((item, i) => <button key={item.id} type="button" aria-current={i === index || undefined} aria-label={`الصورة ${digits.format(i + 1)}`}
-        onClick={() => { if (i !== index && !busy.current) { feedback('selection'); setIndex(i); } }}>
-        <img src={item.src} alt="" draggable={false}/>
-      </button>)}
-    </nav>}
-    {hint && ready && <p className="pv-hint" aria-hidden="true">اضغط مرتين للتكبير · اسحب للأسفل للإغلاق</p>}
+    <div className={photo?.caption ? 'pv-caption-dock' : undefined}>
+      {photo?.caption && <p className="pv-caption" dir="auto">{photo.caption}</p>}
+      {photos.length > 1 && <nav className="pv-strip" aria-label="الصور">
+        {photos.map((item, i) => <button key={item.id} type="button" aria-current={i === index || undefined} aria-label={item.caption ? `الصورة ${digits.format(i + 1)}، ${item.caption}` : `الصورة ${digits.format(i + 1)}`}
+          onClick={() => { if (i !== index && !busy.current) { feedback('selection'); setIndex(i); } }}>
+          <img src={item.src} alt="" draggable={false}/>
+        </button>)}
+      </nav>}
+      {hint && ready && <p className="pv-hint" aria-hidden="true">اضغط مرتين للتكبير · اسحب للأسفل للإغلاق</p>}
+    </div>
   </dialog>;
 }

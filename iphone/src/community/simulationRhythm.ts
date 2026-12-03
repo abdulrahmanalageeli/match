@@ -4,8 +4,8 @@ const routines = {
   shift: [535, 945, 1290], split: [555, 845, 1320], family: [445, 900, 1255],
 };
 type Routine = keyof typeof routines;
-const men: Routine[] = ['office','early','evening','early','family','shift','evening','office','split','office','early','shift','evening','shift','split'];
-const women: Routine[] = ['office','early','evening','early','family','shift','evening','office','early','office','office','shift','split','shift','early'];
+const men: Routine[] = ['office','early','evening','early','family','shift','evening','office','split','office','early','shift','evening','shift','split','family','evening','early'];
+const women: Routine[] = ['office','early','evening','early','family','shift','evening','office','early','office','office','shift','split','shift','early','family','early','split','early','shift'];
 const minute = 60_000, day = 1440 * minute, riyadhOffset = 180 * minute;
 
 export function rhythmHash(value: string) {

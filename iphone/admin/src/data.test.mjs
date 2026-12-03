@@ -7,10 +7,31 @@ import ts from 'typescript';
 // Exercise the actual demo adapter without initializing browser auth or a network client.
 const source = await readFile(new URL('./data.ts', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
-const isolated = compiled.replace(/import\s*\{[^}]+\}\s*from ['"]\.\/client['"];?/, `class AdminError extends Error { constructor(message, code) { super(message); this.code = code; } } const call = () => { throw Error('Unexpected live RPC'); };`);
+const isolated = compiled.replace('./discoveryRoster.ts', new URL('./discoveryRoster.ts', import.meta.url).href).replace(/import\s*\{[^}]+\}\s*from ['"]\.\/client['"];?/, `class AdminError extends Error { constructor(message, code) { super(message); this.code = code; } } const call = () => { throw Error('Unexpected live RPC'); };`);
 const { createDemoApi } = await import('data:text/javascript;base64,' + Buffer.from(isolated).toString('base64'));
 const memory = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }; };
 const reason = 'تمت مراجعة الإجراء في حساب تجريبي';
+
+test('staff mixed-directory pages preserve the real cursor and keep demo IDs local', async () => {
+  const {directoryPage,discoveryRoster} = await import('./discoveryRoster.ts');
+  const accounts = discoveryRoster(), states = Object.fromEntries(accounts.map(row => [row.memberId.slice(5),
+    {status:'approved',revision:'1',suspended:false}]));
+  const live = Array.from({length:65},(_,i)=>({memberId:'real-'+i}));
+  const remote = async (_status, cursor) => {
+    assert(!cursor?.startsWith('demo-'));
+    const start = cursor ? live.findIndex(row=>row.memberId===cursor)+1 : 0;
+    return live.slice(start,start+50);
+  };
+  const rows=[];
+  for (;;) {
+    const page=await directoryPage('all',rows.at(-1)?.memberId,remote,async()=>states);
+    rows.push(...page); if (page.length<50) break;
+  }
+  assert.equal(rows.length,live.length+accounts.length);
+  assert.equal(new Set(rows.map(row=>row.memberId)).size,rows.length);
+  assert.equal(rows.find(row=>row.memberId==='demo-wp16').familyManager,'والدتها');
+  assert.deepEqual(await directoryPage('pending',undefined,async()=>[],async()=>states),[]);
+});
 
 test('staff can close a flagged registration while the member keeps access', async () => {
   const storage = memory(), api = createDemoApi(storage);
@@ -90,7 +111,7 @@ test('demo evidence is fictional, bound to its request and access is audited', a
 test('dummy members and administrative decisions survive a reopened demo without duplicating retries', async () => {
   const storage = memory(), api = createDemoApi(storage);
   const members = await api.applications('all');
-  assert.equal(members.length, 8); assert(members.every(member => member.isDummy));
+  assert.equal(members.length, 38); assert(members.every(member => member.isDummy));
   const member = (await api.applications('pending'))[0], requestId = randomUUID();
   const args = [member.memberId, 'approve', member.revision, reason, requestId];
   await api.review(...args);
@@ -111,8 +132,8 @@ test('owner profile, complimentary access, dummy classification and lifecycle co
   row = await manage('grant_access', { days: 30 });
   assert.equal(row.accessActive, true); assert(Date.parse(row.accessUntil) > Date.now() + 29 * 86400000); assert.equal(row.manualAccessUntil, row.accessUntil);
   row = await manage('revoke_access', {}); assert.equal(row.accessActive, false); assert.equal(row.accessUntil, null); assert.equal(row.manualAccessUntil, null);
-  row = await manage('set_dummy', { isDummy: false }); assert.equal(row.isDummy, false);
-  assert(!(await api.applications('dummy')).some(member => member.memberId === id));
+  await assert.rejects(manage('set_dummy', { isDummy: false }));
+  assert((await api.applications('dummy')).some(member => member.memberId === id));
   for (const [action, expected] of [['approve', { status: 'approved' }], ['pause', { paused: true }], ['resume', { paused: false }], ['return_pending', { status: 'pending' }], ['suspend', { suspended: true }], ['restore', { suspended: false, status: 'pending' }]]) {
     row = await api.member(id); await api.review(id, action, row.revision, reason, randomUUID()); api = createDemoApi(storage); row = await api.member(id);
     for (const [key, value] of Object.entries(expected)) assert.equal(row[key], value, action);
@@ -199,8 +220,8 @@ test('family review rejects invalid transitions and requires a reason', async ()
 
 test('family queue searches only names and returns review metadata without messages or secrets', async () => {
   const api = createDemoApi(memory()), all = await api.family('all', '');
-  assert.equal(all.items.length, 4);
-  assert.deepEqual(all.counts, { pending: 2, approved: 1, rejected: 1 });
+  assert.equal(all.items.length, 6);
+  assert.deepEqual(all.counts, { pending: 2, approved: 1, rejected: 3 });
   assert.equal(all.nextCursor, null);
   const row = all.items[0];
   assert((await api.family('all', row.memberName)).items.some(item => item.id === row.id));

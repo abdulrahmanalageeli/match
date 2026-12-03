@@ -1,3 +1,5 @@
+import { demoDirectoryReader } from './community/demoDirectoryPolicy';
+import { marriageProjectUrl, marriagePublishableKey } from './deployment';
 import { FeatureOverview, overviewSeen, rememberOverview } from './help/FeatureOverview';
 import memberAr from './member-copy.ts';
 import { tabGlideCommitting } from './mobile/tabGlide';
@@ -53,6 +55,7 @@ import {
   callRpc,
   cloudSelected,
   cloudSessionId,
+  cloudConnection,
   cloudLogout,
   CloudError,
 } from "./cloud";
@@ -321,7 +324,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       sampleProfileRef.current = next;
       setSampleProfile(next);
       return true;
-    }) : null;
+    }, demoDirectoryReader(marriageProjectUrl, marriagePublishableKey)) : null;
   }, [tester, sampleSession]);
   const [newDemoIntake, setNewDemoIntake] = useState(false);
   const [onboardingPreview,setOnboardingPreview]=useState(false);
@@ -350,7 +353,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         ? demoCommunity(() => sampleProfileRef.current, true, {interactiveJourney:true})
         : token && cloud
           ? live?.demoDiscoveryEnabled && live.demoInteractionsEnabled
-            ? withTestingDiscovery(cloudCommunity(token, memberPendingSends(token), memberChatDrafts(token)), () => realProfileRef.current ?? demoProfile, live.demoInteractionsEnabled ? live.user.id : undefined, () => tierRef.current, id=>generateDemoReading(id,live.user.id))
+            ? withTestingDiscovery(cloudCommunity(token, memberPendingSends(token), memberChatDrafts(token)), () => realProfileRef.current ?? demoProfile, live.demoInteractionsEnabled ? live.user.id : undefined, () => tierRef.current, id=>generateDemoReading(id,live.user.id), demoDirectoryReader(cloudConnection.url, cloudConnection.key))
             : cloudCommunity(token, memberPendingSends(token), memberChatDrafts(token))
           : null,
     [demo, token, sampleSession, pair, live?.demoDiscoveryEnabled, live?.demoInteractionsEnabled, live?.user.id],

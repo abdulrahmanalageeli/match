@@ -44,6 +44,20 @@
 .pv-viewer:not(:has(.pv-strip)) .pv-hint { bottom: calc(var(--nf-safe-bottom, 0px) + 28px); }
 @keyframes pv-hint { 0%, 12% { opacity: 0; } 22%, 78% { opacity: 1; } 100% { opacity: 0; } }
 
+.pv-viewer[data-chrome]:has(.pv-caption) .pv-stage { padding-bottom: calc(var(--nf-safe-bottom, 0px) + 132px); }
+.pv-caption-dock {
+  position: absolute; inset-inline: 0; bottom: 0; z-index: 2;
+  display: grid; padding: 8px 16px calc(var(--nf-safe-bottom, 0px) + 14px);
+  background: linear-gradient(transparent, #12080ce8 12px); pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.pv-caption { margin: 0 auto; max-width: 40ch; color: white; text-align: center; font-size: .95rem; line-height: 1.5; overflow-wrap: anywhere; }
+.pv-caption-dock .pv-strip { position: static; padding: 8px 0 0; background: none; }
+.pv-viewer[data-chrome] .pv-caption-dock .pv-strip button { pointer-events: auto; }
+.pv-viewer .pv-caption-dock .pv-hint,
+.pv-viewer:not(:has(.pv-strip)) .pv-caption-dock .pv-hint { bottom: 100%; text-shadow: 0 1px 3px #12080c; }
+.pv-viewer:not([data-chrome]) .pv-caption-dock, .pv-viewer:not([data-ready]) .pv-caption-dock { opacity: 0; }
+
 /* The thumbnail the photo flew out of stays hidden until it flies back. */
 [data-pv-hidden] { visibility: hidden !important; }
 
@@ -52,7 +66,7 @@ html[data-nf-motion=reduced] .pv-hint { animation: none; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .pv-viewer :is(.pv-top, .pv-strip, .pv-strip button) { transition: opacity 120ms ease; } .pv-hint { animation: none; opacity: 0; } }
 
 /* Protected profiles: photo pixels show only while the app's screen-capture protection is active. */
-html:not([data-capture-scope="profile"]:not([data-capture-pending])) .pv-viewer[data-profile-capture-guard] :is(img, canvas) { visibility: hidden; }
+html:not([data-capture-scope="profile"]:not([data-capture-pending])) .pv-viewer[data-profile-capture-guard] :is(img, canvas, .pv-caption) { visibility: hidden; }
 /* The first-time hint has its own fade; it still steps aside whenever the controls do. */
 .pv-viewer:not([data-chrome]) .pv-hint { visibility: hidden; }
 /* Each top-bar item keeps its own column, with or without a counter. */

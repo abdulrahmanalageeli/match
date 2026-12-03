@@ -1,3 +1,4 @@
+import type { ReadDemoDirectory } from '../community/demoDirectoryPolicy';
 import { demoCommunity, demoPeople, demoProfile, selectRecommendations, matchesDiscoveryFilters, sanitizeMessage, searchMessageRows, withMissedCalls, type ActivityNotification, type CommunitySource, type Message, type PublicPerson, type RequestHistoryEntry, type SeriousnessAgreement } from '../community/data';
 import { marriageProjectUrl, marriagePublishableKey } from '../deployment';
 import { assessmentVersion, describeFit, dimensionsForVersion, interests, preferencePercentage, type MatchFit } from '../compatibility/model';
@@ -68,7 +69,7 @@ function fictionalViewer(profile: Profile): Profile {
   marriageBasics:{...fixture.marriageBasics,polygynyPreference:profile.gender==='man'?'not_open':'open_to_discussion',...profile.marriageBasics},
  };
 }
-export function pairSource(account:TestSession,viewer:()=>Profile,onProfile?:(profile:Profile,revision:string)=>boolean){
+export function pairSource(account:TestSession,viewer:()=>Profile,onProfile?:(profile:Profile,revision:string)=>boolean, readDirectory?: ReadDemoDirectory){
  let profileRevision=account.profileRevision;
  const peer:Actor=account.actor==='reham'?'abdulrahman':'reham';
  let cached:State|null=null,at=0,pending:{version:number;promise:Promise<State>}|null=null,revision=0,acknowledging=false,deliveredId='';
@@ -83,7 +84,7 @@ export function pairSource(account:TestSession,viewer:()=>Profile,onProfile?:(pr
   canAct:()=>cached?.actor===account.actor&&!cached?.exclusive,
   interactiveJourney:true,
   ...(account.actor==='abdulrahman'?{aiReply:({person,messages}:{person:PublicPerson;messages:{senderIsMe:boolean;body:string}[]})=>requestSimulationReply(person.id,messages,account.session)}:{}),
- });
+ },readDirectory);
  const listeners=new Set<()=>void>();let timer:number|undefined,polling=false;
  const notify=()=>listeners.forEach(f=>f());
  function syncOwnProfile(s:State){
@@ -211,8 +212,15 @@ export function pairSource(account:TestSession,viewer:()=>Profile,onProfile?:(pr
   async setInterest(id,interested){if(interested)await available();if(id!==peer)return local.setInterest!(id,interested);await mutate(interested?'interest':'uninterest',{person:id});},
   async dismissPerson(id){if(id!==peer)return local.dismissPerson!(id);await mutate('dismiss_person',{person:id});},
   async reportPerson(id,reason){if(id!==peer)return local.reportPerson!(id,reason);await mutate('report_person',{person:id,reason});},
-  gallery: subject=>subject && ![peer,account.actor].includes(subject as Actor) ? Promise.resolve([]) : testRequest('gallery_list',account.session,{subject}),
-  galleryUrl: photo=>downloadPhoto('gallery_download',photo.id),
+  async gallery(subject) {
+    if (!subject || subject === peer || subject === account.actor) return testRequest('gallery_list',account.session,{subject});
+    return (await state()).exclusive ? [] : local.gallery!(subject);
+  },
+  async galleryUrl(photo) {
+    if (!photo.id.startsWith('demo-gallery:')) return downloadPhoto('gallery_download',photo.id);
+    if ((await state()).exclusive) throw Error('الصورة غير متاحة.');
+    return local.galleryUrl!(photo);
+  },
   async addGallery(file){const response=await fetch(endpoint+'?action=gallery_upload',{method:'POST',headers:{apikey:marriagePublishableKey,'Content-Type':'image/jpeg','x-test-session':account.session},body:file,signal:AbortSignal.timeout(45000)});const result=await response.json();if(!response.ok)throw Error(result.error||'تعذّر رفع الصورة.');listeners.forEach(f=>f());},
   async removeGallery(photo){await testRequest('gallery_remove',account.session,{id:photo.id});listeners.forEach(f=>f());},
   async rewindStep(id,stage,agree){return id==='tester-pair'?progress(await mutate('rewind',{stage,agree})):local.rewindStep!(id,stage,agree);},

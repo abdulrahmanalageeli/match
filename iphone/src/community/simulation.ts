@@ -1,6 +1,7 @@
 import type { Message, PublicPerson } from './data';
 import personas from './demoPersonas.json' with { type: 'json' };
 import { demoVisitWindows, nextDemoVisit, rhythmHash, riyadhDay } from './simulationRhythm.ts';
+import { demoMediaReply, type DemoMedia, type DemoMediaAccess } from './demoChatMedia.ts';
 
 const chatBriefs = new Map(personas.map(person => [person.id, person]));
 
@@ -9,7 +10,8 @@ type SocialKind = 'profile_visit' | 'interest' | 'request';
 export type PlannedDemoActivity = { id: string; personId: string; dueAt: number } & (
   {kind:SocialKind} | {kind:'reply'|'match';connectionId:string}
 );
-type PreparedReply = { planId:string; turn:string; body:string; kind:string; sessionOnly?:boolean };
+type WrittenReply = { body:string; kind:string; media?:DemoMedia; privateMediaReply?:boolean };
+type PreparedReply = WrittenReply & { planId:string; turn:string; sessionOnly?:boolean };
 export type DemoSimulationHistory = { eventCount?: number; log?: DemoSimulationEvent[]; plannedActivity?: PlannedDemoActivity; preparedReply?:PreparedReply; socialHistory?: {personId:string; stage:number; at:number}[] };
 export type DemoSimulationSnapshot = DemoSimulationHistory & { running: boolean; busy: boolean; participants: string[]; eventCount: number; log: DemoSimulationEvent[] };
 export type DemoSimulationOptions = {
@@ -52,6 +54,9 @@ type World = {
   chatReady?(id: string): boolean;
   conversationAllowed?(id: string): boolean;
   advanceRelationship?(record: SimulationRecord): string | undefined;
+  media?: DemoMediaAccess;
+  storeMedia?(id:string, file:Blob): void;
+  refreshMediaAccess?():Promise<void>;
   activity(kind: 'profile_visit' | 'interest', personId: string, event?: PlannedDemoActivity): void;
   activityEligible?(kind: 'profile_visit' | 'interest', personId: string): boolean;
   canRequestAt?(id:string,at:number): boolean;
@@ -63,7 +68,7 @@ function hash(value: string) { return [...value].reduce((n, c) => n * 31 + c.cha
 
 /** Keep early introductions as anchors and recent turns, without uploading media. */
 export function simulationHistory(rows: readonly Message[]): { senderIsMe: boolean; body: string }[] {
-  const usable = rows.filter(row => !row.deletedAt).map(row => ({ senderIsMe: row.senderIsMe,
+  const usable = rows.filter(row => !row.deletedAt && !row.privateMediaReply).map(row => ({ senderIsMe: row.senderIsMe,
     body: row.attachment ? (row.attachment.kind === 'photo' ? '[صورة مرفقة؛ محتواها غير متاح للمحاكاة]' : '[رسالة صوتية؛ محتواها غير متاح للمحاكاة]') : row.body.slice(0, 1000) }));
   const selected = usable.length <= 32 ? usable : [...usable.slice(0, 4), ...usable.slice(-28)];
   while (selected.reduce((total, row) => total + row.body.length, 0) > 8000 && selected.length > 1) selected.splice(selected.length > 5 ? 4 : 0, 1);
@@ -74,13 +79,20 @@ export function simulationHistory(rows: readonly Message[]): { senderIsMe: boole
 export function fictionalReply(person: PublicPerson, history: { senderIsMe: boolean; body: string }[]): string {
   const recent = history.filter(message => message.senderIsMe).at(-1)?.body ?? '';
   const round = history.filter(message => !message.senderIsMe).length;
-  if (/ذكاء اصطناعي|بوت|حقيقي[ةه]?|انسان|إنسان/.test(recent)) return 'أنا شخصية ضمن محاكاة وُدَين للتجربة، مو حساب شخص حقيقي.';
-  if (/محتواها غير متاح/.test(recent)) return 'وصل المرفق، بس ما أقدر أشوف الصور أو أسمع الصوت في المحاكاة. اكتب لي اللي ودك تقوله وبرد عليك.';
+  if (/(?:انت|أنت|انتي|أنتي|حسابك)\s+(?:(?:شخص|شخصية|وحدة|واحد)\s+)?(?:ذكاء اصطناعي|بوت|حقيقي[ةه]?|انسان|إنسان)|هل (?:هذا )?حساب (?:حقيقي|آلي)/.test(recent)) return 'هذا حساب تجريبي في وُدَين.';
+  if (/محتواها غير متاح/.test(recent)) return recent.includes('صوتية') ? 'وصلني التسجيل. ممكن تكتب لي آخر نقطة عشان أردّ عليها؟' : 'وصلت الصورة، وش قصتها؟';
   if (/رقم|واتساب|عنوان|موقعك|سناب/.test(recent)) return 'خلّنا نبقى هنا بالبداية لين نتعرف أكثر ونرتاح للخطوة الجاية.';
   const brief = chatBriefs.get(person.id);
   if (!brief) return 'هلا فيك، وش تحب نتكلم عنه؟';
   const said = new Set(history.filter(message => !message.senderIsMe).map(message => message.body));
   if (!recent) return brief.opener;
+  const words=recent.replace(/[\u064b-\u065fـ]/gu,'').replace(/[أإآ]/gu,'ا');
+  const subject=person.familyManager ? person.alias : '';
+  if (/(?:ايش|وش|شنو) اسمك|اسمك (?:ايش|وش)/.test(words)) return person.familyManager ? brief.opener : `معك ${person.alias}.`;
+  if (/كم (?:عمر|سن)|مواليد كم/.test(words)) return subject ? `${subject} عمره${brief.gender==='woman'?'ا':''} ${brief.age.toLocaleString('ar-SA')} سنة.` : `عمري ${brief.age.toLocaleString('ar-SA')} سنة.`;
+  if (/من (?:اي مدينة|وين|فين)|وين (?:ساكن|عايش|تسكن)|اي مدينة/.test(words)) return subject ? `${subject} في ${brief.city}.` : `أنا من ${brief.city}.`;
+  if (/(?:ايش|وش|شنو) (?:وظيف|مهنت|تشتغل)|تشتغل(?:ين)? (?:في اي|وش)/.test(words)) return subject ? `${subject} ${person.occupation}.` : `أشتغل ${person.occupation}.`;
+  if (/^(?:شكرا|تسلم|يعطيك العافية)[ !.،]*$/.test(words)) return 'الله يعافيك.';
   if (/زواج|خطبة|رسمي|الأهل|الاهل|لقاء/.test(recent)) {
     if (brief.meetingReply) return brief.meetingReply;
     if (brief.meeting === 'family_before_formal') return 'أرتاح أكثر إذا اللقاء الأول كان بحضور الأهل، بعد ما نتفق على الأساسيات.';
@@ -197,13 +209,18 @@ export function createDemoSimulation(world: World, options: DemoSimulationOption
     const next = slots.sort((a,b)=>a.dueAt-b.dueAt)[0];
     if (next) planned = {...next,id:crypto.randomUUID()};
   }
-  async function writeReply(person:PublicPerson, history:ReturnType<typeof simulationHistory>, last?:Message) {
+  async function writeReply(person:PublicPerson, history:ReturnType<typeof simulationHistory>, rows:Message[], last?:Message):Promise<WrittenReply | undefined> {
+    if (last && world.media) {
+      const answer=await demoMediaReply(person,last,rows,world.media,words=>fictionalReply(person,[...history.slice(0,-1),{senderIsMe:true,body:words}]));
+      if (answer) return {...answer,kind:'reply',privateMediaReply:!!last.attachment};
+    }
     const fallback = fictionalReply(person,history);
     if (!options.aiReply || last?.attachment) return {body:fallback,kind:'reply'};
     try {
       const text = await options.aiReply({person,messages:history});
       return typeof text==='string' && text.trim() && text.length<=1000 ? {body:text.trim(),kind:'ai_reply'} : {body:fallback,kind:'reply_fallback'};
     } catch (error) {
+      if (error instanceof Error && 'demoUnavailable' in error) return;
       if (error instanceof Error && 'lunaSecurity' in error) {
         if (typeof window!=='undefined') window.dispatchEvent(new CustomEvent('wudayn:luna-notice',{detail:error.message}));
         return;
@@ -244,12 +261,18 @@ export function createDemoSimulation(world: World, options: DemoSimulationOption
     if (next.kind==='reply') {
       const turn=waitingTurn(record);
       if (!turn) return;
-      const reply=await writeReply(next.person,turn.history,turn.last);
+      const reply=await writeReply(next.person,turn.history,world.messages.get(record.id) ?? [],turn.last);
       if (ticket!==generation || !running || disposed || options.canAct?.()===false || waitingTurn(record)?.key!==turn.key) return;
       if (!reply) { refusedTurns.set(record.id,turn.last?.id); return; }
-      prepared={planId:plan.id,turn:turn.key,...reply,sessionOnly:!!turn.last?.attachment};
+      prepared={planId:plan.id,turn:turn.key,...reply,sessionOnly:!!turn.last?.attachment || !!reply.media};
     } else prepared=undefined;
     planned=plan;
+  }
+  function appendReply(rows:Message[],id:string,createdAt:string,reply:WrittenReply) {
+    const {media}=reply;
+    if (media) world.storeMedia?.(id,media.file);
+    rows.push({id,createdAt,body:reply.body,senderIsMe:false,...(reply.privateMediaReply && {privateMediaReply:true}),
+      ...(media && {demoAsset:media.key,attachment:{id,kind:media.kind,mime:media.file.type,size:media.file.size,duration:media.duration}})});
   }
   function commitPlan(plan: PlannedDemoActivity, person: PublicPerson) {
     const {kind,personId:id} = plan;
@@ -262,7 +285,7 @@ export function createDemoSimulation(world: World, options: DemoSimulationOption
       } else if (prepared) {
         const rows=world.messages.get(record.id) ?? [];
         for (const row of rows) if (row.senderIsMe && !row.deletedAt) { row.deliveredAt ??= at; row.readAt ??= at; }
-        rows.push({id:plan.id,createdAt:at,body:prepared.body,senderIsMe:false});
+        appendReply(rows,plan.id,at,prepared);
         world.messages.set(record.id,rows);record.updatedAt=at;typing.delete(record.id);
         add('reply',id,`${person.alias}: أرسل رسالة`,plan);
       }
@@ -312,6 +335,10 @@ export function createDemoSimulation(world: World, options: DemoSimulationOption
       let people = cohort;
       if (automatic) {
         const now = Date.now(), plan = visiblePlan();
+        if (world.refreshMediaAccess && plan?.kind==='reply' && planned && planned.dueAt<=now && prepared?.sessionOnly) {
+          await world.refreshMediaAccess();
+          if (ticket!==generation || !running || disposed) return;
+        }
         if (plan && !roster.some(p => p.id === plan.personId)) planned = undefined;
         const due = planned && reconcileActivity(planned.id,roster);
         await choosePlan(cohort,ticket);
@@ -369,13 +396,14 @@ export function createDemoSimulation(world: World, options: DemoSimulationOption
         if (!typing.has(chat.id)) { typing.add(chat.id); world.online.add(person.id); add('typing', person.id, `${person.alias}: يكتب الآن`); return; }
         if (automatic) return;
         const history = simulationHistory(rows);
-        const reply = planned?.kind==='reply' && planned.connectionId===chat.id && planValid(planned) && prepared ? prepared : await writeReply(person,history,last);
+        const reply = planned?.kind==='reply' && planned.connectionId===chat.id && planValid(planned) && prepared ? prepared : await writeReply(person,history,rows,last);
         typing.delete(chat.id);
+        if (world.refreshMediaAccess && (reply?.media || last?.attachment)) await world.refreshMediaAccess();
         if (!allowed(person.id) || chat.status !== 'accepted' || world.chatReady?.(chat.id) === false || world.conversationAllowed?.(chat.id) === false || rows.filter(row => !row.deletedAt).at(-1)?.id !== last?.id || JSON.stringify(simulationHistory(rows)) !== JSON.stringify(history)) return;
         if (!reply) { refusedTurns.set(chat.id,last?.id); return; }
-        const {body,kind}=reply;
+        const {kind}=reply;
         const createdAt = new Date().toISOString();
-        rows.push({ id: crypto.randomUUID(), senderIsMe: false, body, createdAt });
+        appendReply(rows,crypto.randomUUID(),createdAt,reply);
         world.messages.set(chat.id, rows); chat.updatedAt = createdAt; world.online.add(person.id);
         add(kind, person.id, `${person.alias}: ${kind === 'reply_fallback' ? 'رد محلي مؤقت؛ المساعد غير متاح' : 'أرسل رسالة'}`);
         return;

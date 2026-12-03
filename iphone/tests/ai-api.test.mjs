@@ -16,6 +16,7 @@ function harness(options = {}) {
     fetcher: async (url, init) => {
       const body = JSON.parse(init.body); network.push({ url, init, body });
       if (revoked || options.unauthorized) return Response.json({ code: '42501' }, { status: 403 });
+      if (url.endsWith('/rpc/wudayn_demo_directory_state')) return Response.json(options.directory ?? {});
       return Response.json(body.reserve ? { status: options.limited ? 'limited' : 'allowed' } : { owner: options.actor ? createHash('sha256').update('tester:' + options.actor).digest('hex') : owner });
     },
     clientFactory: config => {
@@ -200,10 +201,23 @@ test('simulation validates Abdulrahman owner on every request and never reads pa
   const second = await h.service(simulationReply, { 'x-test-session': session });
   assert.equal(first.cached, false); assert.equal(second.cached, true);
   assert.equal(h.requests.length, 1);
-  assert(h.network.every(call => call.url.endsWith('/rest/v1/rpc/nisfayn_ai_allow') && call.body.feature === 'demo_reply'));
+  assert(h.network.every(call => call.url.endsWith('/rest/v1/rpc/nisfayn_ai_allow') && call.body.feature === 'demo_reply' ||
+    call.url.endsWith('/rest/v1/rpc/wudayn_demo_directory_state') && Object.keys(call.body).length===0));
   h.revoke();
   await assert.rejects(h.service(simulationReply, { 'x-test-session': session }), e => e.status === 401);
   assert.equal(h.requests.length, 1);
+});
+
+test('staff edits update the private reply and hiding an actor prevents cached generation', async () => {
+  const directory={wp03:{available:true,displayName:'نوف',profession:'مصممة',bio:'أحب الخط العربي'}};
+  const h=harness({actor:'abdulrahman',directory});
+  await h.service(simulationReply,{'x-test-session':session});
+  assert.match(h.requests[0].request.messages[0].content,/"name":"نوف"/);
+  directory.wp03.available=false;
+  await assert.rejects(h.service(simulationReply,{'x-test-session':session}), e=>e.code==='demo_unavailable');
+  assert.equal(h.requests.length,1);
+  directory.wp03.canChat=true;
+  assert.equal((await h.service(simulationReply,{'x-test-session':session})).text,generated);
 });
 
 test('simulation uses existing model and server-owned age/context, remembers transcript without leaking auth', async () => {

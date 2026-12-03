@@ -1,3 +1,4 @@
+import type { ReadDemoDirectory } from './demoDirectoryPolicy';
 import {demoCommunity,demoPeople,type CommunitySource,type Filters,type PublicPerson} from './data';
 import type {LunaPerson,LunaResults} from './lunaSearchClient';
 import {demoLunaScore} from './demoLunaSearch';
@@ -6,9 +7,9 @@ import {selectRecommendations} from './recommendations';
 import type {Profile} from '../types';
 
 // Sample cards remain local fixtures, never fabricated member accounts.
-export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, testingOwnerId?:string, tier:()=> 'free'|'premium'|'seriousness'=()=> 'free', generateReading?:import('./simulation').DemoSimulationOptions['generateReading']):CommunitySource {
+export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, testingOwnerId?:string, tier:()=> 'free'|'premium'|'seriousness'=()=> 'free', generateReading?:import('./simulation').DemoSimulationOptions['generateReading'], readDirectory?: ReadDemoDirectory):CommunitySource {
   let liveExclusive = true;
-  const samples=demoCommunity(viewer,false,{membershipTier:tier,interactiveJourney:Boolean(testingOwnerId),useAvailableTesterBasics:Boolean(testingOwnerId),generateReading,canAct:()=>Boolean(testingOwnerId)&&!liveExclusive,storageKey:testingOwnerId?`wudayn-owner-demo-${testingOwnerId}`:undefined});
+  const samples=demoCommunity(viewer,false,{membershipTier:tier,interactiveJourney:Boolean(testingOwnerId),useAvailableTesterBasics:Boolean(testingOwnerId),generateReading,canAct:()=>Boolean(testingOwnerId)&&!liveExclusive,storageKey:testingOwnerId?`wudayn-owner-demo-${testingOwnerId}`:undefined},readDirectory);
   const localConnection=(id:string)=>Boolean(testingOwnerId)&&samples.ownsConnection(id);
   let watchers=0;
   const sampleIds=new Set(demoPeople.map(person=>person.id));
@@ -178,7 +179,18 @@ export function withTestingDiscovery(real:CommunitySource,viewer:()=>Profile, te
         appendSamples(members, { ...filters, offset: page * 24 })));
     },
     noteProfileOpen:async id=>{if(!sampleIds.has(id))await real.noteProfileOpen?.(id);},
-    gallery:async id=>id&&sampleIds.has(id)?[]:await real.gallery?.(id)??[],
+    async gallery(id) {
+      if (!id || !sampleIds.has(id)) return await real.gallery?.(id) ?? [];
+      await readLive();
+      return liveExclusive ? [] : samples.gallery!(id);
+    },
+    async galleryUrl(photo) {
+      if (photo.id.startsWith('demo-gallery:')) {
+        await readLive();
+        if (!liveExclusive) return samples.galleryUrl!(photo);
+      } else if (real.galleryUrl) return real.galleryUrl(photo);
+      throw Error('الصورة غير متاحة.');
+    },
     async request(id){await requireDiscovery(); return sampleIds.has(id)?testingOwnerId?samples.request(id):sampleOnly():real.request(id);},
     async setInterest(id,value){if(value) await requireDiscovery(); return sampleIds.has(id)?testingOwnerId?samples.setInterest!(id,value):sampleOnly():real.setInterest?.(id,value);},
     dismissPerson:id=>sampleIds.has(id)?samples.dismissPerson!(id):real.dismissPerson?.(id)??Promise.resolve(),

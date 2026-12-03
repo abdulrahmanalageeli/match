@@ -158,3 +158,6 @@
 /* ── Top bar, 2026-12: the وُدَين · WUDAYN AI wordmark on the page, no rule beneath it ── */
 .phone-app .cm-shell .cm-view > .cm-header.cm-header,
 .phone-app .st-screen .st-content > .st-top.st-top { border-bottom: 0; box-shadow: none; }
+
+/* The emblem sits at the same place in every tab's header, so switching tabs never moves it. */
+.phone-app .cm-shell :is(.mo-view, .cm-notifications-view, .cm-conversations-view) > .cm-header > .nisfayn-brand { align-self: flex-start; }

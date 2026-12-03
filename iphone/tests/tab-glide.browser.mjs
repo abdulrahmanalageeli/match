@@ -24,7 +24,7 @@ try {
     return { context, page, errors };
   }
   const settled = page => page.waitForFunction(() => !document.documentElement.hasAttribute('data-nf-tab-glide') &&
-    !document.querySelector('.nf-tab-glide-layer, .nf-tab-glide-sheet'));
+    !document.querySelector('.nf-tab-glide-layer, .nf-tab-glide-sheet, .nf-tab-glide-cap'));
   const centre = async (page, tab) => {
     const box = await page.locator(`button[data-tab="${tab}"]`).boundingBox();
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -32,11 +32,12 @@ try {
   const clean = page => page.evaluate(() => {
     const page = document.querySelector('.phone-app main > .screen-content');
     return { position: page.style.position, z: page.style.zIndex, overflow: page.parentElement.style.overflowX,
-      width: innerWidth, layers: document.querySelectorAll('.nf-tab-glide-layer, .nf-tab-glide-sheet').length };
+      width: innerWidth, layers: document.querySelectorAll('.nf-tab-glide-layer, .nf-tab-glide-sheet, .nf-tab-glide-cap').length };
   });
   const resting = { position: '', z: '', overflow: '', width: 390, layers: 0 };
 
   const { context, page, errors } = await open('no-preference');
+  const brands = new Set();
   // 1. Direction follows the tab bar: a tab further left arrives from the left, further right from the right.
   for (const [tab, from] of [['settings', 'left'], ['inbox', 'right'], ['discover', 'right'], ['home', 'left']]) {
     const point = await centre(page, tab);
@@ -51,8 +52,13 @@ try {
         .flat().find(value => value !== 0) ?? 0;
       const moves = [...live.children].filter(child => child.tagName !== 'HEADER').map(shift);
       const header = live.querySelector(':scope > header');
-      return { start: shift(sheet), body: [...new Set(moves)], header: header ? shift(header) : 0,
-        sheetTop: Math.round(sheet.getBoundingClientRect().top), headerBottom: Math.round(header ? header.getBoundingClientRect().bottom - new DOMMatrix(getComputedStyle(header).transform).m42 : 0),
+      const brand = header?.querySelector('.nisfayn-brand')?.getBoundingClientRect();
+      // Ambient loops (the membership badge's slow sheen) are not part of the switch.
+      return { start: shift(sheet), body: [...new Set(moves)], headerAnimations: header ? header.getAnimations({ subtree: true }).filter(animation => Number.isFinite(animation.effect.getComputedTiming().iterations)).length : 0,
+        // A new unread count may still pop on its badge: that is news, not part of the switch.
+        footerAnimations: document.querySelector('.mi-tabbar').getAnimations({ subtree: true }).filter(animation => animation.animationName !== 'nf-badge-pop').length,
+        brand: brand ? [brand.left, brand.top, brand.width].map(Math.round).join() : '',
+        sheetTop: Math.round(sheet.getBoundingClientRect().top), headerBottom: Math.round(header?.getBoundingClientRect().bottom ?? 0),
         away: [...new Set([...old.children].filter(child => child.tagName !== 'HEADER').map(child => Math.round(shift(child) * 10) / 10))],
         old: old.closest('[aria-hidden=true]') !== null && old.closest('.nf-tab-glide-layer').inert,
         width: innerWidth, active: document.querySelector('[aria-current=page]')?.dataset.tab };
@@ -60,14 +66,18 @@ try {
     assert.equal(seen.active, tab);
     assert.equal(seen.start, from === 'left' ? -390 : 390, `${tab} slides in from the ${from}`);
     assert.deepEqual(seen.body, [seen.start], 'everything under the header slides together');
-    assert.equal(seen.header, 0, 'the header stays where it is');
+    assert.equal(seen.headerAnimations, 0, 'the header does not animate');
+    assert.equal(seen.footerAnimations, 0, 'the tab bar does not animate');
+    brands.add(seen.brand);
     assert.equal(seen.sheetTop, seen.headerBottom, 'the new content arrives under the header');
-    assert.deepEqual(seen.away, [from === 'left' ? 85.8 : -85.8], `the old content eases away from ${tab}`);
+    assert.deepEqual(seen.away, [from === 'left' ? 117 : -117], `the old content eases away from ${tab}`);
     assert(seen.old, 'the old copy is inert and hidden from assistive technology');
     assert.equal(seen.width, 390, 'the slide never widens the page');
     await settled(page);
     assert.deepEqual(await clean(page), resting);
   }
+
+  assert.equal(brands.size, 1, 'the emblem sits at the same place in every tab header');
 
   // 2. A tap on another tab while the glide plays ends it and opens that tab.
   let point = await centre(page, 'settings');

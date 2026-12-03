@@ -28,7 +28,7 @@ import { Brand } from "./Brand";
 import { FitDetails } from "./compatibility/FitDetails";
 import { useDevicePreferences, useSystemReducedMotion } from "./settings/preferences";
 import "./home.css";
-import { glideTabSwitch } from "./mobile/tabGlide";
+import { glideTabSwitch, tabGlideCommitting } from "./mobile/tabGlide";
 import { useRelationshipCounts } from './community/useRelationshipCounts';
 import { feedback } from './feedback/haptics';
 
@@ -177,9 +177,6 @@ type TabsProps = {
   onAccount: () => void;
 };
 
-// Each screen owns its tab bar. Hand off only the visible marker position on a tab tap.
-let tabGlide: { target: string; center: number; started: number } | null = null;
-
 // Each screen mounts its own tab bar; remember counts across them so a badge only
 // announces a real change, never a tab switch.
 const seenTabCounts = new Map<string, number>();
@@ -198,7 +195,6 @@ export function MemberTabs({
   const relationships = useRelationshipCounts(source);
   const homeCount = requestUnread ?? relationships.incoming;
   useEffect(() => { seenTabCounts.set('chats', chatUnread); seenTabCounts.set('home', homeCount); }, [chatUnread, homeCount]);
-  const marker = useRef<HTMLSpanElement>(null);
   const dock = useRef<HTMLElement>(null);
   const spacer = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -219,42 +215,6 @@ export function MemberTabs({
   const device = useDevicePreferences();
   const systemReduced = useSystemReducedMotion();
   const reduced = systemReduced || device.value.reducedMotion;
-  useLayoutEffect(() => {
-    const origin = tabGlide;
-    tabGlide = null;
-    const element = marker.current;
-    if (!origin || origin.target !== active || !element?.animate || reduced ||
-        document.hidden || performance.now() - origin.started > 3000) return;
-    const box = element.getBoundingClientRect();
-    const distance = origin.center - (box.left + box.width / 2);
-    if (Math.abs(distance) < 1) return;
-    const icon = element.parentElement?.querySelector('svg');
-    const timing = { duration: 390, easing: 'ease-in-out' };
-    const animations = [
-      element.animate([
-        { transform: `translateX(${distance}px)` },
-        { transform: `translateX(${distance * .96}px) scale(1,.13)`, offset: .23 },
-        { transform: `translateX(${distance * .04}px) scale(1.16,.13)`, offset: .63 },
-        { transform: 'none' },
-      ], timing),
-      icon?.animate([
-        { color: 'var(--accent)' },
-        { color: 'var(--accent)', offset: .68 },
-        { color: 'var(--accent-ink)' },
-      ], timing),
-    ];
-    // The icon's small dip-and-pop starts on the next frame: it begins at rest, so the
-    // delay is invisible, and the tab's first frame stays as light as before.
-    const pop = requestAnimationFrame(() => {
-      animations.push(icon?.animate([
-        { transform: 'scale(1)' },
-        { transform: 'scale(.86)', offset: .42 },
-        { transform: 'scale(1.08)', offset: .68 },
-        { transform: 'scale(1)' },
-      ], { duration: timing.duration - 16, easing: timing.easing }));
-    });
-    return () => { cancelAnimationFrame(pop); animations.forEach(animation => animation?.cancel()); };
-  }, [active, reduced]);
   const items = [
     { id: "discover", text: "استكشف", icon: Compass, open: onDiscover },
     { id: "home", text: "التوافقات", icon: relationships.accepted >= 2 ? InterlockedRings : Ring, open: onHome },
@@ -271,9 +231,9 @@ export function MemberTabs({
         const unread = count > 0;
         const label = <>
           <span className="mi-tab-icon">
-            {active === id && <span ref={marker} className="mi-tab-marker" aria-hidden="true"/>}
+            {active === id && <span className="mi-tab-marker" aria-hidden="true"/>}
             <Icon aria-hidden="true" />{unread &&
-            <b key={count} className={"mi-tab-count"+(seenTabCounts.has(id) && seenTabCounts.get(id) !== count ? " mi-tab-count-pop" : "")} aria-hidden="true">{count > 99 ? "٩٩+" : arabicNumber.format(count)}</b>}</span>
+            <b key={count} className={"mi-tab-count"+(!tabGlideCommitting() && seenTabCounts.has(id) && seenTabCounts.get(id) !== count ? " mi-tab-count-pop" : "")} aria-hidden="true">{count > 99 ? "٩٩+" : arabicNumber.format(count)}</b>}</span>
           <span>{text}</span>{unread && <span className="mi-sr-only">{arabicNumber.format(count)} {id === "home" ? "طلبات تعارف بانتظار ردك" : "غير مقروءة"}</span>}
         </>;
         return active === id
@@ -281,10 +241,7 @@ export function MemberTabs({
               onClick={() => { feedback('selection'); reselectTab(reduced); }}>{label}</button>
           : <button className="mi-tab" key={id} data-tab={id} type="button" onClick={event => {
               feedback('selection');
-              const box = marker.current?.getBoundingClientRect();
-              tabGlide = box && !reduced ? {
-                target: id, center: box.left + box.width / 2, started: performance.now(),
-              } : null;
+              // The tab bar and header stay still; only the content between them moves.
               if (open) glideTabSwitch(event.currentTarget, open, reduced);
             }}>{label}</button>;
       })}

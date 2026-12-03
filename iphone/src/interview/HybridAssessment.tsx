@@ -34,7 +34,7 @@ import './hybrid-assessment.css';
 import './personal-portrait.css';
 
 type Choices = Record<string, string[]>;
-const sessionSteps = ['قصتك', 'اختياراتك', 'المراجعة'] as const;
+export const sessionSteps = ['قصتك', 'اختياراتك', 'المراجعة'] as const;
 const assessmentTopics = ['أساسيات الزواج', 'الحياة اليومية والعائلة', 'القيم وأسلوب الحياة', 'الحوار عند الاختلاف'];
 
 export function LunaSessionSteps({ current }: { current: typeof sessionSteps[number] | 'complete' }) {
@@ -758,7 +758,8 @@ export function HybridAssessment({
     movingFrom.current = true;
     setHolding({ id: field.id, code });
     feedback('selection');
-    window.setTimeout(() => { movingFrom.current = false; setHolding(undefined); recordField(field, code, shared, true); }, 240);
+    // Long enough to see the choice land (as in Muzz and iOS pickers), short enough not to wait on it.
+    window.setTimeout(() => { movingFrom.current = false; setHolding(undefined); recordField(field, code, shared, true); }, 360);
   }
 
   function recordField(field: Field, code: string, shared: boolean, quiet = false) {

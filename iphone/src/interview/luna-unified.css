@@ -1,0 +1,163 @@
+/* ─── Luna, one experience ───────────────────────────────────────────────────────────────────────────────
+   The night introduction's art carried into the light registration screens: Luna's mark is a small
+   window onto her night (the ceramic sculpture over its dusk and halo), her words are typography on the
+   page rather than grey bubbles, and answers are tactile rows whose chosen state is unmistakable.
+   Scoped to registration; loaded after every other Luna sheet. Motion is compositor-only. */
+
+.wi-dialog.wi-dialog[data-registration] {
+  --luna-art: url("/brand/sculptures/luna.webp") 50% 64% / auto 82% no-repeat;
+  --luna-halo: radial-gradient(circle at 50% 54%, #ffd9e5b8 0%, #ffd9e500 42%);
+  --luna-night: radial-gradient(circle at 50% 28%, #5a1729 0%, #2c0b16 70%, #24080f 100%);
+  --l-ink: #1f1418; --l-sub: #7d6c74; --l-wine: #5b1830; --l-wine-deep: #43101f; --l-fill: #f6f1f3; --l-fill-pressed: #ece2e6; --l-line: #efe7ea;
+}
+
+/* Luna's mark, wherever she appears in the light screens. */
+.wi-dialog.wi-dialog[data-registration] :is(.wi-speaker, .wi-luna-avatar, .wi-route-notes) > img { display: none; }
+.wi-dialog.wi-dialog[data-registration]:not([data-night]) .wi-speaker::before,
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools > button.wi-link[aria-haspopup]::before {
+  content: ""; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%;
+  background: var(--luna-art), var(--luna-halo), var(--luna-night); box-shadow: 0 0 0 1px #ffffff, 0 3px 8px -4px #43101f99;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-luna-avatar {
+  inline-size: 32px; block-size: 32px; background: var(--luna-art), var(--luna-halo), var(--luna-night); box-shadow: 0 0 0 1.5px #fff, 0 4px 12px -6px #43101fa6;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-notes.wi-route-notes {
+  inline-size: 44px; block-size: 44px; border-radius: 50%; background: transparent; position: relative;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-notes.wi-route-notes::before {
+  content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--luna-art), var(--luna-halo), var(--luna-night); box-shadow: 0 0 0 1.5px #fff, 0 3px 8px -4px #43101f99;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-notes.wi-route-notes i { inset-block-start: 7px; inset-inline-end: 7px; z-index: 1; box-shadow: 0 0 0 2px #fff; }
+
+/* Luna speaks on the page: her words are the type, not a grey box. The member answers in burgundy. */
+.wi-dialog.wi-dialog[data-registration]:not([data-night]) .wi-speaker { gap: 8px; margin: 14px 0 4px; color: var(--l-wine); font-size: .8125rem; font-weight: 750; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-bubble-guide,
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-bubble-guide.wi-current-question {
+  inline-size: auto; max-inline-size: 100%; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  color: var(--l-ink); font-size: 1.1875rem; font-weight: 500; line-height: 1.75; letter-spacing: 0;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-bubble-guide + .wi-bubble-guide { margin-block-start: 6px; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-bubble-guide .wi-reflection {
+  margin-block-end: 10px; padding-inline-start: 12px; border-inline-start: 2px solid #d9b3c2; color: #6b4f5b; font-size: 1rem; line-height: 1.75;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-current-question .wi-speaker { display: none; }
+.wi-dialog.wi-dialog[data-registration] .wi-bubble-member {
+  max-inline-size: 82%; margin-block: 16px 4px; padding: 12px 16px; border-radius: 22px; border-end-end-radius: 6px;
+  background: linear-gradient(160deg, #6b1f3b 0%, #521529 100%); color: #fff; font-size: 1rem; line-height: 1.7;
+  box-shadow: 0 8px 18px -14px #43101f;
+}
+/* Her note about what happens next is a quiet aside under her words. */
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-prompt-benefit { margin: 10px 0 0; color: var(--l-sub); font-size: .8125rem; line-height: 1.6; }
+/* The optional next-step question: a section title in her voice, not a second headline style. */
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-next-step-note { margin-block: 22px 0; padding: 0; text-align: start; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-next-step-note h1 { margin: 0; color: var(--l-wine); font-size: 1.25rem; font-weight: 800; line-height: 1.45; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-next-step-note p { margin: 2px 0 0; color: var(--l-sub); font-size: .8125rem; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-next-step-note + .wi-current-question { margin-block-start: 12px; }
+/* While she reads: her mark and three dots, no empty bubble. */
+.wi-dialog.wi-dialog[data-registration] .wi-chat :is(.wi-typing, .wi-typing-bubble) {
+  gap: 10px; margin-block-start: 12px; padding: 0; border-radius: 0; background: none;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-typing::before {
+  content: ""; flex: none; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--luna-art), var(--luna-halo), var(--luna-night);
+  box-shadow: 0 0 0 1px #fff, 0 3px 8px -4px #43101f99;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-typing .wi-loading-dots { color: var(--l-wine); }
+/* Her words already arrive one by one; the old bubble rise would only delay them. */
+.wi-dialog.wi-dialog[data-registration][open] .wi-thread > .wi-current-question { animation: none; }
+
+/* ── Questions ──────────────────────────────────────────────────────────────────────────────────────── */
+/* One quiet row: the topic, Luna's notes, the question list. No grey capsules competing with the header. */
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-question-route { min-block-size: 44px; margin-block-end: 2px; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-title { color: var(--l-sub); font-size: .8125rem; font-weight: 700; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-route-actions { gap: 0; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-question-route-trigger.wi-question-route-trigger {
+  min-block-size: 44px; padding: 0 6px; background: transparent; border-radius: 12px;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-question-count { color: var(--l-wine); font-size: .8125rem; font-weight: 700; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-registration] .wi-question-route-trigger:active { background: var(--l-fill); }
+
+/* Luna's observation: her mark, her name, her line; spacing, not a rule, separates it from the question. */
+.wi-dialog.wi-dialog[data-registration] .wi-luna-says { grid-template-columns: 32px 1fr; column-gap: 10px; margin: 6px 0 26px; padding: 0; border: 0; }
+.wi-dialog.wi-dialog[data-registration] .wi-luna-says-name { color: var(--l-wine); font-size: .8125rem; font-weight: 750; }
+.wi-dialog.wi-dialog[data-registration] .wi-luna-says-text { color: #3a2a31; font-size: 1rem; line-height: 1.75; }
+
+/* The scene sits centred between the header and «لوحتك», not pinned to the top over an empty floor. */
+.wi-dialog.wi-dialog[data-registration] .wi-card-session { display: flex; flex-direction: column; min-block-size: 100%; }
+.wi-dialog.wi-dialog[data-registration] .wi-card-session > .wi-hybrid[data-composed] { flex: 1 0 auto; display: flex; flex-direction: column; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] > .wi-hybrid-stage { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding-block-end: 4vh; }
+
+/* Answers: tactile rows. Unchosen is an empty ring on a soft fill; pressing sinks the row; the choice turns
+   solid burgundy with a white check, held long enough to see before the next question arrives. */
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options.wi-hybrid-options { gap: 10px; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option {
+  min-block-size: 58px; padding: 14px 18px; border: 0; border-radius: 18px; background: var(--l-fill); box-shadow: none;
+  color: var(--l-ink); font-size: 1.0625rem; font-weight: 500; line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease-out, color 160ms ease-out, box-shadow 200ms ease-out, transform 220ms cubic-bezier(.22,.78,.28,1);
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option + .wi-hybrid-option { border: 0; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option:active:not(:disabled) {
+  transform: scale(.97); background: var(--l-fill-pressed);
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option .wi-hybrid-option-mark {
+  inline-size: 24px; block-size: 24px; box-sizing: border-box; border: 1.75px solid #c4b2ba; border-radius: 50%; background: #fff; color: transparent;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option:active:not(:disabled) .wi-hybrid-option-mark { border-color: var(--l-wine); border-width: 6px; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option[aria-pressed="true"] {
+  background: linear-gradient(160deg, #6b1f3b 0%, #521529 100%); color: #fff; font-weight: 600; box-shadow: 0 12px 24px -16px #43101f;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option[aria-pressed="true"] .wi-hybrid-option-mark {
+  border: 0; background: #fff; color: var(--l-wine);
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option[aria-pressed="true"] .wi-hybrid-option-mark svg { inline-size: 14px; block-size: 14px; stroke-width: 3.2; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option:disabled:not([aria-pressed="true"]) { opacity: .45; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option:focus-visible { outline: 2.5px solid var(--l-wine); outline-offset: 2px; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-option-group { color: var(--l-sub); }
+
+/* «مساعدة لونا»: her mark and a quiet label, not a grey pill. */
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-card-help { margin-block-start: 12px; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools > button.wi-link {
+  min-block-size: 44px; padding: 0 10px; gap: 8px; background: transparent; color: var(--l-wine); font-size: .8125rem; font-weight: 700;
+}
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools > button.wi-link:active { background: var(--l-fill); }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools > button.wi-link[aria-haspopup]::before { inline-size: 22px; block-size: 22px; }
+.wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-question-tools > button.wi-link svg { color: #b0909e; }
+
+/* «لوحتك» keeps its burgundy, now with the night's faint stars. */
+.wi-dialog.wi-dialog[data-registration] .wi-portrait-card {
+  background-image: radial-gradient(circle, #ffe9f02e 1px, transparent 1.4px), radial-gradient(circle, #ffd7e31f .8px, transparent 1.2px), linear-gradient(180deg, #6a2140 0%, #571832 100%);
+  background-size: 73px 59px, 41px 37px, auto; background-position: 11px 7px, 29px 21px, 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option,
+  .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-option-mark { transition: none; }
+}
+html[data-nf-motion=reduced] .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] :is(.wi-hybrid-option, .wi-hybrid-option-mark) { transition: none; }
+
+/* The header names Luna's part beside the stage: «جلسة التوافق · قصتك». */
+.wi-dialog.wi-dialog[data-registration] .wd-step-caption:has(> .wd-step-name) { justify-content: flex-start; gap: 6px; }
+.wi-dialog.wi-dialog[data-registration] .wd-step-caption > .wd-step-name { display: inline-flex; align-items: center; gap: 6px; color: var(--l-wine); font-weight: 650; }
+.wi-dialog.wi-dialog[data-registration] .wd-step-caption > .wd-step-name::before { content: ""; inline-size: 3px; block-size: 3px; border-radius: 50%; background: #c9aab7; }
+.wi-dialog.wi-dialog[data-registration][data-night] .wd-step-caption > .wd-step-name { color: #f3c9d6; }
+
+/* Her aside follows her words instead of waiting under an empty space for them. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-dialog.wi-dialog[data-registration] .wi-chat[data-opening] .wi-prompt-benefit { animation: wi-word-in 420ms cubic-bezier(.22,.78,.28,1) 1500ms backwards; }
+}
+
+/* Scales: pressing a point shows where the finger is, in the answer's colour, before it is chosen. */
+.wi-dialog.wi-dialog[data-registration] .wi-answer-segment:active:not(:disabled, [aria-pressed=true]) .wi-answer-dot { border-color: var(--l-wine); background: #f3e3ea; }
+
+/* Short screens (iPhone SE): the same scene, tighter, so a question and its answers fit above «لوحتك». */
+@media (max-height: 700px) {
+  .wi-dialog.wi-dialog[data-registration] .wi-luna-says { margin-block: 0 14px; }
+  .wi-dialog.wi-dialog[data-registration] .wi-luna-says-text { font-size: .9375rem; line-height: 1.6; }
+  .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] > .wi-hybrid-stage { padding-block-end: 0; }
+  .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-field > legend { margin-block-end: 10px; font-size: 1.3125rem; }
+  .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options.wi-hybrid-options { gap: 8px; }
+  .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-hybrid-options .wi-hybrid-option.wi-hybrid-option { min-block-size: 50px; padding-block: 11px; font-size: 1rem; }
+  .wi-dialog.wi-dialog[data-registration] .wi-hybrid[data-composed] .wi-card-help { margin-block-start: 4px; }
+  .wi-dialog.wi-dialog[data-registration] .wi-chat .wi-bubble-guide { font-size: 1.0625rem; line-height: 1.7; }
+}

@@ -55,7 +55,7 @@ import { markLunaFields, manualLunaFields, restoreLunaFields, retractLunaFields,
 import { applyProfileProposals, profileContextFromAnswers, type ProfileProposal } from '../interview/profileCapture';
 import { assessmentContextFromAnswers } from '../interview/assessmentContext';
 import { applyAssessmentDraftChoices, restoreAssessmentReceipt } from './assessmentDraft';
-import { HybridAssessment } from '../interview/HybridAssessment';
+import { HybridAssessment, sessionSteps } from '../interview/HybridAssessment';
 import { buildProfileAnswerProvenance, type ProfileAnswerProvenance } from '../interview/profileProvenance';
 import { requestInterview, type InterviewAuth } from '../interview/api';
 import type { InterviewDocument } from '../interview/types';
@@ -334,6 +334,7 @@ function Review({ p, original, edit, withCompatibility, registration = false, ch
 
 export function GuidedApplication({ initial, previouslyApproved, nextPublicProfileEditAt, nextCompatibilityEditAt, profileReviewPending=false, save, busy, back, onPrivacy, portraitSource, preview=false, exitPreview, startAt, supportField,
   includeCompatibility = true, draftRef, draftOwner = "", demo = false, familyRegistration = demo, interviewAuth = null, accountAgreements = null, defaultContact }: Props) {
+  const [lunaPhase, setLunaPhase] = useState<number | null>(null);
   const [interviewOpen, setInterviewOpen] = useState(Boolean(supportField && (startAt==='compatibility'||startAt==='personality') && (!initial||supportField==='قسم التوافق كاملًا'||supportField==='قسم الشخصية كاملًا')));
   const [fallbackAvailable, setFallbackAvailable] = useState(false);
   const [interviewNotes, setInterviewNotes] = useState<{ owner: string; writing: WritingNotes; plan: ReturnType<typeof privateNextStep> }>();
@@ -1195,10 +1196,11 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
             if (!window.dispatchEvent(new Event('wudayn:luna-back', { cancelable: true }))) return;
             setInterviewOpen(false); goBack();
           }} disabled={busy || leaving} aria-label="رجوع"><ArrowRight size={19} aria-hidden="true" /></button>
-          <RegistrationProgress stages={milestones} index={milestoneIdx} step={{ index: 0, total: 1 }}/>
+          <RegistrationProgress stages={milestones} index={milestoneIdx} step={lunaPhase === null ? { index: 0, total: 1 } : { index: lunaPhase, total: sessionSteps.length, label: sessionSteps[lunaPhase] }}/>
           <div className="nf-intake-header-actions"><HelpButton topic="profile" label="مساعدة" logo/></div>
         </header>{familyLine}</>}
         onConsent={() => { void chooseConsent('assessment', true); }}
+        onPhase={setLunaPhase}
         onContinue={() => { setInterviewOpen(false); void saveProgressNow(); window.setTimeout(() => form.current?.requestSubmit(), 0); }}
         onAssessmentVersion={legacy => { const saved=current.current.answers; const next=interviewDraftVersion(saved,legacy); if (!editing && next!==saved) update(next); }}
         key={draftOwner + ':' + (interviewAuth.testSession ?? interviewAuth.token ?? '')}

@@ -4,10 +4,30 @@ import { demoCommunity, demoProfile } from '../src/community/data';
 import { Auth } from '../src/Screens';
 import {membershipTermsVersion} from '../src/auth/signupReturn';
 import { GuidedApplication } from '../src/onboarding/GuidedApplication';
+// The same stylesheets, in the same order, and the same device behaviour as src/main.tsx and App.tsx,
+// so registration renders here as it does in the app.
 import '../src/design.css';
 import '../src/flows.css';
 import '../src/screens.css';
+import '../src/motion.css';
+import '../src/mobile/keyboard.css';
+import '../src/onboarding/arrivalJourney.css';
+import '../src/onboarding/arrivalAssessments.css';
+import '../src/community/arrivalDiscovery.css';
+import '../src/community/arrivalChat.css';
+import '../src/arrivalSurfaces.css';
 import '../src/typography.css';
+import '../src/onboarding/memberRegistrationTheme.css';
+import '../src/accessibility.css';
+import '../src/mobile/nativeTouch.css';
+import '../src/compatibility/fitSheet.css';
+import '../src/ambient.css';
+import { initializeDevicePreferences } from '../src/settings/preferences';
+import { initializeKeyboardViewport } from '../src/mobile/keyboardViewport';
+import { initializeNativeTouch } from '../src/mobile/nativeTouch';
+initializeDevicePreferences();
+initializeKeyboardViewport();
+initializeNativeTouch();
 
 const portraitSource = demoCommunity(() => demoProfile, false);
 

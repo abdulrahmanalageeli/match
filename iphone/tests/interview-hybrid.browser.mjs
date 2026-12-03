@@ -725,20 +725,20 @@ try {
   await page.emulateMedia({reducedMotion:'no-preference'});
   const typedWord = page.locator('.wi-current-question .wi-type-word').first();
   const wordAnimation = () => typedWord.evaluate(el => getComputedStyle(el).animationName);
-  assert.equal(await wordAnimation(), 'wi-type-rtl');
+  assert.equal(await wordAnimation(), 'wi-word-in');
   const typewriterMoves = await page.locator('.wi-current-question .wi-type-word').last().evaluate(el => {
-    const animation = el.getAnimations().find(item => item.animationName === 'wi-type-rtl');
+    const animation = el.getAnimations().find(item => item.animationName === 'wi-word-in');
     if (!animation || !animation.effect) return false;
     const {delay, duration} = animation.effect.getTiming();
     animation.pause();
     animation.currentTime = delay;
-    const start = getComputedStyle(el).clipPath;
+    const start = getComputedStyle(el).opacity;
     animation.currentTime = delay + Number(duration);
-    const end = getComputedStyle(el).clipPath;
+    const end = getComputedStyle(el).opacity;
     animation.play();
     return start !== end;
   });
-  assert.ok(typewriterMoves,'the Arabic typewriter changes the rendered clipping position');
+  assert.ok(typewriterMoves,'each word arrives: its opacity changes across the animation');
   await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await wordAnimation(), 'none');
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -791,7 +791,7 @@ try {
   assert.equal(await card.count(), 0);
   assert.equal(await dialog.getAttribute('data-reading'), null);
   assert.equal(await page.locator('.wi-bubble-history .wi-type-word').count(), 0);
-  assert.equal(await wordAnimation(), 'wi-type-rtl');
+  assert.equal(await wordAnimation(), 'wi-word-in');
   assert.equal(await page.locator('#wi-answer').inputValue(),'');
   assert.equal(await page.locator('.wi-chat-suggestions').count(),0);
   await page.screenshot({path:resolve(output,'opening-next-step.png'), animations:'disabled'});

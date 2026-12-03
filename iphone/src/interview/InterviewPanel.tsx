@@ -28,6 +28,7 @@ import './luna-journey.css';
 import './luna-premium.css';
 import './luna-night.css';
 import './luna-ios.css';
+import './luna-unified.css';
 
 const number = (value: number) => value.toLocaleString('ar-SA');
 const interviewChapters = [
@@ -49,30 +50,30 @@ function messageChanges(before: InterviewSnapshot, after: InterviewSnapshot, hyb
   ].filter(p => previous.get(p.id) !== p.signature);
 }
 
-/** Luna types right to left, word by word; the whole message takes at most about a second. */
-const typingPace = (text: string) => Math.min(26, 1150 / Math.max(1, text.length));
-/** How long a message takes to type, so the next one can wait for it. */
-export const typingDuration = (text: string) => text.replace(/\s+/gu, '').length * typingPace(text);
+/** Luna's words arrive whole and in reading order, each rising in softly; a message takes about two thirds of a second. */
+const wordCount = (text: string) => text.split(/\s+/u).filter(Boolean).length;
+const wordStep = (text: string) => Math.max(26, Math.min(58, 700 / Math.max(1, wordCount(text))));
+/** When the last word of a message has started to arrive, so the next one can follow without a gap. */
+export const typingDuration = (text: string) => wordCount(text) * wordStep(text);
 
-/** The words of a message, each revealed in turn, starting after `start` milliseconds. */
-function typedWords(text: string, start = 0, pace = typingPace(text)) {
-  let offset = start;
-  return text.split(/(\s+)/u).map((word, index) => {
+/** The words of a message, each arriving in turn, starting after `start` milliseconds. */
+function typedWords(text: string, start = 0, step = wordStep(text)) {
+  let index = 0;
+  return text.split(/(\s+)/u).map((word, key) => {
     if (!word.trim()) return word;
-    const delay = offset;
-    offset += word.length * pace;
-    return <span key={index} className="wi-type-word" style={{animationDelay: `${delay}ms`, animationDuration: `${offset - delay}ms`, animationTimingFunction: `steps(${word.length}, end)`}}>{word}</span>;
+    const delay = start + index++ * step;
+    return <span key={key} className="wi-type-word" style={{animationDelay: `${Math.round(delay)}ms`}}>{word}</span>;
   });
 }
 
 function renderLunaMessage(text: string, animate = false, singleClass?: string, start = 0) {
   const paragraphs = text.split(/\u2029|\n\s*\n/);
-  const pace = typingPace(text);
+  const step = wordStep(text);
   let offset = start;
   function contents(paragraph: string) {
     if (!animate) return paragraph;
-    const words = typedWords(paragraph, offset, pace);
-    offset += paragraph.replace(/\s+/gu, '').length * pace;
+    const words = typedWords(paragraph, offset, step);
+    offset += wordCount(paragraph) * step;
     return words;
   }
   if (paragraphs.length !== 2) return <p className={singleClass}>{contents(text)}</p>;
@@ -154,11 +155,13 @@ type Props = {
   header?: ReactNode;
   /** Agreeing in the conversation also records the registration's assessment consent. */
   onConsent?: () => void;
+  /** Registration: which part of Luna's session is showing (0 قصتك, 1 اختياراتك, 2 المراجعة), so the one header can name it. */
+  onPhase?: (phase: number | null) => void;
   /** After the summary is confirmed, registration moves on to the next step. */
   onContinue?: () => void;
 };
 
-export function InterviewPanel({ open, auth, measurementOwner, initialField, onClose, onDirectQuestions = onClose, onboarding = false, direct = false, consentGranted = false, onUnavailable, onFallbackApply, onApply, profileContext, onAssessmentVersion, assessmentContext, onStructuredDraftChange, gender, hardRequirements = [], sensitiveProfileAllowed = false, onProfileApply, onProfileRetract, registration = false, header, onConsent, onContinue, memberName }: Props) {
+export function InterviewPanel({ open, auth, measurementOwner, initialField, onClose, onDirectQuestions = onClose, onboarding = false, direct = false, consentGranted = false, onUnavailable, onFallbackApply, onApply, profileContext, onAssessmentVersion, assessmentContext, onStructuredDraftChange, gender, hardRequirements = [], sensitiveProfileAllowed = false, onProfileApply, onProfileRetract, registration = false, header, onConsent, onPhase, onContinue, memberName }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [assessmentActions, setAssessmentActions] = useState<HTMLDivElement | null>(null);
@@ -677,6 +680,8 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const manualRefinement = doc ? nextRefinement(doc, profileContext, structuredChoices, true) : undefined;
   const hybridReady = Boolean(direct || (structuredReceipt && !doc.pendingAnalysis) || (hasOpening && doc?.lastMode === 'luna' && !doc.pendingAnalysis));
   const isChat = Boolean(loaded && doc && !applied && !profileReview && !hybrid && !reviewMode);
+  const lunaPhase = !registration || !doc ? null : isChat ? 0 : hybrid ? 1 : reviewMode || applied ? 2 : null;
+  useEffect(() => { onPhase?.(lunaPhase); }, [lunaPhase, onPhase]);
   const composedAssessment = onboarding && hybrid;
   // Registration: Luna's step always arrives with her prompt typing in right to left, including
   // when the conversation is entered or resumed. Earlier turns render immediately as history,
@@ -693,10 +698,9 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   // In registration each prompt rises in before it types (see luna-premium.css), so typing waits for it to land.
   // On the first screen Luna's opening line types first, and her question follows once it is written.
   const openingLine = 'خلّينا نبدأ من قصتك. تقدر تبدأ بجملة، ونكمّل سوا.';
-  const arrival = registration ? 380 : 0;
+  const arrival = registration ? 220 : 0;
   const typingOpening = Boolean(registration && typewriterPrompt && typewriterPrompt === doc?.currentQuestion?.text && doc?.status === 'active' && doc.turns.length === 0);
-  const questionRise = typingOpening ? arrival + typingDuration(openingLine) + 120 : 90;
-  const questionStart = registration ? questionRise + 380 : 0;
+  const questionStart = registration ? (typingOpening ? arrival + typingDuration(openingLine) + 160 : arrival) : 0;
   const lunaNotes = Boolean(registration && hybrid && !direct && hybridReady && doc);
   const notesPending = Boolean(hasFollowUp || suggestedRefinement || profileProposals.length);
   const reflection = !direct && doc?.status === 'review' && hybridReady && doc.currentQuestion && (hasFollowUp || !/[؟?]/u.test(doc.currentQuestion.text))
@@ -964,7 +968,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         </section>
         : <section className="wi-chat" data-opening={openingTurn || undefined} aria-label="الحوار مع مرافق وُدَين">
           <div className="wi-session-compass">
-            {hybridEnabled ? <LunaSessionSteps current="قصتك"/> : <>
+            {hybridEnabled ? (registration ? null : <LunaSessionSteps current="قصتك"/>) : <>
             <div className="wi-chat-context"><span><HeartHandshake size={15}/>{activeChapter.label}</span><span><LockKeyhole size={12}/> خاص · لا يظهر للأعضاء</span></div>
             <ol className="wi-session-milestones" aria-label="مراحل جلسة التوافق">
               {interviewChapters.map((chapter,index)=><li key={chapter.id} data-state={index<chapterIndex?'done':index===chapterIndex?'current':'next'} aria-current={index===chapterIndex?'step':undefined} aria-label={chapter.label}><i aria-hidden="true">{index<chapterIndex?<Check size={10}/>:index+1}</i><span>{chapter.shortLabel}</span></li>)}
@@ -995,7 +999,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
                 : <span key={change.id} className="wi-capture-chip"><small>{change.title}</small><strong>{change.value}</strong></span>)}</div></div>}
             </div>;})}
             {nextStepTurn && <div className="wi-opening-note wi-next-step-note"><h1>كيف تتصوّر التعارف الجاد؟</h1><p>خطوتك الجاية بكلماتك. هذا السؤال اختياري.</p></div>}
-            <div className="wi-bubble wi-bubble-guide wi-current-question" key={doc.currentQuestion?.text} data-settled={responding || undefined} style={registration ? { ['--wi-rise-delay' as string]: `${Math.round(questionRise)}ms` } : undefined}><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>{renderLunaMessage(doc.currentQuestion?.text ?? 'وش تحب تضيف عن اللي تبحث عنه؟', typewriterPrompt === doc.currentQuestion?.text, undefined, questionStart)}</div>
+            <div className="wi-bubble wi-bubble-guide wi-current-question" key={doc.currentQuestion?.text} data-settled={responding || undefined}><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>{renderLunaMessage(doc.currentQuestion?.text ?? 'وش تحب تضيف عن اللي تبحث عنه؟', typewriterPrompt === doc.currentQuestion?.text, undefined, questionStart)}</div>
             {openingTurn && hybridEnabled && <p className="wi-opening-benefit wi-prompt-benefit">بتراجع اقتراحات لونا وتكمّل اللي بقي.</p>}
             {showPendingReply && <div className="wi-bubble wi-bubble-member wi-new-answer"><p dir="auto">{pendingReply.text}</p><small>جارٍ الإرسال</small></div>}
             {responding && <div className="wi-typing" role="status" aria-label="وُدَين يكتب"><TypingDots/><span>لونا تكتب…</span></div>}

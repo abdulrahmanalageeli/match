@@ -402,8 +402,7 @@ html[data-nf-motion=reduced] :is(.wi-example-panel,.wi-opening-example > button 
 @media (prefers-reduced-motion:no-preference) {
   html:not([data-nf-motion=reduced]) .wi-type-word {
     display:inline-block;
-    animation-name:wi-type-rtl;
-    animation-fill-mode:backwards;
+    animation:wi-word-in 340ms cubic-bezier(.22,.78,.28,1) backwards;
   }
   html:not([data-nf-motion=reduced]) .wi-dialog[data-reading] .wi-header img {
     animation:wi-reading-glow 1.65s ease-in-out infinite alternate;
@@ -417,10 +416,7 @@ html[data-nf-motion=reduced] :is(.wi-example-panel,.wi-opening-example > button 
   }
   html:not([data-nf-motion=reduced]) .wi-dialog[data-luna-motion] .wi-hybrid-stage[data-back] > h1 { --wi-enter-offset:8px; }
 }
-@keyframes wi-type-rtl {
-  from { clip-path:inset(-.25em 0 -.25em 100%); }
-  to { clip-path:inset(-.25em -.1em); }
-}
+@keyframes wi-word-in { from { opacity:0; transform:translateY(.28em); filter:blur(2px); } }
 @keyframes wi-reading-glow {
   from { filter:drop-shadow(0 0 2px #92456650); }
   to { filter:drop-shadow(0 0 6px #924566a6); }

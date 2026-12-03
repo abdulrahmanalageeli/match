@@ -4,3 +4,4 @@
   background: none !important; box-shadow: none !important; }
 .nf-tab-glide-layer::before, .nf-tab-glide-layer::after { content: none !important; }
 .nf-tab-glide-layer > .nf-tab-glide-page { position: absolute; margin: 0; }
+.nf-tab-glide-sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: 2; pointer-events: none; }

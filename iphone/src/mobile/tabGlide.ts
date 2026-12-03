@@ -2,9 +2,12 @@ import { flushSync } from 'react-dom';
 import './tabGlide.css';
 
 /*
- * Tab glide: the new tab slides in from the side its icon sits on, and the old one eases
- * back a little the other way and dims. Tabs run right to left, so a tab further left
- * arrives from the left. The live new page is what moves; the old page is a still copy.
+ * Tab glide: the header and the tab bar stay where they are, and only what lies between
+ * them moves. The new tab's content slides in from the side its icon sits on, on its own
+ * sheet of paper, while the old content eases back a little the other way and dims. Tabs
+ * run right to left, so a tab further left arrives from the left. The header simply settles
+ * into the new tab's version of itself. The live new page is what moves; the old page is a
+ * still copy.
  */
 const duration = 360, ease = 'cubic-bezier(.32,.72,0,1)';
 let committing = false;
@@ -68,29 +71,77 @@ export function glideTabSwitch(tab: HTMLElement, navigate: () => void, reduced: 
   const centre = (element: HTMLElement) => { const box = element.getBoundingClientRect(); return box.left + box.width / 2; };
   // -1: the new tab arrives from the left; 1: from the right.
   const side = centre(tab) < centre(current) ? -1 : 1;
-  const background = getComputedStyle(document.body).backgroundColor;
+  // The paper the screens sit on: the first opaque background from the page shell outwards.
+  let background = 'rgb(255, 255, 255)';
+  for (let element: Element | null = before.parentElement; element; element = element.parentElement) {
+    const colour = getComputedStyle(element).backgroundColor;
+    if (colour && colour !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(colour)) { background = colour; break; }
+  }
 
   const old = copyOf(before, background);
   committing = true;
   try { flushSync(navigate); } finally { committing = false; }
   const page = currentPage();
   if (!page || page === before) { old.layer.remove(); return; }
-  // Entrance animations inside the page would fight the slide; it arrives settled.
-  for (const animation of page.getAnimations({ subtree: true })) {
-    if (animation instanceof CSSAnimation && animation.effect?.getTiming().iterations === 1) animation.finish();
-  }
+  // The page's own entrances (fades, rises) would fight the slide: it arrives settled. Some
+  // start a frame after mounting, so they are settled again on the next frame.
+  const mine = new Set<Animation>();
+  const settleEntrances = () => {
+    for (const animation of page.getAnimations({ subtree: true })) {
+      if (mine.has(animation)) continue;
+      const timing = animation.effect?.getComputedTiming();
+      if (timing && Number.isFinite(timing.endTime) && (timing.endTime as number) < 4000) animation.finish();
+    }
+  };
+  settleEntrances();
+  requestAnimationFrame(() => { if (running === end) settleEntrances(); });
   const shell = page.parentElement!;
-  const saved = { position: page.style.position, zIndex: page.style.zIndex, background: page.style.background, overflow: shell.style.overflowX };
-  Object.assign(page.style, { position: 'relative', zIndex: '2', background });
+  const saved = { position: page.style.position, zIndex: page.style.zIndex, overflow: shell.style.overflowX };
+  Object.assign(page.style, { position: 'relative', zIndex: '3' });
   // In a right-to-left page, content pushed off the left edge widens the page; clip it instead.
   shell.style.overflowX = 'clip';
   root.dataset.nfTabGlide = '';
 
+  const header = (element: HTMLElement) => element.querySelector<HTMLElement>(':scope > header');
+  const body = (element: HTMLElement) => [...element.children].filter((child): child is HTMLElement =>
+    child instanceof HTMLElement && child.tagName !== 'HEADER');
+  const newHeader = header(page), oldHeader = header(old.copy);
+  const brandTop = (element: HTMLElement | null) => element?.querySelector('.nisfayn-brand')?.getBoundingClientRect().top;
+  const top = Math.max(0, newHeader?.getBoundingClientRect().bottom ?? 0);
+  const width = window.innerWidth;
+
+  // The paper the new content arrives on: from under the header to the bottom of the screen.
+  const sheet = document.createElement('div');
+  sheet.className = 'nf-tab-glide-sheet';
+  sheet.setAttribute('aria-hidden', 'true');
+  Object.assign(sheet.style, { top: top + 'px', background });
+  shell.after(sheet);
+
   const timing = { duration, easing: ease };
-  const motion = [
-    page.animate([{ transform: `translateX(${side * 100}%)` }, { transform: 'none' }], timing),
-    old.copy.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-side * 22}%)`, opacity: .35 }], { ...timing, fill: 'forwards' }),
-  ];
+  const arrive = [{ transform: `translateX(${side * width}px)` }, { transform: 'none' }];
+  const motion: Animation[] = [sheet.animate(arrive, timing)];
+  const track = (animation: Animation) => { mine.add(animation); motion.push(animation); };
+  for (const child of body(page)) track(child.animate(arrive, timing));
+  for (const child of body(old.copy)) motion.push(child.animate(
+    [{ transform: 'none', opacity: 1 }, { transform: `translateX(${-side * width * .22}px)`, opacity: .35 }],
+    { ...timing, fill: 'forwards' }));
+  // Content the tab adds while it slides joins the slide where it has got to.
+  const added = new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (!(node instanceof HTMLElement) || node.tagName === 'HEADER') continue;
+      const joined = node.animate(arrive, timing);
+      joined.currentTime = motion[0].currentTime;
+      track(joined);
+    }
+  });
+  added.observe(page, { childList: true });
+  // The header stays put: the old one fades as the new one settles into place.
+  if (oldHeader) motion.push(oldHeader.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }));
+  if (newHeader) {
+    const drift = (brandTop(oldHeader) ?? 0) - (brandTop(newHeader) ?? 0);
+    track(newHeader.animate([{ opacity: 0, transform: `translateY(${drift}px)` }, { opacity: 1, transform: 'none' }],
+      { duration: 240, delay: 40, easing: ease, fill: 'backwards' }));
+  }
   let done = false;
   const end = () => {
     if (done) return;
@@ -98,10 +149,12 @@ export function glideTabSwitch(tab: HTMLElement, navigate: () => void, reduced: 
     if (running === end) running = undefined;
     motion.forEach(animation => animation.cancel());
     old.layer.remove();
-    Object.assign(page.style, { position: saved.position, zIndex: saved.zIndex, background: saved.background });
+    sheet.remove();
+    Object.assign(page.style, { position: saved.position, zIndex: saved.zIndex });
     shell.style.overflowX = saved.overflow;
     delete root.dataset.nfTabGlide;
     replaced.disconnect();
+    added.disconnect();
     root.removeEventListener('pointerdown', end, true);
     document.removeEventListener('visibilitychange', covered);
     window.removeEventListener('pagehide', end);
@@ -116,5 +169,5 @@ export function glideTabSwitch(tab: HTMLElement, navigate: () => void, reduced: 
   document.addEventListener('visibilitychange', covered);
   window.addEventListener('pagehide', end);
   window.addEventListener('wudayn:privacy-covered', end);
-  void motion[0].finished.then(end, () => {});
+  void Promise.all(motion.map(animation => animation.finished)).then(end, () => {});
 }

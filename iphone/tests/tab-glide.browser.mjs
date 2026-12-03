@@ -1,5 +1,5 @@
-// The tab glide on the real member shell: the new tab slides in from the side its icon sits
-// on, the old screen recedes the other way, everything is cleaned up, a touch during it is
+// The tab glide on the real member shell: the header and tab bar stay put, the new tab's
+// content slides in from the side its icon sits on, the old content recedes the other way, everything is cleaned up, a touch during it is
 // never lost, and reduced motion keeps the plain change.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -24,7 +24,7 @@ try {
     return { context, page, errors };
   }
   const settled = page => page.waitForFunction(() => !document.documentElement.hasAttribute('data-nf-tab-glide') &&
-    !document.querySelector('.nf-tab-glide-layer'));
+    !document.querySelector('.nf-tab-glide-layer, .nf-tab-glide-sheet'));
   const centre = async (page, tab) => {
     const box = await page.locator(`button[data-tab="${tab}"]`).boundingBox();
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -32,7 +32,7 @@ try {
   const clean = page => page.evaluate(() => {
     const page = document.querySelector('.phone-app main > .screen-content');
     return { position: page.style.position, z: page.style.zIndex, overflow: page.parentElement.style.overflowX,
-      width: innerWidth, layers: document.querySelectorAll('.nf-tab-glide-layer').length };
+      width: innerWidth, layers: document.querySelectorAll('.nf-tab-glide-layer, .nf-tab-glide-sheet').length };
   });
   const resting = { position: '', z: '', overflow: '', width: 390, layers: 0 };
 
@@ -45,15 +45,24 @@ try {
     const seen = await page.evaluate(() => {
       const live = document.querySelector('.phone-app main > .screen-content');
       const old = document.querySelector('.nf-tab-glide-layer > .nf-tab-glide-page');
-      const shift = element => parseFloat(element.getAnimations().map(animation => animation.effect.getKeyframes()
-        .map(frame => frame.transform).join()).join().match(/translateX\((-?[\d.]+)%\)/)[1]);
-      return { start: shift(live), away: shift(old),
+      const sheet = document.querySelector('.nf-tab-glide-sheet');
+      const shift = element => element.getAnimations().map(animation => animation.effect.getKeyframes()
+        .map(frame => new DOMMatrix(frame.transform && frame.transform !== 'none' ? frame.transform : 'none').m41))
+        .flat().find(value => value !== 0) ?? 0;
+      const moves = [...live.children].filter(child => child.tagName !== 'HEADER').map(shift);
+      const header = live.querySelector(':scope > header');
+      return { start: shift(sheet), body: [...new Set(moves)], header: header ? shift(header) : 0,
+        sheetTop: Math.round(sheet.getBoundingClientRect().top), headerBottom: Math.round(header ? header.getBoundingClientRect().bottom - new DOMMatrix(getComputedStyle(header).transform).m42 : 0),
+        away: [...new Set([...old.children].filter(child => child.tagName !== 'HEADER').map(child => Math.round(shift(child) * 10) / 10))],
         old: old.closest('[aria-hidden=true]') !== null && old.closest('.nf-tab-glide-layer').inert,
         width: innerWidth, active: document.querySelector('[aria-current=page]')?.dataset.tab };
     });
     assert.equal(seen.active, tab);
-    assert.equal(seen.start, from === 'left' ? -100 : 100, `${tab} slides in from the ${from}`);
-    assert.equal(seen.away, from === 'left' ? 22 : -22, `the old screen eases away from ${tab}`);
+    assert.equal(seen.start, from === 'left' ? -390 : 390, `${tab} slides in from the ${from}`);
+    assert.deepEqual(seen.body, [seen.start], 'everything under the header slides together');
+    assert.equal(seen.header, 0, 'the header stays where it is');
+    assert.equal(seen.sheetTop, seen.headerBottom, 'the new content arrives under the header');
+    assert.deepEqual(seen.away, [from === 'left' ? 85.8 : -85.8], `the old content eases away from ${tab}`);
     assert(seen.old, 'the old copy is inert and hidden from assistive technology');
     assert.equal(seen.width, 390, 'the slide never widens the page');
     await settled(page);
@@ -79,8 +88,9 @@ try {
   const control = await page.evaluate(() => {
     const element = [...document.querySelectorAll('.phone-app main .cm-notifications-view :is(button, [role=tab])')]
       .find(item => { const box = item.getBoundingClientRect(); return box.width > 20 && box.top > 60 && box.bottom < 700; });
-    // Where the control will be once the page has arrived: it is still sliding in.
-    const shift = new DOMMatrix(getComputedStyle(element.closest('.screen-content')).transform).m41;
+    // Where the control will be once the content has arrived: it is still sliding in.
+    const page = element.closest('.screen-content');
+    const shift = new DOMMatrix(getComputedStyle([...page.children].find(child => child.contains(element))).transform).m41;
     const box = element.getBoundingClientRect();
     return { x: box.left - shift + box.width / 2, y: box.top + box.height / 2, text: element.textContent.trim() };
   });

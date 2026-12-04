@@ -173,7 +173,7 @@ const olderIntroduction = 'وش يهمك نعرف عن حياتك اليوم و�
 // an emoji), she asks for the introduction once more, in one short line, instead of jumping to the next step.
 const openingAgain = { woman: 'احكي لي بكلماتك عنك وعن الزواج اللي تتمنينه، الاثنين مع بعض.', man: 'احكِ لي بكلماتك عنك وعن الزواج اللي تتمناه، الاثنين مع بعض.' };
 const openingAgainLead = { woman: 'خذي راحتك، ما فيه إجابة صح أو غلط.', man: 'خذ راحتك، ما فيه إجابة صح أو غلط.' };
-const isOpeningQuestion = text => [openingPrompts.introduction, olderIntroduction, previousOpening, 'وش أهم شيء تبحث عنه في حياتك مع شريكك؟ جملة واحدة تكفي.', openingAgain.woman, openingAgain.man].includes(text?.split('\u2029').at(-1));
+const isOpeningQuestion = text => [openingPrompts.introduction, openingPrompts.introductionWoman, olderIntroduction, previousOpening, 'وش أهم شيء تبحث عنه في حياتك مع شريكك؟ جملة واحدة تكفي.', openingAgain.woman, openingAgain.man].includes(text?.split('\u2029').at(-1));
 const nextStepPrompts = [openingPrompts.nextStep, openingPrompts.nextStepWoman];
 const isNextStep = text => nextStepPrompts.includes(text?.split('\u2029').at(-1));
 const nextStepText = gender => gender === 'woman' ? openingPrompts.nextStepWoman : openingPrompts.nextStep;
@@ -1097,6 +1097,10 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       const document = withAccountPolicy(validDocument(value.document));
       const openingScenario = unfinishedOpeningScenario(document);
       if (openingScenario) document.currentQuestion = openingScenario;
+      // The stored introduction is written in the masculine; a woman reads it in the feminine.
+      if (memberGender === 'woman' && document.currentQuestion?.text === openingPrompts.introduction) {
+        document.currentQuestion = { ...document.currentQuestion, text: openingPrompts.introductionWoman };
+      }
       const structuredConfirmation = isStructuredConfirmation(document);
       if (structuredConfirmation) document.proposals = document.confirmed;
       else if (document.promptVersion === PROMPT_VERSION && document.status !== 'confirmed' && !document.pendingAnalysis &&

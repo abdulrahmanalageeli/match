@@ -1479,6 +1479,13 @@ test('an opening with nothing to work with is invited once more; the next step f
   assert.equal(h.modelCalls.length > calls, true, 'explained once; a second question goes to Luna');
 });
 
+test('a woman reads the introduction in the feminine', async () => {
+  const h = harness({ memberGender: 'woman' });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  assert.equal(started.document.currentQuestion.text, openingPrompts.introductionWoman);
+  assert.equal((await h.service({ action: 'load' }, headers)).document.currentQuestion.text, openingPrompts.introductionWoman);
+});
+
 test('Luna acknowledges a hard past marriage without describing it back', async () => {
   const h = harness({ response: () => ({ reply: 'تجربتك السابقة كانت عنيفة، ومن حقك تاخذين وقتك.', replyEvidence: 'كان صعب وعنيف' }) });
   const started = await start(h);

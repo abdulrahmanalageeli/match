@@ -313,8 +313,9 @@ async function runChecks(){
    await page.evaluate(()=>{window.__purchaseMode='ok'});await buy.tap();
    await directory.locator('.wd-membership-entry[data-tier='+plan+']').waitFor();
    await page.locator('.wd-tier-change[data-tier='+plan+'] [role=status]').waitFor();
-   const fit=directory.getByRole('button',{name:new RegExp('توافق التفضيلات مع '+peer)});
-   await fit.waitFor();await captureDiscovery(page,gender+'-after-upgrade.png');
+   // The recommendation photo carries no percentage: the upgrade shows in Luna's line, which stops asking for membership.
+   const fit=directory.locator('.df-recommendation .df-luna-reason').first();
+   await fit.waitFor();await page.waitForFunction(()=>!/العضوية المميزة/.test(document.querySelector('.df-recommendation .df-luna-reason')?.textContent||''));await captureDiscovery(page,gender+'-after-upgrade.png');
    assert.equal(await page.locator('.wd-paywall').count(),0);
    const calls=await page.evaluate(()=>window.__calls);
    assert.deepEqual(calls.filter(c=>c.action==='purchase').map(c=>[c.productId,c.mode]),[[productId,'cancel'],[productId,'ok']]);

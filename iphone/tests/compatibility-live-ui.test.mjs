@@ -267,9 +267,10 @@ test('free discovery routes initiation to membership and hides directory scores'
  tree=row.render();assert.equal(named(tree,'ScoreTile'),undefined);
  nodes(tree).find(node=>node.props?.className==='dr-fit-visual wd-fit-locked').props.onClick();assert.equal(upgrades,2);
  const card=mount(communityCode,'PersonCard',{person:{...candidate,recommendationPercentage:72},source,open:noop},access);
- const portrait=named(card.render(),'DiscoveryPortrait').props.fit;
- assert.equal(named(portrait,'LogoCompatibilityMark').props.percentage,72);
- assert.equal(portrait.props.className,'df-portrait-mark wd-weekly-upgrade');
+ // The recommendation photo carries no percentage; locked readers reach membership through Luna's line.
+ const cardTree=card.render();
+ assert.equal(named(cardTree,'DiscoveryPortrait').props.fit,undefined);
+ named(cardTree,'LunaReason').props.open();assert.equal(upgrades,3);
  m.close();row.close();card.close();
 });
 

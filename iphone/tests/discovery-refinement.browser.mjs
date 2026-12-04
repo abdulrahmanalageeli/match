@@ -182,7 +182,8 @@ try{
    const text = await mark.count() ? (await mark.getAttribute('aria-label')).match(/[٠-٩0-9]+٪/)[0] : await tile.locator('.nf-score-tile strong').innerText();
    return text.replace(/[\u061c\u200e\u200f]/g,'');
  };
- assert.equal(await scoreText(weekly),percent(72));
+ // The recommendation photo carries no percentage or emblem; the score lives in the profile and the full list.
+ assert.equal(await weekly.locator(':is(.df-portrait-mark,.df-portrait-fit,.nf-score-tile)').count(),0);
  await weekly.getByText('تختلف رغبتكما في الإنجاب.',{exact:true}).waitFor();
  const sourcePhoto=await weekly.locator('.df-portrait-image').evaluate(async image=>{await image.decode();return image.currentSrc;});
  for(const [index,tier] of ['premium','seriousness'].entries()){
@@ -212,7 +213,8 @@ try{
  assert(await profile.locator('[data-fit-score="preferences"]').getByRole('img',{name:'٧٢ بالمئة',exact:true}).isVisible());
  await page.locator('.mp-back').click();
  await weekly.waitFor();
- await weekly.getByRole('button',{name:/توافق التفضيلات مع سارة/}).click();
+ // Luna's line opens the compatibility reading now that the photo carries no percentage.
+ await weekly.locator('.df-luna-reason').click();
  const sheet=page.getByRole('dialog');await sheet.getByRole('heading',{name:'التوافق بينكما'}).waitFor();await page.keyboard.press('Escape');
  await page.getByRole('button',{name:'جميع الملفات',exact:true}).click();
  await page.locator('.dr-person-row').first().waitFor();await page.evaluate(()=>document.fonts.ready);
@@ -429,11 +431,11 @@ try{
  assert.equal(await page.getByRole('article',{name:'ملف لولو',exact:true}).locator('.nf-score-tile').count(),0);
  await page.setViewportSize({width:390,height:844});
  await page.goto(fixtureUrl+'?free');
- assert.equal(await scoreText(weekly),percent(65));assert.equal(await page.locator('.df-recommendation .df-portrait-mark').count(),1);
+ assert.equal(await page.locator('.df-recommendation .df-portrait-mark').count(),0);
  assert.doesNotMatch(await weekly.ariaSnapshot(),/تختلف رغبتكما|٧٢٪|72%/);
  const selected=plan=>page.locator('.wd-plan-choice').getByRole('button',{name:plan,pressed:true});
  const back=page.getByRole('button',{name:'رجوع',exact:true});
- await weekly.locator('.wd-weekly-upgrade').tap();
+ await weekly.locator('.df-luna-reason').tap();
  await selected(/المميزة/).waitFor();
  await page.locator('.wd-plan-portrait img').evaluate(img=>img.decode());
  await page.screenshot({path:resolve(output,'paywall-premium-390.png')});

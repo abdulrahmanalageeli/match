@@ -100,7 +100,6 @@ import "./chat-bubbles.css";
 import { spotlightReason } from "./spotlightReason";
 import { readAlertProgress } from '../notifications/alertProgress';
 import { useMemberIdentity } from '../ui/memberIdentity';
-import { LogoCompatibilityMark } from "../compatibility/LogoCompatibilityMark";
 import { marriageTimelineLabels } from "../compatibility/marriage";
 import { cityOptions, nationalityChoices, canonicalCity, canonicalNationality, educationOptions, professionOptions, numericOptions } from '../profile/profileOptions';
 import { SheetChoiceSelect } from '../ui/SheetChoiceSelect';
@@ -639,18 +638,12 @@ function PersonCard({
         </button>
       </div>;
   // On the photograph, the liquid emblem alone carries the score; words stay below it.
-  const markOnPortrait = !compact && (score !== null || (!premium && person.recommendationPercentage != null));
-  const portraitScore = score ?? person.recommendationPercentage ?? 0;
-  const portraitMark = <button type="button" className={"df-portrait-mark"+(score === null ? " wd-weekly-upgrade" : "")} onClick={score !== null ? explain : ()=>upgrade('premium')}
-    aria-label={score !== null ? `توافق التفضيلات مع ${person.alias}، ${ar.format(portraitScore)}٪. عرض الشرح` : `${ar.format(portraitScore)}٪، عرض العضوية لقراءة تفاصيل التوافق`}>
-    <LogoCompatibilityMark percentage={portraitScore} prominent/>
-  </button>;
   return <div className={"df-recommendation cm-person df-person"+(compact?" dr-compact":"")}
     data-membership={person.membershipTier} style={{animationDelay: `${Math.min(index,7)*45}ms`}}>
     <MotionPressButton className="df-profile-hitbox" type="button" onClick={event => open(event.currentTarget)}
       data-weekly-person={person.id} aria-label={`عرض ملف ${person.alias}${person.familyManager ? '، حساب عائلي بإدارة ' + person.familyManager : ''}`} aria-describedby={descriptionId}/>
     <div className="cm-person-top cm-weekly-identity df-card-portrait">
-      <DiscoveryPortrait person={person} source={source} priority={priority} fit={markOnPortrait ? portraitMark : undefined}/>
+      <DiscoveryPortrait person={person} source={source} priority={priority}/>
     </div>
     <div className="df-card-copy" id={descriptionId}>
       {compact && <span className="dr-card-state" data-full={person.atCapacity||undefined}><i/>{person.connectionStatus === "accepted" ? "تعارف متبادل" : person.connectionStatus === "pending" ? "طلب قيد الانتظار" : person.atCapacity ? "مكتمل التعارف حاليًا" : "متاح للتعارف"}</span>}
@@ -658,7 +651,7 @@ function PersonCard({
         {person.recommendationKind==='close' && <span className="df-close-recommendation" title="أحد تفضيلاتكما غير متحقق">ترشيح قريب <small>· أحد التفضيلات غير متحقق</small></span>}
         {personalLine && <p className="cm-person-bio" dir="auto">{personalLine}</p>}
         {context && <p className="df-card-reason">{context}</p>}
-        {!markOnPortrait && fitSummary}
+        {fitSummary}
       </> : <LunaReason fit={canReadFit ? person.fit : undefined} locked={!canReadFit} concern={practical ? context : undefined} name={person.alias} open={canReadFit ? explain : () => upgrade('premium')}/>}
       <span className="df-open-profile">الملف الكامل <ArrowLeft size={15} /></span>
     </div>

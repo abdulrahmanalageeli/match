@@ -7,7 +7,7 @@ export function recalledNextStep(doc?: InterviewDocument | null) {
   for (const turn of [...doc.turns].reverse()) {
     // «وش تقصدين؟» asked what the question meant; it is not a plan.
     if (turn.skipped || !turn.answer.trim() || (turn.answer.trim().length <= 40 && /[؟?]\s*$/u.test(turn.answer.trim()))) continue;
-    if ([openingPrompts.nextStep, openingPrompts.nextStepWoman].includes(turn.question.split('\u2029').at(-1) ?? '')) {
+    if ([openingPrompts.nextStep, openingPrompts.nextStepWoman, ...Object.values(openingPrompts.nextStepVariants).flat()].includes(turn.question.split('\u2029').at(-1) ?? '')) {
       return {text: turn.answer.trim(), answer: turn.answer.trim()};
     }
     const statement = [...(doc.statements ?? [])].reverse().find(item => item.subject === 'intent' && item.topic === 'nextStep'

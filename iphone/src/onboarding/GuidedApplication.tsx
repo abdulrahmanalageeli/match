@@ -1213,6 +1213,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
         onStructuredDraftChange={saveAssessmentChoices}
         onProfileApply={applyCapturedProfile} onProfileRetract={retractCapturedProfile}
         sensitiveProfileAllowed={consents.sensitiveProfile}
+        familyRelation={isFamilyManaged(p) ? p.familyRelation || 'relative' : undefined}
         consentGranted={consents.assessment && (entryAuthorized || draft.permissions?.interview === true)}
         onUnavailable={() => { if (trackRegistration) launchEvent('error', 'compatibility', draftOwner); setFallbackAvailable(true); }}
         onClose={() => { setInterviewOpen(false); void saveProgressNow(); }}

@@ -22,7 +22,11 @@ import { profileField, profileProposalLabel, profileProposalValue, profilePropos
 import topics from './catalog.json';
 import openingScenarios from './opening-scenarios.json';
 import { usePublishedCopy } from '../publishing/PublicationCenter';
+import type { FamilyRelationship } from '../family/model';
 import openingPrompts from './opening-prompts.json';
+
+// Every wording of the next-step question, for a member or a relative filling in for them.
+const nextStepPrompts: string[] = [openingPrompts.nextStep, openingPrompts.nextStepWoman, ...Object.values(openingPrompts.nextStepVariants).flat()];
 import type { InterviewDocument, InterviewProposal, InterviewSnapshot } from './types';
 import './interview.css';
 import './luna-journey.css';
@@ -147,6 +151,8 @@ type Props = {
   gender?: 'woman' | 'man';
   hardRequirements?: readonly string[];
   sensitiveProfileAllowed?: boolean;
+  /** A relative fills in a family-managed registration; Luna speaks to them about the member. */
+  familyRelation?: FamilyRelationship;
   onProfileRetract?: (withdrawn: ProfileProposal[], document: InterviewDocument) => void;
   onProfileApply?: (confirmed: ProfileProposal[], document: InterviewDocument) => void;
   /** Registration: Luna is the step itself, one conversation under the registration header. */
@@ -162,7 +168,7 @@ type Props = {
   onContinue?: () => void;
 };
 
-export function InterviewPanel({ open, auth, measurementOwner, initialField, onClose, onDirectQuestions = onClose, onboarding = false, direct = false, consentGranted = false, onUnavailable, onFallbackApply, onApply, profileContext, onAssessmentVersion, assessmentContext, onStructuredDraftChange, gender, hardRequirements = [], sensitiveProfileAllowed = false, onProfileApply, onProfileRetract, registration = false, header, onConsent, onPhase, onContinue, memberName }: Props) {
+export function InterviewPanel({ open, auth, measurementOwner, initialField, onClose, onDirectQuestions = onClose, onboarding = false, direct = false, consentGranted = false, onUnavailable, onFallbackApply, onApply, profileContext, onAssessmentVersion, assessmentContext, onStructuredDraftChange, gender, hardRequirements = [], sensitiveProfileAllowed = false, familyRelation, onProfileApply, onProfileRetract, registration = false, header, onConsent, onPhase, onContinue, memberName }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [assessmentActions, setAssessmentActions] = useState<HTMLDivElement | null>(null);
@@ -231,7 +237,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const hasOpening = doc?.turns.some(turn => !turn.skipped && turn.answer.trim());
   const openingTurn = Boolean(doc?.status === 'active' && doc.turns.length === 0);
   const knowsDayToDay = (profileContext ?? doc?.profileContext)?.some(item => item.fieldId === 'profession' && item.values.some(Boolean));
-  const nextStepTurn = hybridEnabled && [openingPrompts.nextStep, openingPrompts.nextStepWoman].includes(doc?.currentQuestion?.text.split('\u2029').at(-1) ?? '');
+  const nextStepTurn = hybridEnabled && nextStepPrompts.includes(doc?.currentQuestion?.text.split('\u2029').at(-1) ?? '');
   const nextStepText = recalledNextStep(doc)?.text;
   const owner = auth.testSession ?? auth.token ?? '';
   const reviewVersion = doc ? JSON.stringify([doc.status, doc.proposals, doc.confirmed]) : '';
@@ -286,6 +292,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           ...(contextRef.current ? { profileContext: contextRef.current } : {}),
           ...(!['structuredConfirm','directConfirm'].includes(action) && !hybridEnabled && assessmentContextRef.current ? { assessmentContext: assessmentContextRef.current } : {}),
         } : {}),
+        ...(familyRelation && ['load', 'start', 'answer', 'clarify', 'retry'].includes(action) ? { familyRelation } : {}),
         ...(action === 'retry' && hybridEnabled ? { openingFlow: true } : {}),
         ...(canOfferRefinements ? { refinementsAvailable: true } : {}),
         ...(answeredFieldIds.length ? { answeredFieldIds } : {}),
@@ -301,7 +308,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
       if ((action === 'load' || action === 'start' || action === 'answer') && !direct) {
         const prompt = next.document?.currentQuestion?.text;
         const writtenOpening = next.document?.status === 'active' && next.document.turns.length === 0;
-        const writtenNextStep = hybridEnabled && [openingPrompts.nextStep, openingPrompts.nextStepWoman].includes(prompt?.split('\u2029').at(-1) ?? '');
+        const writtenNextStep = hybridEnabled && nextStepPrompts.includes(prompt?.split('\u2029').at(-1) ?? '');
         setTypewriterPrompt(prompt && (writtenOpening || (action !== 'load' && writtenNextStep)) ? prompt : null);
       }
       if (auth.token && action === 'draft' && answerRef.current !== payload.answer)
@@ -352,7 +359,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
       if (mounted.current) setBusy('');
       release();
     }
-  }, [owner, assign, direct, hybridEnabled,onboarding,auth.token,auth.testSession]);
+  }, [owner, assign, direct, hybridEnabled,onboarding,auth.token,auth.testSession,familyRelation]);
 
   useEffect(() => {
     if (open) {

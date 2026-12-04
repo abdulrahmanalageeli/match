@@ -1,0 +1,71 @@
+import openingPrompts from '../../src/interview/opening-prompts.json' with { type: 'json' };
+
+// Every fixed line Luna says around the opening, in the right voice:
+// a member about themself, or a relative filling in a family-managed registration
+// (`familyRelation`) about the member, who is spoken of in the third person.
+export const familyRelations = ['father', 'mother', 'brother', 'sister', 'relative'];
+const speakerOf = { father: 'man', brother: 'man', mother: 'woman', sister: 'woman' };
+const relationWords = { father: 'والد', mother: 'والدة', brother: 'أخو', sister: 'أخت', relative: 'أحد أقارب' };
+
+export function validFamilyRelation(value) {
+  return familyRelations.includes(value) ? value : null;
+}
+
+function pick(list, seed) {
+  let hash = 0;
+  for (const char of String(seed ?? '')) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+  return list[hash % list.length];
+}
+
+const variants = openingPrompts.nextStepVariants;
+export const nextStepPrompts = [openingPrompts.nextStep, openingPrompts.nextStepWoman, ...Object.values(variants).flat()];
+
+export function lunaVoice({ gender, familyRelation = null, seed = '' }) {
+  const she = gender === 'woman';
+  const relation = validFamilyRelation(familyRelation);
+  if (!relation) {
+    return {
+      family: null,
+      introduction: she ? openingPrompts.introductionWoman : openingPrompts.introduction,
+      again: she ? 'احكي لي بكلماتك عنك وعن الزواج اللي تتمنينه، الاثنين مع بعض.' : 'احكِ لي بكلماتك عنك وعن الزواج اللي تتمناه، الاثنين مع بعض.',
+      againLead: she ? 'خذي راحتك، ما فيه إجابة صح أو غلط.' : 'خذ راحتك، ما فيه إجابة صح أو غلط.',
+      nextStep: pick(variants[she ? 'woman' : 'man'], seed),
+      meaning: she
+        ? 'أقصد أول خطوة عملية تشوفينها لو لقيتِ الشخص المناسب، مثل إنك تعرّفين أهلك عليه، أو لقاء بحضور الأهل، أو يتقدّم رسميًا.'
+        : 'أقصد أول خطوة عملية تشوفها لو لقيت الشخص المناسب، مثل إنك تكلّم أهلك، أو لقاء بحضور الأهل، أو تتقدّم رسميًا.',
+      why: she
+        ? 'السؤال يساعدني أفهم وش يناسبك بعد القبول، عشان تكون الخطوات اللي نقترحها أقرب لك. وإذا ما ودّك تجاوبين، تقدرين تتخطينه.'
+        : 'السؤال يساعدني أفهم وش يناسبك بعد القبول، عشان تكون الخطوات اللي نقترحها أقرب لك. وإذا ما ودّك تجاوب، تقدر تتخطاه.',
+      forRelative: she
+        ? 'هذا الحساب لك أنتِ، والاقتراحات تُبنى على كلامك عن نفسك. وإذا تبين تسجّلين عن قريبتك، يكون بحساب جديد تختارين فيه «وليّ أمر أو أحد الأهل؟» من أول خطوة.'
+        : 'هذا الحساب لك أنت، والاقتراحات تُبنى على كلامك عن نفسك. وإذا تبي تسجّل عن قريبك، يكون بحساب جديد تختار فيه «وليّ أمر أو أحد الأهل؟» من أول خطوة.',
+    };
+  }
+  // A relative whose own gender is unknown («أحد الأقارب») is addressed in the usual masculine.
+  const speakerShe = speakerOf[relation] === 'woman';
+  const tell = speakerShe ? 'احكي' : 'احكِ';
+  return {
+    family: { relation, words: relationWords[relation] + (she ? ' صاحبة الملف' : ' صاحب الملف'), speaker: speakerOf[relation] ?? null },
+    introduction: she
+      ? `${tell} لي عنها: حياتها اليوم، والزواج اللي تتمناه، واللي يهمّها في شريك حياتها.`
+      : `${tell} لي عنه: حياته اليوم، والزواج اللي يتمناه، واللي يهمّه في شريكة حياته.`,
+    again: she ? `${tell} لي بكلماتك عنها وعن الزواج اللي تتمناه.` : `${tell} لي بكلماتك عنه وعن الزواج اللي يتمناه.`,
+    againLead: speakerShe ? 'خذي راحتك، ما فيه إجابة صح أو غلط.' : 'خذ راحتك، ما فيه إجابة صح أو غلط.',
+    nextStep: pick(variants[she ? 'familyWoman' : 'familyMan'], seed),
+    meaning: she
+      ? 'أقصد أول خطوة عملية تتمناها لو لقت الشخص المناسب، مثل تعريف أهلها عليه، أو لقاء بحضور الأهل، أو يتقدّم رسميًا.'
+      : 'أقصد أول خطوة عملية يتمناها لو لقى الشريكة المناسبة، مثل إنه يكلّم أهله، أو لقاء بحضور الأهل، أو يتقدّم رسميًا.',
+    why: (she ? 'السؤال يساعدني أفهم وش يناسبها بعد القبول، عشان تكون الخطوات المقترحة أقرب لها.' : 'السؤال يساعدني أفهم وش يناسبه بعد القبول، عشان تكون الخطوات المقترحة أقرب له.')
+      + (speakerShe ? ' وإذا ما ودّك تجاوبين، تقدرين تتخطينه.' : ' وإذا ما ودّك تجاوب، تقدر تتخطاه.'),
+    forRelative: null,
+  };
+}
+
+// Every opening line in every voice, so a saved session is recognised whoever wrote it.
+export const openingLines = [false, true].flatMap(she => [null, ...familyRelations].map(relation => lunaVoice({ gender: she ? 'woman' : 'man', familyRelation: relation })))
+  .flatMap(voice => [voice.introduction, voice.again]);
+
+// «أسجل عن أختي», «أعبي لبنتي»: someone writing for a relative on their own personal account.
+const relativeWord = '(?:أختي|اختي|بنتي|ابنتي|أخوي|اخوي|أخي|اخي|ولدي|ابني|أمي|امي|أبوي|ابوي|خالتي|عمتي|خالي|عمي|صديقتي|صاحبتي|صديقي|بنت\\s+(?:أختي|اختي|أخوي|اخوي|عمي|خالي)|ولد\\s+(?:أختي|اختي|أخوي|اخوي))';
+const forRelative = new RegExp(`(?:أسجل|اسجل|أسجّل|أعبي|اعبي|أعبّي|أكتب|اكتب|أجاوب|اجاوب|التسجيل|تسجيل)\\s*(?:عن\\s+|حق\\s+|ل)${relativeWord}`, 'u');
+export const writesForRelative = text => typeof text === 'string' && forRelative.test(text);

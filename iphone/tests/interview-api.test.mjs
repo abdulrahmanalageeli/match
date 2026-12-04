@@ -3,8 +3,9 @@ import priorPractical from '../src/compatibility/catalog-v3.json' with {type:'js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { explicitPolygyny } from '../api/_lib/interview-grounding.mjs';
+import { lunaVoice, writesForRelative } from '../api/_lib/luna-voice.mjs';
 import { randomUUID } from 'node:crypto';
-import { createInterviewService, initialInterviewDocument, MINOR_REPLY, NEXT_STEP_MEANING, asksMeaning, asksWhy, repeats, statesMinorAge, parseInterviewInput, interviewCompletionRequest,
+import { createInterviewService, initialInterviewDocument, MINOR_REPLY, NEXT_STEP_MEANING, asksMeaning, asksWhy, repeats, cleanLead, statesMinorAge, parseInterviewInput, interviewCompletionRequest,
   applyInterviewCompletion, confirmInterviewChoices, validateProposal, interviewCoverage, INTERVIEW_MODEL, CONSENT_VERSION, MAX_BODY } from '../api/_lib/interview.mjs';
 import handler from '../api/interview.mjs';
 import preferenceCatalog from '../src/compatibility/catalog.json' with { type: 'json' };
@@ -81,7 +82,7 @@ test('the optional next step preserves grounded answers and allows confirmation 
   const h = harness({checkFingerprint:true,response:()=>({reply:reflection,replyEvidence:'خلال ستة أشهر'})});
   const first = await start(h);
   const intro = await h.service({action:'answer',revision:first.revision,requestId:randomUUID(),answer,hybrid:true,openingFlow:true},headers);
-  assert.equal(intro.document.currentQuestion.text,`${reflection}\u2029${openingPrompts.nextStep}`);
+  assert.equal(intro.document.currentQuestion.text.split('\u2029')[0],reflection); assert.ok(openingPrompts.nextStepVariants.man.includes(intro.document.currentQuestion.text.split('\u2029')[1]));
   assert.deepEqual(intro.document.currentQuestion.suggestions,[]);
   assert.ok(intro.carryForwardIds.includes('preference:marriage_timeline:self'));
   const draft = await h.service({action:'draft',revision:intro.revision,answer:'ودي نتفاهم أول.'},headers);
@@ -160,7 +161,7 @@ test('a grounded next step avoids a second prompt and remains editable', async (
   assert.equal(h.modelCalls.length,1);
   const updated = await h.service({action:'clarify',editNextStep:true,revision:intro.revision,requestId:randomUUID(),answer:edited},headers);
   assert.equal(updated.document.status,'review');
-  assert.equal(updated.document.turns.at(-1).question,openingPrompts.nextStep);
+  assert.ok(openingPrompts.nextStepVariants.man.includes(updated.document.turns.at(-1).question));
   assert.equal(updated.document.readiness[0].text,edited);
   assert.equal(updated.coverage.answered,0);
 });
@@ -1470,11 +1471,11 @@ test('an opening with nothing to work with is invited once more; the next step f
   const reloaded = await h.service({ action: 'load' }, headers);
   assert.equal(reloaded.document.currentQuestion.text, first.document.currentQuestion.text, 'no scenario replaces the invitation');
   const second = await send(first.revision, 'ما عندي شي أقوله الحين');
-  assert.equal(second.document.currentQuestion?.text.split(' ').at(-1), openingPrompts.nextStepWoman, 'invited only once: the next step follows, in her gender');
+  assert.ok(openingPrompts.nextStepVariants.woman.includes(second.document.currentQuestion?.text.split(' ').at(-1)), 'invited only once: the next step follows, in her gender');
   const calls = h.modelCalls.length;
   const meaning = await send(second.revision, 'وش تقصدين؟');
   assert.equal(h.modelCalls.length, calls, 'explaining the question needs no model call');
-  assert.deepEqual(meaning.document.currentQuestion.text.split('\u2029'), [NEXT_STEP_MEANING.woman, openingPrompts.nextStepWoman]);
+  assert.deepEqual(meaning.document.currentQuestion.text.split('\u2029'), [NEXT_STEP_MEANING.woman, second.document.currentQuestion.text.split('\u2029').at(-1)]);
   assert.equal(meaning.document.status, 'active');
   await send(meaning.revision, 'وش تقصدين؟');
   assert.equal(h.modelCalls.length > calls, true, 'explained once; a second question goes to Luna');
@@ -1496,6 +1497,45 @@ test('a clear statement about polygyny is suggested even when the model leaves i
   assert.equal(polygyny.evidence[0].quote, 'وما عندي مانع أكون زوجة ثانية إذا كان عادل');
   assert.equal(explicitPolygyny([{ id: 'a', answer: 'يمكن أقبل بالتعدد' }]), undefined, 'a hedge is left to the member');
   assert.deepEqual(explicitPolygyny([{ id: 'a', answer: 'ما أقبل بالتعدد أبدًا.' }]).values, ['not_open']);
+});
+
+test('a relative filling in a family registration is spoken to about the member', async () => {
+  const h = harness({ memberGender: 'woman' });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true, familyRelation: 'mother' }, headers);
+  assert.equal(started.document.currentQuestion.text, 'احكي لي عنها: حياتها اليوم، والزواج اللي تتمناه، واللي يهمّها في شريك حياتها.');
+  const request = interviewCompletionRequest(started.document, false, false, 'woman', { hybrid: true, familyRelation: 'mother' });
+  assert.match(request.messages[0].content, /تسجيل عائلي: من يكتب هو والدة صاحبة الملف/);
+  assert.doesNotMatch(interviewCompletionRequest(started.document, false, false, 'woman', { hybrid: true }).messages[0].content, /تسجيل عائلي/);
+  await assert.rejects(h.service({ action: 'load', familyRelation: 'neighbour' }, headers), { status: 400 });
+  const voice = lunaVoice({ gender: 'man', familyRelation: 'father', seed: 'x' });
+  assert.ok(openingPrompts.nextStepVariants.familyMan.includes(voice.nextStep));
+  assert.match(voice.again, /^احكِ لي بكلماتك عنه/);
+});
+
+test('someone writing for a relative on their own account hears how family registration works, once', async () => {
+  const h = harness({ memberGender: 'woman' });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const calls = h.modelCalls.length;
+  const reply = await h.service({ action: 'answer', revision: started.revision, requestId: randomUUID(), answer: 'أنا أخت وأسجل عن أختي الصغيرة، عمرها ٢٤ ومعلمة.', skip: false, hybrid: true, cardsAfterReply: true, openingFlow: true }, headers);
+  assert.equal(h.modelCalls.length, calls, 'no model call');
+  const [note, again] = reply.document.currentQuestion.text.split('\u2029');
+  assert.equal(note, lunaVoice({ gender: 'woman' }).forRelative);
+  assert.equal(again, lunaVoice({ gender: 'woman' }).again);
+  assert.deepEqual(reply.document.profileProposals, [], 'nothing about the sister is kept as hers');
+  assert.equal(writesForRelative('أعبي لبنتي'), true);
+  assert.equal(writesForRelative('أبغى زوج يحترم أختي وأهلي'), false);
+  const family = await harness({ memberGender: 'woman' });
+  const familyStart = await family.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true, familyRelation: 'sister' }, headers);
+  const familyReply = await family.service({ action: 'answer', revision: familyStart.revision, requestId: randomUUID(), answer: 'أسجل عن أختي، معلمة في الرياض.', skip: false, hybrid: true, cardsAfterReply: true, openingFlow: true, familyRelation: 'sister' }, headers);
+  assert.ok(family.modelCalls.length > 0, 'a family registration is the right place for this');
+  assert.doesNotMatch(familyReply.document.currentQuestion?.text ?? '', /حساب جديد/);
+});
+
+test('Luna leads in with the member\'s words, not catalog names, and drops a clause she already said', () => {
+  assert.equal(cleanLead('عملك في البنك ضمن المجال المالي والمحاسبي.', '', 'أنا موظفة بنك.'), 'عملك في البنك.');
+  assert.equal(cleanLead('كونك بعمر ٢٦ ومعلمة، وما فيه فرق عمر واحد يناسب الجميع؛ الأهم راحتك وتوافقكم.',
+    'ما فيه عمر واحد هو الأفضل للجميع؛ الأهم فرق العمر اللي ترتاحين له وتوافقكم.'), 'كونك بعمر ٢٦ ومعلمة.');
+  assert.equal(cleanLead('وعليكم السلام.', ''), 'وعليكم السلام.');
 });
 
 test('a woman reads the introduction in the feminine', async () => {

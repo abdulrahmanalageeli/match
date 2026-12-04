@@ -1367,7 +1367,8 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       if (hybrid && input.openingFlow && analyzed.status === 'review' && analyzed.turns.length === 1 && introduction && heardNothing &&
         !analyzed.currentQuestion?.text.includes('\u2029')) {
         const voice = memberGender === 'woman' ? 'woman' : 'man';
-        const reply = analyzed.currentQuestion && !/[؟?]/u.test(analyzed.currentQuestion.text) ? analyzed.currentQuestion.text : openingAgainLead[voice];
+        // Keep only Luna's first sentence: when she already invites the member herself, the line below would repeat it.
+        const reply = analyzed.currentQuestion && !/[؟?]/u.test(analyzed.currentQuestion.text) ? analyzed.currentQuestion.text.match(/^[^.!]*[.!]?/u)[0].trim() || openingAgainLead[voice] : openingAgainLead[voice];
         analyzed = { ...analyzed, status: 'active', currentQuestion: { topic: 'intent', suggestions: [], text: `${reply}\u2029${openingAgain[voice]}` } };
       }
       if (hybrid && input.openingFlow && analyzed.status === 'review' && introduction && !analyzed.currentQuestion?.text.includes('\u2029') &&

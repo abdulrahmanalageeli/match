@@ -85,3 +85,31 @@ With the flag, after the opening Luna may ask up to three follow-ups that contin
 Each follow-up turn costs one analysis and at most one independent catalog check against the member's interview quota.
 
 Checks: `tests/interview-api.test.mjs` (thread, reflection, mismatch, family voice), `tests/luna-conversation.browser.mjs` (real registration screens with a stand-in model), `tests/criteria-tradeoff.browser.mjs`. Live behaviour of the real model in this mode was not verified when this was written.
+
+## 2026-12-04 prepared answers, guesses and care
+
+Measured on 50 live conversations: Luna understood people but filled few cards (6 of 50), asked open
+«وش يعني لك…» questions first, made small talk about hobbies and asked people to explain painful feelings.
+
+- **Prepared answers.** A card answer the independent reader could not confirm is no longer dropped. It
+  stays a guess (`needsClarification: true`), and Luna shows her guesses back as one message:
+  «من كلامك، جهّزت لك هذي الإجابات:» then one line per card (`• title: answer`, partner side marked
+  «، في شريكك»), ending «صح؟». «صح» (or «إيه بالضبط», «إيوه صح», «yes exactly») files them all as
+  suggestions without a model call; «مو بالضبط» drops them. Nothing unconfirmed reaches the cards, and an
+  answer the second reader read differently is never offered. `summaryFor` / `withReflectionAnswers` in
+  `api/_lib/interview-grounding.mjs`; a single guess backed by two remarks keeps the older «قلتِ … و …» form.
+  At most two such moments per conversation; they come before a follow-up question.
+- **Common phrasings.** `phraseGuesses` turns a few clear ways of saying a card answer (continuing work,
+  wanting children, «بيتوتية», «بيت مستقل», «خلال سنة», «حسب النصيب», going quiet then talking) into
+  guesses when the model left them unfiled. Clause by clause; negated wishes are skipped.
+- **Guess, don't interrogate.** The short-conversation instructions ask for a question only when it fills
+  an open card or clears a vague word, phrased as two or three options from the member's words (also as
+  quick replies), never «وش يعني لك…», never hobbies or day-to-day trivia.
+- **Care.** Fear, self-doubt, grief, pressure: one warm line, no repeating the painful phrase, no asking why.
+  A feelings-only opener is answered and then invited in, instead of jumping to the next step.
+- **Smaller fixes.** Jokes stay jokes; «بنت ناس», «سنع», «رايق» understood; relative age ranges fill both
+  bounds; «كلها مهمة» makes criteria required; «أول خطوة يكلم أخوي» is a stated next step; a relative's
+  full description is not answered with «احكي لي عنها»; Luna's summary is not trimmed for sharing words
+  with the generic opening.
+- **App.** `InterviewPanel.tsx` renders the prepared answers as quiet title rows over the answer
+  (`.wi-prepared` in `luna-unified.css`).

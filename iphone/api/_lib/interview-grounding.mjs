@@ -240,8 +240,9 @@ const phrases = [
   { fieldId: 'conflict_response', side: 'self', code: 'B', pattern: /(?:اسكت|اهدا|ابعد|انسحب)\s+(?:شوي|شويه|شوي\s+وقت|فتره)?\s*(?:و\s*)?(?:بعدين|بعدها|ثم)\s+(?:اتكلم|ارجع|نتكلم|نتفاهم|اتفاهم)/u },
   { fieldId: 'social_rhythm', side: 'self', code: 'A', pattern: /بيتوتي[هي]?/u },
   { fieldId: 'housing_arrangement', side: 'self', code: 'A', pattern: /(?:بيت|سكن|شقه)\s+مستقل/u },
-  { fieldId: 'marriage_timeline', side: 'self', code: 'A', pattern: /خلال\s+(?:شهر|شهرين|[٣٦36]\s*(?:اشهر|شهور)|(?:ثلاث|ست)ه?\s+(?:اشهر|شهور))/u },
+  { fieldId: 'marriage_timeline', side: 'self', code: 'A', pattern: /مستعجل[هي]?\s+(?:شوي\s+)?(?:علي|ع)\s*(?:الزواج|الزواج)|(?:ب|في\s+)(?:اسرع|اقرب)\s+(?:وقت|فرصه)|(?:اتزوج|الزواج|نتزوج)\s+قريب|خلال\s+(?:شهر|شهرين|[٣٦36]\s*(?:اشهر|شهور)|(?:ثلاث|ست)ه?\s+(?:اشهر|شهور))/u },
   { fieldId: 'marriage_timeline', side: 'self', code: 'E', pattern: /خلال\s+(?:سنه|السنه)/u },
+  { fieldId: 'marriage_timeline', side: 'self', code: 'E', pattern: /(?:الزواج|الملكه|العرس|نتزوج|اتزوج)\s+(?:في\s+|ب)?(?:الصيف|الشتا|الشتاء)\s+(?:الجاي|القادم)|(?:السنه|العام)\s+(?:الجايه|القادمه|الجاي|القادم)/u },
   { fieldId: 'marriage_timeline', side: 'self', code: 'F', pattern: /(?:حسب|متي\s+ما\s+جا[ءا]?)\s+النصيب|المهم\s+الشخص\s+المناسب/u },
 ];
 const negated = /(?:^|\s)(?<!متي\s)و?(?:ما|لا|مو|مب|ماني|مش|ليس)\s+/u;

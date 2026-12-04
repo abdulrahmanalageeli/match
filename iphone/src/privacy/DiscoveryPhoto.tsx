@@ -260,13 +260,34 @@ async function spotlightOverlay(node: HTMLElement): Promise<Overlay | undefined>
     paint(ctx, width, height) {
       const sx = width / box.width, sy = height / box.height;
       // The fade ends in the card's own wine, so the photo runs on into the panel that holds the button.
-      const gradient = ctx.createLinearGradient(0, fadeTop * height, 0, height);
+      const top = Math.round(fadeTop * height), band = height - top;
+      // A progressive frost under the words, so white clothing or a bright wall never washes them
+      // out, without a box behind the text: the photo itself softens as it runs into the wine.
+      const frost = document.createElement('canvas');
+      frost.width = width;
+      frost.height = band;
+      const glass = frost.getContext('2d');
+      if (glass && band > 0) {
+        const lead = Math.round(48 * sy);
+        glass.filter = `blur(${Math.round(18 * sx)}px) saturate(1.15)`;
+        glass.drawImage(ctx.canvas, 0, Math.max(0, top - lead), width, band + Math.min(top, lead), 0, -Math.min(top, lead), width, band + Math.min(top, lead));
+        glass.filter = 'none';
+        glass.globalCompositeOperation = 'destination-in';
+        const reveal = glass.createLinearGradient(0, 0, 0, band);
+        reveal.addColorStop(0, 'rgba(0,0,0,0)');
+        reveal.addColorStop(.38, 'rgba(0,0,0,1)');
+        glass.fillStyle = reveal;
+        glass.fillRect(0, 0, width, band);
+        ctx.drawImage(frost, 0, top);
+      }
+      const gradient = ctx.createLinearGradient(0, top, 0, height);
       gradient.addColorStop(0, 'rgba(42,12,24,0)');
-      gradient.addColorStop(.4, 'rgba(42,12,24,.5)');
-      gradient.addColorStop(.8, 'rgba(42,12,24,.9)');
+      gradient.addColorStop(.32, 'rgba(42,12,24,.5)');
+      gradient.addColorStop(.62, 'rgba(42,12,24,.78)');
+      gradient.addColorStop(.86, 'rgba(42,12,24,.94)');
       gradient.addColorStop(1, 'rgb(42,12,24)');
       ctx.fillStyle = gradient;
-      ctx.fillRect(0, fadeTop * height, width, height * (1 - fadeTop) + 1);
+      ctx.fillRect(0, top, width, band + 1);
       ctx.save();
       ctx.scale(sx, sy);
       ctx.textBaseline = 'middle';
@@ -275,8 +296,9 @@ async function spotlightOverlay(node: HTMLElement): Promise<Overlay | undefined>
       for (const run of runs) {
         ctx.font = run.font;
         ctx.fillStyle = run.color;
-        ctx.shadowColor = 'rgba(0,0,0,.3)';
-        ctx.shadowBlur = run.shadow ? 8 : 0;
+        ctx.shadowColor = 'rgba(20,4,10,.45)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 1;
         ctx.fillText(run.text, run.x, run.y);
       }
       ctx.restore();

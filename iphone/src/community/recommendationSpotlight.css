@@ -170,9 +170,19 @@
   position: relative; inset: auto; grid-row: 1 / 4; grid-column: 1; width: 100%; min-height: 0; border-radius: 26px 26px 0 0;
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-media .wd-private-portrait { border-radius: 26px; }
+/* A progressive frost under the words: the photo softens and deepens into the wine, so white
+   clothing or a bright wall never washes the text out, and no box sits behind it. */
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-media::before {
+  content: ""; position: absolute; inset: 30% 0 0; z-index: 1; pointer-events: none;
+  -webkit-backdrop-filter: blur(18px) saturate(1.15); backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 38%); mask-image: linear-gradient(180deg, transparent, #000 38%);
+}
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-media::after {
   content: ""; position: absolute; inset: 30% 0 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(180deg, transparent, #2a0c1880 40%, #2a0c18e6 80%, #2a0c18);
+  background: linear-gradient(180deg, transparent, #2a0c1880 32%, #2a0c18c7 62%, #2a0c18f0 86%, #2a0c18);
+}
+.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) :is(.df-portrait-identity, .df-luna-reason-line) {
+  text-shadow: 0 1px 12px #14040a73;
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-identity {
   position: relative; inset: auto; grid-row: 2; grid-column: 1; z-index: 2; padding: 0 18px; background: none;

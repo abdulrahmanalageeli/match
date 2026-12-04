@@ -1671,6 +1671,37 @@ test('after answering the next-step question the cards never open in silence', a
   assert.equal(done.document.currentQuestion?.text, 'تمام، نكمل بالأسئلة.');
 });
 
+test('a closing lead that starts mid-sentence is replaced by where the conversation goes', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({
+    reply: JSON.stringify(transcript).includes('خطبة') ? 'مع وقت كافي تتعرفون فيه زين قبل القرار.' : '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: teacher(transcript) }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const asked = await talk(h, started.revision, 'أنا معلمة وأحب القراءة كثير.');
+  const done = await talk(h, asked.revision, 'نتعرف عن طريق الأهل وبعدها خطبة رسمية.');
+  assert.equal(done.document.status, 'review');
+  assert.equal(done.document.currentQuestion?.text, 'تمام، نكمل بالأسئلة.');
+});
+
+test('a short excited opener is not the whole conversation: «this year» becomes a timeline guess', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: 'حماسك حاضر، وحاسّة إن الزواج قريب.', replyEvidence: 'متحمسة',
+    questionTopic: '', questionFields: [], question: '', profileProposals: [],
+    statements: [{ subject: 'self', topic: 'nextStep', turnId: transcript[0].id, quote: 'هذي السنة سنة الزواج', replacesQuote: null }] }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const state = await talk(h, started.revision, 'متحمسة مرة! أحس هذي السنة سنة الزواج 😄');
+  assert.equal(state.document.status, 'active');
+  assert.ok(state.document.proposals.some(p => p.fieldId === 'marriage_timeline' && p.values[0] === 'E'));
+});
+
+test('a one-line remark with nothing to prepare invites the member to say more', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: 'حلو هالحماس.', replyEvidence: 'متحمسة',
+    questionTopic: '', questionFields: [], question: '', profileProposals: [],
+    readiness: [{ id: 'nextStep', text: 'أبي أبدأ', evidence: [{ turnId: transcript[0].id, quote: 'وأبي أبدأ' }] }],
+    statements: [{ subject: 'self', topic: 'nextStep', turnId: transcript[0].id, quote: 'الوقت جاء خلاص', replacesQuote: null }] }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const state = await talk(h, started.revision, 'متحمسة مرة وأحس إن الوقت جاء خلاص وأبي أبدأ 😄');
+  assert.equal(state.document.status, 'active');
+  assert.equal(state.document.currentQuestion.text.split(' ').at(-1), lunaVoice({ gender: 'woman' }).again);
+});
+
 test('a timeline filed for the profile is offered for the matching card too', async () => {
   const timeline = transcript => [{ fieldId: 'marriageBasics.marriageTimeline', values: ['six_to_twelve_months'], mode: null, exclude: false, summary: 'التوقيت',
     evidence: [{ turnId: transcript[0].id, quote: 'الزواج في الصيف الجاي' }], needsClarification: false }];

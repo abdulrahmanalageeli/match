@@ -242,6 +242,7 @@ const phrases = [
   { fieldId: 'housing_arrangement', side: 'self', code: 'A', pattern: /(?:بيت|سكن|شقه)\s+مستقل/u },
   { fieldId: 'marriage_timeline', side: 'self', code: 'A', pattern: /مستعجل[هي]?\s+(?:شوي\s+)?(?:علي|ع)\s*(?:الزواج|الزواج)|(?:ب|في\s+)(?:اسرع|اقرب)\s+(?:وقت|فرصه)|(?:اتزوج|الزواج|نتزوج)\s+قريب|خلال\s+(?:شهر|شهرين|[٣٦36]\s*(?:اشهر|شهور)|(?:ثلاث|ست)ه?\s+(?:اشهر|شهور))/u },
   { fieldId: 'marriage_timeline', side: 'self', code: 'E', pattern: /خلال\s+(?:سنه|السنه)/u },
+  { fieldId: 'marriage_timeline', side: 'self', code: 'E', pattern: /(?:هذي\s+السنه|هالسنه|السنه\s+هذي)\s+(?:سنه\s+)?(?:الزواج|زواجي)|(?:اتزوج|نتزوج|الزواج)\s+(?:هذي\s+السنه|هالسنه|السنه\s+هذي)/u },
   { fieldId: 'marriage_timeline', side: 'self', code: 'E', pattern: /(?:الزواج|الملكه|العرس|نتزوج|اتزوج)\s+(?:في\s+|ب)?(?:الصيف|الشتا|الشتاء)\s+(?:الجاي|القادم)|(?:السنه|العام)\s+(?:الجايه|القادمه|الجاي|القادم)/u },
   { fieldId: 'marriage_timeline', side: 'self', code: 'F', pattern: /(?:حسب|متي\s+ما\s+جا[ءا]?)\s+النصيب|المهم\s+الشخص\s+المناسب/u },
 ];

@@ -1564,7 +1564,10 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       // Nothing to file: a short or questioning message, or a longer one about feelings with no follow-up to ask.
       // Luna answers it (her own first sentence), then invites the member to tell her about themselves.
       const sparse = (next.turns.at(-1)?.answer ?? '').split(/\s+/u).filter(Boolean).length < 6 || /[؟?]/u.test(next.turns.at(-1)?.answer ?? '') || (threads && !capture.thread);
-      if (hybrid && input.openingFlow && analyzed.status === 'review' && analyzed.turns.length === 1 && introduction && heardNothing && sparse &&
+      // A first message too short to build on (a feeling, one remark) is not a whole conversation either.
+      const words = (next.turns.at(-1)?.answer ?? '').split(/\s+/u).filter(Boolean).length;
+      const thin = threads && !capture.thread && words < 12 && !analyzed.proposals.length && !(analyzed.profileProposals ?? []).length;
+      if (hybrid && input.openingFlow && analyzed.status === 'review' && analyzed.turns.length === 1 && introduction && ((heardNothing && sparse) || thin) &&
         !analyzed.currentQuestion?.text.includes('\u2029')) {
         const voice = voiceOf(analyzed);
         // Keep only Luna's first sentence: when she already invites the member herself, the line below would repeat it.
@@ -1632,7 +1635,9 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       if (threads && analyzed.status === 'review' && conversationOnly && !next.turns.at(-1)?.skipped) {
         const filed = analyzed.proposals.filter(p => eligibleCarryForward(p, analyzed.turns)).length +
           (analyzed.profileProposals ?? []).filter(item => !item.needsClarification).length;
-        const said = analyzed.currentQuestion?.text ?? '';
+        // A lead that starts mid-sentence («مع وقت كافي…») continues a question she no longer asks.
+        const fragment = /^(?:مع|و|بس|عشان|لأن|إن|اللي|حتى)\s/u.test(analyzed.currentQuestion?.text ?? '');
+        const said = fragment ? '' : analyzed.currentQuestion?.text ?? '';
         if (filed >= 2 && !/جهّزت/u.test(said)) {
           const lead = said && !/[؟?]/u.test(said) && !/^(?:تمام|طيب|وصلت)\.$/u.test(said) ? said.split('\u2029')[0] : '';
           analyzed = { ...analyzed, currentQuestion: { topic: analyzed.turns.at(-1).topic, suggestions: [],

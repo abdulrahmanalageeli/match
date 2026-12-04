@@ -1510,6 +1510,9 @@ test('a relative filling in a family registration is spoken to about the member'
   const voice = lunaVoice({ gender: 'man', familyRelation: 'father', seed: 'x' });
   assert.ok(openingPrompts.nextStepVariants.familyMan.includes(voice.nextStep));
   assert.match(voice.again, /^احكِ لي بكلماتك عنه/);
+  const meaning = await h.service({ action: 'answer', revision: started.revision, requestId: randomUUID(), answer: 'وش تقصدين؟', skip: false, hybrid: true, cardsAfterReply: true, openingFlow: true, familyRelation: 'mother' }, headers);
+  assert.deepEqual(meaning.document.currentQuestion.text.split('\u2029'), [lunaVoice({ gender: 'woman', familyRelation: 'mother' }).introMeaning, lunaVoice({ gender: 'woman', familyRelation: 'mother' }).again]);
+  assert.match(meaning.document.currentQuestion.text, /^أقصد تكتبين عنها/);
 });
 
 test('someone writing for a relative on their own account hears how family registration works, once', async () => {

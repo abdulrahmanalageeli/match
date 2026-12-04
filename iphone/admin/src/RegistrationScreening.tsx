@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, RefreshCw, ShieldCheck } from 'lucide-react';
-import { friendly } from './client';
+import { AdminError, friendly } from './client';
 import type { AdminApi } from './types';
 import { ratingLabels, redFlagLabels, rubricLabels, screeningView, type RegistrationScreening } from './screening';
 
@@ -17,7 +17,8 @@ export function RegistrationScreeningPanel({ id, api }: { id: string; api: Admin
     if (busy || !api.registrationScreening) return;
     setBusy(true); setError(''); setValue(undefined);
     try { const next = await api.registrationScreening(id); if (mounted.current) setValue(next); }
-    catch (problem) { if (mounted.current) setError(friendly(problem)); }
+    // PGRST202: the database does not have the screening migration yet.
+    catch (problem) { if (mounted.current) setError(problem instanceof AdminError && problem.code === 'PGRST202' ? 'فحص الطلبات غير مفعّل في قاعدة البيانات بعد.' : friendly(problem)); }
     finally { if (mounted.current) setBusy(false); }
   }
   const view = value ? screeningView(value) : null;
@@ -52,6 +53,6 @@ export function RegistrationScreeningPanel({ id, api }: { id: string; api: Admin
       </section>
       {value.agreedAt && <small className="muted">وافق على حفظ بيانات طلبه للمراجعة · {day(value.agreedAt)}</small>}
     </>}
-    {!busy && value !== undefined && <button className="secondary" type="button" onClick={() => void load()}><RefreshCw size={15} aria-hidden="true" /> تحديث الفحص</button>}
+    {!busy && (value !== undefined || error) && <button className="secondary" type="button" onClick={() => void load()}><RefreshCw size={15} aria-hidden="true" /> تحديث الفحص</button>}
   </details>;
 }

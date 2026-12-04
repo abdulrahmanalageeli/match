@@ -65,7 +65,7 @@ function seed(account: Account): ApplicationDraft {
     answers: { ...draft.answers, displayName: person.first, firstName: person.first, lastName: 'الناصر', gender: person.gender, city: 'الرياض',
       contact: account.email, birthDate: person.birthDate, age: person.age,
       marriageBasics: { nationality: person.nationality, maritalStatus: 'never_married', ...(at === 'details' ? { heightCm: 165, weightKg: 60, skinTone: 'tone_3', dressStyle: 'hijab', dressFlexibility: 'keep',
-        spokenLanguages: ['العربية'], preferredLanguage: 'العربية', languageOpenness: 'flexible', tribalBackground: 'prefer_not_to_say', marriageTimeline: 'three_to_six_months', meetingPreference: 'family_before_formal' } : {}) }, ...(partnerCriteria ? { partnerCriteria } : {}) } as ApplicationDraft['answers'] };
+        spokenLanguages: ['العربية'], preferredLanguage: 'العربية', languageOpenness: 'flexible', tribalBackground: 'non_tribal', marriageTimeline: 'three_to_six_months', meetingPreference: 'family_before_formal' } : {}) }, ...(partnerCriteria ? { partnerCriteria } : {}) } as ApplicationDraft['answers'] };
 }
 
 const portraitSource = demoCommunity(() => demoProfile, false);

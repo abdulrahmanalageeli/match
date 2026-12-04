@@ -149,7 +149,7 @@ try {
  seeded.permissions={...seeded.permissions,assessment:true,sensitiveProfile:true,sensitivePublication:false};
  seeded.answers.marriageBasics={...seeded.answers.marriageBasics,maritalStatus:'never_married',polygynyPreference:'not_open',
    heightCm:165,weightKg:65,skinTone:'tone_4',dressStyle:'hijab',dressFlexibility:'keep',spokenLanguages:['العربية'],
-   preferredLanguage:'العربية',languageOpenness:'flexible',nationality:'سعودي',originCity:'الرياض',tribalBackground:'prefer_not_to_say',
+   preferredLanguage:'العربية',languageOpenness:'flexible',nationality:'سعودي',originCity:'الرياض',tribalBackground:'non_tribal',
    marriageTimeline:'when_ready',meetingPreference:'discuss_together',childrenCount:0,smoking:'never',religiousAffiliation:'sunni'};
  drafts.set(owner,seeded);
  await page.getByRole('button',{name:'الدخول إلى الحساب نفسه',exact:true}).click();

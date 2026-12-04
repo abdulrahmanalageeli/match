@@ -159,7 +159,9 @@
    bitmap; the seal and score mark are cut out of it and stay in HTML. The button sits below the
    photo, on the wine, so it is never under it. */
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] {
-  --wd-spotlight-h: min(max(400px, calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom))), 150vw);
+  /* Short screens (iPhone SE) shrink the card so «الملف الكامل» stays above the tab bar. */
+  --wd-spotlight-h: min(max(min(400px, calc(100dvh - 250px - env(safe-area-inset-top) - env(safe-area-inset-bottom))),
+    calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom))), 150vw);
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto;

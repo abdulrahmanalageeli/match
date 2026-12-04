@@ -527,7 +527,9 @@ html[data-nf-motion=reduced] :is(.st-row, .st-switch-track, .st-switch-track i) 
   border-top-color: #f1dbe329;
   color: #f7e9ed;
 }
-.st-member-card .st-discovery-state [role=status] { min-width: 0; }
+/* Keep the sentence on one or two lines; its actions stay together and wrap below it on narrow screens. */
+.st-discovery-actions { display: inline-flex; gap: 4px; margin-inline-start: auto; }
+.st-member-card .st-discovery-state [role=status] { min-width: min(100%, 13em); }
 .phone-app .st-discovery-state .btn-text { color: #f0c8d3; }
 .phone-app .st-member-card .st-note { color: #e4c9d1; }
 @media (prefers-reduced-motion: no-preference) {

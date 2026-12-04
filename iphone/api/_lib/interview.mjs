@@ -1564,10 +1564,7 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       // Nothing to file: a short or questioning message, or a longer one about feelings with no follow-up to ask.
       // Luna answers it (her own first sentence), then invites the member to tell her about themselves.
       const sparse = (next.turns.at(-1)?.answer ?? '').split(/\s+/u).filter(Boolean).length < 6 || /[؟?]/u.test(next.turns.at(-1)?.answer ?? '') || (threads && !capture.thread);
-      // A first message too short to build on (a feeling, one remark) is not a whole conversation either.
-      const words = (next.turns.at(-1)?.answer ?? '').split(/\s+/u).filter(Boolean).length;
-      const thin = threads && !capture.thread && words < 12 && !analyzed.proposals.length && !(analyzed.profileProposals ?? []).length;
-      if (hybrid && input.openingFlow && analyzed.status === 'review' && analyzed.turns.length === 1 && introduction && ((heardNothing && sparse) || thin) &&
+      if (hybrid && input.openingFlow && analyzed.status === 'review' && analyzed.turns.length === 1 && introduction && heardNothing && sparse &&
         !analyzed.currentQuestion?.text.includes('\u2029')) {
         const voice = voiceOf(analyzed);
         // Keep only Luna's first sentence: when she already invites the member herself, the line below would repeat it.
@@ -1629,6 +1626,19 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         question.text = `${lead || ACKNOWLEDGED}\u2029${question.text}`;
         analyzed = { ...analyzed, status: 'active', currentQuestion: question };
       }
+      // A first message too short to be the whole conversation (a feeling, one remark): Luna answers it,
+      // then invites the member to tell her more, instead of moving to the cards after one line.
+      const words = (next.turns.at(-1)?.answer ?? '').split(/\s+/u).filter(Boolean).length;
+      const ready = analyzed.proposals.filter(p => eligibleCarryForward(p, analyzed.turns)).length +
+        (analyzed.profileProposals ?? []).filter(item => !item.needsClarification).length;
+      if (threads && hybrid && input.openingFlow && analyzed.status === 'review' && analyzed.turns.length === 1 && introduction && words < 12 && ready < 2 &&
+        !next.turns.at(-1)?.skipped && !analyzed.currentQuestion?.text.includes('\u2029')) {
+        const voice = voiceOf(analyzed);
+        const said = analyzed.currentQuestion?.text ?? '';
+        const first = said && !/[؟?]/u.test(said) ? cleanLead(said, document.currentQuestion?.text, input.answer) : '';
+        analyzed = { ...analyzed, status: 'active', currentQuestion: { topic: 'intent', suggestions: [],
+          text: `${first && !invites.test(first) ? first : voice.againLead}\u2029${voice.again}` } };
+      }
       // Going to the cards after the conversation (or after its next-step question): never in silence.
       // Say how much she already prepared, or simply that the questions come next.
       const conversationOnly = analyzed.turns.every(turn => isOpeningTurn(turn) || isConversationTurn(turn) || isNextStep(turn.question));
@@ -1644,6 +1654,9 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
             text: lead ? `${lead}\u2029${voiceOf(analyzed).filed(filed)}` : voiceOf(analyzed).filed(filed) } };
         } else if (!said) {
           analyzed = { ...analyzed, currentQuestion: { topic: analyzed.turns.at(-1).topic, suggestions: [], text: 'تمام، نكمل بالأسئلة.' } };
+        } else if (!said.includes('\u2029') && !/[؟?]/u.test(said) && !/جهّزت|اعتمدت|الأسئلة/u.test(said) && !/^(?:تمام|طيب|وصلت)\.$/u.test(said)) {
+          // Her last remark alone reads as if she is still talking; say where the conversation goes.
+          analyzed = { ...analyzed, currentQuestion: { ...analyzed.currentQuestion, suggestions: [], text: `${said}\u2029نكمل الحين بالأسئلة.` } };
         }
       }
       // A bare «تمام.» before the cards reads as cut off; say where the conversation goes.

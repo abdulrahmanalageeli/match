@@ -1681,14 +1681,15 @@ test('a closing lead that starts mid-sentence is replaced by where the conversat
   assert.equal(done.document.currentQuestion?.text, 'تمام، نكمل بالأسئلة.');
 });
 
-test('a short excited opener is not the whole conversation: «this year» becomes a timeline guess', async () => {
+test('a short excited opener is not the whole conversation, and «this year» is not forced into a retired timeline option', async () => {
   const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: 'حماسك حاضر، وحاسّة إن الزواج قريب.', replyEvidence: 'متحمسة',
     questionTopic: '', questionFields: [], question: '', profileProposals: [],
     statements: [{ subject: 'self', topic: 'nextStep', turnId: transcript[0].id, quote: 'هذي السنة سنة الزواج', replacesQuote: null }] }) });
   const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
   const state = await talk(h, started.revision, 'متحمسة مرة! أحس هذي السنة سنة الزواج 😄');
   assert.equal(state.document.status, 'active');
-  assert.ok(state.document.proposals.some(p => p.fieldId === 'marriage_timeline' && p.values[0] === 'E'));
+  assert.ok(!state.document.proposals.some(p => p.fieldId === 'marriage_timeline'));
+  assert.equal(state.document.currentQuestion.text.split('\u2029').at(-1), lunaVoice({ gender: 'woman' }).again);
 });
 
 test('a one-line remark with nothing to prepare invites the member to say more', async () => {
@@ -1700,6 +1701,15 @@ test('a one-line remark with nothing to prepare invites the member to say more',
   const state = await talk(h, started.revision, 'متحمسة مرة وأحس إن الوقت جاء خلاص وأبي أبدأ 😄');
   assert.equal(state.document.status, 'active');
   assert.equal(state.document.currentQuestion.text.split(' ').at(-1), lunaVoice({ gender: 'woman' }).again);
+});
+
+test('a closing remark alone is followed by where the conversation goes', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: 'معلمة وتحبين البحر، وخطوتك الجاية واضحة.', replyEvidence: 'معلمة',
+    questionTopic: '', questionFields: [], question: '', profileProposals: teacher(transcript) }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const state = await talk(h, started.revision, 'أنا معلمة وأحب البحر كثير وأطلع له كل أسبوع، وأول خطوة يكلم أخوي.', { profileContext: [] });
+  assert.equal(state.document.status, 'review');
+  assert.equal(state.document.currentQuestion.text, 'معلمة وتحبين البحر، وخطوتك الجاية واضحة. نكمل الحين بالأسئلة.');
 });
 
 test('a timeline filed for the profile is offered for the matching card too', async () => {

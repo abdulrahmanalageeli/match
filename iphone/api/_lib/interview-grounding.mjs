@@ -241,9 +241,6 @@ const phrases = [
   { fieldId: 'social_rhythm', side: 'self', code: 'A', pattern: /بيتوتي[هي]?/u },
   { fieldId: 'housing_arrangement', side: 'self', code: 'A', pattern: /(?:بيت|سكن|شقه)\s+مستقل/u },
   { fieldId: 'marriage_timeline', side: 'self', code: 'A', pattern: /مستعجل[هي]?\s+(?:شوي\s+)?(?:علي|ع)\s*(?:الزواج|الزواج)|(?:ب|في\s+)(?:اسرع|اقرب)\s+(?:وقت|فرصه)|(?:اتزوج|الزواج|نتزوج)\s+قريب|خلال\s+(?:شهر|شهرين|[٣٦36]\s*(?:اشهر|شهور)|(?:ثلاث|ست)ه?\s+(?:اشهر|شهور))/u },
-  { fieldId: 'marriage_timeline', side: 'self', code: 'E', pattern: /خلال\s+(?:سنه|السنه)/u },
-  { fieldId: 'marriage_timeline', side: 'self', code: 'E', pattern: /(?:هذي\s+السنه|هالسنه|السنه\s+هذي)\s+(?:سنه\s+)?(?:الزواج|زواجي)|(?:اتزوج|نتزوج|الزواج)\s+(?:هذي\s+السنه|هالسنه|السنه\s+هذي)/u },
-  { fieldId: 'marriage_timeline', side: 'self', code: 'E', pattern: /(?:الزواج|الملكه|العرس|نتزوج|اتزوج)\s+(?:في\s+|ب)?(?:الصيف|الشتا|الشتاء)\s+(?:الجاي|القادم)|(?:السنه|العام)\s+(?:الجايه|القادمه|الجاي|القادم)/u },
   { fieldId: 'marriage_timeline', side: 'self', code: 'F', pattern: /(?:حسب|متي\s+ما\s+جا[ءا]?)\s+النصيب|المهم\s+الشخص\s+المناسب/u },
 ];
 const negated = /(?:^|\s)(?<!متي\s)و?(?:ما|لا|مو|مب|ماني|مش|ليس)\s+/u;
@@ -264,7 +261,9 @@ export function phraseGuesses(proposals, turns, gender, answeredFieldIds = [], p
       const plain = n(clause);
       for (const phrase of phrases) {
         const id = `preference:${phrase.fieldId}:${phrase.side}`;
-        if ((phrase.who && phrase.who !== gender) || (!phrase.negationIsMeaning && negated.test(plain)) || answeredFieldIds.includes(id) || !phrase.pattern.test(plain) ||
+        // Never guess an option the current cards no longer offer.
+        const live = assessment().dimensions.find(item => item.id === phrase.fieldId)?.options.some(option => option.code === phrase.code && !option.retired);
+        if (!live || (phrase.who && phrase.who !== gender) || (!phrase.negationIsMeaning && negated.test(plain)) || answeredFieldIds.includes(id) || !phrase.pattern.test(plain) ||
           [...proposals, ...added].some(p => p.id === id)) continue;
         added.push({ id, kind: 'preference', fieldId: phrase.fieldId, side: phrase.side, values: [phrase.code],
           summary: assessment().dimensions.find(item => item.id === phrase.fieldId)?.title ?? phrase.fieldId,

@@ -170,19 +170,19 @@
   position: relative; inset: auto; grid-row: 1 / 4; grid-column: 1; width: 100%; min-height: 0; border-radius: 26px 26px 0 0;
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-media .wd-private-portrait { border-radius: 26px; }
-/* A progressive frost under the words: the photo softens and deepens into the wine, so white
-   clothing or a bright wall never washes the text out, and no box sits behind it. */
-.phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-media::before {
-  content: ""; position: absolute; inset: 30% 0 0; z-index: 1; pointer-events: none;
-  -webkit-backdrop-filter: blur(18px) saturate(1.15); backdrop-filter: blur(18px) saturate(1.15);
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 38%); mask-image: linear-gradient(180deg, transparent, #000 38%);
-}
+/* Cinematic shade: a neutral dark eases in under the words (white clothing or a bright wall never
+   washes them out) and turns to the card's wine only at the very bottom. The same curve is painted
+   into the protected iPhone photo. */
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-media::after {
   content: ""; position: absolute; inset: 30% 0 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(180deg, transparent, #2a0c1880 32%, #2a0c18c7 62%, #2a0c18f0 86%, #2a0c18);
+  background:
+    linear-gradient(180deg, transparent 82%, #2a0c18 100%),
+    linear-gradient(180deg, rgba(16,6,10,0) 0%, rgba(16,6,10,.148) 8%, rgba(16,6,10,.265) 17%, rgba(16,6,10,.367) 25%,
+      rgba(16,6,10,.441) 33%, rgba(16,6,10,.507) 42%, rgba(16,6,10,.569) 50%, rgba(16,6,10,.626) 58%, rgba(16,6,10,.672) 67%,
+      rgba(16,6,10,.71) 75%, rgba(16,6,10,.741) 83%, rgba(16,6,10,.764) 92%, rgba(16,6,10,.78) 100%);
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) :is(.df-portrait-identity, .df-luna-reason-line) {
-  text-shadow: 0 1px 12px #14040a73;
+  text-shadow: 0 1px 3px #0007;
 }
 .phone-app .cm-shell .df-discovery .df-feed[data-spotlight] .df-recommendation:not(.dr-compact) .df-portrait-identity {
   position: relative; inset: auto; grid-row: 2; grid-column: 1; z-index: 2; padding: 0 18px; background: none;

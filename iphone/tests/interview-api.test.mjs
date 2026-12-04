@@ -1661,6 +1661,16 @@ test('a member who says everything at once hears how many answers Luna already p
   assert.equal(state.document.currentQuestion.text, 'معلمة في الرياض، وواضحة في خطوتك الجاية. من كلامك جهّزت لك إجابتين، تلقينها جاهزة في الأسئلة وتقدرين تعدّلينها.');
 });
 
+test('after answering the next-step question the cards never open in silence', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: teacher(transcript) }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const asked = await talk(h, started.revision, 'أنا معلمة وأحب القراءة كثير.');
+  assert.ok(openingPrompts.nextStepVariants.woman.includes(asked.document.currentQuestion.text.split(' ').at(-1)));
+  const done = await talk(h, asked.revision, 'نتعرف عن طريق الأهل وبعدها خطبة رسمية.');
+  assert.equal(done.document.status, 'review');
+  assert.equal(done.document.currentQuestion?.text, 'تمام، نكمل بالأسئلة.');
+});
+
 test('a timeline filed for the profile is offered for the matching card too', async () => {
   const timeline = transcript => [{ fieldId: 'marriageBasics.marriageTimeline', values: ['six_to_twelve_months'], mode: null, exclude: false, summary: 'التوقيت',
     evidence: [{ turnId: transcript[0].id, quote: 'الزواج في الصيف الجاي' }], needsClarification: false }];

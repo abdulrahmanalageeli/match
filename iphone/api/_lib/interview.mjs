@@ -1626,8 +1626,10 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         question.text = `${lead || ACKNOWLEDGED}\u2029${question.text}`;
         analyzed = { ...analyzed, status: 'active', currentQuestion: question };
       }
-      // Going to the cards after the conversation: say how much she already prepared, in one line.
-      if (threads && analyzed.status === 'review' && introduction) {
+      // Going to the cards after the conversation (or after its next-step question): never in silence.
+      // Say how much she already prepared, or simply that the questions come next.
+      const conversationOnly = analyzed.turns.every(turn => isOpeningTurn(turn) || isConversationTurn(turn) || isNextStep(turn.question));
+      if (threads && analyzed.status === 'review' && conversationOnly && !next.turns.at(-1)?.skipped) {
         const filed = analyzed.proposals.filter(p => eligibleCarryForward(p, analyzed.turns)).length +
           (analyzed.profileProposals ?? []).filter(item => !item.needsClarification).length;
         const said = analyzed.currentQuestion?.text ?? '';
@@ -1635,6 +1637,8 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
           const lead = said && !/[؟?]/u.test(said) && !/^(?:تمام|طيب|وصلت)\.$/u.test(said) ? said.split('\u2029')[0] : '';
           analyzed = { ...analyzed, currentQuestion: { topic: analyzed.turns.at(-1).topic, suggestions: [],
             text: lead ? `${lead}\u2029${voiceOf(analyzed).filed(filed)}` : voiceOf(analyzed).filed(filed) } };
+        } else if (!said) {
+          analyzed = { ...analyzed, currentQuestion: { topic: analyzed.turns.at(-1).topic, suggestions: [], text: 'تمام، نكمل بالأسئلة.' } };
         }
       }
       // A bare «تمام.» before the cards reads as cut off; say where the conversation goes.

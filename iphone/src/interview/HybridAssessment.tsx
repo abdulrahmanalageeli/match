@@ -257,6 +257,11 @@ function compositionFor(field: Field, card: Card, cards: readonly Card[]) {
   if (fields.length > 1) return { id: group?.id ?? dimension, title: group?.title ?? card.self.label, fields };
 }
 
+/** Sensitive questions say with the question itself that the answer stays off the profile; the label line has room, the card does not. */
+function fieldPrivacy(id: string) {
+  return id.startsWith('preference:wife_work:') ? 'ما تظهر في ملفك' : null;
+}
+
 function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared = false, help, evidence, composed = false, allOptions = false }: {
   /** Archived assessments show every option of their own catalog. */
   allOptions?: boolean;
@@ -273,7 +278,7 @@ function ChoiceCard({ field, value, onChoose, disabled, compact = false, shared 
   const partner = field.id.endsWith(':partner');
   return <fieldset className="wi-hybrid-field" data-field-id={field.id} data-compact={compact || undefined} data-side={partner ? 'partner' : 'self'}>
     <legend tabIndex={-1}>
-      {!(compact && composed) && <span className="wi-field-side">{shared ? 'ترتيب أفضّله لنا' : compact ? 'عن شخصيتي' : partner ? 'في شريك حياتي' : 'في حياتي'}</span>}
+      {!(compact && composed) && <span className="wi-field-side">{shared ? 'ترتيب أفضّله لنا' : compact ? 'عن شخصيتي' : partner ? 'في شريك حياتي' : 'في حياتي'}{fieldPrivacy(field.id) && ` · ${fieldPrivacy(field.id)}`}</span>}
       {field.prompt}
     </legend>
     {evidence}

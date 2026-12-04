@@ -1,6 +1,6 @@
 // Luna registration fixture: the real registration, opened straight at Luna's chapter for a fresh
 // synthetic member. Served by tests/fixtures/luna-registration-server.mjs, which supplies a local
-// scripted Luna, so nothing leaves the machine. Query: ?as=woman, ?keep (resume this tab's member).
+// scripted Luna, so nothing leaves the machine. Query: ?as=woman, ?keep (resume this tab's member), ?at=details|criteria (open a later chapter).
 import React, { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { demoCommunity, demoProfile } from '../../src/community/data';
@@ -25,6 +25,7 @@ import '../../src/accessibility.css';
 import '../../src/mobile/nativeTouch.css';
 import '../../src/compatibility/fitSheet.css';
 import '../../src/ambient.css';
+import { criterionLabels } from '../../src/compatibility/marriage';
 import { initializeDevicePreferences } from '../../src/settings/preferences';
 import { initializeKeyboardViewport } from '../../src/mobile/keyboardViewport';
 import { initializeNativeTouch } from '../../src/mobile/nativeTouch';
@@ -55,11 +56,16 @@ function member(): { account: Account; draft: ApplicationDraft } {
 // What the basics chapters leave behind, in the app's own draft shape.
 function seed(account: Account): ApplicationDraft {
   const draft = initialDraft(account.id, null);
-  return { ...draft, step: 'compatibility', consent: true,
+  // ?at=details or ?at=criteria opens a later chapter; criteria arrive answered with three hard requirements.
+  const at = params.get('at') === 'details' ? 'details' : params.get('at') === 'criteria' ? 'criteria' : 'compatibility';
+  const partnerCriteria = at === 'criteria' ? { ...Object.fromEntries(Object.keys(criterionLabels).map(key => [key, { mode: 'any' }])),
+    nationality: { mode: 'require', values: ['سعودي'] }, maritalStatus: { mode: 'require', values: ['never_married'] }, smoking: { mode: 'require', target: 'never' } } : undefined;
+  return { ...draft, step: at, consent: true,
     permissions: { version: String(account.agreements.version), sensitiveProfile: true, sensitivePublication: false, assessment: true },
     answers: { ...draft.answers, displayName: person.first, firstName: person.first, lastName: 'الناصر', gender: person.gender, city: 'الرياض',
       contact: account.email, birthDate: person.birthDate, age: person.age,
-      marriageBasics: { nationality: person.nationality, maritalStatus: 'never_married' } } as ApplicationDraft['answers'] };
+      marriageBasics: { nationality: person.nationality, maritalStatus: 'never_married', ...(at === 'details' ? { heightCm: 165, weightKg: 60, skinTone: 'tone_3', dressStyle: 'hijab', dressFlexibility: 'keep',
+        spokenLanguages: ['العربية'], preferredLanguage: 'العربية', languageOpenness: 'flexible', tribalBackground: 'prefer_not_to_say', marriageTimeline: 'three_to_six_months', meetingPreference: 'family_before_formal' } : {}) }, ...(partnerCriteria ? { partnerCriteria } : {}) } as ApplicationDraft['answers'] };
 }
 
 const portraitSource = demoCommunity(() => demoProfile, false);

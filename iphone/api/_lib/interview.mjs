@@ -1385,6 +1385,8 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       const question = clarifying
         ? input.editNextStep ? { topic: 'intent', suggestions: [], text: voiceOf(document).nextStep } : { topic: document.currentQuestion?.topic ?? document.turns.at(-1)?.topic ?? 'intent', text: memberGender === 'woman' ? 'وش تحبين توضّحين عن إجاباتك؟' : 'وش تحب توضّح عن إجاباتك؟' }
         : unfinishedOpeningScenario(document) ?? document.currentQuestion;
+      // The saved introduction is masculine; the transcript keeps the wording the member actually read.
+      if (!clarifying && question?.text === openingPrompts.introduction) question.text = voiceOf(document).introduction;
       const optionalNextStep = isNextStep(question?.text);
       const optionalFollowUp = input.cardsAfterReply && document.status === 'review' && !document.pendingAnalysis
         && document.currentQuestion?.text.includes('\u2029') && /[؟?]$/u.test(question?.text ?? '');

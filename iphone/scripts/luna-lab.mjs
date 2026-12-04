@@ -54,7 +54,7 @@ const exchanges = resolve(out, 'exchanges');
 const fakeModel = process.argv.includes('--fake-model') ? () => ({ chat: { completions: { create: async request => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(
   request.response_format.json_schema.name === 'wudayn_check_choices' ? { answers: [] }
     : { reply: 'شكرًا، وصلتني الصورة.', answerDisposition: 'answered', followUp: false, questionTopic: 'communication', question: 'وش يساعدك ترجع للحوار إذا زعلتم؟', proposals: [], readiness: [], clarifications: [], profileProposals: [] }) } }] }) } } }) : undefined;
-const server = await createLunaFixtureServer({ real: true, clientFactory: fakeModel, port: Number(argument('port') ?? 5312), host: '127.0.0.1', log: exchanges, cacheDir: 'node_modules/.vite-luna-lab' });
+const server = await createLunaFixtureServer({ real: true, ...(fakeModel ? { apiKey: 'stand-in' } : {}), clientFactory: fakeModel, port: Number(argument('port') ?? 5312), host: '127.0.0.1', log: exchanges, cacheDir: 'node_modules/.vite-luna-lab' });
 await server.listen();
 const base = server.resolvedUrls.local[0];
 const { chromium } = createRequire(import.meta.url)(process.env.NISFAYN_PLAYWRIGHT_MODULE || 'playwright');

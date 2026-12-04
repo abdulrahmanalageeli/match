@@ -674,10 +674,8 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const unavailable = snapshot.fallbackAvailable === true && doc?.pendingAnalysis === true;
   const unresolved = validProposals.filter(proposal => !(selections[proposal.id] ?? (proposal.needsClarification ? [] : proposal.values)).length).length;
   const incomplete = Boolean(snapshot.coverage && snapshot.coverage.answered < snapshot.coverage.required);
-  const lastSaid = doc ? [...doc.turns].reverse().find(turn => !turn.skipped) : undefined;
-  const welcome = resumed && doc ? welcomeBack({ gender, name: memberName, ...(doc.status === 'active'
-    ? { topic: topics.find(topic => topic.id === lastSaid?.topic && topic.id !== 'intent')?.title, lastAnswer: lastSaid?.answer }
-    : { remaining: (snapshot.coverage?.required ?? 0) - (snapshot.coverage?.answered ?? 0) }) }) : null;
+  const welcome = resumed && doc ? welcomeBack({ gender, name: memberName, inConversation: doc.status === 'active',
+    lastAnswer: doc.turns.find(turn => !turn.skipped)?.answer, remaining: (snapshot.coverage?.required ?? 0) - (snapshot.coverage?.answered ?? 0) }) : null;
   const questionParts = doc?.currentQuestion?.text.split('\u2029') ?? [];
   // Luna's follow-ups in the short conversation (a thread question, a reflection or a mismatch question) are optional.
   const lastPart = questionParts.at(-1) ?? '';
@@ -1021,7 +1019,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
                 ? <button key={change.id} type="button" className="wi-capture-chip" data-changed={change.changed || undefined} disabled={actionBlocked} onClick={()=>setProfileReview(true)} title={change.value}><small>{captureBadge(change)}</small><span>{change.title}</span><Pencil size={11}/></button>
                 : <span key={change.id} className="wi-capture-chip"><small>{change.title}</small><strong>{change.value}</strong></span>)}</div></div>}
             </div>;})}
-            {nextStepTurn && <div className="wi-opening-note wi-next-step-note"><h1>كيف تتصوّر التعارف الجاد؟</h1><p>خطوتك الجاية بكلماتك. هذا السؤال اختياري.</p></div>}
+            {nextStepTurn && <div className="wi-opening-note wi-next-step-note"><h1>{familyRelation ? 'التعارف الجاد' : gender === 'woman' ? 'كيف تتصوّرين التعارف الجاد؟' : 'كيف تتصوّر التعارف الجاد؟'}</h1><p>خطوتك الجاية بكلماتك. هذا السؤال اختياري.</p></div>}
             {welcome && doc.status === 'active' && <p className="wi-welcome-back" role="status">{welcome}</p>}
             <div className="wi-bubble wi-bubble-guide wi-current-question" key={doc.currentQuestion?.text} data-settled={responding || undefined}><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>{renderLunaMessage(doc.currentQuestion?.text ?? 'وش تحب تضيف عن اللي تبحث عنه؟', typewriterPrompt === doc.currentQuestion?.text, undefined, questionStart)}</div>
             {openingTurn && hybridEnabled && <p className="wi-opening-benefit wi-prompt-benefit">بتراجع اقتراحات لونا وتكمّل اللي بقي.</p>}
@@ -1036,7 +1034,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             </>}
             {answerHelp && <p id="wi-answer-help" className="wi-answer-help">{openingTurn ? (hybridEnabled ? 'تكلم بطريقتك عن حياتك اليوم، طباعك، ما تبحث عنه في شريكك، وما يهمك في الزواج.' : 'اختر شيئًا واحدًا يهمّك، مثل كيف تتخذان قرارًا معًا أو متى تحبّ إشراك الأهل.') : 'ابدأ بموقف من حياتك: وش صار، كيف تصرّفت، ووش كنت تتمنى؟ وإذا ما عندك تجربة، قل لنا كيف تتخيلها. ما تحتاج تصيغ كلامك بشكل مثالي.'}</p>}
             {openingTurn && !hybridEnabled && !answer.trim() && <div className="wi-intro-cues" aria-label="أفكار تساعدك في التعريف"><span>عنّك</span><span>حياتك اليوم</span><span>الشريك الذي تبحث عنه</span><span>استعدادك للزواج</span></div>}
-            {!answer.trim() && !!doc.currentQuestion?.suggestions.length && <><p className="wi-choice-intro">اختر الأقرب لك، أو اكتب إجابتك بطريقتك.</p><div className="wi-chat-suggestions" aria-label="إجابات سريعة، اضغط لإرسال اختيارك">{doc.currentQuestion.suggestions.slice(0,4).map(suggestion => <MotionPressButton type="button" key={suggestion} disabled={actionBlocked || doc.pendingAnalysis} onClick={() => void send(false, suggestion)}>{suggestion}</MotionPressButton>)}</div></>}
+            {!answer.trim() && !!doc.currentQuestion?.suggestions.length && <><p className="wi-choice-intro">{gender === 'woman' ? 'اختاري الأقرب لك، أو اكتبي إجابتك بطريقتك.' : 'اختر الأقرب لك، أو اكتب إجابتك بطريقتك.'}</p><div className="wi-chat-suggestions" aria-label="إجابات سريعة، اضغط لإرسال اختيارك">{doc.currentQuestion.suggestions.slice(0,4).map(suggestion => <MotionPressButton type="button" key={suggestion} disabled={actionBlocked || doc.pendingAnalysis} onClick={() => void send(false, suggestion)}>{suggestion}</MotionPressButton>)}</div></>}
             <div className="wi-compose-row"><button className="wi-send" type="submit" disabled={actionBlocked || doc.pendingAnalysis || !answer.trim()} aria-label="إرسال الرسالة"><svg className="wi-send-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5" pathLength="100"/></svg><ArrowUp size={20}/></button><textarea ref={composer} id="wi-answer" aria-label="رسالتك" aria-describedby={answerHelp ? 'wi-answer-count wi-answer-help' : 'wi-answer-count'} value={answer} onChange={event => changeAnswer(event.target.value)} maxLength={answerLimit} rows={openingTurn ? 4 : nextStepTurn ? 3 : 1} wrap="soft" placeholder={openingTurn && hybridEnabled ? 'اكتب بطريقتك، حتى لو كانت كم جملة…' : openingTurn ? 'أهم شيء عندي…' : 'قل لنا بطريقتك…'} autoComplete="off" spellCheck dir="rtl" lang="ar" disabled={actionBlocked || doc.pendingAnalysis}/></div>
             <div className="wi-compose-meta"><span role="status">{saveMessage}</span>
               {nextStepTurn || threadTurn ? <button type="button" disabled={actionBlocked || doc.pendingAnalysis} onClick={() => void send(true)}>{threadTurn ? 'كمّل للأسئلة' : 'تخطّي السؤال'}</button> : (!openingTurn || !hybridEnabled) &&

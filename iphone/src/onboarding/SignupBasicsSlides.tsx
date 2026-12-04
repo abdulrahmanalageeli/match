@@ -69,7 +69,10 @@ function detailSubtitle(key: DetailQuestion, gender?: string) {
     dress: 'اختياري. تقدرين تتركينه دون إجابة.', languages: woman ? 'اختاري كل لغة تتحدثينها.' : 'اختر كل لغة تتحدثها.',
     nationality: 'مدينة الأصل اختيارية.', tribal: 'اختياري. يظهر في ملفك بموافقتك.',
     marriageTimeline: 'الزواج نفسه، بعد الخطوة الرسمية. يظهر في ملفك.', meetingPreference: 'واللقاء قبل الخطوة الرسمية.',
-    polygynyPreference: woman ? 'الزواج برجل متزوج، أو التعدد لاحقًا.' : undefined,
+    // The sensitive questions say why they are asked and who sees the answer before the member decides.
+    maritalStatus: 'نسأل لنعرّفك على من يناسب وضعك. تظهر حالتك في ملفك.',
+    polygynyPreference: woman ? 'الزواج برجل متزوج، أو التعدد لاحقًا. نسأل حتى ما نعرّفك على من يختلف معك فيه. يظهر في ملفك، إلا إذا اخترتِ «أفضل مناقشته لاحقًا».'
+      : 'نسأل حتى ما نعرّفك على من يختلف معك فيه. يظهر في ملفك، إلا إذا اخترت «أفضل مناقشته لاحقًا».',
     childrenCount: `${choose} «دون أبناء» إن لم يكن لديك أبناء.`, smoking: woman ? 'اختاري ما تستخدمينه غالبًا.' : 'اختر ما تستخدمه غالبًا.',
     religiousAffiliation: 'اختياري. يظهر في ملفك بموافقتك.', prayerPractice: 'اختياري. يظهر في ملفك بموافقتك.',
     plans: woman ? 'اختياري. اختاري اللي تحبين يظهر في ملفك، وإجابات التوافق تبقى خاصة.' : 'اختياري. اختر اللي تحب يظهر في ملفك، وإجابات التوافق تبقى خاصة.',
@@ -364,7 +367,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
     ? (optionalPublication ? 'المعالجة مطلوبة للتسجيل، وعرض التفاصيل للأعضاء باختيارك.' : 'التسجيل يتطلب موافقتين منفصلتين للمعالجة والعرض.') : undefined;
   const subtitle = genderScreen ? voice?.genderSubtitle ?? 'حتى نخاطبك بصيغتك، ونعرض ملفك للطرف المناسب.'
     : relationScreen ? voice?.relationSubtitle
-    : chapter === 'identity' && visibleIndex === 3 ? voice?.statusSubtitle ?? 'نسأل لنعرّفك على من يناسب وضعك.'
+    : chapter === 'identity' && visibleIndex === 3 ? voice?.statusSubtitle ?? 'نسأل لنعرّفك على من يناسب وضعك. تظهر حالتك في ملفك.'
     : formalTiming ? `قلت للونا عن أول خطوة رسمية: «${formalTiming}». هنا الزواج نفسه، ويظهر في ملفك.`
     : detailsComplete ? 'تقدر تكمّل، أو تراجع اختياراتك وتضيف تفاصيل اختيارية.'
     : question && !showingPrivacy ? detailSubtitle(question.key,p.gender)

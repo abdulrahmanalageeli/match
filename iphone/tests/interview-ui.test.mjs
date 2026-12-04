@@ -1,4 +1,5 @@
 import test from 'node:test';
+import * as welcomeHelpers from '../src/interview/welcomeBack.ts';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -87,6 +88,7 @@ function mount(initial, intercept = () => null) {
     if (name === './opening-scenarios.json') return { default: openingScenarios };
     if (name === './privateNextStep') return nextStepHelpers;
     if (name === './opening-prompts.json') return { default: openingPrompts };
+    if (name === './welcomeBack') return welcomeHelpers;
     if (name === './PrivateMemory') {
       const exports = {};
       vm.runInNewContext(memoryCode,{exports,require});

@@ -69,3 +69,19 @@ After the original Nisfayn interview migration, apply `20261113054335_guided_int
 A fictional Saudi-Arabic member completed nine real Luna answers and an explicit final review in a protected, expiring QA deployment with memory-only storage. Earlier timeout and repeated-topic failures were preserved separately; the completed trace had no pending analyses. The final review produced 25 evidence-backed proposals, including the explicitly stated child preference on both sides. One personality interpretation remained uncertain and required deliberate member review. Provider time in the completed trace was about 4–22 seconds; these are QA observations, not a latency guarantee.
 
 A mobile-browser replay used those exact responses through the real new-profile onboarding components. It confirmed 24 answers, edited planning from B to D, explicitly accepted social energy B, and excluded marriage timing. All twelve confirmed personality answers reached the final profile payload without a second personality questionnaire. The scoring check uses the actual payload and verifies recommendation changes while incomplete preference percentages remain unavailable. Auth, SMS, and persistence were isolated: this does not claim live account creation or SMS delivery was tested. No existing member or BlindMatch data was changed.
+
+
+### 2026-12-04 the short conversation before the cards
+
+Registration clients send `threadTurns: true` with `answer` and `retry`. Older clients do not, and keep the single optional next-step question.
+
+With the flag, after the opening Luna may ask up to three follow-ups that continue what the member just said (`THREAD_LIMIT` in `api/_lib/interview.mjs`). Each is `lead ¶ question`, optional, and «كمّل للأسئلة» skips to the cards with no model call. The next-step question follows when the member has not already described a next step, then the cards.
+
+- **Reflection.** When the model returns an unresolved preference with two short quotes of the member's own words, the server composes «قلتِ «…» وقلتِ «…». أفهم منها إن الأقرب لك في «…»: «…». صح؟» with the choices «صح» and «مو بالضبط». Asked at most once. The answer is settled without a model call. «صح» makes that option a carried-forward suggestion (recomputed from the transcript on every read, `withReflectionAnswers`); the member still reviews it in the cards. «مو بالضبط» leaves the field for manual choice.
+- **Mismatch.** When a new statement contradicts a saved profile answer (fields with fixed options, excluding work and study categories), Luna asks which one stands, with the two values as choices (`profileMismatch`, `resolveMismatches`). At most two per session, settled without a model call. Until answered, the conflicting suggestion needs clarification and is not applied.
+- **Voice.** Every fixed line lives in `api/_lib/luna-voice.mjs`, for a member and for a relative in a family-managed registration (`familyRelation`).
+- **Welcome back.** A registration session reopened mid-way shows one line from `src/interview/welcomeBack.ts` until the member acts.
+
+Each follow-up turn costs one analysis and at most one independent catalog check against the member's interview quota.
+
+Checks: `tests/interview-api.test.mjs` (thread, reflection, mismatch, family voice), `tests/luna-conversation.browser.mjs` (real registration screens with a stand-in model), `tests/criteria-tradeoff.browser.mjs`. Live behaviour of the real model in this mode was not verified when this was written.

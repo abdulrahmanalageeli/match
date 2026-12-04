@@ -80,10 +80,28 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
   const [showAll, setShowAll] = useState(false);
   const keys = showAll ? applicable : remaining;
   // With nothing left to answer, one short screen confirms and offers a review.
-  const steps: (Criterion | 'extra' | 'done')[] = [...(keys.length ? keys : ['done' as const]), ...(extra ? ['extra' as const] : [])];
+  // With three or more hard requirements, one short round asks which could become a preference.
+  // No pool figures are shown: the screen only says that every hard requirement narrows suggestions.
+  const hardKeys = applicable.filter(key => value[key]?.mode === 'require');
+  const [relaxed, setRelaxed] = useState<Criterion | 'none' | null>(null);
+  const [tradeoffShown, setTradeoffShown] = useState(false);
+  const tradeoff = required && !reviewing && (tradeoffShown || hardKeys.length >= 3);
+  const steps: (Criterion | 'extra' | 'done' | 'tradeoff')[] = [...(keys.length ? keys : ['done' as const]), ...(tradeoff ? ['tradeoff' as const] : []), ...(extra ? ['extra' as const] : [])];
   const [index, setIndex] = useState(0);
   const [issue, setIssue] = useState<{ criterion: Criterion; text: string } | null>(null);
   const step = steps[Math.min(index, steps.length - 1)];
+  useEffect(() => { if (step === 'tradeoff') setTradeoffShown(true); }, [step]);
+  const tradeoffKeys = relaxed && relaxed !== 'none' && !hardKeys.includes(relaxed) ? [...hardKeys, relaxed] : hardKeys;
+  const tradeoffOrder = applicable.filter(key => tradeoffKeys.includes(key));
+  function chooseTradeoff(key: Criterion | 'none') {
+    haptic('selection');
+    // Choosing another one restores the previous choice as a hard requirement.
+    let next = { ...value };
+    if (relaxed && relaxed !== 'none' && next[relaxed]) next = { ...next, [relaxed]: { ...next[relaxed], mode: 'require' } };
+    if (key !== 'none' && key !== relaxed && next[key]) next = { ...next, [key]: { ...next[key], mode: 'prefer' } };
+    setRelaxed(key === relaxed ? null : key);
+    onChange(next);
+  }
   const container = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null), previous = useRef(index);
 
   function push(dir: 'next' | 'back', change: () => void) {
@@ -119,12 +137,12 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
 
   const reportProgress = useRef(onProgress);
   reportProgress.current = onProgress;
-  const currentIssue = step !== 'extra' && step !== 'done' ? criterionIssue(step, value, basics, required) : null;
+  const currentIssue = step !== 'extra' && step !== 'done' && step !== 'tradeoff' ? criterionIssue(step, value, basics, required) : null;
   useLayoutEffect(() => { reportProgress.current?.(index, steps.length, !currentIssue); }, [index, steps.length, currentIssue]);
 
   useImperativeHandle(ref, () => ({
     advance() {
-      if (step !== 'extra' && step !== 'done' && currentIssue) { haptic('warning'); setIssue({ criterion: step, text: currentIssue }); return true; }
+      if (step !== 'extra' && step !== 'done' && step !== 'tradeoff' && currentIssue) { haptic('warning'); setIssue({ criterion: step, text: currentIssue }); return true; }
       if (index >= steps.length - 1) return false;
       move(index + 1); return true;
     },
@@ -132,8 +150,9 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
   }));
 
 
-  const title = step === 'extra' ? extra!.title : step === 'done' ? 'معاييرك محفوظة' : criterionTitle(step, gender);
-  const note = step === 'extra' ? extra!.note : step === 'done' ? (gender === 'woman' ? 'تقدرين تكمّلين، أو تراجعين معاييرك وتعدّلينها.' : 'تقدر تكمّل، أو تراجع معاييرك وتعدّلها.') : (gender === 'woman' && criterionNotes[step] ? womanNote(criterionNotes[step]!) : criterionNotes[step]);
+  const she = gender === 'woman';
+  const title = step === 'extra' ? extra!.title : step === 'done' ? 'معاييرك محفوظة' : step === 'tradeoff' ? (she ? 'لو لازم تخلّين واحد منها مرن، أي واحد؟' : 'لو لازم تخلّي واحد منها مرن، أي واحد؟') : criterionTitle(step, gender);
+  const note = step === 'extra' ? extra!.note : step === 'tradeoff' ? (she ? 'كل شرط أساسي يضيّق ترشيحاتك. اللي تخلّينه مرن يبقى مفضّلًا عندك، وما ينحذف.' : 'كل شرط أساسي يضيّق ترشيحاتك. اللي تخلّيه مرن يبقى مفضّلًا عندك، وما ينحذف.') : step === 'done' ? (gender === 'woman' ? 'تقدرين تكمّلين، أو تراجعين معاييرك وتعدّلينها.' : 'تقدر تكمّل، أو تراجع معاييرك وتعدّلها.') : (gender === 'woman' && criterionNotes[step] ? womanNote(criterionNotes[step]!) : criterionNotes[step]);
   return <section ref={container} className="wd-signup-slides wd-criteria-steps" aria-label="معايير الشريك" data-chapter="criteria" data-question={step}>
     <div className="wd-slide-content">
       <div className="wd-slide-heading">
@@ -142,7 +161,11 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
         {note && <p className="wd-slide-kicker">{note}</p>}
       </div>
       <div className="wd-slide-body">
-        {step === 'extra' ? extra!.node : step !== 'done' && <PartnerCriteriaFields only={step} reviewing={reviewing} feedback={shownFeedback}
+        {step === 'tradeoff' && <div className="nf-marriage-fields" data-slideshow><fieldset className="nf-detail-choices wd-criteria-tradeoff"><legend className="wd-visually-hidden">اختر شرطًا واحدًا يصير تفضيلًا</legend><div role="group">
+          {tradeoffOrder.map(key => <button type="button" key={key} aria-pressed={relaxed === key} onClick={() => chooseTradeoff(key)}>{criterionLabels[key]}{relaxed === key && <small> · صار تفضيلًا</small>}</button>)}
+          <button type="button" aria-pressed={relaxed === 'none'} onClick={() => chooseTradeoff('none')}>كلها أساسية عندي</button>
+        </div></fieldset></div>}
+        {step === 'extra' ? extra!.node : step !== 'done' && step !== 'tradeoff' && <PartnerCriteriaFields only={step} reviewing={reviewing} feedback={shownFeedback}
           confirmedKeys={confirmedKeys} required={required} value={value} sensitiveAllowed={sensitiveAllowed} gender={gender} basics={basics} onBasics={onBasics} onChange={onChange}/>}
         {index === 0 && <details className="nf-intake-draft-help wd-criteria-privacy"><summary><LockKeyhole size={14} aria-hidden="true"/><span>تفضيلاتك خاصة بك</span><ChevronLeft size={14} aria-hidden="true"/></summary>
           <p>ترشيحاتك تراعي شروطك الأساسية دائمًا. إذا قلّت عن ثلاثة، قد يظهر «ترشيح قريب» يختلف في تفضيل واحد. ويمكنك تصفّح بقية الملفات واختيار الطلبات التي تناسبك.</p>

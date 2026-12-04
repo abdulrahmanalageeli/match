@@ -157,10 +157,28 @@ function realLuna({ apiKey, clientFactory, log }) {
   };
 }
 
+// Replays one recorded live session (Luna lab): each request gets the next recorded reply for the
+// same action, so the real screens show what the real Luna said. Requests the recording does not
+// cover (loads, drafts, an extra retry) get the latest snapshot.
+function replayLuna(recording) {
+  const queues = new Map();
+  for (const entry of recording.log) if (entry.raw) {
+    if (!queues.has(entry.action)) queues.set(entry.action, []);
+    queues.get(entry.action).push({ status: entry.status, json: entry.raw });
+  }
+  let latest = { status: 200, json: { document: null, revision: 0 } };
+  return async (_token, body) => {
+    const next = queues.get(body.action)?.shift();
+    if (!next) return latest.json.document ? latest : { status: 200, json: { document: null, revision: 0 } };
+    if (next.status === 200 && next.json && 'document' in next.json) latest = next;
+    return next;
+  };
+}
+
 export async function createLunaFixtureServer({ port = 5310, host = '0.0.0.0', cacheDir = 'node_modules/.vite-luna-fixture', real = false,
-  apiKey = process.env.OPENAI_API_KEY, clientFactory, log = resolve(root, '.tmp/luna-lab/exchanges') } = {}) {
+  apiKey = process.env.OPENAI_API_KEY, clientFactory, log = resolve(root, '.tmp/luna-lab/exchanges'), recording } = {}) {
   if (real && !apiKey && !clientFactory) throw Error('The real Luna needs OPENAI_API_KEY in this shell (it is used for this run only and never saved).');
-  const transport = real ? realLuna({ apiKey, clientFactory, log }) : luna();
+  const transport = recording ? replayLuna(recording) : real ? realLuna({ apiKey, clientFactory, log }) : luna();
   const body = req => new Promise((done, fail) => { let text = ''; req.on('data', chunk => { text += chunk; }); req.on('end', () => done(text)); req.on('error', fail); });
   return createServer({ root, configFile: resolve(root, 'vite.config.ts'), cacheDir: resolve(root, cacheDir), server: { host, port, strictPort: true },
     optimizeDeps: { entries: [], include: ['react', 'react-dom/client', 'react/jsx-runtime', 'lucide-react', '@capacitor/core', 'react-native-reanimated', 'react-native-worklets'] },

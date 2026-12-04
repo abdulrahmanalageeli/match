@@ -273,8 +273,8 @@ async function runChecks(){
  await checkGiftReceipt();
  if(process.argv.includes('--gift-receipt'))return;
  for(const [gender,plan,productId,expectedPrice,peer] of [
-  ['man','premium','com.blindmatch.marriage.monthly.men','149.99 SAR','سارة'],
-  ['woman','seriousness','com.blindmatch.marriage.monthly.seriousness.women','199.99 SAR','سعود']
+  ['man','premium','com.blindmatch.marriage.monthly.men','١٤٩٫٩٩ ر.س','سارة'],
+  ['woman','seriousness','com.blindmatch.marriage.monthly.seriousness.women','١٩٩٫٩٩ ر.س','سعود']
  ]){
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'ar-SA'});
   const {errors,external}=await localPage(page);

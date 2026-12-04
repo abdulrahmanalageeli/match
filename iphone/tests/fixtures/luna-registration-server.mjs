@@ -2,6 +2,7 @@
 //
 //   npm run luna:fixture              then open the printed address (also from a phone on the same Wi-Fi)
 //   npm run luna:fixture -- --port 5310
+//   OPENAI_API_KEY=… npm run luna:fixture -- --real     the real Luna (see below)
 //
 // The real registration screens, opened at Luna's chapter for a fresh synthetic member, with
 // everything external replaced locally: account, draft storage, SMS, portrait processing and Luna.
@@ -9,12 +10,18 @@
 // joins from the member's own words (quoting them), asks the next-step question once when no
 // timing is given, then opens the questions. No AI provider, Supabase project or network is used.
 //
+// With --real, Luna is the production server code (api/_lib/interview.mjs: prompts, grounding and
+// the independent choice check) calling the model with the OPENAI_API_KEY in your shell. Only her
+// database is replaced, by a temporary one in memory, and every exchange is logged to
+// .tmp/luna-lab/exchanges/<member>.jsonl. Nothing is written to Supabase.
+//
 // Page options: ?as=woman  (default man)   ?keep  (resume this tab's member instead of a fresh one)
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createServer } from 'vite';
-import { confirmProfileChoices, initialInterviewDocument } from '../../api/_lib/interview.mjs';
+import { appendFileSync, mkdirSync } from 'node:fs';
+import { confirmProfileChoices, createInterviewService, initialInterviewDocument } from '../../api/_lib/interview.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const prompts = JSON.parse(readFileSync(resolve(root, 'src/interview/opening-prompts.json'), 'utf8'));
@@ -22,8 +29,8 @@ const prompts = JSON.parse(readFileSync(resolve(root, 'src/interview/opening-pro
 const cloud = `
   const account = () => JSON.parse(sessionStorage.getItem('qa-account') || 'null');
   export const cloudSelected = true, cloudConnection = {url:location.origin,key:'local-only'}, phoneOtpEnabled = false;
-  // The access token is the synthetic member's id, so each tab talks to its own Luna.
-  export const cloud = {auth: {getSession: async () => ({data:{session:{user:{id:account()?.id},access_token:account()?.id}}})}};
+  // The access token is the synthetic member's id and gender, so each tab talks to its own Luna.
+  export const cloud = {auth: {getSession: async () => ({data:{session:{user:{id:account()?.id},access_token:account()?.id+'~'+(account()?.gender||'man')}}})}};
   export class CloudError extends Error {}
   export async function cloudSessionId() { return account()?.id; }
   export async function callRpc(name, {command, payload}, owner) {
@@ -111,8 +118,49 @@ function luna() {
   };
 }
 
-export async function createLunaFixtureServer({ port = 5310, host = '0.0.0.0', cacheDir = 'node_modules/.vite-luna-fixture' } = {}) {
-  const transport = luna();
+
+// The real Luna: production service code over a temporary in-memory database.
+function realLuna({ apiKey, clientFactory, log }) {
+  const rows = new Map(); // member id → { document, revision }
+  const memberOf = token => { try { return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub; } catch { return 'anonymous'; } };
+  const database = async (url, init) => {
+    const input = JSON.parse(init.body);
+    if (!url.includes('marriage_interview')) return new Response(null, { status: 204 }); // help/usage records
+    const member = memberOf(String(init.headers?.Authorization ?? '').replace(/^Bearer\s+/, '')) || input.member_id || 'anonymous';
+    if (url.endsWith('marriage_interview_attest')) return Response.json({ ok: true });
+    let row = rows.get(member) ?? { document: null, revision: 0 };
+    const { command, payload } = input;
+    if (['save', 'delete', 'reserve'].includes(command) && payload.expectedRevision !== row.revision) return Response.json({ code: '40001' }, { status: 409 });
+    if (command === 'start' && !row.document) row = { document: structuredClone(payload.document), revision: row.revision + 1 };
+    if (command === 'save') row = { document: structuredClone(payload.document), revision: row.revision + 1 };
+    if (command === 'delete') row = { document: null, revision: 0 };
+    rows.set(member, row);
+    if (command === 'reserve') return Response.json({ status: 'allowed', revision: row.revision });
+    return Response.json({ ...row, memberGender: genders.get(member) ?? null });
+  };
+  const genders = new Map();
+  const service = createInterviewService({ env: { OPENAI_API_KEY: apiKey, SUPABASE_SERVICE_ROLE_KEY: 'local-only' }, fetcher: database,
+    ...(clientFactory ? { clientFactory } : {}) });
+  return async (token, body, gender) => {
+    // The fixture's access token is the member id; the service reads the member from a JWT.
+    const jwt = 'local.' + Buffer.from(JSON.stringify({ sub: token })).toString('base64url') + '.local';
+    if (gender) genders.set(token, gender);
+    const startedAt = Date.now();
+    let status = 200, json;
+    try { json = await service(body, { authorization: 'Bearer ' + jwt }); }
+    catch (error) { status = error.status ?? 503; json = { error: error.message, code: error.code ?? 'unavailable' }; }
+    if (log) {
+      mkdirSync(log, { recursive: true });
+      appendFileSync(resolve(log, token + '.jsonl'), JSON.stringify({ at: new Date().toISOString(), ms: Date.now() - startedAt, request: body, status, response: json }) + '\n');
+    }
+    return { status, json };
+  };
+}
+
+export async function createLunaFixtureServer({ port = 5310, host = '0.0.0.0', cacheDir = 'node_modules/.vite-luna-fixture', real = false,
+  apiKey = process.env.OPENAI_API_KEY, clientFactory, log = resolve(root, '.tmp/luna-lab/exchanges') } = {}) {
+  if (real && !apiKey && !clientFactory) throw Error('The real Luna needs OPENAI_API_KEY in this shell (it is used for this run only and never saved).');
+  const transport = real ? realLuna({ apiKey, clientFactory, log }) : luna();
   const body = req => new Promise((done, fail) => { let text = ''; req.on('data', chunk => { text += chunk; }); req.on('end', () => done(text)); req.on('error', fail); });
   return createServer({ root, configFile: resolve(root, 'vite.config.ts'), cacheDir: resolve(root, cacheDir), server: { host, port, strictPort: true },
     optimizeDeps: { entries: [], include: ['react', 'react-dom/client', 'react/jsx-runtime', 'lucide-react', '@capacitor/core', 'react-native-reanimated', 'react-native-worklets'] },
@@ -126,8 +174,8 @@ export async function createLunaFixtureServer({ port = 5310, host = '0.0.0.0', c
       dev.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url, 'http://fixture');
         if (url.pathname === '/api/interview' && req.method === 'POST') {
-          const token = String(req.headers.authorization ?? '').replace(/^Bearer\s+/, '') || 'anonymous';
-          const { status, json } = await transport(token, JSON.parse(await body(req) || '{}'));
+          const [token, gender] = (String(req.headers.authorization ?? '').replace(/^Bearer\s+/, '') || 'anonymous').split('~');
+          const { status, json } = await transport(token, JSON.parse(await body(req) || '{}'), gender === 'woman' ? 'woman' : 'man');
           res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(json));
           return;
         }
@@ -142,11 +190,11 @@ export async function createLunaFixtureServer({ port = 5310, host = '0.0.0.0', c
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const at = process.argv.indexOf('--port');
-  const server = await createLunaFixtureServer({ port: at > 0 ? Number(process.argv[at + 1]) : 5310 });
+  const at = process.argv.indexOf('--port'), real = process.argv.includes('--real');
+  const server = await createLunaFixtureServer({ port: at > 0 ? Number(process.argv[at + 1]) : 5310, real });
   await server.listen();
   const urls = [...server.resolvedUrls.local, ...server.resolvedUrls.network];
-  console.log('\nLuna registration fixture (scripted Luna, nothing leaves this machine):');
+  console.log(real ? '\nLuna registration fixture (the real Luna; exchanges logged to .tmp/luna-lab/exchanges):' : '\nLuna registration fixture (scripted Luna, nothing leaves this machine):');
   for (const url of urls) console.log('  ' + url + '   (' + url + '?as=woman)');
   console.log('\nEach load is a fresh member at Luna\'s moon. Add ?keep to resume the same member.\n');
 }

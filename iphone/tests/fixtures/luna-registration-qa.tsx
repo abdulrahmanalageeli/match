@@ -7,6 +7,7 @@ import { demoCommunity, demoProfile } from '../../src/community/data';
 import { membershipTermsVersion } from '../../src/auth/signupReturn';
 import { GuidedApplication } from '../../src/onboarding/GuidedApplication';
 import { initialDraft, type ApplicationDraft } from '../../src/onboarding/draft';
+// The registration stores «سعودي» for both genders; only the label is feminine for women.
 // The same stylesheets, in the same order, and the same device behaviour as src/main.tsx and App.tsx.
 import '../../src/design.css';
 import '../../src/flows.css';
@@ -34,7 +35,7 @@ initializeNativeTouch();
 const params = new URLSearchParams(location.search);
 const woman = params.get('as') === 'woman';
 const person = woman
-  ? { first: 'سارة', birthDate: '1997-04-15', age: '29', nationality: 'سعودية', gender: 'woman' as const }
+  ? { first: 'سارة', birthDate: '1997-04-15', age: '29', nationality: 'سعودي', gender: 'woman' as const }
   : { first: 'خالد', birthDate: '1995-03-02', age: '31', nationality: 'سعودي', gender: 'man' as const };
 
 type Account = { id: string; email: string; agreements: Record<string, unknown> };

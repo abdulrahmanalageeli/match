@@ -13,7 +13,7 @@ const answers = { city:'الرياض', profession:'التقنية والبرمج
 
 test('public bio uses only public facts and invents no values or relationship plans', () => {
   assert.equal(generatedBio({ ...answers, city:'', profession:'' }), '');
-  assert.equal(generatedBio({ ...answers, city:'', profession:'طالب / طالبة' }), 'أدرس حاليًا.');
+  assert.equal(generatedBio({ ...answers, city:'', profession:'طالب / طالبة' }), 'أدرس حاليًا. أحب القراءة.');
   const first = generatedBio(answers), second = generatedBio(answers, 1);
   assert.notEqual(first, second);
   for (const text of [first, second]) {
@@ -21,6 +21,10 @@ test('public bio uses only public facts and invents no values or relationship pl
     assert.match(text, /التقنية والبرمجة/);
     assert.doesNotMatch(text, /زوج|أفضّل|الاحترام|الصراحة/);
   }
+  // Interests are public chips on the profile, so the draft may name them; unknown ids say nothing.
+  assert.equal(generatedBio({ ...answers, interestIds:['reading','travel','cooking','museums'] }), 'أعيش في الرياض. أعمل في مجال التقنية والبرمجة. أحب القراءة والسفر والطبخ.');
+  assert.equal(generatedBio({ ...answers, interestIds:['travel'] }, 1), 'مجالي التقنية والبرمجة. أقيم في الرياض. من اهتماماتي السفر.');
+  assert.equal(generatedBio({ ...answers, interestIds:['unknown'] }), 'أعيش في الرياض. أعمل في مجال التقنية والبرمجة.');
 });
 
 test('the writing editor offers only grounded phrases from the confirmed interview, without changing the bio', async () => {

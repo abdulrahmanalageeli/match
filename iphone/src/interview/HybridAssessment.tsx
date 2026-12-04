@@ -213,10 +213,13 @@ export function ConfirmedAnswers({ confirmed, gender, inferredPartnerIds, onEdit
   const fields = makeThemeCards(gender,historical).flatMap(group => group.cards.flatMap(assessmentFields)).filter(field => selected(field,choices));
   const inferred = new Set(inferredPartnerIds);
   const omitFromHighlights = inferredPartnerIds ? inferred : new Set(fields.filter(field => field.id.endsWith(':partner')).map(field => field.id));
+  // The partner wish comes from a topic the first two lines don't cover, so the three lines never
+  // restate one subject (and never set «لا أرغب في الإنجاب» beside «ترغب في الإنجاب»).
+  const shownTopics = ['children_plan', 'conflict_response', 'match_disagreement_style'];
   const highlights = portraitLines([
     fields.filter(field => field.id === 'preference:children_plan:self'),
     fields.filter(field => ['preference:conflict_response:self', 'preference:match_disagreement_style:self'].includes(field.id)),
-    fields.filter(field => field.id.endsWith(':partner')),
+    fields.filter(field => field.id.endsWith(':partner') && !shownTopics.some(topic => field.id === `preference:${topic}:partner`)),
   ], choices, omitFromHighlights);
   return <section className="wi-confirmed-answers" aria-label="إجاباتي المحفوظة">
     {highlights.length > 0 && <dl className="wi-receipt-highlights">

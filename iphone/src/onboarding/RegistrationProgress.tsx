@@ -27,7 +27,7 @@ export function RegistrationProgress({ stages, index, step }: {
           <span className="wd-step-line">{stages.map((stage, i) => <i key={stage.key}
             data-state={i < index ? 'done' : i === index ? 'current' : undefined}
             style={i === index ? { '--wd-fill': `${Math.round(stepShare * 100)}%` } as CSSProperties : undefined}/>)}</span>
-          <span className="wd-step-caption"><b>{stages[index].label}</b>{step.label ? <span className="wd-step-name">{step.label}</span> : step.total > 1 && <span>{arabicNumber(step.index + 1)} من {arabicNumber(step.total)}</span>}</span>
+          <span className="wd-step-caption"><b>{stages[index].label}</b>{step.label ? <span className="wd-step-name">{step.label}</span> : step.total > 1 && <span>خطوة {arabicNumber(step.index + 1)} من {arabicNumber(step.total)}</span>}</span>
         </span>
         : <span className="nf-intake-meter" aria-hidden="true">
           {stages.map((stage, i) => <i key={stage.key} data-state={i < index ? 'done' : i === index ? 'current' : undefined}/>)}

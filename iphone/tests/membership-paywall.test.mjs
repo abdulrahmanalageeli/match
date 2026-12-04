@@ -21,7 +21,8 @@ function loadScreen(file, children = {}) {
 const Frame = ({children}) => createElement('main', null, children);
 const {Membership} = loadScreen('membership/Membership.tsx', {
   '../Screens': {Frame}, '../TestingTrial': loadScreen('TestingTrial.tsx'),
-  '../membershipPricing': {membershipPriceLabel:()=>'',seriousnessPriceLabel:()=>''}
+  // The store's «SAR 55» is shown in the screen's riyal format by the real formatter.
+  '../membershipPricing': {membershipPriceLabel:()=>'',seriousnessPriceLabel:()=>'',seriousnessTileLabel:()=>'',storePriceLabel:loadScreen('membershipPricing.ts').storePriceLabel}
 });
 
 test('grant copy separates complimentary access from Apple billing and offers disclose both phases',()=>{
@@ -31,7 +32,7 @@ test('grant copy separates complimentary access from Apple billing and offers di
  const overlapping=renderToStaticMarkup(createElement(Membership,{...props,status:'paid',currentTier:'seriousness',giftUntil:props.expiry}));
  assert.match(overlapping,/يبقى اشتراكك في Apple منفصلًا عنها/);assert.match(overlapping,/إدارة الاشتراك في Apple/);
  const promo=renderToStaticMarkup(createElement(Membership,{...props,active:false,status:'expired',promotion:{id:'return',terms:'٢٩ ر.س لمدة شهر'}}));
- assert.match(promo,/٢٩ ر.س لمدة شهر/);assert.match(promo,/بعد العرض، يتجدد الاشتراك بسعر SAR 55/);assert.match(promo,/الاشتراك بعرض العودة/);
+ assert.match(promo,/٢٩ ر.س لمدة شهر/);assert.match(promo,/بعد العرض، يتجدد الاشتراك بسعر ٥٥٫٠٠ ر.س/);assert.match(promo,/الاشتراك بعرض العودة/);
 });
 
 test('trial and expired members can restore or manage Apple and see the storefront period', () => {
@@ -42,7 +43,7 @@ test('trial and expired members can restore or manage Apple and see the storefro
     const html=render({status,active:status!=='expired'});
     assert.match(html,/استعادة المشتريات/);
     assert.match(html,/إدارة الاشتراك في Apple/);
-    if(status!=='paid')assert.match(html,/SAR 55 لكل ٣ أشهر/);
+    if(status!=='paid')assert.match(html,/٥٥٫٠٠ ر.س لكل ٣ أشهر/);
   }
   const free=render({status:'free',trialEligible:true,introduction:'مجانًا لمدة أسبوع',pilotEligible:true,startPilot(){}});
   assert.match(free,/ابدأ تجربتي المجانية/);

@@ -1463,8 +1463,8 @@ test('an opening with nothing to work with is invited once more; the next step f
   const first = await send(started.revision, 'السلام عليكم');
   assert.equal(first.document.status, 'active');
   const [lead, question] = first.document.currentQuestion.text.split(' ');
-  assert.equal(question, openingPrompts.introduction, 'the introduction is asked again');
-  assert.match(lead, /خذي راحتك/);
+  assert.equal(question, 'احكي لي بكلماتك عنك وعن الزواج اللي تتمنينه، الاثنين مع بعض.', 'the introduction is invited again, in her gender');
+  assert.equal(lead, 'وعليكم السلام.', "Luna's own reply comes first");
   assert.doesNotMatch(first.document.currentQuestion.text, new RegExp(openingPrompts.nextStep), 'no next-step question yet');
   const reloaded = await h.service({ action: 'load' }, headers);
   assert.equal(reloaded.document.currentQuestion.text, first.document.currentQuestion.text, 'no scenario replaces the invitation');

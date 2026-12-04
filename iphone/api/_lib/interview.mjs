@@ -169,12 +169,11 @@ export function initialInterviewDocument(required = false) {
 function questionFrom(topic) { return topic ? { topic: topic.id, text: topic.question, suggestions: [] } : null; }
 const previousOpening = 'قبل ما نبدأ، عرّفنا عن نفسك بطريقتك في فقرة: كيف تبدو حياتك اليوم، وما الذي تبحث عنه في شريك حياتك وزواجك؟ اذكر ما يعنيه لك الزواج الجاد، وما يهمك فعلًا، ومدى استعدادك للخطوة الرسمية والتوقيت الذي يناسبك.';
 const olderIntroduction = 'وش يهمك نعرف عن حياتك اليوم وتطلعاتك للزواج؟ ممكن تذكر الصفات اللي تهمك في الطرف الآخر والتوقيت اللي يناسبك.';
-const isOpeningQuestion = text => [openingPrompts.introduction, olderIntroduction, previousOpening, 'وش أهم شيء تبحث عنه في حياتك مع شريكك؟ جملة واحدة تكفي.'].includes(text?.split('\u2029').at(-1));
 // When the first message gives Luna nothing to work with (a greeting, «ما أدري», a question back,
-// an emoji), she asks for the introduction once more instead of jumping to the next step.
-const openingAgainLead = gender => gender === 'woman'
-  ? 'خذي راحتك، ما فيه إجابة صح أو غلط. أقصد عنك أنتِ وعن الزواج اللي تتمنينه، الاثنين مع بعض.'
-  : 'خذ راحتك، ما فيه إجابة صح أو غلط. أقصد عنك أنت وعن الزواج اللي تتمناه، الاثنين مع بعض.';
+// an emoji), she asks for the introduction once more, in one short line, instead of jumping to the next step.
+const openingAgain = { woman: 'احكي لي بكلماتك عنك وعن الزواج اللي تتمنينه، الاثنين مع بعض.', man: 'احكِ لي بكلماتك عنك وعن الزواج اللي تتمناه، الاثنين مع بعض.' };
+const openingAgainLead = { woman: 'خذي راحتك، ما فيه إجابة صح أو غلط.', man: 'خذ راحتك، ما فيه إجابة صح أو غلط.' };
+const isOpeningQuestion = text => [openingPrompts.introduction, olderIntroduction, previousOpening, 'وش أهم شيء تبحث عنه في حياتك مع شريكك؟ جملة واحدة تكفي.', openingAgain.woman, openingAgain.man].includes(text?.split('\u2029').at(-1));
 const isNextStep = text => text?.split('\u2029').at(-1) === openingPrompts.nextStep;
 const nextStepQuestion = () => ({ topic: 'intent', text: openingPrompts.nextStep, suggestions: [] });
 const scenarioWordings = item => [item.text, item.clarification, ...item.priorWording];
@@ -1367,9 +1366,9 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         !analyzed.readiness.length && !analyzed.clarifications.length;
       if (hybrid && input.openingFlow && analyzed.status === 'review' && analyzed.turns.length === 1 && introduction && heardNothing &&
         !analyzed.currentQuestion?.text.includes('\u2029')) {
-        const reply = analyzed.currentQuestion && !/[؟?]/u.test(analyzed.currentQuestion.text) ? analyzed.currentQuestion.text + ' ' : '';
-        analyzed = { ...analyzed, status: 'active', currentQuestion: { topic: 'intent', suggestions: [],
-          text: `${reply}${openingAgainLead(memberGender)}\u2029${openingPrompts.introduction}` } };
+        const voice = memberGender === 'woman' ? 'woman' : 'man';
+        const reply = analyzed.currentQuestion && !/[؟?]/u.test(analyzed.currentQuestion.text) ? analyzed.currentQuestion.text : openingAgainLead[voice];
+        analyzed = { ...analyzed, status: 'active', currentQuestion: { topic: 'intent', suggestions: [], text: `${reply}\u2029${openingAgain[voice]}` } };
       }
       if (hybrid && input.openingFlow && analyzed.status === 'review' && introduction && !analyzed.currentQuestion?.text.includes('\u2029') &&
         !(input.refinementsAvailable && nextRefinement(analyzed)) &&

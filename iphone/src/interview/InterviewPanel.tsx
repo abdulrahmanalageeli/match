@@ -65,19 +65,28 @@ export const typingDuration = (text: string) => wordCount(text) * wordStep(text)
 /** The words of a message, each arriving in turn, starting after `start` milliseconds. */
 function typedWords(text: string, start = 0, step = wordStep(text)) {
   let index = 0;
-  return text.split(/(\s+)/u).map((word, key) => {
+  const words = (part: string, prefix: string) => part.split(/(\s+)/u).map((word, key) => {
     if (!word.trim()) return word;
     const delay = start + index++ * step;
-    return <span key={key} className="wi-type-word" style={{animationDelay: `${Math.round(delay)}ms`}}>{word}</span>;
+    return <span key={prefix + key} className="wi-type-word" style={{animationDelay: `${Math.round(delay)}ms`}}>{word}</span>;
   });
+  // Quoted words type in inside their highlight, like the rest of the line.
+  return text.split(/«([^«»]{1,160})»/u).map((part, key) => key % 2
+    ? <mark className="wi-quote" key={'q' + key}>{words(part, 'q' + key + ':')}</mark> : words(part, key + ':'));
 }
 
+/** The member's own words that Luna quotes back show highlighted instead of between «». */
+function highlightQuotes(text: string) {
+  const parts = text.split(/«([^«»]{1,160})»/u);
+  if (parts.length === 1) return text;
+  return parts.map((part, index) => index % 2 ? <mark className="wi-quote" key={index}>{part}</mark> : part);
+}
 function renderLunaMessage(text: string, animate = false, singleClass?: string, start = 0) {
   const paragraphs = text.split(/\u2029|\n\s*\n/);
   const step = wordStep(text);
   let offset = start;
   function contents(paragraph: string) {
-    if (!animate) return paragraph;
+    if (!animate) return highlightQuotes(paragraph);
     const words = typedWords(paragraph, offset, step);
     offset += wordCount(paragraph) * step;
     return words;

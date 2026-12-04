@@ -1585,7 +1585,7 @@ test('Luna reflects two things the member said, and «صح» pre-selects that an
     const h = harness({ memberGender: 'woman', proposals: unsure, response: transcript => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: teacher(transcript) }) });
     const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
     const reflected = await talk(h, started.revision, opening);
-    assert.match(reflected.document.currentQuestion.text, /^قلتِ «أبغى أكون قريبة من أهلي» و«يكون لنا بيتنا»، فأفهم إن الأقرب لك: [^«»]+\. صح؟$/);
+    assert.match(reflected.document.currentQuestion.text, /^قلتِ «أبغى أكون قريبة من أهلي» و «يكون لنا بيتنا»، فأفهم إن الأقرب لك: [^«»]+\. صح؟$/);
     assert.deepEqual(reflected.document.currentQuestion.suggestions, ['صح', 'مو بالضبط']);
     assert.deepEqual(reflected.carryForwardIds, [], 'nothing is pre-selected before she confirms');
     const calls = h.modelCalls.length;

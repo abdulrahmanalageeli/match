@@ -242,3 +242,10 @@ html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-chat > .wi-th
 /* Luna's welcome-back line on a resumed session: text on the page, no surface. */
 .wi-welcome-back { margin: 0 4px 10px; color: var(--wl-muted, #6f5f69); font-size: .875rem; line-height: 1.8; text-wrap: pretty; }
 .wi-dialog.wi-dialog[data-registration] .wi-welcome-back { align-self: flex-start; max-inline-size: 88%; }
+
+/* Words Luna quotes back from the member: a soft highlight in place of «». */
+.wi-dialog .wi-quote, .nf-session-fallback .wi-quote {
+  padding: .05em .12em; margin-inline: -.06em; border-radius: 5px; color: var(--wl-accent, #54152a); font-weight: inherit;
+  background: color-mix(in srgb, var(--wl-accent, #54152a) 8%, transparent);
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}

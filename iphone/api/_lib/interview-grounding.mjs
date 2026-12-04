@@ -148,6 +148,7 @@ export async function groundHybridChoices(proposals, turns, gender, verify, prev
     }
   }
   const remaining = statement ? [] : eligible.filter(p => !accepted.has(p.id));
+  const disagreed = new Set();
   if (remaining.length && verify) {
     const fields = remaining.map(p => {
       const trait = assessment().traits.find(item => item.id === p.fieldId);
@@ -163,7 +164,9 @@ export async function groundHybridChoices(proposals, turns, gender, verify, prev
       const matches = rows.filter(row => row?.id === p.id);
       if (matches.length !== 1) continue;
       const [row] = matches;
-      if (row.code !== p.values[0] || typeof row.quote !== 'string' || !row.quote.trim() || row.quote.length > 240 || row.quote.includes('[تفصيل حساس محجوب]') || genericEvidence(row.quote)) continue;
+      // The independent reader chose another option: the first reading is not offered at all.
+      if (row.code !== p.values[0]) { disagreed.add(p.id); continue; }
+      if ( typeof row.quote !== 'string' || !row.quote.trim() || row.quote.length > 240 || row.quote.includes('[تفصيل حساس محجوب]') || genericEvidence(row.quote)) continue;
       if (!turns.some(t => t.id === row.turnId && t.answer.includes(row.quote)) ||
         !p.evidence.some(e => e.turnId === row.turnId && (row.quote.includes(e.quote) || e.quote.includes(row.quote)))) continue;
       accepted.set(p.id, {...p, evidence:[{ turnId:row.turnId, quote:row.quote }]});
@@ -173,7 +176,10 @@ export async function groundHybridChoices(proposals, turns, gender, verify, prev
   return candidates.flatMap(p => {
     const grounded = accepted.get(p.id);
     if (grounded) return [{...grounded, summary:reviewedSummary(grounded)}];
-    return p.needsClarification || p.evidence.every(e => e.turnId.startsWith('context:')) ? [p] : [];
+    if (p.needsClarification || p.evidence.every(e => e.turnId.startsWith('context:'))) return [p];
+    // A reading the second reader could not confirm stays a guess: Luna shows it to the member, who
+    // confirms it with one word, and only then does it count. Nothing unconfirmed reaches the cards.
+    return guessable(p, turns) && !disagreed.has(p.id) ? [{ ...p, needsClarification: true }] : [];
   });
 }
 
@@ -225,17 +231,50 @@ export function reflectionFor(proposals, turns, gender, voice, { answeredFieldId
   }
   return null;
 }
-export const isReflection = text => /، فأفهم إن الأقرب [^:]{0,12}: .+\. صح؟$/u.test(text?.split('\u2029').at(-1) ?? '');
+// The understood list: what Luna would answer for the member, each as its card shows it.
+export const SUMMARY_OPENER = 'من كلامك، جهّزت لك هذي الإجابات:';
+const SUMMARY_LIMIT = 4;
+function guessable(p, turns) {
+  return p?.kind === 'preference' && !p.source && p.evidence.length > 0 && p.evidence.every(e => !genericEvidence(e.quote) &&
+    turns.some(t => t.id === e.turnId && !t.skipped && t.answer.includes(e.quote)));
+}
+export function summaryLine(p, gender) {
+  const field = assessment().dimensions.find(item => item.id === p.fieldId);
+  const option = field?.options.find(item => item.code === p.values[0] && !item.retired);
+  if (!field || !option || !['self', 'partner'].includes(p.side)) return null;
+  const label = optionLabel(field.id, p.side, option.code, gender, option[p.side]).replace(/[.،]+$/u, '');
+  if (/[«»\n]/u.test(label)) return null;
+  const partner = p.side === 'partner' ? (gender === 'man' ? '، في شريكتك' : '، في شريكك') : '';
+  return `• ${field.title}${partner}: ${label}`;
+}
+export function summaryFor(proposals, turns, gender, { answeredFieldIds = [], blocked = () => false } = {}) {
+  const items = [], lines = [];
+  for (const proposal of proposals) {
+    if (items.length >= SUMMARY_LIMIT || !proposal.needsClarification || answeredFieldIds.includes(proposal.id) ||
+      items.some(item => item.id === proposal.id) || !guessable(proposal, turns) || proposal.evidence.some(e => blocked(e.quote))) continue;
+    const line = summaryLine(proposal, gender);
+    if (!line || turns.some(turn => turn.question?.includes(line))) continue;
+    items.push(proposal); lines.push(line);
+  }
+  return items.length ? { proposals: items, text: `${SUMMARY_OPENER}\n${lines.join('\n')}\nصح؟` } : null;
+}
+const isSummary = text => {
+  const last = text?.split('\u2029').at(-1) ?? '';
+  return last.startsWith(SUMMARY_OPENER + '\n') && /\n• [^\n]+\nصح؟$/u.test(last);
+};
+export const isReflection = text => isSummary(text) || /، فأفهم إن الأقرب [^:]{0,12}: .+\. صح؟$/u.test(text?.split('\u2029').at(-1) ?? '');
 // The member's «صح» to a reflection is in the transcript, so its effect is recomputed on every read:
 // the reflected option becomes a suggestion the member reviews in the cards like any other.
 export function withReflectionAnswers(proposals, turns, gender) {
   const answered = turns.filter(turn => isReflection(turn.question) && !turn.skipped);
   if (!answered.length) return proposals;
   return proposals.flatMap(proposal => {
-    const parts = proposal.needsClarification ? reflectionParts(proposal, turns, gender) : null;
-    if (!parts) return [proposal];
-    const texts = allVoices.map(voice => voice.reflect(parts));
-    const turn = answered.find(item => texts.includes(item.question.split('\u2029').at(-1)));
+    if (!proposal.needsClarification) return [proposal];
+    const parts = reflectionParts(proposal, turns, gender);
+    const texts = parts ? allVoices.map(voice => voice.reflect(parts)) : [];
+    const line = summaryLine(proposal, gender);
+    const turn = answered.find(item => texts.includes(item.question.split('\u2029').at(-1)))
+      ?? (line && guessable(proposal, turns) ? answered.find(item => isSummary(item.question) && item.question.split('\u2029').at(-1).split('\n').includes(line)) : null);
     if (!turn) return [proposal];
     if (saysNo(turn.answer)) return [];
     if (!saysYes(turn.answer)) return [proposal];

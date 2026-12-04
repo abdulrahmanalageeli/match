@@ -93,7 +93,23 @@ function renderLunaMessage(text: string, animate = false, singleClass?: string, 
     return words;
   }
   if (paragraphs.length !== 2) return <p className={singleClass}>{contents(text)}</p>;
+  const prepared = preparedAnswers(paragraphs[1]);
+  if (prepared) return <><p className="wi-reflection">{contents(paragraphs[0])}</p>
+    <div className="wi-prepared">
+      <p>{contents(prepared.opener)}</p>
+      <dl>{prepared.rows.map(row => <div key={row.title}><dt>{contents(row.title)}</dt><dd>{contents(row.answer)}</dd></div>)}</dl>
+      <p className="wi-next-question">{contents(prepared.ask)}</p>
+    </div></>;
   return <><p className="wi-reflection">{contents(paragraphs[0])}</p><p className="wi-next-question">{contents(paragraphs[1])}</p></>;
+}
+/** Answers Luna prepared from what the member said: one row each, the card's title over the answer it would get. */
+export function preparedAnswers(text: string) {
+  const lines = text.split('\n');
+  if (lines.length < 3 || !lines[0].endsWith(':') || !lines.slice(1, -1).every(line => line.startsWith('• ') && line.includes(': '))) return null;
+  return { opener: lines[0], ask: lines.at(-1) ?? '', rows: lines.slice(1, -1).map(line => {
+    const body = line.slice(2), split = body.indexOf(': ');
+    return { title: body.slice(0, split), answer: body.slice(split + 2) };
+  }) };
 }
 
 function OpeningExample({ nextStep = false, knowsDayToDay = false }: { nextStep?: boolean; knowsDayToDay?: boolean }) {

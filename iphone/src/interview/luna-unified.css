@@ -45,6 +45,14 @@
   background: linear-gradient(160deg, #6b1f3b 0%, #521529 100%); color: #fff; font-size: 1rem; line-height: 1.7;
   box-shadow: 0 8px 18px -14px #43101f;
 }
+/* Answers she prepared from the member's words: each card's title, quiet, over the answer it would get. */
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-prepared > p { margin: 0; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-prepared dl { margin: 10px 0 12px; padding: 0; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-prepared dl > div { padding-block: 9px; border-block-start: 1px solid #eee4e8; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-prepared dl > div:last-child { border-block-end: 1px solid #eee4e8; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-prepared dt { color: var(--l-sub); font-size: .8125rem; font-weight: 600; line-height: 1.5; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-prepared dd { margin: 2px 0 0; color: var(--l-ink); font-size: 1.0625rem; font-weight: 600; line-height: 1.55; }
+.wi-dialog.wi-dialog[data-registration] .wi-chat .wi-prepared .wi-next-question { margin: 0; }
 /* Her note about what happens next is a quiet aside under her words. */
 .wi-dialog.wi-dialog[data-registration] .wi-chat .wi-prompt-benefit { margin: 10px 0 0; color: var(--l-sub); font-size: .8125rem; line-height: 1.6; }
 /* The optional next-step question: a section title in her voice, not a second headline style. */

@@ -16,7 +16,8 @@ const model = () => ({ chat: { completions: { create: async request => {
     statements: [], answerDisposition: 'answered', followUp: false, questionTopic: 'family', questionFields: [], quickReplies: [],
     question: turn === 1 ? 'وش اللي يخلّي قرب أهلك مهم لك؟' : '',
     invalidatedProposals: [], invalidatedProfileProposals: [], readiness: [], clarifications: [],
-    proposals: [{ kind: 'preference', fieldId: 'housing_arrangement', side: 'self', values: ['A'], summary: 'سكن', needsClarification: true,
+    // Understood after the second message, so the first one is followed by her thread.
+    proposals: turn === 1 ? [] : [{ kind: 'preference', fieldId: 'housing_arrangement', side: 'self', values: ['A'], summary: 'سكن', needsClarification: true,
       evidence: [{ turnId: first.id, quote: 'أبغى أكون قريبة من أهلي' }, { turnId: first.id, quote: 'يكون لنا بيتنا' }] }],
     profileProposals: [{ fieldId: 'profession', values: ['التعليم والتدريب'], mode: null, exclude: false, summary: 'معلمة', evidence: [{ turnId: first.id, quote: 'معلمة' }], needsClarification: false }] };
   return { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(body) } }] };

@@ -1554,7 +1554,7 @@ test('the short conversation follows the member\'s thread, stops after three fol
   let state = await talk(h, started.revision, 'أنا معلمة وأبغى أكون قريبة من أهلي.');
   assert.equal(state.document.status, 'active');
   assert.deepEqual(state.document.currentQuestion.text.split(' '), ['قرب أهلك مهم لك.', questions[0]]);
-  assert.match(h.modelCalls.at(-1).request.messages[0].content, /هدفك فيها أن تفهمي الشخص/);
+  assert.match(h.modelCalls.at(-1).request.messages[0].content, /هدفك أن يحس الشخص إنك فهمتيه/);
   state = await talk(h, state.revision, 'لأني البنت الوحيدة وأمي تعتمد علي.');
   assert.equal(state.document.currentQuestion.text.split(' ')[1], questions[1], 'her thread continues');
   assert.match(state.document.currentQuestion.text.split(' ')[0], /^(?:تمام|طيب|وصلت)\.$/, 'a lead she already said is not repeated');
@@ -1585,7 +1585,8 @@ test('Luna reflects two things the member said, and «صح» pre-selects that an
     const h = harness({ memberGender: 'woman', proposals: unsure, response: transcript => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: teacher(transcript) }) });
     const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
     const reflected = await talk(h, started.revision, opening);
-    assert.match(reflected.document.currentQuestion.text, /^قلتِ «أبغى أكون قريبة من أهلي» و «يكون لنا بيتنا»، فأفهم إن الأقرب لك: [^«»]+\. صح؟$/);
+    // Luna's own words about the answer come first, then what she understood.
+    assert.match(reflected.document.currentQuestion.text.split('\u2029').at(-1), /^قلتِ «أبغى أكون قريبة من أهلي» و «يكون لنا بيتنا»، فأفهم إن الأقرب لك: [^«»]+\. صح؟$/);
     assert.deepEqual(reflected.document.currentQuestion.suggestions, ['صح', 'مو بالضبط']);
     assert.deepEqual(reflected.carryForwardIds, [], 'nothing is pre-selected before she confirms');
     const calls = h.modelCalls.length;
@@ -1595,6 +1596,48 @@ test('Luna reflects two things the member said, and «صح» pre-selects that an
     assert.deepEqual(next.carryForwardIds, kept ? ['preference:housing_arrangement:self'] : []);
     assert.equal(next.document.proposals.some(item => item.id === 'preference:housing_arrangement:self'), kept);
   }
+});
+
+test('what Luna understood but could not verify is offered back as answers she prepared; «صح» files them, a different reading is never offered', async () => {
+  const opening = 'أنا طبيبة، ما راح أوقف شغلي عشان أي أحد، وأحلم ببيت مليان عيال.';
+  const read = transcript => [
+    { kind: 'preference', fieldId: 'wife_work', side: 'self', values: ['A'], summary: 'عمل', needsClarification: false, evidence: [{ turnId: transcript[0].id, quote: 'ما راح أوقف شغلي عشان أي أحد' }] },
+    { kind: 'preference', fieldId: 'children_plan', side: 'self', values: ['A'], summary: 'أطفال', needsClarification: false, evidence: [{ turnId: transcript[0].id, quote: 'أحلم ببيت مليان عيال' }] },
+    { kind: 'preference', fieldId: 'housing_arrangement', side: 'self', values: ['A'], summary: 'سكن', needsClarification: false, evidence: [{ turnId: transcript[0].id, quote: 'أنا طبيبة' }] }];
+  // The second reader agrees with nothing and reads housing differently.
+  const checker = data => [{ id: 'preference:housing_arrangement:self', code: 'D', turnId: data.turns[0].id, quote: 'أنا طبيبة' }];
+  for (const [answer, kept] of [['إيه بالضبط', true], ['مو بالضبط', false]]) {
+    const h = harness({ memberGender: 'woman', proposals: read, checkChoices: checker, checkFingerprint: true,
+      response: transcript => ({ reply: 'شغلك مهم لك، وتحلمين ببيت مليان عيال.', replyEvidence: 'شغلي', questionTopic: 'family', questionFields: [], question: 'وش أكثر شي يهمك في شريكك؟', profileProposals: [] }) });
+    const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+    const offered = await talk(h, started.revision, opening);
+    const [lead, list] = offered.document.currentQuestion.text.split(' ');
+    assert.equal(lead, 'شغلك مهم لك، وتحلمين ببيت مليان عيال.');
+    assert.match(list, /^من كلامك، جهّزت لك هذي الإجابات:\n/);
+    assert.match(list, /• عمل الزوجة وطموحها: أرغب في العمل بعد الزواج/);
+    assert.match(list, /• الأطفال: أرغب في الإنجاب/);
+    assert.doesNotMatch(list, /السكن/, 'a reading the second reader disagreed with is not offered');
+    assert.deepEqual(offered.document.currentQuestion.suggestions, ['صح', 'مو بالضبط']);
+    assert.deepEqual(offered.carryForwardIds, [], 'nothing is filed before she agrees');
+    const calls = h.modelCalls.length;
+    const settled = await talk(h, offered.revision, answer);
+    assert.equal(h.modelCalls.length, calls, 'no model call');
+    assert.deepEqual(settled.carryForwardIds.sort(), kept ? ['preference:children_plan:self', 'preference:wife_work:self'] : []);
+    const confirmed = await h.service({ action: 'structuredConfirm', revision: settled.revision, choices: structuredChoices() }, headers);
+    assert.equal(confirmed.document.status, 'confirmed');
+  }
+});
+
+test('a relative\'s full description is not answered with «tell me about yourself», and a stated first step is understood', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: () => ({ reply: '', replyEvidence: '', questionTopic: 'family', questionFields: [], question: 'تفضّل يكون قريب من عمرها، ولا ما يفرق معها؟', profileProposals: [] }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true, familyRelation: 'sister' }, headers);
+  const state = await talk(h, started.revision, 'أختي نورة طيبة مرة وتحب الأطفال وتحب السفر مع أهلها', { familyRelation: 'sister' });
+  assert.match(state.document.currentQuestion.text, /قريب من عمرها/);
+  const own = harness({ memberGender: 'woman', proposals: () => [], response: () => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: teacher([{ id: 'x' }]).map(() => null).filter(Boolean) }) });
+  const begun = await own.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const told = await talk(own, begun.revision, 'أنا ممرضة، أبي الزواج خلال سنة، وأول خطوة يكلم أخوي.');
+  assert.ok(told.document.statements.some(note => note.topic === 'nextStep' && note.quote.includes('يكلم أخوي')));
+  assert.ok(!openingPrompts.nextStepVariants.woman.includes(told.document.currentQuestion?.text.split(' ').at(-1)), 'the first step she named is not asked again');
 });
 
 test('a statement that contradicts a saved answer is asked about, and the choice settles it without a model call', async () => {

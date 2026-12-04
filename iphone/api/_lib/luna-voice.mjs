@@ -99,5 +99,7 @@ const acknowledgements = ['تمام.', 'طيب.', 'وصلت.'];
 export const acknowledgement = seed => pick(acknowledgements, seed);
 export const REFLECTION_CHOICES = ['صح', 'مو بالضبط'];
 const plain = text => String(text ?? '').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/gu, '').replace(/[أإآ]/gu, 'ا').replace(/[^\p{L}\p{N}\s]/gu, '').trim().toLowerCase();
-export const saysYes = text => /^(?:صح|صحيح|ايه|اي|ايوه|نعم|بالضبط|تمام|اكيد|yes)$/u.test(plain(text));
+// One to three agreeing words: «صح», «إيه بالضبط», «إيوه صح», «yes exactly».
+const yesWord = '(?:صح|صحيح|ايه|اي|ايوه|ايوا|اوكي|نعم|بالضبط|تمام|اكيد|كذا|هذا|قصدي|yes|yeah|yep|exactly|right|correct)';
+export const saysYes = text => new RegExp(`^${yesWord}(?:\\s+${yesWord}){0,2}$`, 'u').test(plain(text)) && !/^(?:هذا|قصدي|كذا)$/u.test(plain(text));
 export const saysNo = text => /^(?:مو بالضبط|لا|مو صح|غلط|مش صح|no)$/u.test(plain(text));

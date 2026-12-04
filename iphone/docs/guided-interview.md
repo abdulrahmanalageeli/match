@@ -128,3 +128,11 @@ Measured on 50 live conversations: Luna understood people but filled few cards (
 - **Measured.** Eight rounds of the same 50 live cases: 0 errors in the final rounds, every case confirmed,
   no open «وش يعني لك» questions, probes or hobby questions, 0 silent endings (27 before), cards filled from
   the conversation 11–20 per round (6 before).
+- **Profile details from her words.** `profilePhrases` (interview-grounding) files plain statements the model
+  left unfiled: «عمري ٢٦ وأبي أكبر مني بثلاث لخمس» → age 29–31, «عمره من ٢٨ لين ٣٥», «مو أكبر من ٤٠»,
+  «غير مدخن» / «ما يدخن» (require when «أهم شي/شرط/لازم/كلها مهمة»), «ما أبي مطلق» (excluded), «ما أبي أحد عنده
+  عيال», «أنا ما أدخن», and height «(طوله) فوق ١٨٠» → 180–230 (never 181; the latest correction wins, also when
+  it comes after the next-step question). In family mode the speaker's own age and smoking are never used.
+- **Faith is never guessed.** `faith_routine` is offered only when the second reader confirmed it.
+- **Measured (profile set, 50 new cases).** Expected profile details filled: 38/54 before, 50/54 and 46/54 after
+  (model variance); 0 invented values (no number from «طويل», no faith or tribe inferred), 0 errors.

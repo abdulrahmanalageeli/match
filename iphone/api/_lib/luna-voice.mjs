@@ -30,6 +30,7 @@ export function lunaVoice({ gender, familyRelation = null, seed = '' }) {
       again: she ? 'احكي لي بكلماتك عنك وعن الزواج اللي تتمنينه، الاثنين مع بعض.' : 'احكِ لي بكلماتك عنك وعن الزواج اللي تتمناه، الاثنين مع بعض.',
       againLead: she ? 'خذي راحتك، ما فيه إجابة صح أو غلط.' : 'خذ راحتك، ما فيه إجابة صح أو غلط.',
       nextStep: pick(variants[she ? 'woman' : 'man'], seed),
+      filed: count => she ? `من كلامك جهّزت لك ${answers(count)}، تلقينها جاهزة في الأسئلة وتقدرين تعدّلينها.` : `من كلامك جهّزت لك ${answers(count)}، تلقاها جاهزة في الأسئلة وتقدر تعدّلها.`,
       meaning: she
         ? 'أقصد أول خطوة عملية تشوفينها لو لقيتِ الشخص المناسب، مثل إنك تعرّفين أهلك عليه، أو لقاء بحضور الأهل، أو يتقدّم رسميًا.'
         : 'أقصد أول خطوة عملية تشوفها لو لقيت الشخص المناسب، مثل إنك تكلّم أهلك، أو لقاء بحضور الأهل، أو تتقدّم رسميًا.',
@@ -62,6 +63,7 @@ export function lunaVoice({ gender, familyRelation = null, seed = '' }) {
       : `${tell} لي عنه: حياته اليوم، والزواج اللي يتمناه، واللي يهمّه في شريكة حياته.`,
     again: she ? `${tell} لي بكلماتك عنها وعن الزواج اللي تتمناه.` : `${tell} لي بكلماتك عنه وعن الزواج اللي يتمناه.`,
     againLead: speakerShe ? 'خذي راحتك، ما فيه إجابة صح أو غلط.' : 'خذ راحتك، ما فيه إجابة صح أو غلط.',
+    filed: count => speakerShe ? `من كلامك جهّزت ${answers(count)}، تلقينها جاهزة في الأسئلة وتقدرين تعدّلينها.` : `من كلامك جهّزت ${answers(count)}، تلقاها جاهزة في الأسئلة وتقدر تعدّلها.`,
     nextStep: pick(variants[she ? 'familyWoman' : 'familyMan'], seed),
     meaning: she
       ? 'أقصد أول خطوة عملية تتمناها لو لقت الشخص المناسب، مثل تعريف أهلها عليه، أو لقاء بحضور الأهل، أو يتقدّم رسميًا.'
@@ -93,6 +95,13 @@ const forRelative = new RegExp(`(?:أسجل|اسجل|أسجّل|أعبي|اعب�
 export const writesForRelative = text => typeof text === 'string' && forRelative.test(text);
 
 // Every voice Luna can speak in, so a saved line is recognised whoever it was written for.
+// «إجابتين», «٣ إجابات», «١١ إجابة»: Arabic counting with Arabic digits.
+function answers(count) {
+  const digits = n => String(n).replace(/\d/gu, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  if (count === 1) return 'إجابة';
+  if (count === 2) return 'إجابتين';
+  return `${digits(count)} ${count <= 10 ? 'إجابات' : 'إجابة'}`;
+}
 export const allVoices = [false, true].flatMap(she => [null, ...familyRelations].map(relation => lunaVoice({ gender: she ? 'woman' : 'man', familyRelation: relation })));
 // A short lead when Luna has nothing specific to say back before a follow-up question.
 const acknowledgements = ['تمام.', 'طيب.', 'وصلت.'];

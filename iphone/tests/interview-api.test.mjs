@@ -1639,6 +1639,37 @@ test('common phrasings the model left unfiled are offered as prepared answers, n
   assert.deepEqual(offered.carryForwardIds, []);
 });
 
+test('after comforting a feelings-only opener, Luna invites the member in instead of asking for a next step', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: 'طبيعي تحسين بخوف شوي، خذي راحتك.', replyEvidence: 'بخوف شوي',
+    questionTopic: '', questionFields: [], question: '', profileProposals: [],
+    statements: [{ subject: 'self', topic: 'other', turnId: transcript[0].id, quote: 'وأحس بخوف شوي', replacesQuote: null }] }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const state = await talk(h, started.revision, 'أول مرة أسجل في شي زي كذا وأحس بخوف شوي.');
+  const [lead, invite] = state.document.currentQuestion.text.split(' ');
+  assert.equal(lead, 'طبيعي تحسين بخوف شوي، خذي راحتك.');
+  assert.equal(invite, lunaVoice({ gender: 'woman' }).again);
+});
+
+test('a member who says everything at once hears how many answers Luna already prepared', async () => {
+  const two = transcript => [...teacher(transcript), { fieldId: 'city', values: ['الرياض'], mode: null, exclude: false, summary: 'الرياض',
+    evidence: [{ turnId: transcript[0].id, quote: 'في الرياض' }], needsClarification: false }];
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: 'معلمة في الرياض، وواضحة في خطوتك الجاية.', replyEvidence: 'معلمة',
+    questionTopic: '', questionFields: [], question: '', profileProposals: two(transcript) }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const state = await talk(h, started.revision, 'أنا معلمة في الرياض، وأول خطوة يكلم أخوي.', { profileContext: [] });
+  assert.equal(state.document.status, 'review');
+  assert.equal(state.document.currentQuestion.text, 'معلمة في الرياض، وواضحة في خطوتك الجاية. من كلامك جهّزت لك إجابتين، تلقينها جاهزة في الأسئلة وتقدرين تعدّلينها.');
+});
+
+test('a timeline filed for the profile is offered for the matching card too', async () => {
+  const timeline = transcript => [{ fieldId: 'marriageBasics.marriageTimeline', values: ['six_to_twelve_months'], mode: null, exclude: false, summary: 'التوقيت',
+    evidence: [{ turnId: transcript[0].id, quote: 'الزواج في الصيف الجاي' }], needsClarification: false }];
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: timeline(transcript) }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const offered = await talk(h, started.revision, 'خطبتي بعد رمضان، والزواج في الصيف الجاي.');
+  assert.match(offered.document.currentQuestion.text, /• موعد الخطوة الرسمية: بعد ستة أشهر إلى سنة/);
+});
+
 test('a relative\'s full description is not answered with «tell me about yourself», and a stated first step is understood', async () => {
   const h = harness({ memberGender: 'woman', proposals: () => [], response: () => ({ reply: '', replyEvidence: '', questionTopic: 'family', questionFields: [], question: 'تفضّل يكون قريب من عمرها، ولا ما يفرق معها؟', profileProposals: [] }) });
   const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true, familyRelation: 'sister' }, headers);

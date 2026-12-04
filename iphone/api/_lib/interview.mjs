@@ -186,7 +186,7 @@ export function cleanLead(lead, previous, memberText = '') {
   if (text && !/[.!؟?]$/u.test(text)) text += '.';
   return text;
 }
-const invites = /(?:تكتب|اكتب|احك|احكي|عرّف|عرف(?:ي|ني)|خذي راحتك|خذ راحتك|نبذة)/u;
+const invites = /(?:تكتب|اكتب|احك|احكي|عرّف|عرف(?:ي|ني)|نبذة)/u;
 // A lead that shares most of its words with what Luna said just before is a repeat.
 export function repeats(lead, previous) {
   const words = text => new Set(String(text ?? '').split('\u2029')[0].replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/u).filter(word => word.length > 2));
@@ -1531,7 +1531,7 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         const retainedChecks = isNextStep(latest?.question) || (threads && isConversationTurn(latest)) ? document.proposals :
           answeringOptional ? document.proposals.filter(p => !inClarifiedTopic.has(p.id)) : [];
         // In the short conversation, common phrasings the model left unfiled become guesses she confirms.
-        if (threads && isConversationOrOpening(latest)) analyzed.proposals = phraseGuesses(analyzed.proposals, turns, memberGender, input.answeredFieldIds ?? []);
+        if (threads && isConversationOrOpening(latest)) analyzed.proposals = phraseGuesses(analyzed.proposals, turns, memberGender, input.answeredFieldIds ?? [], analyzed.profileProposals ?? []);
         analyzed.proposals = await groundHybridChoices(analyzed.proposals, turns, memberGender, async data => {
           try {
             // Leave time for the existing save and attestation before the client deadline.
@@ -1557,7 +1557,9 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       const introduction = threads ? analyzed.turns.every(turn => isOpeningTurn(turn) || isConversationTurn(turn))
         : analyzed.turns.length <= 2 && analyzed.turns.every(turn => isOpeningQuestion(turn.question));
       const introductionIds = new Set(introduction ? analyzed.turns.map(turn => turn.id) : []);
-      const heardNothing = !analyzed.proposals.length && !(analyzed.profileProposals ?? []).length && !(analyzed.statements ?? []).length &&
+      // In the conversation, a feeling or a general remark about herself is not yet something to build on.
+      const telling = (analyzed.statements ?? []).filter(note => !threads || !['description', 'other', 'seriousness'].includes(note.topic));
+      const heardNothing = !analyzed.proposals.length && !(analyzed.profileProposals ?? []).length && !telling.length &&
         !analyzed.readiness.length && !analyzed.clarifications.length;
       // Nothing to file: a short or questioning message, or a longer one about feelings with no follow-up to ask.
       // Luna answers it (her own first sentence), then invites the member to tell her about themselves.
@@ -1623,6 +1625,17 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         const lead = raw && !/[؟?]/u.test(raw) ? cleanLead(raw, document.currentQuestion?.text, input.answer) : '';
         question.text = `${lead || ACKNOWLEDGED}\u2029${question.text}`;
         analyzed = { ...analyzed, status: 'active', currentQuestion: question };
+      }
+      // Going to the cards after the conversation: say how much she already prepared, in one line.
+      if (threads && analyzed.status === 'review' && introduction) {
+        const filed = analyzed.proposals.filter(p => eligibleCarryForward(p, analyzed.turns)).length +
+          (analyzed.profileProposals ?? []).filter(item => !item.needsClarification).length;
+        const said = analyzed.currentQuestion?.text ?? '';
+        if (filed >= 2 && !/جهّزت/u.test(said)) {
+          const lead = said && !/[؟?]/u.test(said) && !/^(?:تمام|طيب|وصلت)\.$/u.test(said) ? said.split('\u2029')[0] : '';
+          analyzed = { ...analyzed, currentQuestion: { topic: analyzed.turns.at(-1).topic, suggestions: [],
+            text: lead ? `${lead}\u2029${voiceOf(analyzed).filed(filed)}` : voiceOf(analyzed).filed(filed) } };
+        }
       }
       // A bare «تمام.» before the cards reads as cut off; say where the conversation goes.
       if (threads && analyzed.status === 'review' && /^(?:تمام|طيب|وصلت)\.$/u.test(analyzed.currentQuestion?.text ?? '')) {

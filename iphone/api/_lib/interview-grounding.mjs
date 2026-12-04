@@ -246,8 +246,16 @@ const phrases = [
   { fieldId: 'marriage_timeline', side: 'self', code: 'F', pattern: /(?:حسب|متي\s+ما\s+جا[ءا]?)\s+النصيب|المهم\s+الشخص\s+المناسب/u },
 ];
 const negated = /(?:^|\s)(?<!متي\s)و?(?:ما|لا|مو|مب|ماني|مش|ليس)\s+/u;
-export function phraseGuesses(proposals, turns, gender, answeredFieldIds = []) {
+// A timeline she gave for her profile is the same answer as the timeline card: offered, not assumed.
+const timelineCodes = { within_3_months: 'A', three_to_six_months: 'A', six_to_twelve_months: 'B', over_a_year: 'C', when_ready: 'F' };
+export function phraseGuesses(proposals, turns, gender, answeredFieldIds = [], profileProposals = []) {
   const added = [];
+  const timeline = profileProposals.find(item => item.fieldId === 'marriageBasics.marriageTimeline' && !item.needsClarification);
+  const timelineCode = timelineCodes[timeline?.values?.[0]];
+  const timelineQuote = timeline?.evidence?.find(item => turns.some(turn => turn.id === item.turnId && turn.answer?.includes(item.quote)));
+  if (timelineCode && timelineQuote && !answeredFieldIds.includes('preference:marriage_timeline:self') && !proposals.some(p => p.id === 'preference:marriage_timeline:self'))
+    added.push({ id: 'preference:marriage_timeline:self', kind: 'preference', fieldId: 'marriage_timeline', side: 'self', values: [timelineCode],
+      summary: 'موعد الخطوة الرسمية', evidence: [{ turnId: timelineQuote.turnId, quote: timelineQuote.quote }], needsClarification: true });
   for (const turn of turns) {
     if (turn.skipped || typeof turn.answer !== 'string') continue;
     // Clause by clause, so a negation in one sentence never decides another.

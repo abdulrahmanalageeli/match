@@ -113,3 +113,8 @@ Measured on 50 live conversations: Luna understood people but filled few cards (
   with the generic opening.
 - **App.** `InterviewPanel.tsx` renders the prepared answers as quiet title rows over the answer
   (`.wi-prepared` in `luna-unified.css`).
+- **Closing line.** When the conversation ends and two or more answers are already prepared (carried cards
+  plus confirmed profile details), Luna says so before the cards: «من كلامك جهّزت لك ٣ إجابات، تلقينها جاهزة
+  في الأسئلة وتقدرين تعدّلينها.» A timeline filed for the profile is also offered for the timeline card.
+- **Feelings-only openers.** Statements that are only a feeling or a general remark do not count as
+  something to build on: after one warm line Luna invites the member to tell her about themselves.

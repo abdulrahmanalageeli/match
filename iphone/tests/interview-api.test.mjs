@@ -1455,3 +1455,19 @@ test('Luna never says a member\'s health back to them', async () => {
   const reply = await send(h, started.revision, 'عندي سكري بس متعايش معه طبيعي.');
   assert.doesNotMatch(reply.document.currentQuestion?.text ?? '', /السكري/);
 });
+
+test('an opening with nothing to work with is invited once more; the next step follows the second message', async () => {
+  const h = harness({ proposals: () => [], response: () => ({ reply: 'وعليكم السلام.', replyEvidence: 'السلام عليكم', questionTopic: '', question: '' }), memberGender: 'woman' });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const send = async (revision, text) => h.service({ action: 'answer', revision, requestId: randomUUID(), answer: text, skip: false, hybrid: true, cardsAfterReply: true, openingFlow: true }, headers);
+  const first = await send(started.revision, 'السلام عليكم');
+  assert.equal(first.document.status, 'active');
+  const [lead, question] = first.document.currentQuestion.text.split(' ');
+  assert.equal(question, openingPrompts.introduction, 'the introduction is asked again');
+  assert.match(lead, /خذي راحتك/);
+  assert.doesNotMatch(first.document.currentQuestion.text, new RegExp(openingPrompts.nextStep), 'no next-step question yet');
+  const reloaded = await h.service({ action: 'load' }, headers);
+  assert.equal(reloaded.document.currentQuestion.text, first.document.currentQuestion.text, 'no scenario replaces the invitation');
+  const second = await send(first.revision, 'ما عندي شي أقوله الحين');
+  assert.equal(second.document.currentQuestion?.text.split(' ').at(-1), openingPrompts.nextStep, 'invited only once: the next step follows');
+});

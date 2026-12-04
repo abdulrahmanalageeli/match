@@ -1151,7 +1151,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                   <ChoiceSelect id="nf-mahr-range" searchable={false} label="نطاق المهر" value={p.marriageBasics?.mahrRange ?? ''} placeholder="اختياري" allowClear
                     options={Object.entries(mahrRanges).map(([value,label]) => ({ value, label }))}
                     onChange={value => update({ marriageBasics: { ...p.marriageBasics, mahrRange: value ? value as keyof typeof mahrRanges : undefined } })}/>
-                  {!editing && <p className="nf-intake-note" data-why="mahr">اختياري. نسأل ليكون التوقّع واضحًا من البداية. إذا اخترتِ نطاقًا يظهر في ملفك، وإذا تركتيه ما يظهر شيء.</p>}
+                  {!editing && <p className="nf-intake-note" data-why="mahr">{p.gender === 'woman' ? 'نسأل ليكون التوقّع واضحًا، ويظهر فقط إذا اخترتِ نطاقًا.' : 'نسأل ليكون التوقّع واضحًا، ويظهر فقط إذا اخترت نطاقًا.'}</p>}
                   </SavedPreference>
                 )}
                 <SavedPreference saved={!editing && !draft.returnToReview && !!p.familyPreference.trim()} summary={`وقت إشراك الأهل: ${p.familyPreference}`}>

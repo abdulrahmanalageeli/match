@@ -150,3 +150,9 @@
   .nf-intake.nf-intake--new .nf-intake-title h1 { font-size: 1.5rem; }
   .nf-intake.nf-intake--new[data-assessment] .nf-intake-title h1 { font-size: 1.2rem; }
 }
+
+/* Short screens: the dowry why-line keeps closer to its own field (14px above, 20px below)
+   so the preferences step fits above the Continue bar on 375×667. */
+@media (max-height: 700px) {
+  .phone-app .nf-intake.nf-intake--new[data-chapter="preferences"] .nf-intake-note[data-why="mahr"] { margin-bottom: 6px; }
+}

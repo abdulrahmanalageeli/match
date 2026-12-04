@@ -444,12 +444,13 @@ export function describeFit(first: PairProfile, second: PairProfile) {
   if ((first.assessmentVersion === assessmentVersion && 'strictConflict' in forward && forward.strictConflict) ||
       (second.assessmentVersion === assessmentVersion && 'strictConflict' in reverse && reverse.strictConflict)) practicalConcerns.push('strict_requirement');
   const reciprocal = Math.sqrt(forward.score * reverse.score) * (current ? 1 : Math.min(practicalPenalty, forward.penalty, reverse.penalty));
-  const provisional = covered < 5 || coveredCategories.size < 3 || !locationKnown || forward.criteria.missing + reverse.criteria.missing > 0;
+  // Current assessments score preferred details on what is known; an unknown detail no longer hides the percentage.
+  const criteriaGap = !current && forward.criteria.missing + reverse.criteria.missing > 0;
+  const provisional = covered < 5 || coveredCategories.size < 3 || !locationKnown || criteriaGap;
   const band: MatchFit["band"] = provisional ? "insufficient" : reciprocal >= 0.75 ? "strong" : reciprocal >= 0.45 ? "mixed" : "explore";
   const version = current ? assessmentVersion : "marriage-v3";
   const assessmentComplete = covered === activeTopics.length && activeTopics.length > 0 &&
-    first.assessmentVersion === version && second.assessmentVersion === version && locationKnown &&
-    !forward.criteria.missing && !reverse.criteria.missing;
+    first.assessmentVersion === version && second.assessmentVersion === version && locationKnown && !criteriaGap;
   const forwardCriteria = forward.criteria, reverseCriteria = reverse.criteria;
   const fit: MatchFit = { version, band, practicalConcerns, provisional, covered, total: activeTopics.length, strengths, discussion, missing,
     assessmentComplete, percentage: assessmentComplete ? Math.round(reciprocal * 100) : null,

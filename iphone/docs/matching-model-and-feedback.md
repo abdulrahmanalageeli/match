@@ -58,3 +58,9 @@ Discovery opens in «ترشيحات لك». Strict recommendations meet both mem
 «جميع الملفات» is the paginated directory. Members can browse and request an introduction under the usual access and contact rules even when someone falls outside their recommendations. Keep the same compatibility percentages when moving between the two views. The close-match label describes why the profile is in the recommendations and does not modify its score.
 
 The active local pilot uses server-side windows, private post-closure responses and a restricted analysis query. The preview shows one simulated event at a time. Production deployment, purpose-consented enrollment, and long-term milestone collection are separate work.
+
+## Stored pair scores
+
+`marriage.pair_scores` keeps one row per viewer and member of the other gender: the fit, ranking value and recommendation distance from `marriage.pair_fit` and `marriage.recommendation_distance`. Browse fills only missing rows (`marriage.fill_pair_scores`) and then reads stored rows; cards, account state, weekly recommendations and Luna read through `marriage.pair_score`, which falls back to a fresh computation when a row is missing. Row-level triggers on every scoring input table forget the rows of the member who changed. Catalog changes, and city renames or removals, forget all rows. Redefining any scoring function changes `marriage.pair_score_signature()`, so stored rows stop being used and the next browse rebuilds them. A new scoring input table needs the same `forget_pair_scores` trigger. `supabase/tests/stored-pair-scores.test.mjs` checks reuse, invalidation and phone/server parity.
+
+For current assessments, a preferred detail the other member has not shared is scored on what is known and no longer hides the percentage. Registration requires every detail a partner preference compares: dress for women, both dress preferences for men, and tribe with its preference when the sensitive-details consent is given.

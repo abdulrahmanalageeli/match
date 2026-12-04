@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { criterionLabels, requiredPartnerCriteria, validPartnerCriteria, type MarriageBasics, type PartnerCriteria } from '../compatibility/marriage';
+import { criterionLabels, requiredCriteriaFor, validPartnerCriteria, type MarriageBasics, type PartnerCriteria } from '../compatibility/marriage';
 import { feedback as haptic } from '../feedback/haptics';
 import { ChapterArt } from './ChapterArt';
 import { LogoHero } from './LogoHero';
@@ -50,9 +50,9 @@ const criterionNotes: Partial<Record<Criterion, string>> = {
 };
 
 /** Same wording as the chapter check, limited to one criterion. */
-export function criterionIssue(key: Criterion, value: PartnerCriteria, basics: MarriageBasics | undefined, required: boolean): string | null {
+export function criterionIssue(key: Criterion, value: PartnerCriteria, basics: MarriageBasics | undefined, required: boolean, gender?: string, sensitive = false): string | null {
   const rule = value[key];
-  if (!rule && required && requiredPartnerCriteria.some(item => item === key)) return `حدّد تفضيلك في «${criterionLabels[key]}».`;
+  if (!rule && required && requiredCriteriaFor(gender, sensitive).includes(key)) return `حدّد تفضيلك في «${criterionLabels[key]}».`;
   if (rule && !validPartnerCriteria({[key]: rule}, basics)) return key === 'sharedLanguage' && !basics?.spokenLanguages?.length
     ? 'أضف لغة تتحدثها في «تفاصيلك» أو اختر «لا يهمني» للغة المشتركة.'
     : `أكمل اختيارك في «${criterionLabels[key]}» أو اختر «لا يهمني».`;
@@ -145,7 +145,7 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
 
   const reportProgress = useRef(onProgress);
   reportProgress.current = onProgress;
-  const currentIssue = step !== 'extra' && step !== 'done' && step !== 'tradeoff' ? criterionIssue(step, value, basics, required) : null;
+  const currentIssue = step !== 'extra' && step !== 'done' && step !== 'tradeoff' ? criterionIssue(step, value, basics, required, gender, sensitiveAllowed) : null;
   useLayoutEffect(() => { reportProgress.current?.(index, steps.length, !currentIssue); }, [index, steps.length, currentIssue]);
 
   useImperativeHandle(ref, () => ({

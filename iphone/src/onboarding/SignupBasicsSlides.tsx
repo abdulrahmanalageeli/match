@@ -32,11 +32,11 @@ type DetailStep = { id: number; key: DetailQuestion; fields: (keyof MarriageBasi
 const detailSteps: DetailStep[] = [
   {id:10, key:'body', fields:['heightCm','weightKg']},
   {id:11, key:'skinTone', fields:['skinTone']},
-  {id:12, key:'dress', fields:[]},
+  {id:12, key:'dress', fields:['dressStyle','dressFlexibility']},
   {id:20, key:'languages', fields:['spokenLanguages','preferredLanguage']},
   {id:21, key:'languageOpenness', fields:['languageOpenness']},
   {id:30, key:'nationality', fields:['nationality']},
-  {id:31, key:'tribal', fields:[]},
+  {id:31, key:'tribal', fields:['tribalBackground']},
   {id:40, key:'marriageTimeline', fields:['marriageTimeline']},
   {id:41, key:'meetingPreference', fields:['meetingPreference']},
   {id:50, key:'maritalStatus', fields:['maritalStatus','currentWives']},
@@ -66,8 +66,8 @@ function detailSubtitle(key: DetailQuestion, gender?: string) {
   const choose = woman ? 'اختاري' : 'اختر';
   return ({
     body: 'يظهر في ملفك بالأرقام التي تكتبها.', skinTone: `${choose} الدرجة الأقرب لك.`,
-    dress: 'اختياري. تقدرين تتركينه دون إجابة.', languages: woman ? 'اختاري كل لغة تتحدثينها.' : 'اختر كل لغة تتحدثها.',
-    nationality: 'مدينة الأصل اختيارية.', tribal: 'اختياري. يظهر في ملفك بموافقتك.',
+    dress: 'نسأل لأن بعض الأعضاء يهتمون باللباس. يظهر في ملفك.', languages: woman ? 'اختاري كل لغة تتحدثينها.' : 'اختر كل لغة تتحدثها.',
+    nationality: 'مدينة الأصل اختيارية.', tribal: 'نسأل لأن بعض الأعضاء يهتمون بها. تظهر في ملفك بموافقتك.',
     marriageTimeline: 'الزواج نفسه، بعد الخطوة الرسمية. يظهر في ملفك.', meetingPreference: 'واللقاء قبل الخطوة الرسمية.',
     // The sensitive questions say why they are asked and who sees the answer before the member decides.
     maritalStatus: 'نسأل لنعرّفك على من يناسب وضعك. تظهر حالتك في ملفك.',
@@ -165,7 +165,9 @@ export function signupSlideError(chapter: Chapter, index: number, p: Answers, re
     if(b.heightCm!==undefined&&(!Number.isInteger(b.heightCm)||b.heightCm<120||b.heightCm>230))return 'أدخل طولًا من ١٢٠ إلى ٢٣٠ سم.';
     if(b.weightKg!==undefined&&(!Number.isInteger(b.weightKg)||b.weightKg<35||b.weightKg>250))return 'أدخل وزنًا من ٣٥ إلى ٢٥٠ كجم.';
     if(sensitive&&!b.skinTone)return 'اختر درجة البشرة الأقرب لك.';
+    if(required&&p.gender==='woman'&&(!b.dressStyle||!b.dressFlexibility||b.dressFlexibility==='prefer_not_to_say'))return 'اختاري لباسك الحالي وموقفك من تغييره.';
   }
+  if(index===3&&required&&sensitive&&b.tribalBackground!=='tribal'&&b.tribalBackground!=='non_tribal')return 'اختر خلفيتك القبلية.';
   if(index===5&&b.maritalStatus==='married'&&p.gender!=='man')return 'هذا المسار لا يتيح البحث عن زواج لحساب امرأة متزوجة حاليًا.';
   if(index===5&&b.currentWives===4)return 'لا يدعم وُدَين البحث عن زواج إضافي مع وجود أربع زوجات حاليًا.';
   if(!required)return null;
@@ -192,6 +194,8 @@ function detailStepError(id: number, p: Answers, required: boolean, sensitive: b
       if(b.weightKg!==undefined&&(!Number.isInteger(b.weightKg)||b.weightKg<35||b.weightKg>250))return 'أدخل وزنًا من ٣٥ إلى ٢٥٠ كجم.';
       return null;
     case 11: return sensitive&&!b.skinTone?'اختر درجة البشرة الأقرب لك.':null;
+    case 12: return required&&p.gender==='woman'&&(!b.dressStyle||!b.dressFlexibility||b.dressFlexibility==='prefer_not_to_say')?'اختاري لباسك الحالي وموقفك من تغييره.':null;
+    case 31: return required&&sensitive&&b.tribalBackground!=='tribal'&&b.tribalBackground!=='non_tribal'?'اختر خلفيتك القبلية.':null;
     case 20:
       if(!required)return null;
       if(!b.spokenLanguages?.length)return 'اختر لغة واحدة على الأقل تتحدثها.';

@@ -182,10 +182,10 @@ test('guided details ask only missing required fields and keep sensitive choices
  const p={...answers(), marriageBasics:{nationality:'سعودي',maritalStatus:'never_married',
    marriageTimeline:'when_ready',heightCm:165,spokenLanguages:['العربية']}};
  const pending=sensitive=>remainingDetailFields(p,sensitive).map(item=>item.field);
- assert.deepEqual(pending(false),['weightKg','preferredLanguage','languageOpenness','meetingPreference','polygynyPreference','childrenCount','smoking']);
- assert.deepEqual(pending(true),['weightKg','skinTone','preferredLanguage','languageOpenness','meetingPreference','polygynyPreference','childrenCount','smoking']);
+ assert.deepEqual(pending(false),['weightKg','dressStyle','dressFlexibility','preferredLanguage','languageOpenness','meetingPreference','polygynyPreference','childrenCount','smoking']);
+ assert.deepEqual(pending(true),['weightKg','skinTone','dressStyle','dressFlexibility','preferredLanguage','languageOpenness','tribalBackground','meetingPreference','polygynyPreference','childrenCount','smoking']);
  Object.assign(p.marriageBasics,{weightKg:60,skinTone:'tone_4',preferredLanguage:'العربية',languageOpenness:'flexible',
-   meetingPreference:'discuss_together',polygynyPreference:'not_open',smoking:'never'});
+   meetingPreference:'discuss_together',polygynyPreference:'not_open',smoking:'never',dressStyle:'hijab',dressFlexibility:'keep',tribalBackground:'non_tribal'});
  assert.deepEqual(pending(true),['childrenCount'],'an unanswered count remains required');
  p.marriageBasics.childrenCount=0;
  assert.deepEqual(pending(true),[],'an explicitly saved zero carries forward');
@@ -227,7 +227,7 @@ test('new onboarding requires public details and explicit preference modes witho
   Object.assign(p,{lookingFor:'شريك متفهم',lifeTogether:'حياة هادئة',education:'بكالوريوس',marriageIntent:'الزواج',valuesStatement:'الاحترام'});
   assert.equal(validateStep('story',p,true,false,true),null);
   assert.ok(validateStep('details',p,true,false,true));
-  p.marriageBasics={heightCm:165,weightKg:65,spokenLanguages:['العربية'],preferredLanguage:'العربية',languageOpenness:'flexible',nationality:'سعودي',maritalStatus:'never_married',polygynyPreference:'not_open',childrenCount:0,smoking:'never',marriageTimeline:'when_ready',meetingPreference:'discuss_together'};
+  p.marriageBasics={heightCm:165,weightKg:65,spokenLanguages:['العربية'],preferredLanguage:'العربية',languageOpenness:'flexible',nationality:'سعودي',maritalStatus:'never_married',polygynyPreference:'not_open',childrenCount:0,smoking:'never',marriageTimeline:'when_ready',meetingPreference:'discuss_together',dressStyle:'hijab',dressFlexibility:'keep'};
   assert.equal(validateStep('details',p,true,false,true),null);
   const restored = {...p, marriageBasics:{...p.marriageBasics,preferredLanguage:'الإنجليزية'}};
   assert.deepEqual(remainingDetailFields(restored,false).map(item=>item.field),['preferredLanguage']);

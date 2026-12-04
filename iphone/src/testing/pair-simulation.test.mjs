@@ -67,7 +67,8 @@ test('a paid tester can read all fictional directory scores with optional profil
   assert.equal(roster.length,20);
   for(const alias of ['لولوة','دانة'])assert(roster.some(person=>person.alias===alias));
   for(const person of roster)assert(Number.isInteger(person.fit.percentage),person.alias);
-  assert((await directory()).filter(person=>person.isDemo).every(person=>person.fit.percentage===null));
+  // Unknown details no longer hide a score, so his own saved answers score the roster too.
+  assert((await directory()).filter(person=>person.isDemo).every(person=>Number.isInteger(person.fit.percentage)));
   assert.deepEqual(viewer,original);
 });
 

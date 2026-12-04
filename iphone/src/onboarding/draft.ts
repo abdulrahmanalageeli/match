@@ -3,7 +3,7 @@ import { ageFromBirthday } from "../profile/birthday";
 import { familyAttestationVersion } from "../family/managed";
 import type { Profile } from "../types";
 import { assessmentVersion, dimensionsForVersion, practicalAnswerKeys, hasPartnerQuestion, applicableDimensions } from "../compatibility/model";
-import { criterionLabels, languageOptions, requiredPartnerCriteria, validMarriageBasics, validPartnerCriteria, type MarriageBasics } from "../compatibility/marriage";
+import { criterionLabels, languageOptions, missingComparedDetails, requiredCriteriaFor, validMarriageBasics, validPartnerCriteria, type MarriageBasics } from "../compatibility/marriage";
 import { personalityVersion, personalityQuestionsFor } from "../compatibility/personality";
 import { validPublicAvatar } from "../compatibility/appearance";
 import { validBeenaProfile } from "../beena/model";
@@ -120,10 +120,13 @@ export function remainingDetailFields(p: Answers, sensitive: boolean) {
     [1, 'heightCm', validRange(basics.heightCm,120,230)],
     [1, 'weightKg', validRange(basics.weightKg,35,250)],
     [1, 'skinTone', !sensitive || Boolean(basics.skinTone)],
+    [1, 'dressStyle', p.gender !== 'woman' || Boolean(basics.dressStyle)],
+    [1, 'dressFlexibility', p.gender !== 'woman' || Boolean(basics.dressFlexibility) && basics.dressFlexibility !== 'prefer_not_to_say'],
     [2, 'spokenLanguages', Boolean(basics.spokenLanguages?.length)],
     [2, 'preferredLanguage', Boolean(basics.preferredLanguage && basics.spokenLanguages?.includes(basics.preferredLanguage))],
     [2, 'languageOpenness', Boolean(basics.languageOpenness)],
     [3, 'nationality', Boolean(basics.nationality)],
+    [3, 'tribalBackground', !sensitive || basics.tribalBackground === 'tribal' || basics.tribalBackground === 'non_tribal'],
     [4, 'marriageTimeline', Boolean(basics.marriageTimeline)],
     [4, 'meetingPreference', Boolean(basics.meetingPreference)],
     [5, 'maritalStatus', Boolean(basics.maritalStatus) && !(p.gender !== 'man' && basics.maritalStatus === 'married')],
@@ -182,6 +185,11 @@ export function validateStep(step: Chapter, p: Answers, consent: boolean, requir
       return null;
     case "details":
       if (requireSkinTone && !p.marriageBasics?.skinTone) return { field: "marriageBasics", text: "اختر درجة البشرة الأقرب لك لإكمال تفاصيلك." };
+      if (requireAssessment) {
+        const compared = missingComparedDetails(p.gender, p.marriageBasics, requireSkinTone);
+        if (compared.includes('dressStyle') || compared.includes('dressFlexibility')) return { field: 'marriageBasics', text: 'اختاري لباسك الحالي وموقفك من تغييره.' };
+        if (compared.includes('tribalBackground')) return { field: 'marriageBasics', text: 'اختر خلفيتك القبلية لإكمال تفاصيلك.' };
+      }
       if (requireAssessment && p.marriageBasics?.childrenCount === undefined) return { field: 'marriageBasics', text: 'اختر عدد أبنائك، أو اختر «دون أبناء».' };
       if (requireAssessment && (['heightCm','weightKg','preferredLanguage','languageOpenness','nationality','maritalStatus','polygynyPreference','smoking','marriageTimeline','meetingPreference'] as const).some(key => p.marriageBasics?.[key] === undefined || p.marriageBasics?.[key] === '') || requireAssessment && !p.marriageBasics?.spokenLanguages?.length) return { field: 'marriageBasics', text: 'أكمل تفاصيلك الأساسية في كل مجموعة، بما فيها اللغات.' };
       if (requireAssessment && !p.marriageBasics?.spokenLanguages?.includes(p.marriageBasics.preferredLanguage ?? '')) return { field: 'marriageBasics', text: 'اختر لغة التواصل المفضّلة من اللغات التي تتحدثها.' };
@@ -192,7 +200,7 @@ export function validateStep(step: Chapter, p: Answers, consent: boolean, requir
     case "criteria":
       for (const key of Object.keys(criterionLabels) as (keyof typeof criterionLabels)[]) {
         const rule = p.partnerCriteria?.[key];
-        if (!rule && requireAssessment && requiredPartnerCriteria.some(required => required === key))
+        if (!rule && requireAssessment && requiredCriteriaFor(p.gender, requireSkinTone).includes(key))
           return { field: 'partnerCriteria', criterion:key, text:`حدّد تفضيلك في «${criterionLabels[key]}».` };
         if (rule && !validPartnerCriteria({[key]:rule},p.marriageBasics))
           return { field: 'partnerCriteria', criterion:key, text:key === 'sharedLanguage' && !p.marriageBasics?.spokenLanguages?.length

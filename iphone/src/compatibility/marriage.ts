@@ -111,6 +111,19 @@ export function validMarriageBasicsDraft(value: unknown): value is MarriageBasic
 }
 
 export const requiredPartnerCriteria = ['sharedLanguage','education','profession','height','weight','nationality','maritalStatus','children','smoking'] as const;
+/** Every criterion a member must decide at registration: sensitive ones with that consent, dress for men. */
+export function requiredCriteriaFor(gender: string | undefined, sensitive: boolean): (keyof PartnerCriteria)[] {
+  return [...requiredPartnerCriteria, ...(sensitive ? ['skinTone', 'tribalBackground'] as const : []), ...(gender === 'man' ? ['dressStyle', 'dressFlexibility'] as const : [])];
+}
+/** Self details a partner preference compares: required at registration so no preference meets an unknown. */
+export function missingComparedDetails(gender: string | undefined, basics: MarriageBasics = {}, sensitive: boolean): (keyof MarriageBasics)[] {
+  return [
+    ...(sensitive && !basics.skinTone ? ['skinTone'] as const : []),
+    ...(sensitive && basics.tribalBackground !== 'tribal' && basics.tribalBackground !== 'non_tribal' ? ['tribalBackground'] as const : []),
+    ...(gender === 'woman' && !basics.dressStyle ? ['dressStyle'] as const : []),
+    ...(gender === 'woman' && (!basics.dressFlexibility || basics.dressFlexibility === 'prefer_not_to_say') ? ['dressFlexibility'] as const : []),
+  ];
+}
 export const criterionLabels: Record<keyof PartnerCriteria, string> = {
   sharedLanguage:'اللغة المشتركة', education:'المؤهل التعليمي', profession:'مجال العمل',
   height:'طول الشريك', weight:'وزن الشريك', nationality:'الجنسيات المقبولة',

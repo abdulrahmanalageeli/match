@@ -98,7 +98,7 @@ test('appearance soft preferences use exact self-reports, never avatar or palett
  const db=await createDatabase();try{
   const {add,save}=setup(db),a=await add('man',{partnerCriteria:{skinTone:{mode:'prefer',values:['tone_1']},dressStyle:{mode:'prefer',values:['hijab']},dressFlexibility:{mode:'prefer',target:'open_to_discussion'}}}),b=await add('woman',{publicAvatar:{style:'hijab',skinTone:'tone_1'}});
   const compare=async()=>{const fit=(await db.query('select fit from marriage.pair_fit($1,$2)',[a.id,b.id])).rows[0].fit;assert.deepEqual(fit,describeFit({...a.profile,id:a.id},{...b.profile,id:b.id}).fit);return fit;};
-  const unknown=await compare();assert.deepEqual(unknown.criteria,{covered:0,total:3});assert.equal(unknown.percentage,null);
+  const unknown=await compare();assert.deepEqual(unknown.criteria,{covered:0,total:3});assert.equal(typeof unknown.percentage,'number','unknown details no longer hide the percentage');assert.equal(unknown.provisional,false);
   let mismatchPercentage;
   for(let i=1;i<=8;i++){
    await save(b,{marriageBasics:{skinTone:'tone_'+i,dressStyle:'niqab',dressFlexibility:'keep'}});

@@ -74,6 +74,13 @@ function RegistrationQa() {
       draft.current.permissions.sensitiveProfile = false;
       draft.current.permissions.sensitivePublication = false;
     }
+    // Every detail answered except those a partner preference compares (dress, tribe).
+    if (registration && chapter === 'details' && params.has('comparedMissing')) {
+      draft.current.permissions = { version: '2026-11-07-privacy', assessment: true, sensitiveProfile: true, sensitivePublication: true };
+      draft.current.answers.marriageBasics = { ...draft.current.answers.marriageBasics, heightCm: 165, weightKg: 60, skinTone: 'tone_4',
+        spokenLanguages: ['العربية'], preferredLanguage: 'العربية', languageOpenness: 'flexible', nationality: 'سعودي',
+        marriageTimeline: 'when_ready', meetingPreference: 'family_before_formal', maritalStatus: 'never_married', polygynyPreference: 'not_open', childrenCount: 0, smoking: 'never' };
+    }
     if (registration && chapter === 'compatibility' && draft.current.permissions) {
       draft.current.permissions.assessment = false;
       draft.current.answers.surveyAnswers = {};

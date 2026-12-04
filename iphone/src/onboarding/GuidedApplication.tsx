@@ -33,7 +33,7 @@ import { intakeVault, pendingIntake, accountDraftsAvailable } from "./persistenc
 import "./onboarding.css";
 import { MarriageBasicsFields, PartnerCriteriaFields, PersonalityFields, maritalLabels, tribalLabels, smokingLabels } from "./MarriageFields";
 import { partnerTraitQuestions, partnerTraitRanges, personalityQuestionsFor, personalityProfile } from "../compatibility/personality";
-import { mahrRanges, criteriaModes, criterionLabels, requiredPartnerCriteria, validPartnerCriteria, polygynyLabels, religiousAffiliationLabels, prayerPracticeLabels, marriageTimelineLabels, meetingPreferenceLabels } from "../compatibility/marriage";
+import { mahrRanges, criteriaModes, criterionLabels, requiredCriteriaFor, validPartnerCriteria, polygynyLabels, religiousAffiliationLabels, prayerPracticeLabels, marriageTimelineLabels, meetingPreferenceLabels } from "../compatibility/marriage";
 import { dressStyles, dressFlexibilities, skinTones } from "../compatibility/appearance";
 import { ProfilePhotoChoice } from "./ProfilePhotoChoice";
 import type { PortraitDraft } from '../photos/portraitPreparation';
@@ -235,7 +235,8 @@ function Review({ p, original, edit, withCompatibility, registration = false, ch
     label: criterionLabels[key],
     criterion: p.partnerCriteria?.[key],
     needsAnswer: p.partnerCriteria?.[key] ? !validPartnerCriteria({[key]:p.partnerCriteria[key]},p.marriageBasics)
-      : registration && requiredPartnerCriteria.some(required => required === key),
+      : // Registration requires the sensitive-details consent, so its two criteria are always asked there.
+      registration && requiredCriteriaFor(p.gender, true).includes(key),
   }));
   const unansweredCriteria = criteria.filter(item => item.needsAnswer).map(item => item.label);
   const flexibleCriteria = criteria.filter(item => item.criterion?.mode === 'any' && !item.needsAnswer).map(item => item.label);

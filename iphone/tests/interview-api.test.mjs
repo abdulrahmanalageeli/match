@@ -1628,6 +1628,17 @@ test('what Luna understood but could not verify is offered back as answers she p
   }
 });
 
+test('common phrasings the model left unfiled are offered as prepared answers, never filled on their own', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: () => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: [] }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const offered = await talk(h, started.revision, 'أنا بيتوتية شوي، وأبي بيت مستقل، وما أبي أطفال الحين.');
+  const list = offered.document.currentQuestion.text.split(' ').at(-1);
+  assert.match(list, /• الزيارات ووقت الراحة: أرتاح في البيت معظم الوقت/);
+  assert.match(list, /• السكن مع الأهل أو باستقلال: بيت مستقل من البداية/);
+  assert.doesNotMatch(list, /الإنجاب/, 'a negated wish is never offered as the wish');
+  assert.deepEqual(offered.carryForwardIds, []);
+});
+
 test('a relative\'s full description is not answered with «tell me about yourself», and a stated first step is understood', async () => {
   const h = harness({ memberGender: 'woman', proposals: () => [], response: () => ({ reply: '', replyEvidence: '', questionTopic: 'family', questionFields: [], question: 'تفضّل يكون قريب من عمرها، ولا ما يفرق معها؟', profileProposals: [] }) });
   const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true, familyRelation: 'sister' }, headers);

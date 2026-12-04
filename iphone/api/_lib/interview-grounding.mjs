@@ -231,6 +231,40 @@ export function reflectionFor(proposals, turns, gender, voice, { answeredFieldId
   }
   return null;
 }
+// Common ways members state a card answer without its wording. Each match is only a guess that
+// Luna shows back («جهّزت لك…»); nothing counts until the member agrees.
+const n = text => text.normalize('NFKC').replace(/[ً-ٰٟـ]/gu, '').replace(/[أإآ]/gu, 'ا').replace(/ة/gu, 'ه').replace(/ى/gu, 'ي');
+const phrases = [
+  { fieldId: 'wife_work', side: 'self', code: 'A', who: 'woman', negationIsMeaning: true, pattern: /(?:(?:ما|مو)\s+(?:راح|رح|بـ?)\s*|ما\s+(?:ابي|ابغي|ابغا)\s+)(?:اوقف|اترك|اوقف شغلي|اترك شغلي)|(?:اكمل|بكمل|استمر|بستمر)\s+(?:في\s+|ب)?(?:شغلي|عملي|دوامي|وظيفتي|مسيرتي)/u },
+  { fieldId: 'children_plan', side: 'self', code: 'A', pattern: /(?:ابي|ابغي|ابغا|احلم|اتمني|ودي)\s+(?:يكون\s+عندي\s+|ب)?(?:اطفال|عيال|ذريه|بيت\s+مليان\s+عيال)|بيت\s+مليان\s+عيال/u },
+  { fieldId: 'conflict_response', side: 'self', code: 'B', pattern: /(?:اسكت|اهدا|ابعد|انسحب)\s+(?:شوي|شويه|شوي\s+وقت|فتره)?\s*(?:و\s*)?(?:بعدين|بعدها|ثم)\s+(?:اتكلم|ارجع|نتكلم|نتفاهم|اتفاهم)/u },
+  { fieldId: 'social_rhythm', side: 'self', code: 'A', pattern: /بيتوتي[هي]?/u },
+  { fieldId: 'housing_arrangement', side: 'self', code: 'A', pattern: /(?:بيت|سكن|شقه)\s+مستقل/u },
+  { fieldId: 'marriage_timeline', side: 'self', code: 'A', pattern: /خلال\s+(?:شهر|شهرين|[٣٦36]\s*(?:اشهر|شهور)|(?:ثلاث|ست)ه?\s+(?:اشهر|شهور))/u },
+  { fieldId: 'marriage_timeline', side: 'self', code: 'E', pattern: /خلال\s+(?:سنه|السنه)/u },
+  { fieldId: 'marriage_timeline', side: 'self', code: 'F', pattern: /(?:حسب|متي\s+ما\s+جا[ءا]?)\s+النصيب|المهم\s+الشخص\s+المناسب/u },
+];
+const negated = /(?:^|\s)(?<!متي\s)و?(?:ما|لا|مو|مب|ماني|مش|ليس)\s+/u;
+export function phraseGuesses(proposals, turns, gender, answeredFieldIds = []) {
+  const added = [];
+  for (const turn of turns) {
+    if (turn.skipped || typeof turn.answer !== 'string') continue;
+    // Clause by clause, so a negation in one sentence never decides another.
+    for (const clause of turn.answer.split(/[،,.!؟?\n؛;]+/u).map(part => part.trim()).filter(part => part.length >= 4)) {
+      const plain = n(clause);
+      for (const phrase of phrases) {
+        const id = `preference:${phrase.fieldId}:${phrase.side}`;
+        if ((phrase.who && phrase.who !== gender) || (!phrase.negationIsMeaning && negated.test(plain)) || answeredFieldIds.includes(id) || !phrase.pattern.test(plain) ||
+          [...proposals, ...added].some(p => p.id === id)) continue;
+        added.push({ id, kind: 'preference', fieldId: phrase.fieldId, side: phrase.side, values: [phrase.code],
+          summary: assessment().dimensions.find(item => item.id === phrase.fieldId)?.title ?? phrase.fieldId,
+          evidence: [{ turnId: turn.id, quote: clause.slice(0, 240) }], needsClarification: true });
+      }
+    }
+  }
+  return added.length ? [...proposals, ...added] : proposals;
+}
+
 // The understood list: what Luna would answer for the member, each as its card shows it.
 export const SUMMARY_OPENER = 'من كلامك، جهّزت لك هذي الإجابات:';
 const SUMMARY_LIMIT = 4;

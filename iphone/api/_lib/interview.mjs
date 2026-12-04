@@ -1,6 +1,6 @@
 import { completeLuna, LunaContentError } from './luna-safety.mjs';
 import OpenAI from 'openai';
-import { summaryFor, checkCatalogAnswers, directCarryForward, eligibleCarryForward, explicitPartnerChildren, explicitPolygyny, explicitSelfChildren, genericEvidence, groundHybridChoices, isReflection, reflectionFor, withReflectionAnswers } from './interview-grounding.mjs';
+import { phraseGuesses, summaryFor, checkCatalogAnswers, directCarryForward, eligibleCarryForward, explicitPartnerChildren, explicitPolygyny, explicitSelfChildren, genericEvidence, groundHybridChoices, isReflection, reflectionFor, withReflectionAnswers } from './interview-grounding.mjs';
 import { randomUUID } from 'node:crypto';
 import { reconcileStatements, validatedStatements, statementGuidance, statementSchema } from './interview-memory.mjs';
 import { canRefine, endsInRefinement, refinementSelection, applyRefinement, correctedRefinementFields, ageRangeConflict } from './interview-refinement.mjs';
@@ -207,6 +207,7 @@ const isThreadQuestion = text => {
   return parts.length === 2 && /[؟?]$/u.test(parts[1]) && !isOpeningQuestion(text) && !isNextStep(text) && !isReflection(text) && !isMismatch(text);
 };
 const isConversationTurn = turn => isThreadQuestion(turn?.question) || isReflection(turn?.question) || isMismatch(turn?.question);
+const isConversationOrOpening = turn => isOpeningTurn(turn) || isConversationTurn(turn);
 const scenarioWordings = item => [item.text, item.clarification, ...item.priorWording];
 const openingFields = { family: 'housing_arrangement', practical: 'financial_provision', communication: 'conflict_response' };
 function openingScenario(text, topic) {
@@ -1529,6 +1530,8 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         const inClarifiedTopic = new Set(assessment().requiredFields.filter(f => f.topic.id === latest?.topic).map(f => f.id));
         const retainedChecks = isNextStep(latest?.question) || (threads && isConversationTurn(latest)) ? document.proposals :
           answeringOptional ? document.proposals.filter(p => !inClarifiedTopic.has(p.id)) : [];
+        // In the short conversation, common phrasings the model left unfiled become guesses she confirms.
+        if (threads && isConversationOrOpening(latest)) analyzed.proposals = phraseGuesses(analyzed.proposals, turns, memberGender, input.answeredFieldIds ?? []);
         analyzed.proposals = await groundHybridChoices(analyzed.proposals, turns, memberGender, async data => {
           try {
             // Leave time for the existing save and attestation before the client deadline.
@@ -1556,7 +1559,9 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       const introductionIds = new Set(introduction ? analyzed.turns.map(turn => turn.id) : []);
       const heardNothing = !analyzed.proposals.length && !(analyzed.profileProposals ?? []).length && !(analyzed.statements ?? []).length &&
         !analyzed.readiness.length && !analyzed.clarifications.length;
-      const sparse = (next.turns.at(-1)?.answer ?? '').split(/\s+/u).filter(Boolean).length < 6 || /[؟?]/u.test(next.turns.at(-1)?.answer ?? '');
+      // Nothing to file: a short or questioning message, or a longer one about feelings with no follow-up to ask.
+      // Luna answers it (her own first sentence), then invites the member to tell her about themselves.
+      const sparse = (next.turns.at(-1)?.answer ?? '').split(/\s+/u).filter(Boolean).length < 6 || /[؟?]/u.test(next.turns.at(-1)?.answer ?? '') || (threads && !capture.thread);
       if (hybrid && input.openingFlow && analyzed.status === 'review' && analyzed.turns.length === 1 && introduction && heardNothing && sparse &&
         !analyzed.currentQuestion?.text.includes('\u2029')) {
         const voice = voiceOf(analyzed);

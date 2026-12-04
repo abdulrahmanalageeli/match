@@ -48,7 +48,7 @@ try {
   assert.equal(await page.locator('.wi-welcome-back').textContent(), 'أهلًا من جديد يا سارة. حوارنا محفوظ، ونكمّل من آخر سؤال.');
   await page.locator(reg + ' #wi-answer').fill('لأني البنت الوحيدة وأمي تعتمد علي.');
   await send();
-  await page.getByText('أفهم منها إن الأقرب لك', { exact: false }).waitFor();
+  await page.getByText('فأفهم إن الأقرب لك', { exact: false }).waitFor();
   assert.equal(await page.locator('.wi-welcome-back').count(), 0, 'the line goes once she acts');
   assert.deepEqual(await page.locator('.wi-chat-suggestions button').allTextContents(), ['صح', 'مو بالضبط']);
   await page.getByRole('button', { name: 'صح', exact: true }).click();

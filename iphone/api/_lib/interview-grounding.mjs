@@ -211,7 +211,9 @@ function reflectionParts(p, turns, gender) {
   const field = assessment().dimensions.find(item => item.id === p.fieldId);
   const option = field?.options.find(item => item.code === p.values[0] && !item.retired);
   if (!field || !option) return null;
-  return { first, second, title: field.title, label: optionLabel(field.id, p.side, option.code, gender, option[p.side]), partner: p.side === 'partner' };
+  const label = optionLabel(field.id, p.side, option.code, gender, option[p.side]).replace(/[.،]+$/u, '');
+  if (/[«»]/u.test(label)) return null;
+  return { first, second, label, title: field.title, partner: p.side === 'partner' };
 }
 export function reflectionFor(proposals, turns, gender, voice, { answeredFieldIds = [], blocked = () => false } = {}) {
   for (const proposal of proposals) {
@@ -223,7 +225,7 @@ export function reflectionFor(proposals, turns, gender, voice, { answeredFieldId
   }
   return null;
 }
-export const isReflection = text => /». صح؟$/u.test(text?.split('\u2029').at(-1) ?? '');
+export const isReflection = text => /، فأفهم إن الأقرب [^:]{0,12}: .+\. صح؟$/u.test(text?.split('\u2029').at(-1) ?? '');
 // The member's «صح» to a reflection is in the transcript, so its effect is recomputed on every read:
 // the reflected option becomes a suggestion the member reviews in the cards like any other.
 export function withReflectionAnswers(proposals, turns, gender) {

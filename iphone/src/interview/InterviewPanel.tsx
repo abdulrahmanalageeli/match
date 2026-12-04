@@ -680,7 +680,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   // Luna's follow-ups in the short conversation (a thread question, a reflection or a mismatch question) are optional.
   const lastPart = questionParts.at(-1) ?? '';
   const threadTurn = Boolean(hybridEnabled && doc?.status === 'active' && doc.turns.length && !nextStepTurn &&
-    ((questionParts.length === 2 && /[؟?]$/u.test(lastPart)) || /». صح؟$/u.test(lastPart) || /أي واحد أعتمد؟$/u.test(lastPart)));
+    ((questionParts.length === 2 && /[؟?]$/u.test(lastPart)) || /، فأفهم إن الأقرب [^:]{0,12}: .+\. صح؟$/u.test(lastPart) || /أي واحد أعتمد؟$/u.test(lastPart)));
   const scenarioIndex = openingScenarios.findIndex(item => item.topic === doc?.currentQuestion?.topic
     && ([item.text,item.clarification,...item.priorWording].includes(questionParts.at(-1) ?? '')
       || (questionParts.length === 2 && /[؟?]$/u.test(questionParts[1]))));

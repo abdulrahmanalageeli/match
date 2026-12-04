@@ -179,7 +179,8 @@ export async function groundHybridChoices(proposals, turns, gender, verify, prev
     if (p.needsClarification || p.evidence.every(e => e.turnId.startsWith('context:'))) return [p];
     // A reading the second reader could not confirm stays a guess: Luna shows it to the member, who
     // confirms it with one word, and only then does it count. Nothing unconfirmed reaches the cards.
-    return guessable(p, turns) && !disagreed.has(p.id) ? [{ ...p, needsClarification: true }] : [];
+    // Faith is never guessed: only a reading the second reader confirmed is offered.
+    return guessable(p, turns) && !disagreed.has(p.id) && !unguessed.has(p.fieldId) ? [{ ...p, needsClarification: true }] : [];
   });
 }
 
@@ -275,6 +276,7 @@ export function phraseGuesses(proposals, turns, gender, answeredFieldIds = [], p
 }
 
 // The understood list: what Luna would answer for the member, each as its card shows it.
+const unguessed = new Set(['faith_routine']);
 export const SUMMARY_OPENER = 'من كلامك، جهّزت لك هذي الإجابات:';
 const SUMMARY_LIMIT = 4;
 function guessable(p, turns) {
@@ -324,4 +326,53 @@ export function withReflectionAnswers(proposals, turns, gender) {
     const confirmed = { ...proposal, needsClarification: false };
     return [{ ...confirmed, summary: reviewedSummary(confirmed) }];
   });
+}
+
+// Profile details said plainly that the model left unfiled: filed from the member's own words, never invented.
+// Numbers only from digits she wrote; «فوق ١٨٠» starts at 180, not 181.
+const digits = text => text.replace(/[٠-٩]/gu, d => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/gu, d => String(d.charCodeAt(0) - 0x6F0));
+const countWords = { سنه: 1, سنتين: 2, ثلاث: 3, ثلاثه: 3, اربع: 4, اربعه: 4, خمس: 5, خمسه: 5, ست: 6, سته: 6, سبع: 7, سبعه: 7, ثمان: 8, ثمانيه: 8, تسع: 9, عشر: 10 };
+const countOf = word => /^\d+$/u.test(word) ? Number(word) : countWords[word.replace(/^ب/u, '')] ?? null;
+const firm = /(?:اهم شي|شرط|لازم|خط احمر|ما اقبل|مستحيل|كلها مهمه)/u;
+export function profilePhrases(profileProposals, turns, { family = false } = {}) {
+  const added = [], has = id => [...profileProposals, ...added].some(item => item.fieldId === id);
+  const add = (fieldId, values, mode, exclude, quote, turnId, summary) => {
+    if (!has(fieldId)) added.push({ id: 'profile:' + fieldId, fieldId, values, mode, exclude, summary, evidence: [{ turnId, quote: quote.slice(0, 240) }], needsClarification: false });
+  };
+  let fixed = profileProposals;
+  for (const turn of turns) {
+    if (turn.skipped || typeof turn.answer !== 'string') continue;
+    const whole = digits(n(turn.answer));
+    const selfAge = family ? null : Number(whole.match(/عمري\s+(\d{2})/u)?.[1]) || null;
+    for (const clause of turn.answer.split(/[،,.!؟?\n؛;]+|\s+و(?=(?:ما|لا|ولا)\s)/u).map(part => part.replace(/^[-•\s]+/u, '').trim()).filter(part => part.length >= 4)) {
+      const plain = digits(n(clause)), mode = firm.test(digits(n(turn.answer))) ? 'require' : 'prefer';
+      if (/(?:غير مدخن|(?:ما|لا|مو)\s+(?:يكون\s+)?(?:يدخن|مدخن))/u.test(plain) && !/(?:انا|اني)\s+(?:ما|لا)\s+ادخن/u.test(plain))
+        add('partnerCriteria.smoking', ['never'], mode, false, clause, turn.id, 'غير مدخن');
+      if (/(?:ما|لا)\s+(?:ابي|ابغي|ابغا|اريد|اقبل)\s+(?:واحد\s+|احد\s+)?مطلق/u.test(plain))
+        add('partnerCriteria.maritalStatus', ['divorced'], 'require', true, clause, turn.id, 'يستبعد المطلق');
+      if (/(?:ما|لا|ولا)\s+(?:ابي|ابغي|ابغا|اريد|اقبل)\s+(?:واحد|احد)\s+(?:عنده|معه|له)\s+(?:عيال|اطفال|بزران|ولد)/u.test(plain))
+        add('partnerCriteria.children', ['none'], mode, false, clause, turn.id, 'بدون أطفال');
+      const max = plain.match(/(?:مو|ما يكون|لا يكون|ما يتعدي|ما يزيد عن|ما يزيد علي)\s+(?:اكبر من\s+)?(\d{2})(?!\d)/u) ?? plain.match(/(?:مو|ما يكون|لا يكون)\s+اكبر من\s+(\d{2})(?!\d)/u);
+      if (max && Number(max[1]) >= 18 && Number(max[1]) <= 80 && !/(?:طول|سم|كيلو|وزن)/u.test(plain))
+        add('preferredMaxAge', [String(Number(max[1]))], null, false, clause, turn.id, 'أكبر عمر مناسب');
+      const relative = plain.match(/اكبر مني\s+(?:ب)?(\S+)\s+(?:ل|الي|لين|او)\s*(\S+)\s+(?:سنين|سنوات|سنه)/u);
+      if (relative && selfAge && countOf(relative[1]) && countOf(relative[2]) && countOf(relative[1]) <= countOf(relative[2])) {
+        add('preferredMinAge', [String(selfAge + countOf(relative[1]))], null, false, clause, turn.id, 'أصغر عمر مناسب');
+        add('preferredMaxAge', [String(selfAge + countOf(relative[2]))], null, false, clause, turn.id, 'أكبر عمر مناسب');
+      }
+      const range = plain.match(/عمره\s+(?:من|بين)\s+(\d{2})\s*(?:لين|الي|ل|و|-)\s*(\d{2})(?!\d)/u);
+      if (range && Number(range[1]) >= 18 && Number(range[1]) <= Number(range[2]) && Number(range[2]) <= 80) {
+        add('preferredMinAge', [String(Number(range[1]))], null, false, clause, turn.id, 'أصغر عمر مناسب');
+        add('preferredMaxAge', [String(Number(range[2]))], null, false, clause, turn.id, 'أكبر عمر مناسب');
+      }
+      if (!family && /(?:انا|اني)\s+(?:ما|لا|مو)\s+(?:ادخن|مدخن)/u.test(plain)) add('marriageBasics.smoking', ['never'], null, false, clause, turn.id, 'لا أدخن');
+      const above = plain.match(/(?:طوله|طولها|طول)\s+(?:فوق|اكثر من|اطول من|ما يقل عن)\s+(\d{3})/u);
+      if (above && Number(above[1]) >= 120 && Number(above[1]) <= 230) {
+        const at = Number(above[1]);
+        fixed = fixed.map(item => item.fieldId === 'partnerCriteria.height' && Number(item.values[0]) === at + 1 ? { ...item, values: [String(at), item.values[1]] } : item);
+        add('partnerCriteria.height', [String(at), '230'], mode, false, clause, turn.id, 'طول الشريك');
+      }
+    }
+  }
+  return fixed !== profileProposals || added.length ? [...fixed, ...added] : profileProposals;
 }

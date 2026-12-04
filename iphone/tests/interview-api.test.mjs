@@ -1712,6 +1712,29 @@ test('a closing remark alone is followed by where the conversation goes', async 
   assert.equal(state.document.currentQuestion.text, 'معلمة وتحبين البحر، وخطوتك الجاية واضحة. نكمل الحين بالأسئلة.');
 });
 
+test('plain profile details the model left unfiled are filed from her own words', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: () => ({ reply: 'واضحة.', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: [] }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const state = await talk(h, started.revision, 'عمري ٢٦ وأبي واحد أكبر مني بثلاث لخمس سنين، ما أبي مطلق، وأهم شي ما يدخن، وطوله فوق ١٨٠.', { profileContext: [] });
+  const filed = Object.fromEntries(state.document.profileProposals.map(p => [p.fieldId, p]));
+  assert.deepEqual(filed.preferredMinAge.values, ['29']);
+  assert.deepEqual(filed.preferredMaxAge.values, ['31']);
+  assert.equal(filed['partnerCriteria.maritalStatus'].exclude, true);
+  assert.deepEqual(filed['partnerCriteria.smoking'].values, ['never']);
+  assert.equal(filed['partnerCriteria.smoking'].mode, 'require');
+  assert.deepEqual(filed['partnerCriteria.height'].values, ['180', '230']);
+  assert.ok(Object.values(filed).every(p => !p.needsClarification));
+});
+
+test('a relative described by family never gets the speaker\'s own age or smoking', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: () => ({ reply: 'تمام.', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: [] }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true, familyRelation: 'sister' }, headers);
+  const state = await talk(h, started.revision, 'عمري ٤٥ وأنا ما أدخن، وأختي تبي واحد أكبر مني بثلاث لخمس سنين وما يدخن.', { familyRelation: 'sister', profileContext: [] });
+  const ids = state.document.profileProposals.map(p => p.fieldId);
+  assert.ok(!ids.includes('preferredMinAge') && !ids.includes('marriageBasics.smoking'));
+  assert.ok(ids.includes('partnerCriteria.smoking'));
+});
+
 test('a timeline filed for the profile is offered for the matching card too', async () => {
   const timeline = transcript => [{ fieldId: 'marriageBasics.marriageTimeline', values: ['six_to_twelve_months'], mode: null, exclude: false, summary: 'التوقيت',
     evidence: [{ turnId: transcript[0].id, quote: 'الزواج في الصيف الجاي' }], needsClarification: false }];

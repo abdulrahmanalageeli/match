@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Frame } from '../Screens';
 import { RegistrationAgreements } from '../legal/RegistrationAgreements';
 import { emptyRegistrationChoices, registrationComplete, registrationVersion, type SignupAgreements } from './signupReturn';
-import { LEGAL_NOTICE_VERSION } from '../legal/LegalNotice';
+import { LEGAL_NOTICE_VERSION } from '../legal/versions';
 import { callRpc } from '../cloud';
 import { confirmSignupSms } from './SignupSms';
 

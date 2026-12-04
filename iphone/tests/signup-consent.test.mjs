@@ -4,10 +4,10 @@ import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
 
 const source=await readFile(new URL('../src/legal/consent.ts',import.meta.url),'utf8');
-const notice=await readFile(new URL('../src/legal/LegalNotice.tsx',import.meta.url),'utf8');
+const notice=await readFile(new URL('../src/legal/versions.ts',import.meta.url),'utf8');
 const version=notice.match(/export const LEGAL_NOTICE_VERSION\s*=\s*'([^']+)'/)[1];
 const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText
- .replace(/import\s*\{\s*LEGAL_NOTICE_VERSION\s*\}\s*from\s*['"]\.\/LegalNotice['"];?/,`const LEGAL_NOTICE_VERSION=${JSON.stringify(version)};`);
+ .replace(/import\s*\{\s*LEGAL_NOTICE_VERSION\s*\}\s*from\s*['"]\.\/versions['"];?/,`const LEGAL_NOTICE_VERSION=${JSON.stringify(version)};`);
 const{recordedAccountAgreements,emptyConsents,withoutSensitive,withoutAssessment,applyConsentChoices,publicSensitiveFields}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
 function sample(){return{displayName:'مثال',age:29,gender:'woman',city:'الرياض',profession:'مهندسة',bio:'نبذة عامة',contact:'private@example.test',
  preferredMinAge:25,preferredMaxAge:40,familyPreference:'بعد الاتفاق',portrait:{id:'existing',path:'private/path.jpg',blur:60},

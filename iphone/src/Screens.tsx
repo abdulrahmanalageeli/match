@@ -1,7 +1,7 @@
 import { ChapterArt } from './onboarding/ChapterArt';
 import { confirmSignupSms } from './auth/SignupSms';
 import type { SignupVerification } from './auth/registrationDevice';
-import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Suspense, lazy, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { MemberPasswordRecovery } from './auth/MemberPasswordRecovery';
 import { emptyRegistrationChoices, registrationComplete, registrationVersion, type SignupAgreements } from './auth/signupReturn';
 import {
@@ -17,7 +17,9 @@ import {
 import { Brand, BrandWordmark } from "./Brand";
 import { phoneOtpEnabled } from "./cloud";
 import { PhoneAuth } from "./PhoneAuth";
-import { LegalNotice, LEGAL_NOTICE_VERSION } from "./legal/LegalNotice";
+import { LEGAL_NOTICE_VERSION } from "./legal/versions";
+// The full notice text loads only when the policy screen opens.
+const LegalNotice = lazy(() => import("./legal/LegalNotice").then(m => ({ default: m.LegalNotice })));
 import { RegistrationAgreements } from './legal/RegistrationAgreements';
 import { SupportContact } from "./help/SupportContact";
 import './auth/entry.css';
@@ -383,7 +385,7 @@ export function Pending({
 export { Membership } from './membership/Membership';
 
 export function Policy() {
-  return <LegalNotice />;
+  return <Suspense fallback={null}><LegalNotice /></Suspense>;
 }
 
 import {WhyWudayn} from './WhyWudayn';

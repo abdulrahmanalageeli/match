@@ -40,7 +40,7 @@ import type { PortraitDraft } from '../photos/portraitPreparation';
 import { discardStagedPortrait, resumeStagedPortrait } from '../photos/stagedPortrait';
 import type { CommunitySource } from '../community/data';
 import { emptyConsents, recordedAccountAgreements, restorePublicationConsent, applyConsentChoices, publicSensitiveFields, withoutSensitive, withoutAssessment, type SignupConsents } from '../legal/consent';
-import { APPLICATION_INTEGRITY_VERSION, applicationIntegrityRule } from '../legal/LegalNotice';
+import { APPLICATION_INTEGRITY_VERSION, applicationIntegrityRule } from '../legal/versions';
 import { REGISTRATION_RECORD_VERSION, noteCard, noteIdentityEdit, notePaste, registrationRecordAgreement, registrationSignals, type RegistrationSignals } from './registrationSignals';
 import { ConsentChoice, ConsentGate, SignupConsentReview } from '../legal/ConsentChoices';
 import { ProfilePreview, ProfileStudio, ProfilePortraitPreview, editorTitles, type StoryPart } from './ProfileStudio';

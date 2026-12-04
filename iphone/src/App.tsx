@@ -20,7 +20,7 @@ import { currentRegistrationReceipt, type SignupReturn, type SignupAgreements } 
 import { CompleteRegistrationAgreements } from './auth/CompleteRegistrationAgreements';
 import "./ambient.css";
 import type { PortraitDraft } from './photos/portraitPreparation';
-import { APPLICATION_INTEGRITY_VERSION, LEGAL_NOTICE_VERSION } from './legal/LegalNotice';
+import { APPLICATION_INTEGRITY_VERSION, LEGAL_NOTICE_VERSION } from './legal/versions';
 import { socialSignIn } from './auth/social';
 import { SocialOnboarding } from './auth/SocialOnboarding';
 import { DeviceUnlockOffer } from './auth/DeviceUnlockOffer';

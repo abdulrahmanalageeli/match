@@ -24,7 +24,12 @@ export default defineConfig(({ mode, command }) => {
       global: 'globalThis',
       ...(mode === 'demo' ? { 'import.meta.env.VITE_MARRIAGE_ENV': JSON.stringify('demo') } : {}),
     },
-    build: { target: 'safari16' },
+    build: {
+      target: 'safari16',
+      // Libraries change far less often than app code: separate chunks stay cached across web deploys.
+      rollupOptions: { output: { manualChunks: id => /node_modules\/(react|react-dom|scheduler)\//.test(id) ? 'react'
+        : /node_modules\/(@supabase|iceberg-js)\//.test(id) ? 'supabase' : undefined } },
+    },
     server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   };
 });

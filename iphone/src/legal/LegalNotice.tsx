@@ -2,10 +2,9 @@ import {membershipTermsVersion, registrationVersion} from '../auth/signupReturn'
 import type { ReactNode } from 'react';
 import { ChevronDown, FileCheck2, HeartHandshake, Image, LockKeyhole, Mail, Sparkles } from "../BrandIcons";
 import './legal.css';
+export { LEGAL_NOTICE_VERSION, APPLICATION_INTEGRITY_VERSION, applicationIntegrityRule } from './versions';
+import { LEGAL_NOTICE_VERSION, APPLICATION_INTEGRITY_VERSION, applicationIntegrityRule } from './versions';
 
-export const LEGAL_NOTICE_VERSION = '2026-11-07-privacy';
-export const APPLICATION_INTEGRITY_VERSION = 'wudayn-application-integrity-v1';
-export const applicationIntegrityRule = 'تعمّد الكذب أو تقديم إجابة مضلِّلة في أي سؤال من أسئلة طلب العضوية سبب للحظر الدائم من وُدَين. يشمل الحظر جميع حساباتك وأجهزتك الحالية واللاحقة.';
 
 const officialSources = [
   ['نظام حماية البيانات الشخصية', 'https://dgp.sdaia.gov.sa/wps/portal/pdp/knowledgecenter/details/PDPL/'],

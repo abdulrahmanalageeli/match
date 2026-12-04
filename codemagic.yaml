@@ -8,7 +8,8 @@ workflows:
       app_store_connect: Nisfayn Codemagic
     environment:
       node: 22
-      xcode: latest
+      # Pinned: an unannounced Xcode update broke the archive once (Dec 2026). Raise deliberately.
+      xcode: 27.2
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.blindmatch.marriage

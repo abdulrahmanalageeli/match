@@ -1,5 +1,5 @@
 import type { Profile } from '../types';
-import { LEGAL_NOTICE_VERSION } from './LegalNotice';
+import { LEGAL_NOTICE_VERSION } from './versions';
 export type SignupConsents = {version:typeof LEGAL_NOTICE_VERSION|'2026-11-06-onboarding';adult:boolean;terms:boolean;privacy:boolean;sensitiveProfile:boolean;sensitivePublication:boolean;assessment:boolean;photo:boolean};
 export function emptyConsents():SignupConsents{return{version:LEGAL_NOTICE_VERSION,adult:false,terms:false,privacy:false,sensitiveProfile:false,sensitivePublication:false,assessment:false,photo:false};}
 /** Only restore a current receipt returned by the account service, never local defaults. */

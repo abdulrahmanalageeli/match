@@ -36,6 +36,8 @@ import { JourneyCompletion, type JourneyOutcome, type JourneyOutcomeStore } from
 import { SupportContact } from '../help/SupportContact';
 import { feedback, hasHaptics } from '../feedback/haptics';
 import { applePeriodText, settingsDate, useSettingsSummary } from './settingsSummary';
+import { dimensions } from '../compatibility/model';
+const arabicCount = (value: number) => value.toLocaleString('ar-SA');
 
 type Props = {
   onTestMembership?: (tier:'actual'|'free'|'premium'|'seriousness')=>void;
@@ -52,6 +54,8 @@ type Props = {
   paused: boolean;
   busy: boolean;
   onEdit: () => void;
+  /** Set only while the member's answers belong to an older questionnaire. */
+  onUpdateAssessment?: () => void;
   onBeena?: () => void;
   onTryOnboarding?: () => void;
   onMembership: () => void;
@@ -138,9 +142,11 @@ function ConfirmPreference({ action, demo, onCancel, onConfirm }: {
   );
 }
 
-export function Settings({ testerSession, state, demoMember, demo, paused, busy, onEdit, onMembership, onBeena,
+export function Settings({ testerSession, state, demoMember, demo, paused, busy, onEdit, onUpdateAssessment, onMembership, onBeena,
   onToggle, onDelete, onExit, onPrivacy, onBack, children, source, previewPhoto, onTryOnboarding, completionEntry = 0, onProfileChanged, onTestMembership, pushPanel, onPushPanelOpened }: Props) {
   const { value, setPreference } = useDevicePreferences();
+  // Topics whose saved answers carry over to the current questionnaire.
+  const keptTopics = onUpdateAssessment ? dimensions.filter(topic => state?.profile?.surveyAnswers?.[topic.id]).length : 0;
   const systemReduced = useSystemReducedMotion();
   const [confirm, setConfirm] = useState<"pause" | "exit" | null>(null);
   const [dataSheet, setDataSheet] = useState<{ mode: "export" | "visibility"; owner: string } | null>(null);
@@ -280,6 +286,11 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
             {(summary.error && !visibilityText || canManageMatching) && <span className="st-discovery-actions">
             {summary.error && !visibilityText && <button className="btn-text" onClick={summary.refresh}>إعادة المحاولة</button>}
             {canManageMatching && <button type="button" className="btn-text" disabled={busy} aria-label={paused?'استئناف الظهور':'إيقاف الترشيحات مؤقتًا'} onClick={()=>paused?onToggle():setConfirm('pause')}>{paused?'استئناف الظهور':'إيقاف مؤقت'}</button>}</span>}</div>
+          {onUpdateAssessment && <section className="st-assessment-update" aria-labelledby="st-assessment-update-title">
+            <strong id="st-assessment-update-title">أسئلة التوافق تجدّدت</strong>
+            <p>إجاباتك على أسئلة سابقة، فلا تظهر نسب توافقك مع الأعضاء. {keptTopics>0 ? `حفظنا ${arabicCount(keptTopics)} من ${arabicCount(dimensions.length)} مواضيع، وتكمل الباقي في دقائق.` : 'تكمل الأسئلة الجديدة في دقائق.'}</p>
+            <button type="button" className="st-assessment-update-action" onClick={onUpdateAssessment} disabled={busy}>حدّث إجاباتك<ChevronLeft size={16} aria-hidden="true"/></button>
+          </section>}
           {state?.user.profileReviewPending && <p className="st-note" role="status">تعديلاتك قيد المراجعة. تعرض المعاينة النسخة المعتمدة التي يراها من سبق لك التعارف معهم.</p>}
         </section>
         {Boolean(hasPreviousVerification || onBeena || source?.readiness || source?.family || member) && <details className="st-section st-fold st-hub">

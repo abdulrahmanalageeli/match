@@ -2,6 +2,9 @@ import {MembershipAccess} from '../../src/membership/access';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Community } from '../../src/community/Community';
+import { AssessmentUpdate } from '../../src/community/chatBridge';
+// ?olderAssessment shows the screens of a member saved on an older questionnaire.
+const olderAssessment = new URLSearchParams(location.search).has('olderAssessment') ? () => {} : undefined;
 import { demoCommunity, demoPeople, demoProfile } from '../../src/community/data';
 import type { Profile } from '../../src/types';
 import { initializeDevicePreferences } from '../../src/settings/preferences';
@@ -56,16 +59,16 @@ function ExplorePreview() {
   const show = (next: typeof tab) => { setTab(next); setSettings(false); };
   if (settings) return <div className="phone-app"><Settings source={source} state={null}
     demoMember={viewer} demo paused={paused} busy={false}
-    onEdit={noop} onMembership={noop} onToggle={()=>setPaused(value=>!value)}
+    onEdit={noop} onUpdateAssessment={olderAssessment} onMembership={noop} onToggle={()=>setPaused(value=>!value)}
     onDelete={noop} onExit={()=>show('discover')} onPrivacy={noop}>
     <MemberTabs source={source} active="settings" onHome={()=>show('curated')} onDiscover={()=>show('discover')}
       onInbox={()=>show('inbox')} onChats={()=>show('chats')} onAccount={()=>setSettings(true)}/>
   </Settings></div>;
-  return <div className="phone-app">
+  return <div className="phone-app"><AssessmentUpdate.Provider value={olderAssessment}>
     <Community source={source} tab={tab} onTab={setTab} viewerGender={viewer.gender}
       onMutual={noop} onConversationOpened={noop} onHome={() => setTab('curated')}
       onAccount={()=>setSettings(true)} paused={paused} onResume={()=>setPaused(false)} />
-  </div>;
+  </AssessmentUpdate.Provider></div>;
 }
 
 initializeDevicePreferences();

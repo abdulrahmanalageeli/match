@@ -4,6 +4,8 @@ import { createContext } from 'react';
 export const AskInChat = createContext<((text: string) => void) | undefined>(undefined);
 /** The member's own display name, for readings that speak about both people by name. */
 export const ViewerName = createContext<string | undefined>(undefined);
+/** Opens the move to the current compatibility questions; set only for a member on an older assessment. */
+export const AssessmentUpdate = createContext<(() => void) | undefined>(undefined);
 
 const key = (scope: string) => `wudayn:discussed:${scope}`;
 /** Questions the member marked as discussed, kept on this device per connection. */

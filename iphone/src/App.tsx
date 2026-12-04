@@ -28,7 +28,8 @@ import { SupportContact, SupportProvider } from './help/SupportContact';
 import { LeaveReasonChips } from './growth/LeaveReasonChips';
 import { createSupportSource } from './help/support';
 import { feedback } from './feedback/haptics';
-import { ViewerName, ViewerSearch } from './community/chatBridge';
+import { AssessmentUpdate, ViewerName, ViewerSearch } from './community/chatBridge';
+import { assessmentVersion as currentAssessmentVersion } from './compatibility/model';
 import { forgetSearches } from './community/lunaPlan';
 import interestLabels from './compatibility/interests.json';
 import { RoutePlaceholder } from './feedback/RoutePlaceholder';
@@ -329,6 +330,9 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   const [newDemoIntake, setNewDemoIntake] = useState(false);
   const [onboardingPreview,setOnboardingPreview]=useState(false);
   const [applicationChapter,setApplicationChapter]=useState<Chapter>();
+  // A member saved on an older questionnaire has no percentage with current members until they move over.
+  const olderAssessment = !demo && Boolean(live?.profile?.assessmentVersion) && live?.profile?.assessmentVersion !== currentAssessmentVersion;
+  const openAssessmentUpdate = () => { setApplicationChapter('compatibility'); go('application'); };
   const [supportField,setSupportField]=useState<{owner:string;chapter:Chapter;field:string}>();
   const intakeDraft = useRef<ApplicationDraft | null>(null);
   const welcomeIntent = useRef(0);
@@ -1355,6 +1359,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         onBack={memberAccess ? undefined : () => go("main")}
         onMembership={()=>openMembership()}
         onEdit={() => {setApplicationChapter(undefined);go("application");}}
+        onUpdateAssessment={olderAssessment ? openAssessmentUpdate : undefined}
         onBeena={demo||cloud ? ()=>{setApplicationChapter('beena');go('application');}:undefined}
         onToggle={togglePause}
         onExit={signOut}
@@ -1406,7 +1411,8 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         accountAgreements={accountAgreements}
         previouslyApproved={!demo && (accepted || Boolean(live?.user.profileReviewPending))}
         nextPublicProfileEditAt={live?.user.nextPublicProfileEditAt}
-        nextCompatibilityEditAt={demo ? demoCompatibilityEditAt : live?.user.nextCompatibilityEditAt}
+        // Moving to the current questions is never held by the 30-day edit window.
+        nextCompatibilityEditAt={demo ? demoCompatibilityEditAt : olderAssessment ? undefined : live?.user.nextCompatibilityEditAt}
         profileReviewPending={Boolean(live?.user.profileReviewPending)}
         busy={busy}
         save={saveApplication}
@@ -1441,7 +1447,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
   else if ((view === "main" || view === "curated" || view === "discover" || view === "inbox" || view === "chats") && source) {
     publicationScreen = view === 'main' ? 'discover' : view;
     screen = (
-      <FamilyAccount.Provider value={familyAccount(demo ? sampleProfile : live?.profile)}><ViewerName.Provider value={(demo ? sampleProfile : live?.profile)?.displayName?.trim() || undefined}><ViewerSearch.Provider value={viewerSearch}><Community
+      <FamilyAccount.Provider value={familyAccount(demo ? sampleProfile : live?.profile)}><ViewerName.Provider value={(demo ? sampleProfile : live?.profile)?.displayName?.trim() || undefined}><ViewerSearch.Provider value={viewerSearch}><AssessmentUpdate.Provider value={olderAssessment ? openAssessmentUpdate : undefined}><Community
         pushOwner={tester ? "tester:" + tester.session : !demo ? token : null}
         viewerGender={(demo ? sampleProfile : live?.profile)?.gender}
         key={demo ? "walkthrough-" + sampleSession : token}
@@ -1472,7 +1478,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         onChats={() => go("chats")} chatUnread={chatUnread}
         paused={demo ? samplePaused : Boolean(live?.user.paused)}
         onResume={togglePause}
-      /></ViewerSearch.Provider></ViewerName.Provider></FamilyAccount.Provider>
+      /></AssessmentUpdate.Provider></ViewerSearch.Provider></ViewerName.Provider></FamilyAccount.Provider>
     );
   } else if (view === "proposal" && proposal)
     screen = (

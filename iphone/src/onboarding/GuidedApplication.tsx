@@ -23,7 +23,7 @@ import { Brand } from "../Brand";
 import { MotionPressButton, MotionReveal } from '../motion/Reanimated';
 import { Sheet } from '../community/Sheet';
 import { CompatibilityFields, InterestPicker } from "../compatibility/CompatibilityFields";
-import { practicalAnswerKeys, hasPartnerQuestion, applicableDimensions, dimensionsForVersion, categories, interests } from "../compatibility/model";
+import { assessmentVersion as currentAssessmentVersion, practicalAnswerKeys, hasPartnerQuestion, applicableDimensions, dimensionsForVersion, categories, interests } from "../compatibility/model";
 import type { Profile, PortraitRevealPolicy } from "../types";
 import { arabicNumber, chapters, initialDraft, isFamilyManaged, profileBaseline, toProfile, validateStep, withSignupPreferredLanguage, type Answers, type ApplicationDraft, type Chapter, type Issue } from "./draft";
 import { ageFromBirthday, latestAdultBirthday } from "../profile/birthday";
@@ -468,6 +468,19 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const [editorHome, setEditorHome] = useState(() => Boolean(initial) && draft.step === 'identity' && !draft.returnToReview);
   const [storyPart,setStoryPart]=useState<StoryPart>();
   const originalAnswers=initialDraft(draftOwner,initial).answers;
+  // A saved profile on an older questionnaire moves to the current one when its questions open:
+  // answers to topics that still exist are kept, the rest are asked.
+  const [assessmentMove, setAssessmentMove] = useState<{ kept: number; total: number }>();
+  useEffect(() => {
+    if (!editing || !includeCompatibility || (chapter.key !== 'compatibility' && chapter.key !== 'personality')) return;
+    if (p.assessmentVersion === currentAssessmentVersion) return;
+    const next = interviewDraftVersion(p, false);
+    const topics = applicableDimensions(next.assessmentVersion, next.surveyAnswers, next.marriageBasics?.childrenCount, next.partnerCriteria?.children);
+    setAssessmentMove({ kept: topics.filter(topic => next.surveyAnswers?.[topic.id]).length, total: topics.length });
+    update({ assessmentVersion: next.assessmentVersion, personalityVersion: next.personalityVersion, surveyAnswers: next.surveyAnswers,
+      hardRequirements: next.hardRequirements, personalityAnswers: next.personalityAnswers });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, includeCompatibility, chapter.key, p.assessmentVersion]);
   const matchingChanged=Boolean(initial && matchingEditChanged(originalAnswers,p,consents));
   const [clock,setClock]=useState(Date.now);
   const opensAt=nextCompatibilityEditAt ? Date.parse(nextCompatibilityEditAt) : 0;
@@ -1097,6 +1110,9 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               </>}
               {chapter.key === "compatibility" && consents.assessment && <>
                 {editing ? <>
+                  {assessmentMove && <p className="wi-applied-note" role="status"><Check size={15}/>{assessmentMove.kept > 0
+                    ? `تجدّدت أسئلة التوافق. حفظنا ${arabicNumber(assessmentMove.kept)} من ${arabicNumber(assessmentMove.total)} مواضيع، وأكمل الباقي مع لونا أو هنا.`
+                    : 'تجدّدت أسئلة التوافق. أجب عنها مع لونا أو هنا.'}</p>}
                   {p.assessmentVersion === 'marriage-v4' && <InterviewEntry available={!!interviewAuth} open={() => setInterviewOpen(true)}/>}
                   {interviewApplied && <p className="wi-applied-note" role="status"><Check size={15}/>أُضيفت إجاباتك إلى المسودة.</p>}
                   <CompatibilityFields profileEditor initialField={supportField} version={p.assessmentVersion} childrenCount={p.marriageBasics?.childrenCount} partnerChildren={p.partnerCriteria?.children} gender={p.gender || undefined} interestIds={p.interestIds ?? []} surveyAnswers={p.surveyAnswers ?? {}} hardRequirements={p.hardRequirements ?? []} priorityCategories={p.priorityCategories ?? []} onChange={update}/>

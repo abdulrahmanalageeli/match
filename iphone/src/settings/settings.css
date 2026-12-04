@@ -660,3 +660,11 @@ html[data-nf-motion=reduced] :is(.st-row, .st-switch-track, .st-switch-track i) 
 .phone-app .st-completion-share p { margin: 0; color: #716b70; font-size: .9rem; line-height: 1.75; }
 .phone-app .st-completion-share .st-completion-status { color: var(--accent-fill); font-weight: 600; }
 .phone-app .st-completion-share .btn-text { min-height: 44px; padding-inline: 0; }
+
+/* Move to the current questionnaire: a quiet section on the page, one action. */
+.st-assessment-update { display: grid; gap: 4px; margin: 14px 16px 0; padding-top: 14px; border-top: 1px solid #eadfe2; text-align: start; }
+.st-assessment-update strong { font-size: 1rem; color: var(--ink); }
+.st-assessment-update p { margin: 0; font-size: .86rem; line-height: 1.65; color: var(--muted); }
+.st-assessment-update-action { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px;
+  padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent, #5b1a2e); color: #fff; font: inherit; font-weight: 600; font-size: .9rem; }
+.st-assessment-update-action:disabled { opacity: .55; }

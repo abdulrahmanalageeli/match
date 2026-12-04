@@ -49,7 +49,7 @@ import { canRetryRead } from './readRecovery';
 import { useReadRecovery } from './useReadRecovery';
 import { ThreadConnection } from './ThreadConnection';
 import { DeepCompatibility } from './DeepCompatibility';
-import { AskInChat } from './chatBridge';
+import { AskInChat, AssessmentUpdate } from './chatBridge';
 import { deepTimelineIndex } from './deepCompatibilityModel';
 import './everyday.css';
 import {
@@ -568,6 +568,13 @@ function DiscoveryPortrait({ person, source, priority = false, heading = false, 
 /** Luna's one line for a recommendation: only agreements both members recorded, never a score.
  * It is also the way into the reading (or into membership when that reading is locked). */
 function LunaReason({ fit, locked, concern, name, open }: { fit?: PublicPerson["fit"]; locked: boolean; concern?: string; name: string; open: () => void }) {
+  const updateAssessment = useContext(AssessmentUpdate);
+  // On an older questionnaire no percentage can show; Luna says why and opens the update instead.
+  if (updateAssessment) return <button type="button" className="df-luna-reason" onClick={updateAssessment}
+    aria-label={`لونا: نسبة توافقك مع ${name} تظهر بعد تحديث أسئلتك. تحديث الأسئلة`}>
+    <img src="/brand/wudayn-emblem-v2.png" width="22" height="24" alt="" decoding="async"/>
+    <span className="df-luna-reason-copy"><span className="df-luna-reason-line"><b>لونا:</b> نسبة توافقكما تظهر بعد <strong>تحديث أسئلتك</strong></span></span>
+  </button>;
   const reason = locked ? null : spotlightReason(fit);
   return <button type="button" className="df-luna-reason" onClick={open}
     aria-label={locked ? `لونا اختارت ${name} من حوارك. عرض العضوية لقراءة نقاط الاتفاق` : `لونا: ${reason!.line} ${reason!.shared.map(item => item.label).join('، ')}.${concern ? ' ' + concern : ''} عرض تفاصيل التوافق مع ${name}`}>

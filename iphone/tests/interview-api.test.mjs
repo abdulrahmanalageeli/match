@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { explicitPolygyny } from '../api/_lib/interview-grounding.mjs';
 import { lunaVoice, writesForRelative } from '../api/_lib/luna-voice.mjs';
 import { randomUUID } from 'node:crypto';
-import { createInterviewService, initialInterviewDocument, MINOR_REPLY, NEXT_STEP_MEANING, asksMeaning, asksWhy, repeats, cleanLead, statesMinorAge, parseInterviewInput, interviewCompletionRequest,
+import { createInterviewService, initialInterviewDocument, MINOR_REPLY, NEXT_STEP_MEANING, asksMeaning, asksWhy, asksLater, repeats, cleanLead, statesMinorAge, parseInterviewInput, interviewCompletionRequest,
   applyInterviewCompletion, confirmInterviewChoices, validateProposal, interviewCoverage, INTERVIEW_MODEL, CONSENT_VERSION, MAX_BODY } from '../api/_lib/interview.mjs';
 import handler from '../api/interview.mjs';
 import preferenceCatalog from '../src/compatibility/catalog.json' with { type: 'json' };
@@ -1615,6 +1615,47 @@ test('a statement that contradicts a saved answer is asked about, and the choice
     assert.equal(proposal?.needsClarification, pick ? false : undefined);
     assert.ok(settled.document.profileProposals.some(item => item.fieldId === 'profession'), 'other suggestions stay');
   }
+});
+
+test('a typed answer to a contradiction question is never followed by the same question again', async () => {
+  const saved = [{ fieldId: 'partnerCriteria.maritalStatus', values: ['never_married'], mode: 'require', exclude: false }];
+  // The model reads every message and proposes the field again from the newest words.
+  const stated = transcript => [{ fieldId: 'partnerCriteria.maritalStatus', values: ['never_married', 'divorced'], mode: 'prefer', exclude: false, summary: 'الحالة',
+    evidence: [{ turnId: transcript.at(-1).id, quote: transcript.at(-1).answer.slice(0, 20) }], needsClarification: false }];
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: stated(transcript) }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const asked = await talk(h, started.revision, 'ما عندي مانع لو مطلق', { profileContext: saved });
+  assert.match(asked.document.currentQuestion.text, /أي واحد أعتمد؟$/);
+  const typed = await talk(h, asked.revision, 'عادي مطلق', { profileContext: saved });
+  assert.doesNotMatch(typed.document.currentQuestion?.text ?? '', /أي واحد أعتمد؟$/);
+});
+
+test('an unanswered follow-up is rephrased once, then the conversation moves on without a dangling question', async () => {
+  const same = ['وقت الخلاف، تكملين النقاش بهدوء أو تاخذين وقت؟', 'وقت الخلاف، تكملين النقاش بهدوء أو تاخذين وقت تهدئين؟', 'إذا صار خلاف، تكملين النقاش بهدوء أو تاخذين وقت تهدئين؟'];
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: transcript.length > 1 ? 'كنت أسأل عن وقت الخلاف' : 'وصلت.',
+    replyEvidence: '', answerDisposition: transcript.length > 1 ? 'clarify' : 'answered', questionTopic: 'communication', questionFields: [],
+    question: same[transcript.length - 1] ?? '', profileProposals: teacher(transcript) }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  let state = await talk(h, started.revision, 'أنا معلمة، وأبي أتزوج خلال سنة وأهلي يدرون والخطوة الجاية يتقدم رسمي.');
+  assert.equal(state.document.currentQuestion.text.split(' ')[1], same[0]);
+  state = await talk(h, state.revision, 'خلاص كملي');
+  assert.equal(state.document.currentQuestion.text.split(' ')[1], same[1], 'one rephrasing');
+  state = await talk(h, state.revision, 'أنا ممرضة');
+  assert.doesNotMatch(state.document.currentQuestion?.text ?? '', /الخلاف/u, 'the same point is not asked a third time');
+  assert.doesNotMatch(state.document.currentQuestion?.text ?? '', /كنت أسأل/u, 'no remark about the answer she did not get');
+});
+
+test('«ممكن نكمل بعدين؟» is answered with reassurance and the same question, without a model call', async () => {
+  assert.equal(asksLater('أنا تعبانة اليوم، ممكن نكمل بعدين؟'), true);
+  assert.equal(asksLater('مو فاضية الحين'), true);
+  assert.equal(asksLater('أبي أكمل دراستي بعدين'), false);
+  const h = harness({ memberGender: 'woman' });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const later = await talk(h, started.revision, 'أنا تعبانة اليوم، ممكن نكمل بعدين؟');
+  assert.equal(h.modelCalls.length, 0);
+  const [lead, question] = later.document.currentQuestion.text.split(' ');
+  assert.equal(lead, lunaVoice({ gender: 'woman' }).later);
+  assert.equal(question, openingPrompts.introductionWoman);
 });
 
 test('a woman reads the introduction in the feminine', async () => {

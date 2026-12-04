@@ -10,7 +10,7 @@
     "dev": "vite --host 127.0.0.1 --port 5174",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
-    "test": "node --experimental-strip-types --test server/*.test.mjs src/data.test.mjs src/familyBridge.test.mjs src/verification.test.mjs"
+    "test": "node --experimental-strip-types --test server/*.test.mjs src/data.test.mjs src/familyBridge.test.mjs src/verification.test.mjs src/screening.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.112.3",

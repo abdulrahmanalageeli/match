@@ -57,6 +57,8 @@ export interface AdminApi {
   membership?(id:string,tier:string,days:number,blocked:boolean,revision:string,reason:string,requestId:string):Promise<void>;
   interviewTranscript(id: string, purpose: string): Promise<InterviewTranscript | null>;
   interviewSummary(id: string): Promise<InterviewReviewSummary | null>;
+  /** Private screening signals for one applicant; null where the database does not provide them yet. */
+  registrationScreening?(id: string): Promise<import('./screening').RegistrationScreening | null>;
   support(status: string, before?: string): Promise<SupportPage>;
   supportReply(id: string, revision: number, status: 'in_review' | 'resolved', response: string, requestId: string): Promise<SupportRow>;
   overview(): Promise<Overview>;

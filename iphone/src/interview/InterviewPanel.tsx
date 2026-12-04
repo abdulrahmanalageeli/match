@@ -24,6 +24,7 @@ import openingScenarios from './opening-scenarios.json';
 import { usePublishedCopy } from '../publishing/PublicationCenter';
 import type { FamilyRelationship } from '../family/model';
 import { welcomeBack } from './welcomeBack';
+import { noteCard, notePaste } from '../onboarding/registrationSignals';
 import openingPrompts from './opening-prompts.json';
 
 // Every wording of the next-step question, for a member or a relative filling in for them.
@@ -187,6 +188,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const current = useRef(snapshot);
   const [loaded, setLoaded] = useState(false);
   const [resumed, setResumed] = useState(false);
+  const cardShownAt = useRef<number | null>(null);
   const [busy, setBusy] = useState('');
   const busyRef = useRef(false);
   const activeRequest = useRef<{ action: string; settled: Promise<void> } | null>(null);
@@ -644,6 +646,12 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   };
   function changeStructuredChoices(next: Record<string, string[]>, changedIds?: readonly string[]) {
     setResumed(false);
+    // One card answered: how long since the previous answer (or since the cards opened).
+    if (changedIds?.length === 1 && measurementOwner) {
+      const now = Date.now();
+      if (cardShownAt.current !== null) noteCard(measurementOwner, 'cards', now - cardShownAt.current);
+      cardShownAt.current = now;
+    }
     for (const id of changedIds ?? []) editedReceiptChoices.current.add(id);
     const explicit = { ...savedStructuredChoices };
     for (const id of changedIds ?? Object.keys(next)) {
@@ -711,6 +719,8 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const isChat = Boolean(loaded && doc && !applied && !profileReview && !hybrid && !reviewMode);
   const lunaPhase = !registration || !doc ? null : isChat ? 0 : hybrid ? 1 : reviewMode || applied ? 2 : null;
   useEffect(() => { onPhase?.(lunaPhase); }, [lunaPhase, onPhase]);
+  // The first card's time starts when the cards open.
+  useEffect(() => { cardShownAt.current = hybrid ? Date.now() : null; }, [hybrid]);
   const composedAssessment = onboarding && hybrid;
   // Registration: Luna's step always arrives with her prompt typing in right to left, including
   // when the conversation is entered or resumed. Earlier turns render immediately as history,
@@ -1044,7 +1054,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             {answerHelp && <p id="wi-answer-help" className="wi-answer-help">{openingTurn ? (hybridEnabled ? 'تكلم بطريقتك عن حياتك اليوم، طباعك، ما تبحث عنه في شريكك، وما يهمك في الزواج.' : 'اختر شيئًا واحدًا يهمّك، مثل كيف تتخذان قرارًا معًا أو متى تحبّ إشراك الأهل.') : 'ابدأ بموقف من حياتك: وش صار، كيف تصرّفت، ووش كنت تتمنى؟ وإذا ما عندك تجربة، قل لنا كيف تتخيلها. ما تحتاج تصيغ كلامك بشكل مثالي.'}</p>}
             {openingTurn && !hybridEnabled && !answer.trim() && <div className="wi-intro-cues" aria-label="أفكار تساعدك في التعريف"><span>عنّك</span><span>حياتك اليوم</span><span>الشريك الذي تبحث عنه</span><span>استعدادك للزواج</span></div>}
             {!answer.trim() && !!doc.currentQuestion?.suggestions.length && <><p className="wi-choice-intro">{gender === 'woman' ? 'اختاري الأقرب لك، أو اكتبي إجابتك بطريقتك.' : 'اختر الأقرب لك، أو اكتب إجابتك بطريقتك.'}</p><div className="wi-chat-suggestions" aria-label="إجابات سريعة، اضغط لإرسال اختيارك">{doc.currentQuestion.suggestions.slice(0,4).map(suggestion => <MotionPressButton type="button" key={suggestion} disabled={actionBlocked || doc.pendingAnalysis} onClick={() => void send(false, suggestion)}>{suggestion}</MotionPressButton>)}</div></>}
-            <div className="wi-compose-row"><button className="wi-send" type="submit" disabled={actionBlocked || doc.pendingAnalysis || !answer.trim()} aria-label="إرسال الرسالة"><svg className="wi-send-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5" pathLength="100"/></svg><ArrowUp size={20}/></button><textarea ref={composer} id="wi-answer" aria-label="رسالتك" aria-describedby={answerHelp ? 'wi-answer-count wi-answer-help' : 'wi-answer-count'} value={answer} onChange={event => changeAnswer(event.target.value)} maxLength={answerLimit} rows={openingTurn ? 4 : nextStepTurn ? 3 : 1} wrap="soft" placeholder={openingTurn && hybridEnabled ? 'اكتب بطريقتك، حتى لو كانت كم جملة…' : openingTurn ? 'أهم شيء عندي…' : 'قل لنا بطريقتك…'} autoComplete="off" spellCheck dir="rtl" lang="ar" disabled={actionBlocked || doc.pendingAnalysis}/></div>
+            <div className="wi-compose-row"><button className="wi-send" type="submit" disabled={actionBlocked || doc.pendingAnalysis || !answer.trim()} aria-label="إرسال الرسالة"><svg className="wi-send-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5" pathLength="100"/></svg><ArrowUp size={20}/></button><textarea ref={composer} id="wi-answer" onPaste={event => notePaste(measurementOwner, event.clipboardData.getData('text').length)} aria-label="رسالتك" aria-describedby={answerHelp ? 'wi-answer-count wi-answer-help' : 'wi-answer-count'} value={answer} onChange={event => changeAnswer(event.target.value)} maxLength={answerLimit} rows={openingTurn ? 4 : nextStepTurn ? 3 : 1} wrap="soft" placeholder={openingTurn && hybridEnabled ? 'اكتب بطريقتك، حتى لو كانت كم جملة…' : openingTurn ? 'أهم شيء عندي…' : 'قل لنا بطريقتك…'} autoComplete="off" spellCheck dir="rtl" lang="ar" disabled={actionBlocked || doc.pendingAnalysis}/></div>
             <div className="wi-compose-meta"><span role="status">{saveMessage}</span>
               {nextStepTurn || threadTurn ? <button type="button" disabled={actionBlocked || doc.pendingAnalysis} onClick={() => void send(true)}>{threadTurn ? 'كمّل للأسئلة' : 'تخطّي السؤال'}</button> : (!openingTurn || !hybridEnabled) &&
                 <button type="button" aria-expanded={answerHelp} aria-controls="wi-answer-help" onClick={()=>setAnswerHelp(value=>!value)}>كيف أبدأ؟</button>}

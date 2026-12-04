@@ -89,6 +89,7 @@ function mount(initial, intercept = () => null) {
     if (name === './privateNextStep') return nextStepHelpers;
     if (name === './opening-prompts.json') return { default: openingPrompts };
     if (name === './welcomeBack') return welcomeHelpers;
+    if (name === '../onboarding/registrationSignals') return { noteCard: noop, notePaste: noop };
     if (name === './PrivateMemory') {
       const exports = {};
       vm.runInNewContext(memoryCode,{exports,require});

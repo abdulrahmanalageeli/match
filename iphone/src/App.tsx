@@ -980,7 +980,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       }
     });
   }
-  function saveApplication(p: Profile, portraitChange?:PortraitDraft|null, portraitPolicy?:PortraitRevealPolicy, provenance?:ProfileAnswerProvenance[], readiness?:MembershipReadiness, integrity?:typeof APPLICATION_INTEGRITY_VERSION) {
+  function saveApplication(p: Profile, portraitChange?:PortraitDraft|null, portraitPolicy?:PortraitRevealPolicy, provenance?:ProfileAnswerProvenance[], readiness?:MembershipReadiness, integrity?:typeof APPLICATION_INTEGRITY_VERSION, record?: { agreement: string; signals: Record<string, number> }) {
     const editingExisting = demo ? !newDemoIntake : Boolean(live?.profile) && live?.user.applicationStatus !== 'draft';
     if (tester) p = { ...p, gender: tester.actor === 'reham' ? 'woman' : 'man' };
     const currentNavigation = navigationVersion.current;
@@ -999,6 +999,8 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
           ...(provenance ? { _answerProvenance: provenance } : {}),
           ...(readiness ? { _membershipReadiness: readiness } : {}),
           ...(integrity ? { _applicationIntegrity: integrity } : {}),
+          // Sent only where the server advertises that it records the agreement.
+          ...(record && live?.user.registrationRecord ? { _registrationRecord: record } : {}),
           consentVersion: p.signupConsents ? LEGAL_NOTICE_VERSION : cloud && ["marriage-v1", "marriage-v2", "marriage-v3", "marriage-v4"].includes(p.assessmentVersion ?? "") ? "2026-11-06-assessment" : "2026-11-05",
         }).catch(problem => {
           if (!editingExisting && owner) void import('./launchEvents').then(({launchEvent})=>launchEvent('fault','review',owner));
@@ -1025,6 +1027,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         }
       }
       if (member && submitted) {
+        if (record && owner) void import('./onboarding/registrationSignals').then(({clearRegistrationSignals}) => clearRegistrationSignals(owner));
         if (tokenRef.current !== member || version.current !== submissionVersion) return;
         acceptLive(submitted, member, submissionVersion);
       }
@@ -1412,6 +1415,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
         onPrivacy={() => setPolicy(true)}
         includeCompatibility={demo || Boolean(cloud)}
         familyRegistration={demo || Boolean(live?.user.familyRegistration)}
+        registrationRecord={!demo && Boolean(live?.user.registrationRecord)}
       />
     );
   }

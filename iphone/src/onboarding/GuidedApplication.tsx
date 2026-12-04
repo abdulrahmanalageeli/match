@@ -41,6 +41,7 @@ import { discardStagedPortrait, resumeStagedPortrait } from '../photos/stagedPor
 import type { CommunitySource } from '../community/data';
 import { emptyConsents, recordedAccountAgreements, restorePublicationConsent, applyConsentChoices, publicSensitiveFields, withoutSensitive, withoutAssessment, type SignupConsents } from '../legal/consent';
 import { APPLICATION_INTEGRITY_VERSION, applicationIntegrityRule } from '../legal/LegalNotice';
+import { REGISTRATION_RECORD_VERSION, noteCard, noteIdentityEdit, notePaste, registrationRecordAgreement, registrationSignals, type RegistrationSignals } from './registrationSignals';
 import { ConsentChoice, ConsentGate, SignupConsentReview } from '../legal/ConsentChoices';
 import { ProfilePreview, ProfileStudio, ProfilePortraitPreview, editorTitles, type StoryPart } from './ProfileStudio';
 import { ProfilePromptFields } from './ProfilePromptFields';
@@ -78,7 +79,7 @@ type Props = {
   busy: boolean;
   back: () => void;
   onPrivacy: () => void;
-  save: (p: Profile, portrait?:PortraitDraft|null, portraitPolicy?:PortraitRevealPolicy, provenance?:ProfileAnswerProvenance[], readiness?:Readiness, integrity?:typeof APPLICATION_INTEGRITY_VERSION) => void;
+  save: (p: Profile, portrait?:PortraitDraft|null, portraitPolicy?:PortraitRevealPolicy, provenance?:ProfileAnswerProvenance[], readiness?:Readiness, integrity?:typeof APPLICATION_INTEGRITY_VERSION, record?: { agreement: typeof REGISTRATION_RECORD_VERSION; signals: RegistrationSignals }) => void;
   portraitSource?:CommunitySource|null;
   preview?:boolean;
   exitPreview?: () => void;
@@ -89,6 +90,8 @@ type Props = {
   demo?: boolean;
   /** Offer «وليّ أمر أو أحد الأهل؟» on the first step. Only where the server accepts family-managed profiles. */
   familyRegistration?: boolean;
+  /** The server records the member's agreement to keep the application for review (and its interaction counts). */
+  registrationRecord?: boolean;
   interviewAuth?: InterviewAuth | null;
   accountAgreements?: SignupAgreements | null;
   defaultContact?: string;
@@ -334,7 +337,7 @@ function Review({ p, original, edit, withCompatibility, registration = false, ch
 }
 
 export function GuidedApplication({ initial, previouslyApproved, nextPublicProfileEditAt, nextCompatibilityEditAt, profileReviewPending=false, save, busy, back, onPrivacy, portraitSource, preview=false, exitPreview, startAt, supportField,
-  includeCompatibility = true, draftRef, draftOwner = "", demo = false, familyRegistration = demo, interviewAuth = null, accountAgreements = null, defaultContact }: Props) {
+  includeCompatibility = true, draftRef, draftOwner = "", demo = false, familyRegistration = demo, registrationRecord = false, interviewAuth = null, accountAgreements = null, defaultContact }: Props) {
   const [lunaPhase, setLunaPhase] = useState<number | null>(null);
   const [interviewOpen, setInterviewOpen] = useState(Boolean(supportField && (startAt==='compatibility'||startAt==='personality') && (!initial||supportField==='قسم التوافق كاملًا'||supportField==='قسم الشخصية كاملًا')));
   const [fallbackAvailable, setFallbackAvailable] = useState(false);
@@ -412,6 +415,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const [storageState, setStorageState] = useState<"restored" | "loadError" | "saveError" | null>(null);
   const [error, setError] = useState<Issue | null>(null);
   const [integrityAccepted, setIntegrityAccepted] = useState(false);
+  const [recordAccepted, setRecordAccepted] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const basicSlides = useRef<SignupSlidesHandle>(null);
@@ -425,6 +429,10 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const idx = Math.max(0, steps.findIndex(entry => entry.key === draft.step));
   const chapter = steps[idx];
   const trackRegistration = !demo && !preview && !editing && Boolean(draftOwner);
+  // A new application carries the agreement wherever the server can record it.
+  const requiresRecord = registrationRecord && !editing && !preview;
+  // Counters stay on the device and are sent only with the agreement.
+  const signalOwner = trackRegistration ? draftOwner : undefined;
   useEffect(() => {
     if (trackRegistration && !checkingDevice) launchEvent('reached', chapter.key, draftOwner);
   }, [trackRegistration, checkingDevice, chapter.key, draftOwner]);
@@ -698,6 +706,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   function update(values: Partial<Answers>, confirmedFields?: LunaDraftFields) {
     if (error && error.field in values) setError(null);
     const previous = current.current.answers;
+    if (previous.birthDate && values.birthDate !== undefined && values.birthDate !== previous.birthDate) noteIdentityEdit(signalOwner, 'age');
+    if (previous.marriageBasics?.maritalStatus && values.marriageBasics && values.marriageBasics.maritalStatus !== previous.marriageBasics.maritalStatus) noteIdentityEdit(signalOwner, 'status');
     const answers = applicableFamilyAnswers({ ...previous, ...values });
     const next = !editing && includeCompatibility ? withSignupPreferredLanguage(answers) : answers;
     if (next.membershipReadiness && (previous.familyPreference !== next.familyPreference ||
@@ -852,9 +862,14 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
         setError({field: 'applicationIntegrity', text: 'راجع إقرار صدق الإجابات ووافق عليه قبل إرسال طلبك.'});
         return;
       }
+      if (requiresRecord && !recordAccepted) {
+        setError({field: 'registrationRecord', text: registrationRecordAgreement.missing});
+        return;
+      }
       const profile=applyConsentChoices(toProfile(reviewAnswers),consents);
       save(profile, portraitChange, portraitPolicy, buildProfileAnswerProvenance(profile, confirmedProfileProposals.current, interviewVersion.current),
-        !editing && includeCompatibility ? readiness : undefined, requiresIntegrity && integrityAccepted ? APPLICATION_INTEGRITY_VERSION : undefined);
+        !editing && includeCompatibility ? readiness : undefined, requiresIntegrity && integrityAccepted ? APPLICATION_INTEGRITY_VERSION : undefined,
+        requiresRecord && recordAccepted && !demo ? { agreement: REGISTRATION_RECORD_VERSION, signals: registrationSignals(signalOwner) } : undefined);
     } else if (editing && !draft.returnToReview) {
       setEditorHome(true); window.scrollTo(0, 0);
     } else {
@@ -999,7 +1014,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
       <div className="nf-intake-main">
        {editing && draftNotices}
        {editorHome ? <ProfileStudio matchingNote={matchingNote} answers={p} photoUrl={portraitChange===null?null:portraitChange?.url} portraitSource={portraitSource} withCompatibility={includeCompatibility} busy={formBlocked} changed={changedSections} open={(step,part) => move(step,false,part)} review={() => move('review')}/> : <>
-        <form className="nf-intake-form" onSubmit={submit} ref={form} noValidate onClick={answerTapped} onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
+        <form className="nf-intake-form" onSubmit={submit} ref={form} noValidate onPasteCapture={event => { if (event.target instanceof HTMLTextAreaElement) notePaste(signalOwner, event.clipboardData.getData('text').length); }} onClick={answerTapped} onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
           <div className="nf-intake-content" data-nf-intake-scroll={!editing || undefined}>
           {!editing && <>
             {chapter.key !== 'identity' && familyLine}
@@ -1059,7 +1074,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
               {chapter.key === 'beena' && consents.assessment && <>
                 <BeenaFields key={interviewRevision} value={p.beena} onChange={beena=>update({beena})} storyReview={!demo} registration={!editing} remainingOnly={!editing&&!reviewAllBeena}/>
               </>}
-              {criteriaSteps && <CriteriaSteps ref={basicSlides} key={`criteria:${interviewRevision}`} reviewing={draft.returnToReview} feedback={error}
+              {criteriaSteps && <CriteriaSteps ref={basicSlides} key={`criteria:${interviewRevision}`} reviewing={draft.returnToReview} feedback={error} onAnswered={ms => noteCard(signalOwner, 'criteria', ms)}
                 confirmedKeys={confirmedProfileProposals.current.filter(item=>item.fieldId.startsWith('partnerCriteria.')).map(item=>item.fieldId.slice('partnerCriteria.'.length))}
                 required={includeCompatibility} value={p.partnerCriteria} sensitiveAllowed={consents.sensitiveProfile} gender={p.gender} basics={p.marriageBasics}
                 onBasics={patch => update({ marriageBasics: { ...p.marriageBasics, ...patch } })}
@@ -1167,6 +1182,13 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                     if (error?.field === 'applicationIntegrity') setError(null);
                   }}/>
                   <span><strong>أقرّ بصدق إجاباتي وأقبل سياسة الحظر الدائم</strong><small>{applicationIntegrityRule}</small></span>
+                </label>}
+                {requiresRecord && <label className="nf-consent-choice">
+                  <input {...field('registrationRecord')} type="checkbox" required checked={recordAccepted} onChange={event => {
+                    setRecordAccepted(event.target.checked);
+                    if (error?.field === 'registrationRecord') setError(null);
+                  }}/>
+                  <span><strong>{registrationRecordAgreement.title}</strong><small>{isFamilyManaged(p) ? registrationRecordAgreement.familyDetail : registrationRecordAgreement.detail}</small></span>
                 </label>}
               </>}
             </div>

@@ -11,6 +11,7 @@ export const liveApi: AdminApi = {
   async membership(member_id,selected_tier,days,search_blocked,expected_revision,reason,request_id) { await call("marriage_admin_membership",{member_id,selected_tier,days,search_blocked,expected_revision,reason,request_id}); },
   interviewTranscript: (id, purpose) => call('wudayn_review_interview_transcript', { member:id, purpose }),
   interviewSummary: id => call('marriage_interview_admin_summary', { member: id }),
+  registrationScreening: id => call('marriage_admin_registration_screening', { member_id: id }),
   support: (status, before) => call('marriage_support', { action: 'admin_list', payload: { status, before } }),
   supportReply: (id, revision, status, response, requestId) => call('marriage_support', { action: 'admin_reply', payload: { id, revision, status, response, requestId } }),
   overview: () => call('marriage_admin_overview'),
@@ -153,6 +154,16 @@ export function createDemoApi(storage?: Pick<Storage, 'getItem' | 'setItem'>): A
     async member(id) { const row = member(id); log('member_viewed', 'member', id, 'مراجعة ملف تجريبي'); return structuredClone(currentMember(row)); },
     async interviewTranscript() { return null; },
     async interviewSummary() { return null; },
+    // Fictional screening for staff training: the second applicant is held, the rest are clear.
+    async registrationScreening(id) {
+      const held = member(id) === members[1];
+      return { agreedAt: '2026-12-01T09:00:00.000Z', computedAt: '2026-12-01T09:00:00.000Z', client: (held ? { cards: 46, cardsFast: 39, pastes: 1, largestPaste: 420 } : { cards: 46, cardsFast: 2 }) as Record<string, number>,
+        signals: { basics: { name: null, throwawayEmail: false, linkedAccount: false }, criteria: { required: held ? 5 : 1, sameAnswer: null },
+          readiness: { nextStep: held ? 'after_agreement' : 'soon', family: 'early', timeline: held ? 'when_ready' : 'three_to_six_months', writtenNextStep: !held },
+          writing: { contact: held ? [{ field: 'lookingFor', kind: 'platform' }] : [], copied: [] } },
+        rubric: held ? null : { intent: { rating: 'strong', quotes: ['أبغى أتزوج خلال سنة، وأهلي يدرون'] }, concreteness: { rating: 'mixed', quotes: ['بيت مستقل قريب من أهلي'] },
+          consistency: { rating: 'strong', quotes: [] }, effort: { rating: 'strong', quotes: ['أشتغل معلمة من خمس سنين'] }, redFlags: [] }, rubricAt: held ? null : '2026-12-01T09:05:00.000Z' };
+    },
     async clearRegistrationReview(id, revision, reason) {
       const row = member(id);
       if (reason.trim().length < 3 || reason.trim().length > 500) throw new AdminError('أدخل سببًا واضحًا لإغلاق المتابعة.');

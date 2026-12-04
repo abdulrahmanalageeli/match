@@ -88,6 +88,8 @@ export type AccountState = {
     nextCompatibilityEditAt?: string | null;
     /** The server accepts a profile registered and managed by a relative; the entry stays hidden without it. */
     familyRegistration?: boolean;
+    /** The server records the registration-record agreement and its interaction counts. */
+    registrationRecord?: boolean;
   };
   profile: Profile | null;
   currentGiftUntil?:string|null;

@@ -19,6 +19,7 @@ const Insights = lazy(() => import('./Insights').then(m => ({ default: m.Insight
 import heroEmblem from './assets/wudayn-emblem.webp?url';
 import { AccountControls } from './AccountControls';
 import { InterviewReview } from './InterviewReview';
+import { RegistrationScreeningPanel } from './RegistrationScreening';
 import { call, AdminError, friendly, mode } from './client';
 import type { Access, AdminApi, AuditRow, MemberDetail, MemberRow, Operations, Overview, ReportAction, ReportRow, ReviewAction, StaffRole } from './types';
 
@@ -51,6 +52,7 @@ const registrationReasons: Record<string, string> = {
   consent_unconfirmed: 'لم يتأكّد تسجيل الموافقات المطلوبة.',
   eligibility_unconfirmed: 'تعذّر التحقّق من استيفاء شروط التسجيل.',
   family_managed: 'حساب عائلي سجّله أحد الأقارب. تحقّق من علم صاحب الملف وموافقته قبل القبول.',
+  profile_contact_details: 'في نص الملف وسيلة تواصل (رقم أو حساب أو دعوة للتواصل خارج وُدَين). راجع النص قبل القبول.',
 };
 function canCloseRegistrationReview(row: MemberRow, role: StaffRole) {
   return role !== 'moderator' && row.status === 'approved' && !row.suspended && !row.applicationReviewResolvedAt && !!row.applicationReviewReasons?.length;
@@ -121,6 +123,7 @@ function MemberSheet({ id, api, role, close, completed, onError, openOps, live }
       <div className="member-identity"><span className="avatar large-avatar" aria-hidden="true">{initials(detail.displayName)}</span><div><h3>{detail.displayName}</h3><p>{number.format(detail.age)} عامًا · {detail.city}</p><code dir="ltr" className="member-id">{detail.memberId}</code></div></div>
       <AccountTags member={detail} />
       {detail.accountSource === 'pair_test' && <p className="notice">حساب اختبار خاص. تُطبّق القرارات على الحساب المستخدم في تطبيق الاختبار، ويظل موسومًا بأنه وهمي.</p>}
+      {(!live || detail.accountSource !== 'discovery_demo') && role !== 'moderator' && api.registrationScreening && <RegistrationScreeningPanel key={'screening:' + id} id={id} api={api} />}
       {detail.accountSource !== 'discovery_demo' && role !== 'moderator' && <InterviewReview key={id} id={id} api={api} onError={onError} />}
       {detail.accountSource !== 'discovery_demo' && <dl className="member-facts"><div><dt>الوصول للتعارف</dt><dd>{detail.accessActive ? 'مفعّل' : 'غير مفعّل'}</dd></div><div><dt>تاريخ انتهاء الوصول</dt><dd>{date(detail.accessUntil || null)}</dd></div><div><dt>انتهاء منحة الوصول المجاني</dt><dd>{date(detail.manualAccessUntil || null)}</dd></div></dl>}
       <dl className="member-facts"><div><dt>المهنة</dt><dd>{detail.profession}</dd></div>{(detail.submittedAt || detail.accountSource !== 'discovery_demo') && <div><dt>تاريخ التقديم</dt><dd>{date(detail.submittedAt)}</dd></div>}<div><dt>العمر المفضّل للطرف الآخر</dt><dd>{number.format(detail.preferredMinAge)}–{number.format(detail.preferredMaxAge)}</dd></div><div><dt>إشراك الأسرة</dt><dd>{detail.familyPreference || 'لم يُحدد'}</dd></div>{detail.familyManager && <div><dt>متابعة الملف</dt><dd>{detail.familyManager}</dd></div>}</dl>

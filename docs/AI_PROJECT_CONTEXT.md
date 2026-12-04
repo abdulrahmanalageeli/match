@@ -69,6 +69,7 @@ Useful entry points, read only when relevant:
 
 - `iphone/README.md` and `iphone/supabase/README.md` — baseline setup, with the stale-document caveat above.
 - `iphone/docs/guided-interview.md` — Luna flow, evidence, consent, and recovery; reconcile limits with current source.
+- `iphone/docs/registration-screening.md` — the review-record agreement, screening signals by stage, the contact-details hold, the staff panel, and the disabled-by-default interview rubric worker.
 - `iphone/docs/blindmatch-evidence.md` — evidence behind reciprocal preferences and limits on outcome claims.
 - `iphone/docs/member-profile-lifecycle.md` — profile review and discovery pause; accepted relationships can remain available.
 - `iphone/docs/NATIVE_EXPERIENCE.md` and `iphone/ios/TESTFLIGHT.md` — native boundaries and physical-device acceptance.

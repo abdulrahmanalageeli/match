@@ -276,6 +276,16 @@ async function register(browser, gender) {
       assert.equal(await integrity.isChecked(),false,'returning from corrections requires a fresh acknowledgment');
     }
     await integrity.check();
+    // Keeping the application for review is its own agreement: submission waits for it.
+    const record = page.getByRole('checkbox',{name:/أوافق على حفظ بيانات طلبي لمراجعته/});
+    assert.equal(await record.isChecked(),false);
+    await next();
+    await page.getByRole('alert').filter({hasText:'حفظ بيانات طلبك'}).waitFor();
+    assert.equal(await record.evaluate(node=>node===document.activeElement),true);
+    assert.equal(await page.evaluate(()=>Boolean(window.__submitted)),false);
+    await record.check();
+    await record.evaluate(node=>node.closest('label').scrollIntoView({block:'center'}));
+    await page.screenshot({path:resolve(output,gender+'-record-agreement.png')});
     await next(); await page.getByRole('heading',{name:'تم إرسال الملف'}).waitFor();
     const {account,profile,photo,photoStatus}=await page.evaluate(()=>window.__submitted);
     assert.equal(profile.displayName,person);assert.equal(profile.gender,gender);
@@ -285,6 +295,9 @@ async function register(browser, gender) {
     assert.equal(Object.keys(profile.personalityAnswers).length,15);
     assert(profile.signupConsents.assessment);assert.equal(profile.signupConsents.sensitivePublication,false);
     assert.equal(profile._applicationIntegrity,'wudayn-application-integrity-v1');
+    assert.equal(profile._registrationRecord.agreement,'registration-record-v1');
+    assert(Object.values(profile._registrationRecord.signals).every(value=>Number.isInteger(value)&&value>=0),'only whole counts leave the device');
+    assert(profile._registrationRecord.signals.criteriaCards>0,'criteria answers are counted');
     assert.equal(profile._membershipReadiness.family,'early');
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
     console.log('PASS',gender,'account entry, identity, assessment, sensitive draft recovery, photo, readiness and application submission');

@@ -64,13 +64,15 @@ type Props = {
   confirmedKeys: string[]; feedback?: { criterion?: Criterion; text: string } | null;
   onChange: (value: PartnerCriteria) => void;
   onProgress?: (index: number, total: number, ready: boolean) => void;
+  /** The first answer on a criterion's screen, with the time the screen had been showing. */
+  onAnswered?: (ms: number) => void;
   /** An optional last screen (what the member is comfortable with in a partner's character). */
   extra?: { title: string; note?: string; node: ReactNode };
 };
 
 /** Partner criteria, one criterion per screen, pushing like the rest of registration. */
 export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function CriteriaSteps(
-  { value = {}, basics, onBasics, gender, sensitiveAllowed, required, reviewing, confirmedKeys, feedback, onChange, onProgress, extra }, ref) {
+  { value = {}, basics, onBasics, gender, sensitiveAllowed, required, reviewing, confirmedKeys, feedback, onChange, onProgress, onAnswered, extra }, ref) {
   const applicable = order.filter(key => (sensitiveAllowed || !sensitiveCriteria.includes(key)) && (gender === 'man' || !dressCriteria.includes(key)));
   // Only unresolved criteria come back on the forward path, as on the criteria page.
   const [remaining] = useState(() => {
@@ -103,6 +105,12 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
     onChange(next);
   }
   const container = useRef<HTMLElement>(null), heading = useRef<HTMLHeadingElement>(null), previous = useRef(index);
+  const shownAt = useRef<number | null>(performance.now());
+  useEffect(() => { shownAt.current = performance.now(); }, [index, showAll]);
+  const answered = (next: PartnerCriteria) => {
+    if (shownAt.current !== null) { onAnswered?.(performance.now() - shownAt.current); shownAt.current = null; }
+    onChange(next);
+  };
 
   function push(dir: 'next' | 'back', change: () => void) {
     const apply = () => { setIssue(null); change(); };
@@ -166,7 +174,7 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
           <button type="button" aria-pressed={relaxed === 'none'} onClick={() => chooseTradeoff('none')}>كلها أساسية عندي</button>
         </div></fieldset></div>}
         {step === 'extra' ? extra!.node : step !== 'done' && step !== 'tradeoff' && <PartnerCriteriaFields only={step} reviewing={reviewing} feedback={shownFeedback}
-          confirmedKeys={confirmedKeys} required={required} value={value} sensitiveAllowed={sensitiveAllowed} gender={gender} basics={basics} onBasics={onBasics} onChange={onChange}/>}
+          confirmedKeys={confirmedKeys} required={required} value={value} sensitiveAllowed={sensitiveAllowed} gender={gender} basics={basics} onBasics={onBasics} onChange={answered}/>}
         {index === 0 && <details className="nf-intake-draft-help wd-criteria-privacy"><summary><LockKeyhole size={14} aria-hidden="true"/><span>تفضيلاتك خاصة بك</span><ChevronLeft size={14} aria-hidden="true"/></summary>
           <p>ترشيحاتك تراعي شروطك الأساسية دائمًا. إذا قلّت عن ثلاثة، قد يظهر «ترشيح قريب» يختلف في تفضيل واحد. ويمكنك تصفّح بقية الملفات واختيار الطلبات التي تناسبك.</p>
         </details>}

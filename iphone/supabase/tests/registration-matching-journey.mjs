@@ -115,6 +115,17 @@ export async function runRegistrationMatching(profiles, identities, portraits) {
         await assert.rejects(review('public.marriage_admin_review($1,$2,$3,$4,$5)',
           [user.id,'approve',pending.revision,'فحص قبل نشر الصورة',randomUUID()]),/صورة/);
       }
+      if (profile._registrationRecord) {
+        // The agreement and the device counters reach staff only, and never the stored public profile.
+        assert.equal(submitted.user.registrationRecord,true);
+        assert.equal(submitted.profile._registrationRecord,undefined);
+        const screening = await review('public.marriage_admin_registration_screening($1)',[user.id]);
+        assert.ok(screening.agreedAt);
+        assert.equal(screening.client.criteriaCards,profile._registrationRecord.signals.criteriaCards);
+        assert.equal(screening.signals.readiness.nextStep,profile._membershipReadiness.nextStep);
+        assert.deepEqual(screening.signals.writing,{contact:[],copied:[]});
+        assert.deepEqual(screening.signals.basics,{name:null,throwawayEmail:false,linkedAccount:false});
+      }
       assert.deepEqual(submitted.profile.surveyAnswers,profile.surveyAnswers);
       assert.deepEqual(submitted.profile.personalityAnswers,profile.personalityAnswers);
       if (photo) {

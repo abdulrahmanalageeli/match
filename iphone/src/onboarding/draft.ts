@@ -108,7 +108,7 @@ export function withSignupPreferredLanguage(answers: Answers): Answers {
 function validAge(value: string) {
   return /^\d{2,3}$/.test(value) && Number(value) >= 18 && Number(value) <= 110;
 }
-export type Issue = { field: keyof Answers | "consent" | "applicationIntegrity"; text: string; criterion?: keyof NonNullable<Answers["partnerCriteria"]> };
+export type Issue = { field: keyof Answers | "consent" | "applicationIntegrity" | "registrationRecord"; text: string; criterion?: keyof NonNullable<Answers["partnerCriteria"]> };
 
 /** Only unresolved requirements belong on the forward signup path. */
 export function remainingDetailFields(p: Answers, sensitive: boolean) {

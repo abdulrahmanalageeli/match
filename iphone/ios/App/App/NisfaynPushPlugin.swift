@@ -212,12 +212,12 @@ final class NisfaynPushPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
     @objc func register(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [self] in
             guard NisfaynPushCenter.shared.scope != nil else { call.reject("سجّل الدخول مجددًا.", "PUSH_OWNER"); return }
             guard self.registration == nil else { call.reject("التسجيل قيد التنفيذ.", "PUSH_BUSY"); return }
             self.registration = call
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
-                DispatchQueue.main.async {
+            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { [self] granted, _ in
+                DispatchQueue.main.async { [self] in
                     guard self.registration === call else { return }
                     guard granted else { self.registration?.reject("يمكنك السماح بالإشعارات من إعدادات iPhone.", "PUSH_DENIED"); self.registration = nil; return }
                     let expiry = DispatchWorkItem { [weak self] in self?.registrationFailed() }

@@ -72,7 +72,7 @@ final class PrivatePhotoPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func show(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [self] in
             guard let parent = self.bridge?.viewController, self.unavailableReason(parent) == nil else {
                 call.reject("تعذّر عرض الصورة بأمان الآن.")
                 return

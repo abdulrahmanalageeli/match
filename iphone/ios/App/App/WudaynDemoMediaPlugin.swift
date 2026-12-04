@@ -51,7 +51,7 @@ final class WudaynDemoMediaPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func transcribe(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [self] in
             guard self.recognition == nil,
                   let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ar-SA")),
                   recognizer.isAvailable, recognizer.supportsOnDeviceRecognition,
@@ -91,7 +91,7 @@ final class WudaynDemoMediaPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func speak(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [self] in
             guard self.recording == nil, let text = call.getString("text"), !text.isEmpty, text.count <= 450 else { call.resolve(); return }
             let gender: AVSpeechSynthesisVoiceGender = call.getBool("female") == true ? .female : .male
             let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("ar") && $0.gender == gender }

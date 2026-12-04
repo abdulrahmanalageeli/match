@@ -80,7 +80,7 @@ final class NisfaynVoicePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func join(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [self] in
             if NisfaynCallCenter.shared.configured {
                 var options: [String:Any] = [:]
                 for key in ["callId","appId","channel","token","expiresAt"] { options[key] = call.getString(key) }
@@ -139,7 +139,7 @@ final class NisfaynVoicePlugin: CAPPlugin, CAPBridgedPlugin {
         // Preserve voiceChat/HFP routing while allowing Agora to manage session activation.
         rtc.setAudioSessionOperationRestriction(.configureSession)
         do {
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth])
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [bluetoothHandsFree])
             try session.setActive(true)
         } catch {
             fail(code: -1, key: "VOICE_AUDIO_SESSION", message: "تعذّر تشغيل صوت المكالمة. حاول مجددًا.")

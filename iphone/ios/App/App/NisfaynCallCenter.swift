@@ -5,6 +5,11 @@ import CallKit
 import PushKit
 import Security
 
+/// Bluetooth hands-free (HFP) routing for calls. The SDK renamed the option from allowBluetooth to
+/// allowBluetoothHFP; the value itself (0x4) has not changed since iOS 8, so it builds without the
+/// deprecation warning on every SDK and still runs on the iOS 16 deployment target.
+let bluetoothHandsFree = AVAudioSession.CategoryOptions(rawValue: 0x4)
+
 /// Owns the phone call independently of the web view and its JavaScript timers.
 /// All mutations and short-lived audio grants still pass server authorization.
 final class NisfaynCallCenter: NSObject, CXProviderDelegate, PKPushRegistryDelegate, AgoraRtcEngineDelegate {
@@ -180,7 +185,7 @@ final class NisfaynCallCenter: NSObject, CXProviderDelegate, PKPushRegistryDeleg
         expiry = work; DispatchQueue.main.asyncAfter(deadline:.now()+seconds,execute:work)
     }
     private func audioConfiguration() throws {
-        try AVAudioSession.sharedInstance().setCategory(.playAndRecord,mode:.voiceChat,options:[.allowBluetooth])
+        try AVAudioSession.sharedInstance().setCategory(.playAndRecord,mode:.voiceChat,options:[bluetoothHandsFree])
     }
     func provider(_ provider:CXProvider,perform action:CXStartCallAction) {
         guard action.callUUID == id else { action.fail(); return }

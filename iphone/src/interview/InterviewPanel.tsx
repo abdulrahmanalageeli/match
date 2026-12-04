@@ -23,6 +23,7 @@ import topics from './catalog.json';
 import openingScenarios from './opening-scenarios.json';
 import { usePublishedCopy } from '../publishing/PublicationCenter';
 import type { FamilyRelationship } from '../family/model';
+import { welcomeBack } from './welcomeBack';
 import openingPrompts from './opening-prompts.json';
 
 // Every wording of the next-step question, for a member or a relative filling in for them.
@@ -176,6 +177,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const transcriptReviewed = snapshot.transcriptReviewAuthorized === true;
   const current = useRef(snapshot);
   const [loaded, setLoaded] = useState(false);
+  const [resumed, setResumed] = useState(false);
   const [busy, setBusy] = useState('');
   const busyRef = useRef(false);
   const activeRequest = useRef<{ action: string; settled: Promise<void> } | null>(null);
@@ -293,7 +295,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           ...(!['structuredConfirm','directConfirm'].includes(action) && !hybridEnabled && assessmentContextRef.current ? { assessmentContext: assessmentContextRef.current } : {}),
         } : {}),
         ...(familyRelation && ['load', 'start', 'answer', 'clarify', 'retry'].includes(action) ? { familyRelation } : {}),
-        ...(action === 'retry' && hybridEnabled ? { openingFlow: true } : {}),
+        ...(action === 'retry' && hybridEnabled ? { openingFlow: true, threadTurns: true } : {}),
         ...(canOfferRefinements ? { refinementsAvailable: true } : {}),
         ...(answeredFieldIds.length ? { answeredFieldIds } : {}),
         ...payload,
@@ -305,6 +307,9 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         if (turnId && changes.length) setCaptures(previous => ({ ...previous, [turnId]: changes }));
       }
       assign(next, replaceAnswer, ['answer','clarify','retry','review'].includes(action));
+      // A saved session reopened mid-way gets one welcome-back line until the member acts.
+      if (action === 'load') setResumed(Boolean(registration && next.document?.turns.some(turn => !turn.skipped) && next.document.status !== 'confirmed'));
+      else if (action !== 'draft') setResumed(false);
       if ((action === 'load' || action === 'start' || action === 'answer') && !direct) {
         const prompt = next.document?.currentQuestion?.text;
         const writtenOpening = next.document?.status === 'active' && next.document.turns.length === 0;
@@ -505,7 +510,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
     const correction = clarifying === 'correction';
     const result = await call(correction || editingNextStep ? 'clarify' : 'answer', {
       answer: text, ...(correction || editingNextStep ? { verifyChoices: true, ...(editingNextStep ? { editNextStep: true } : {}) } :
-        { skip, ...(hybridEnabled ? { hybrid: true, cardsAfterReply: true, openingFlow: clarifying !== 'followUp' } : {}) }), requestId: sentId,
+        { skip, ...(hybridEnabled ? { hybrid: true, cardsAfterReply: true, openingFlow: clarifying !== 'followUp', ...(clarifying !== 'followUp' ? { threadTurns: true } : {}) } : {}) }), requestId: sentId,
     }, true);
     if (result) { requestId.current = null; setCoverageGain(Math.max(0, (result.coverage?.answered ?? previousCoverage) - previousCoverage)); }
     else if (mounted.current && current.current.document?.lastRequestId !== sentId) {
@@ -629,6 +634,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
     ...savedStructuredChoices,
   };
   function changeStructuredChoices(next: Record<string, string[]>, changedIds?: readonly string[]) {
+    setResumed(false);
     for (const id of changedIds ?? []) editedReceiptChoices.current.add(id);
     const explicit = { ...savedStructuredChoices };
     for (const id of changedIds ?? Object.keys(next)) {
@@ -668,7 +674,15 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const unavailable = snapshot.fallbackAvailable === true && doc?.pendingAnalysis === true;
   const unresolved = validProposals.filter(proposal => !(selections[proposal.id] ?? (proposal.needsClarification ? [] : proposal.values)).length).length;
   const incomplete = Boolean(snapshot.coverage && snapshot.coverage.answered < snapshot.coverage.required);
+  const lastSaid = doc ? [...doc.turns].reverse().find(turn => !turn.skipped) : undefined;
+  const welcome = resumed && doc ? welcomeBack({ gender, name: memberName, ...(doc.status === 'active'
+    ? { topic: topics.find(topic => topic.id === lastSaid?.topic && topic.id !== 'intent')?.title, lastAnswer: lastSaid?.answer }
+    : { remaining: (snapshot.coverage?.required ?? 0) - (snapshot.coverage?.answered ?? 0) }) }) : null;
   const questionParts = doc?.currentQuestion?.text.split('\u2029') ?? [];
+  // Luna's follow-ups in the short conversation (a thread question, a reflection or a mismatch question) are optional.
+  const lastPart = questionParts.at(-1) ?? '';
+  const threadTurn = Boolean(hybridEnabled && doc?.status === 'active' && doc.turns.length && !nextStepTurn &&
+    ((questionParts.length === 2 && /[؟?]$/u.test(lastPart)) || /». صح؟$/u.test(lastPart) || /أي واحد أعتمد؟$/u.test(lastPart)));
   const scenarioIndex = openingScenarios.findIndex(item => item.topic === doc?.currentQuestion?.topic
     && ([item.text,item.clarification,...item.priorWording].includes(questionParts.at(-1) ?? '')
       || (questionParts.length === 2 && /[؟?]$/u.test(questionParts[1]))));
@@ -889,6 +903,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             <small id="wi-clarification-count">{number(answer.length)} من {number(answerLimit)} حرف</small>
             <button className="wi-link" type="button" disabled={actionBlocked} onClick={() => { changeAnswer(''); setClarifying(false); }}>إلغاء التوضيح</button>
           </form>}
+          {welcome && !clarifying && <p className="wi-welcome-back" role="status">{welcome}</p>}
           <HybridAssessment lunaNotes={lunaNotes && !clarifying && composedAssessment ? { pending: notesPending, summary: statements.length ? `${number(statements.length)} من كلامك` : 'من حوارك', open: () => setNotesOpen(true) } : undefined} statements={direct ? undefined : statements} initialField={initialField} measurementOwner={measurementOwner} memberId={auth.token} name={registration ? memberName : undefined} direct={direct} historical={doc.promptVersion==='wudayn-interview-4'} {...family} choices={structuredChoices} savedChoices={savedStructuredChoices} aiProposals={aiProposals} openingTurnId={openingTurnId} openingText={openingTurnId ? doc.turns[0].answer : undefined} onChange={(next, changedIds) => { setLunaStarted(true); changeStructuredChoices(next, changedIds); }} notesRegion={lunaNotes ? notesRegion : undefined} headerBack={Boolean(registration && header)}
             actionRegion={composedAssessment ? assessmentActions : undefined}
             onChoiceHelp={hybridReady && !structuredReceipt ? async (fieldId, description, priorAnswer) => {
@@ -1007,6 +1022,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
                 : <span key={change.id} className="wi-capture-chip"><small>{change.title}</small><strong>{change.value}</strong></span>)}</div></div>}
             </div>;})}
             {nextStepTurn && <div className="wi-opening-note wi-next-step-note"><h1>كيف تتصوّر التعارف الجاد؟</h1><p>خطوتك الجاية بكلماتك. هذا السؤال اختياري.</p></div>}
+            {welcome && doc.status === 'active' && <p className="wi-welcome-back" role="status">{welcome}</p>}
             <div className="wi-bubble wi-bubble-guide wi-current-question" key={doc.currentQuestion?.text} data-settled={responding || undefined}><span className="wi-speaker"><img src="/brand/wudayn-emblem-v2.png" width="18" height="21" alt=""/>لونا</span>{renderLunaMessage(doc.currentQuestion?.text ?? 'وش تحب تضيف عن اللي تبحث عنه؟', typewriterPrompt === doc.currentQuestion?.text, undefined, questionStart)}</div>
             {openingTurn && hybridEnabled && <p className="wi-opening-benefit wi-prompt-benefit">بتراجع اقتراحات لونا وتكمّل اللي بقي.</p>}
             {showPendingReply && <div className="wi-bubble wi-bubble-member wi-new-answer"><p dir="auto">{pendingReply.text}</p><small>جارٍ الإرسال</small></div>}
@@ -1023,7 +1039,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             {!answer.trim() && !!doc.currentQuestion?.suggestions.length && <><p className="wi-choice-intro">اختر الأقرب لك، أو اكتب إجابتك بطريقتك.</p><div className="wi-chat-suggestions" aria-label="إجابات سريعة، اضغط لإرسال اختيارك">{doc.currentQuestion.suggestions.slice(0,4).map(suggestion => <MotionPressButton type="button" key={suggestion} disabled={actionBlocked || doc.pendingAnalysis} onClick={() => void send(false, suggestion)}>{suggestion}</MotionPressButton>)}</div></>}
             <div className="wi-compose-row"><button className="wi-send" type="submit" disabled={actionBlocked || doc.pendingAnalysis || !answer.trim()} aria-label="إرسال الرسالة"><svg className="wi-send-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5" pathLength="100"/></svg><ArrowUp size={20}/></button><textarea ref={composer} id="wi-answer" aria-label="رسالتك" aria-describedby={answerHelp ? 'wi-answer-count wi-answer-help' : 'wi-answer-count'} value={answer} onChange={event => changeAnswer(event.target.value)} maxLength={answerLimit} rows={openingTurn ? 4 : nextStepTurn ? 3 : 1} wrap="soft" placeholder={openingTurn && hybridEnabled ? 'اكتب بطريقتك، حتى لو كانت كم جملة…' : openingTurn ? 'أهم شيء عندي…' : 'قل لنا بطريقتك…'} autoComplete="off" spellCheck dir="rtl" lang="ar" disabled={actionBlocked || doc.pendingAnalysis}/></div>
             <div className="wi-compose-meta"><span role="status">{saveMessage}</span>
-              {nextStepTurn ? <button type="button" disabled={actionBlocked || doc.pendingAnalysis} onClick={() => void send(true)}>تخطّي السؤال</button> : (!openingTurn || !hybridEnabled) &&
+              {nextStepTurn || threadTurn ? <button type="button" disabled={actionBlocked || doc.pendingAnalysis} onClick={() => void send(true)}>{threadTurn ? 'كمّل للأسئلة' : 'تخطّي السؤال'}</button> : (!openingTurn || !hybridEnabled) &&
                 <button type="button" aria-expanded={answerHelp} aria-controls="wi-answer-help" onClick={()=>setAnswerHelp(value=>!value)}>كيف أبدأ؟</button>}
               <button type="button" className="wi-later" onClick={() => void close()} disabled={actionBlocked}>إكمال لاحقًا</button><span id="wi-answer-count">{number(answer.length)} من {number(answerLimit)} حرف</span></div>
           </form>

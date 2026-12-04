@@ -36,6 +36,13 @@ export function lunaVoice({ gender, familyRelation = null, seed = '' }) {
       why: she
         ? 'السؤال يساعدني أفهم وش يناسبك بعد القبول، عشان تكون الخطوات اللي نقترحها أقرب لك. وإذا ما ودّك تجاوبين، تقدرين تتخطينه.'
         : 'السؤال يساعدني أفهم وش يناسبك بعد القبول، عشان تكون الخطوات اللي نقترحها أقرب لك. وإذا ما ودّك تجاوب، تقدر تتخطاه.',
+      reflect: ({ first, second, title, label, partner }) =>
+        `${she ? 'قلتِ' : 'قلت'} «${first}» ${she ? 'وقلتِ' : 'وقلت'} «${second}». أفهم منها إن الأقرب لك في «${title}»${partner ? (she ? ' من ناحية شريكك' : ' من ناحية شريكتك') : ''}: «${label}». صح؟`,
+      reflectDeclined: she ? 'تمام، نخليها لك تختارينها بنفسك في الأسئلة.' : 'تمام، نخليها لك تختارها بنفسك في الأسئلة.',
+      reflectConfirmed: she ? 'تمام، اعتمدتها لك، وتقدرين تغيّرينها في الأسئلة.' : 'تمام، اعتمدتها لك، وتقدر تغيّرها في الأسئلة.',
+      mismatch: ({ field, saved, quote }) => `في بياناتك «${field}»: «${saved}»، وهنا ${she ? 'قلتِ' : 'قلت'} «${quote}». أي واحد أعتمد؟`,
+      mismatchKept: 'تمام، خلّيتها مثل ما هي في بياناتك.',
+      mismatchChanged: she ? 'تمام، أخذت بكلامك هنا، وتراجعينها قبل الحفظ.' : 'تمام، أخذت بكلامك هنا، وتراجعها قبل الحفظ.',
       introMeaning: she
         ? 'أقصد تكتبين عن نفسك بكلماتك: شغلك وحياتك اليوم، ووش تتمنين في شريكك وفي زواجكم.'
         : 'أقصد تكتب عن نفسك بكلماتك: شغلك وحياتك اليوم، ووش تتمنى في شريكتك وفي زواجكم.',
@@ -60,6 +67,13 @@ export function lunaVoice({ gender, familyRelation = null, seed = '' }) {
       : 'أقصد أول خطوة عملية يتمناها لو لقى الشريكة المناسبة، مثل إنه يكلّم أهله، أو لقاء بحضور الأهل، أو يتقدّم رسميًا.',
     why: (she ? 'السؤال يساعدني أفهم وش يناسبها بعد القبول، عشان تكون الخطوات المقترحة أقرب لها.' : 'السؤال يساعدني أفهم وش يناسبه بعد القبول، عشان تكون الخطوات المقترحة أقرب له.')
       + (speakerShe ? ' وإذا ما ودّك تجاوبين، تقدرين تتخطينه.' : ' وإذا ما ودّك تجاوب، تقدر تتخطاه.'),
+    reflect: ({ first, second, title, label }) =>
+      `${speakerShe ? 'قلتِ' : 'قلت'} ${she ? 'عنها' : 'عنه'} «${first}» و«${second}». أفهم منها إن الأقرب ${she ? 'لها' : 'له'} في «${title}»: «${label}». صح؟`,
+    reflectDeclined: speakerShe ? 'تمام، نخليها لك تختارينها في الأسئلة.' : 'تمام، نخليها لك تختارها في الأسئلة.',
+    reflectConfirmed: speakerShe ? 'تمام، اعتمدتها، وتقدرين تغيّرينها في الأسئلة.' : 'تمام، اعتمدتها، وتقدر تغيّرها في الأسئلة.',
+    mismatch: ({ field, saved, quote }) => `في البيانات «${field}»: «${saved}»، وهنا ${speakerShe ? 'قلتِ' : 'قلت'} «${quote}». أي واحد أعتمد؟`,
+    mismatchKept: 'تمام، خلّيتها مثل ما هي في البيانات.',
+    mismatchChanged: speakerShe ? 'تمام، أخذت بكلامك هنا، وتراجعينها قبل الحفظ.' : 'تمام، أخذت بكلامك هنا، وتراجعها قبل الحفظ.',
     introMeaning: (speakerShe ? 'أقصد تكتبين' : 'أقصد تكتب') + (she
       ? ' عنها بكلماتك: شغلها وحياتها اليوم، ووش تتمنى في شريكها وفي زواجها.'
       : ' عنه بكلماتك: شغله وحياته اليوم، ووش يتمنى في شريكته وفي زواجه.'),
@@ -75,3 +89,13 @@ export const openingLines = [false, true].flatMap(she => [null, ...familyRelatio
 const relativeWord = '(?:أختي|اختي|بنتي|ابنتي|أخوي|اخوي|أخي|اخي|ولدي|ابني|أمي|امي|أبوي|ابوي|خالتي|عمتي|خالي|عمي|صديقتي|صاحبتي|صديقي|بنت\\s+(?:أختي|اختي|أخوي|اخوي|عمي|خالي)|ولد\\s+(?:أختي|اختي|أخوي|اخوي))';
 const forRelative = new RegExp(`(?:أسجل|اسجل|أسجّل|أعبي|اعبي|أعبّي|أكتب|اكتب|أجاوب|اجاوب|التسجيل|تسجيل)\\s*(?:عن\\s+|حق\\s+|ل)${relativeWord}`, 'u');
 export const writesForRelative = text => typeof text === 'string' && forRelative.test(text);
+
+// Every voice Luna can speak in, so a saved line is recognised whoever it was written for.
+export const allVoices = [false, true].flatMap(she => [null, ...familyRelations].map(relation => lunaVoice({ gender: she ? 'woman' : 'man', familyRelation: relation })));
+// A short lead when Luna has nothing specific to say back before a follow-up question.
+const acknowledgements = ['تمام.', 'طيب.', 'وصلت.'];
+export const acknowledgement = seed => pick(acknowledgements, seed);
+export const REFLECTION_CHOICES = ['صح', 'مو بالضبط'];
+const plain = text => String(text ?? '').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/gu, '').replace(/[أإآ]/gu, 'ا').replace(/[^\p{L}\p{N}\s]/gu, '').trim().toLowerCase();
+export const saysYes = text => /^(?:صح|صحيح|ايه|اي|ايوه|نعم|بالضبط|تمام|اكيد|yes)$/u.test(plain(text));
+export const saysNo = text => /^(?:مو بالضبط|لا|مو صح|غلط|مش صح|no)$/u.test(plain(text));

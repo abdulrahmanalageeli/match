@@ -1,6 +1,7 @@
 import { completeLuna } from './luna-safety.mjs';
 import { assessment } from './interview-assessment.mjs';
 import { optionLabel, questionPrompt } from '../../src/compatibility/question-voice.mjs';
+import { allVoices, saysNo, saysYes } from './luna-voice.mjs';
 
 const normalize = text => text.normalize('NFKC').replace(/[\u064B-\u065F\u0670ـ]/gu, '').replace(/[إأآ]/gu, 'ا').replace(/[.،,!؟\s]+$/u, '').trim();
 const emptyIntent = /^(?:(?:انا )?(?:ارغب (?:في |ب)|اريد |ابغى |ابي |اتمنى ))?(?:الزواج(?: وبناء اسرة)?|بناء اسرة|تكوين اسرة)$/u;
@@ -197,4 +198,46 @@ export function explicitPolygyny(turns) {
         summary: 'الموقف من التعدد: ' + polygynyLabels[found.value], evidence: [{ turnId: turn.id, quote }], needsClarification: false };
     }
   }
+}
+
+// A reflection joins two things the member said and names the option they point to, then asks «صح؟».
+// Only an unresolved preference with two short, separate quotes of the member's own words qualifies.
+function reflectionParts(p, turns, gender) {
+  if (p?.kind !== 'preference' || p.source || p.evidence.length < 2) return null;
+  const [first, second] = p.evidence.map(item => item.quote.trim());
+  const usable = quote => quote.length >= 4 && quote.length <= 80 && !/[«»\r\n\u2029]/u.test(quote) && !quote.includes('[تفصيل حساس محجوب]') && !genericEvidence(quote);
+  if (!usable(first) || !usable(second) || first.includes(second) || second.includes(first)) return null;
+  if (!p.evidence.slice(0, 2).every(item => turns.some(turn => turn.id === item.turnId && !turn.skipped && turn.answer.includes(item.quote)))) return null;
+  const field = assessment().dimensions.find(item => item.id === p.fieldId);
+  const option = field?.options.find(item => item.code === p.values[0] && !item.retired);
+  if (!field || !option) return null;
+  return { first, second, title: field.title, label: optionLabel(field.id, p.side, option.code, gender, option[p.side]), partner: p.side === 'partner' };
+}
+export function reflectionFor(proposals, turns, gender, voice, { answeredFieldIds = [], blocked = () => false } = {}) {
+  for (const proposal of proposals) {
+    if (!proposal.needsClarification || answeredFieldIds.includes(proposal.id)) continue;
+    const parts = reflectionParts(proposal, turns, gender);
+    if (!parts || blocked(parts.first) || blocked(parts.second)) continue;
+    const text = voice.reflect(parts);
+    if (text.length <= 380 && !turns.some(turn => turn.question?.split('\u2029').at(-1) === text)) return { proposal, text };
+  }
+  return null;
+}
+export const isReflection = text => /». صح؟$/u.test(text?.split('\u2029').at(-1) ?? '');
+// The member's «صح» to a reflection is in the transcript, so its effect is recomputed on every read:
+// the reflected option becomes a suggestion the member reviews in the cards like any other.
+export function withReflectionAnswers(proposals, turns, gender) {
+  const answered = turns.filter(turn => isReflection(turn.question) && !turn.skipped);
+  if (!answered.length) return proposals;
+  return proposals.flatMap(proposal => {
+    const parts = proposal.needsClarification ? reflectionParts(proposal, turns, gender) : null;
+    if (!parts) return [proposal];
+    const texts = allVoices.map(voice => voice.reflect(parts));
+    const turn = answered.find(item => texts.includes(item.question.split('\u2029').at(-1)));
+    if (!turn) return [proposal];
+    if (saysNo(turn.answer)) return [];
+    if (!saysYes(turn.answer)) return [proposal];
+    const confirmed = { ...proposal, needsClarification: false };
+    return [{ ...confirmed, summary: reviewedSummary(confirmed) }];
+  });
 }

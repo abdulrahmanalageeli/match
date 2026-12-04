@@ -1541,6 +1541,82 @@ test('Luna leads in with the member\'s words, not catalog names, and drops a cla
   assert.equal(cleanLead('وعليكم السلام.', ''), 'وعليكم السلام.');
 });
 
+const talk = (h, revision, text, extra = {}) => h.service({ action: 'answer', revision, requestId: randomUUID(), answer: text, skip: false, hybrid: true,
+  cardsAfterReply: true, openingFlow: true, threadTurns: true, sensitiveProfileAllowed: true, ...extra }, headers);
+const teacher = transcript => [{ fieldId: 'profession', values: ['التعليم والتدريب'], mode: null, exclude: false, summary: 'معلمة',
+  evidence: [{ turnId: transcript[0].id, quote: 'معلمة' }], needsClarification: false }];
+
+test('the short conversation follows the member\'s thread, stops after three follow-ups and can be skipped', async () => {
+  const questions = ['وش اللي يخلّي قرب أهلك مهم لك؟', 'وكيف تتخيّلين يومكم لو سكنتوا قريب منهم؟', 'وش أكثر شي تخافين يتغيّر بعد الزواج؟', 'وش بعد يهمّك؟'];
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: 'قرب أهلك مهم لك.', replyEvidence: transcript.at(-1).answer.slice(0, 6),
+    questionTopic: 'family', questionFields: [], question: questions[transcript.length - 1] ?? '', profileProposals: teacher(transcript) }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  let state = await talk(h, started.revision, 'أنا معلمة وأبغى أكون قريبة من أهلي.');
+  assert.equal(state.document.status, 'active');
+  assert.deepEqual(state.document.currentQuestion.text.split(' '), ['قرب أهلك مهم لك.', questions[0]]);
+  assert.match(h.modelCalls.at(-1).request.messages[0].content, /هدفك فيها أن تفهمي الشخص/);
+  state = await talk(h, state.revision, 'لأني البنت الوحيدة وأمي تعتمد علي.');
+  assert.equal(state.document.currentQuestion.text.split(' ')[1], questions[1], 'her thread continues');
+  assert.match(state.document.currentQuestion.text.split(' ')[0], /^(?:تمام|طيب|وصلت)\.$/, 'a lead she already said is not repeated');
+  state = await talk(h, state.revision, 'نزورهم كل يوم تقريبًا.');
+  assert.equal(state.document.currentQuestion.text.split(' ')[1], questions[2]);
+  state = await talk(h, state.revision, 'أخاف أبعد عنهم.');
+  assert.ok(openingPrompts.nextStepVariants.woman.includes(state.document.currentQuestion.text.split(' ')[1]), 'after three follow-ups the next step is asked');
+  // Skipping a follow-up goes straight to the cards without a model call.
+  const other = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: '', replyEvidence: '', questionTopic: 'family', questionFields: [], question: questions[0], profileProposals: teacher(transcript) }) });
+  const begun = await other.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const asked = await talk(other, begun.revision, 'أنا معلمة وأبغى أكون قريبة من أهلي.');
+  const calls = other.modelCalls.length;
+  const skipped = await other.service({ action: 'answer', revision: asked.revision, requestId: randomUUID(), answer: '', skip: true, hybrid: true, cardsAfterReply: true, openingFlow: true, threadTurns: true }, headers);
+  assert.equal(skipped.document.status, 'review');
+  assert.equal(other.modelCalls.length, calls);
+  // A client that does not ask for the conversation keeps the single next-step question.
+  const old = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: '', replyEvidence: '', questionTopic: 'family', questionFields: [], question: questions[0], profileProposals: teacher(transcript) }) });
+  const oldStart = await old.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const oldReply = await talk(old, oldStart.revision, 'أنا معلمة وأبغى أكون قريبة من أهلي.', { threadTurns: undefined });
+  assert.ok(openingPrompts.nextStepVariants.woman.includes(oldReply.document.currentQuestion.text.split(' ')[1]));
+});
+
+test('Luna reflects two things the member said, and «صح» pre-selects that answer without a model call', async () => {
+  const opening = 'أنا معلمة. أبغى أكون قريبة من أهلي، وأهم شي يكون لنا بيتنا.';
+  const unsure = transcript => [{ kind: 'preference', fieldId: 'housing_arrangement', side: 'self', values: ['A'], summary: 'سكن', needsClarification: true,
+    evidence: [{ turnId: transcript[0].id, quote: 'أبغى أكون قريبة من أهلي' }, { turnId: transcript[0].id, quote: 'يكون لنا بيتنا' }] }];
+  for (const [answer, kept] of [['صح', true], ['مو بالضبط', false]]) {
+    const h = harness({ memberGender: 'woman', proposals: unsure, response: transcript => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: teacher(transcript) }) });
+    const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+    const reflected = await talk(h, started.revision, opening);
+    assert.match(reflected.document.currentQuestion.text, /^قلتِ «أبغى أكون قريبة من أهلي» وقلتِ «يكون لنا بيتنا»\. أفهم منها إن الأقرب لك في «.+»: «.+»\. صح؟$/);
+    assert.deepEqual(reflected.document.currentQuestion.suggestions, ['صح', 'مو بالضبط']);
+    assert.deepEqual(reflected.carryForwardIds, [], 'nothing is pre-selected before she confirms');
+    const calls = h.modelCalls.length;
+    const next = await talk(h, reflected.revision, answer);
+    assert.equal(h.modelCalls.length, calls, 'no model call');
+    assert.ok(openingPrompts.nextStepVariants.woman.includes(next.document.currentQuestion.text.split(' ')[1]));
+    assert.deepEqual(next.carryForwardIds, kept ? ['preference:housing_arrangement:self'] : []);
+    assert.equal(next.document.proposals.some(item => item.id === 'preference:housing_arrangement:self'), kept);
+  }
+});
+
+test('a statement that contradicts a saved answer is asked about, and the choice settles it without a model call', async () => {
+  const saved = [{ fieldId: 'partnerCriteria.maritalStatus', values: ['never_married'], mode: 'require', exclude: false }];
+  const stated = transcript => [...teacher(transcript), { fieldId: 'partnerCriteria.maritalStatus', values: ['never_married', 'divorced'], mode: 'prefer', exclude: false, summary: 'الحالة',
+    evidence: [{ turnId: transcript[0].id, quote: 'ما عندي مانع لو مطلق' }], needsClarification: false }];
+  for (const pick of [0, 1]) {
+    const h = harness({ memberGender: 'woman', proposals: () => [], response: transcript => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: stated(transcript) }) });
+    const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+    const asked = await talk(h, started.revision, 'أنا معلمة، وما عندي مانع لو مطلق.', { profileContext: saved });
+    assert.equal(asked.document.currentQuestion.text, 'في بياناتك «الحالة الاجتماعية للشريك»: «لم يسبق الزواج»، وهنا قلتِ «ما عندي مانع لو مطلق». أي واحد أعتمد؟');
+    assert.deepEqual(asked.document.currentQuestion.suggestions, ['لم يسبق الزواج', 'لم يسبق الزواج، مطلق / مطلقة']);
+    assert.equal(asked.document.profileProposals.find(item => item.fieldId === 'partnerCriteria.maritalStatus').needsClarification, true, 'not applied silently');
+    const calls = h.modelCalls.length;
+    const settled = await talk(h, asked.revision, asked.document.currentQuestion.suggestions[pick], { profileContext: saved });
+    assert.equal(h.modelCalls.length, calls, 'no model call');
+    const proposal = settled.document.profileProposals.find(item => item.fieldId === 'partnerCriteria.maritalStatus');
+    assert.equal(proposal?.needsClarification, pick ? false : undefined);
+    assert.ok(settled.document.profileProposals.some(item => item.fieldId === 'profession'), 'other suggestions stay');
+  }
+});
+
 test('a woman reads the introduction in the feminine', async () => {
   const h = harness({ memberGender: 'woman' });
   const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);

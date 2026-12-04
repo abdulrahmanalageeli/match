@@ -1,6 +1,6 @@
 import { completeLuna, LunaContentError } from './luna-safety.mjs';
 import OpenAI from 'openai';
-import { checkCatalogAnswers, directCarryForward, eligibleCarryForward, explicitPartnerChildren, explicitPolygyny, explicitSelfChildren, genericEvidence, groundHybridChoices } from './interview-grounding.mjs';
+import { checkCatalogAnswers, directCarryForward, eligibleCarryForward, explicitPartnerChildren, explicitPolygyny, explicitSelfChildren, genericEvidence, groundHybridChoices, isReflection, reflectionFor, withReflectionAnswers } from './interview-grounding.mjs';
 import { randomUUID } from 'node:crypto';
 import { reconcileStatements, validatedStatements, statementGuidance, statementSchema } from './interview-memory.mjs';
 import { canRefine, endsInRefinement, refinementSelection, applyRefinement, correctedRefinementFields, ageRangeConflict } from './interview-refinement.mjs';
@@ -17,7 +17,7 @@ import profileCatalog from '../../src/interview/profile-catalog.json' with { typ
 
 import openingScenarios from '../../src/interview/opening-scenarios.json' with { type: 'json' };
 import openingPrompts from '../../src/interview/opening-prompts.json' with { type: 'json' };
-import { lunaVoice, nextStepPrompts, openingLines, validFamilyRelation, writesForRelative } from './luna-voice.mjs';
+import { acknowledgement, lunaVoice, nextStepPrompts, openingLines, REFLECTION_CHOICES, saysNo, saysYes, validFamilyRelation, writesForRelative } from './luna-voice.mjs';
 const publicWriting = new Set(['bio','lookingFor','lifeTogether','valuesStatement','marriageIntent']);
 
 export const INTERVIEW_MODEL = 'gpt-6-luna';
@@ -69,11 +69,11 @@ export function parseInterviewInput(body, allowRetainedResidence = false) {
   if (!record(body) || Buffer.byteLength(JSON.stringify(body)) > MAX_BODY) throw invalid();
   const allowed = {
     load: ['action', 'familyRelation'], start: ['action', 'consentVersion', 'profileContext', 'assessmentContext', 'sensitiveProfileAllowed', 'hybrid', 'familyRelation'],
-    answer: ['action', 'revision', 'requestId', 'answer', 'skip', 'profileContext', 'assessmentContext', 'sensitiveProfileAllowed', 'hybrid', 'cardsAfterReply', 'openingFlow', 'refinementsAvailable', 'answeredFieldIds', 'familyRelation'],
+    answer: ['action', 'revision', 'requestId', 'answer', 'skip', 'profileContext', 'assessmentContext', 'sensitiveProfileAllowed', 'hybrid', 'cardsAfterReply', 'openingFlow', 'refinementsAvailable', 'answeredFieldIds', 'familyRelation', 'threadTurns'],
     clarify: ['action', 'revision', 'requestId', 'answer', 'profileContext', 'sensitiveProfileAllowed', 'verifyChoices', 'editNextStep', 'refineTopic', 'refinement', 'familyRelation'],
     choiceHelp: ['action', 'revision', 'fieldId', 'answer', 'priorAnswer', 'gender'],
     draft: ['action', 'revision', 'answer'], review: ['action', 'revision', 'profileContext', 'assessmentContext', 'sensitiveProfileAllowed'],
-    retry: ['action', 'revision', 'profileContext', 'assessmentContext', 'sensitiveProfileAllowed', 'hybrid', 'cardsAfterReply', 'openingFlow', 'refinementsAvailable', 'answeredFieldIds', 'familyRelation'], resume: ['action', 'revision'], delete: ['action', 'revision'],
+    retry: ['action', 'revision', 'profileContext', 'assessmentContext', 'sensitiveProfileAllowed', 'hybrid', 'cardsAfterReply', 'openingFlow', 'refinementsAvailable', 'answeredFieldIds', 'familyRelation', 'threadTurns'], resume: ['action', 'revision'], delete: ['action', 'revision'],
     confirm: ['action', 'revision', 'choices', 'shareReview', 'profileChoices'],
     directConfirm: ['action', 'revision', 'choices', 'profileContext', 'sensitiveProfileAllowed', 'inferredPartnerIds'],
     structuredConfirm: ['profileContext','sensitiveProfileAllowed','action', 'revision', 'choices', 'shareReview', 'profileChoices', 'inferredPartnerIds'],
@@ -84,6 +84,7 @@ export function parseInterviewInput(body, allowRetainedResidence = false) {
   if (body.action === 'start' && body.consentVersion !== CONSENT_VERSION) throw consentRequired();
   if (body.sensitiveProfileAllowed !== undefined && typeof body.sensitiveProfileAllowed !== 'boolean') throw invalid();
   if (body.familyRelation !== undefined && !validFamilyRelation(body.familyRelation)) throw invalid();
+  if (body.threadTurns !== undefined && typeof body.threadTurns !== 'boolean') throw invalid();
   if (body.profileContext !== undefined) body.profileContext = validateProfileContext(body.profileContext, true);
   if (body.profileContext !== undefined && body.sensitiveProfileAllowed !== true) body.profileContext = body.profileContext.filter(field => !sensitiveProfileIds.has(field.fieldId));
   if (body.assessmentContext !== undefined) body.assessmentContext = validateAssessmentContext(body.assessmentContext, true);
@@ -194,6 +195,17 @@ export function repeats(lead, previous) {
 }
 const isOpeningQuestion = text => [openingPrompts.introduction, ...openingLines, olderIntroduction, previousOpening, 'وش أهم شيء تبحث عنه في حياتك مع شريكك؟ جملة واحدة تكفي.'].includes(text?.split('\u2029').at(-1));
 const isNextStep = text => nextStepPrompts.includes(text?.split('\u2029').at(-1));
+// The short conversation after the opening (clients that send threadTurns): up to THREAD_LIMIT follow-ups
+// that continue what the member just said, one reflection, and a question when a new statement
+// contradicts a saved answer. Each is `lead ¶ question` and can be skipped to reach the cards.
+const THREAD_LIMIT = 3;
+const MISMATCH_LIMIT = 2;
+const isMismatch = text => /أي واحد أعتمد؟$/u.test(text?.split('\u2029').at(-1) ?? '');
+const isThreadQuestion = text => {
+  const parts = text?.split('\u2029') ?? [];
+  return parts.length === 2 && /[؟?]$/u.test(parts[1]) && !isOpeningQuestion(text) && !isNextStep(text) && !isReflection(text) && !isMismatch(text);
+};
+const isConversationTurn = turn => isThreadQuestion(turn?.question) || isReflection(turn?.question) || isMismatch(turn?.question);
 const scenarioWordings = item => [item.text, item.clarification, ...item.priorWording];
 const openingFields = { family: 'housing_arrangement', practical: 'financial_provision', communication: 'conflict_response' };
 function openingScenario(text, topic) {
@@ -255,7 +267,7 @@ function unfinishedOpeningScenario(document) {
   if (!isOpeningQuestion(turns[0]?.question) || !turns.every(isOpeningTurn)) return null;
   const saved = document.currentQuestion;
   // The next-step question and the age rule stand as they are; neither leads to a scenario.
-  if (isNextStep(saved?.text) || saved?.text === MINOR_REPLY || (turns.length === 1 && isOpeningQuestion(saved?.text))) return null;
+  if (isNextStep(saved?.text) || saved?.text === MINOR_REPLY || (turns.length === 1 && isOpeningQuestion(saved?.text)) || isConversationTurn({ question: saved?.text })) return null;
   if (openingScenario(saved?.text, saved?.topic)) return saved;
   return nextOpeningQuestion(document, document.proposals);
 }
@@ -357,6 +369,47 @@ function profileProposalsFrom(value, turns) {
     }
   }
   return [...items.values()];
+}
+// A new statement that contradicts a saved answer: Luna asks which one stands instead of keeping one silently.
+// Only fields with fixed options qualify; work and study categories are too loose to call a contradiction.
+const mismatchLabel = field => field.label.split(' · ')[0];
+const optionOf = (field, value) => field.options.find(option => (option.value ?? option) === value);
+function profileValueLabel(field, item) {
+  if (item.mode === 'any') return 'ما يفرق معي';
+  const labels = item.values.map(value => { const option = optionOf(field, value); return option ? option.label ?? option : value; });
+  return (item.exclude ? 'أستبعد: ' : '') + labels.join('، ');
+}
+export function profileMismatch(document, profileContext, voice) {
+  if (document.turns.filter(turn => isMismatch(turn.question)).length >= MISMATCH_LIMIT) return null;
+  const last = document.turns.at(-1);
+  for (const proposal of document.profileProposals ?? []) {
+    const field = profileById.get(proposal.fieldId);
+    const quote = proposal.evidence.find(item => item.turnId === last?.id)?.quote.trim();
+    if (!field || !Array.isArray(field.options) || /(?:^|\.)(?:profession|education)$/u.test(field.fieldId) || proposal.needsClarification || !quote || quote.length > 90 || /[«»]/u.test(quote)) continue;
+    const saved = (profileContext ?? []).find(item => item.fieldId === proposal.fieldId);
+    if (!saved || (!saved.values.length && saved.mode !== 'any')) continue;
+    const savedLabel = profileValueLabel(field, saved), statedLabel = profileValueLabel(field, proposal);
+    if (savedLabel === statedLabel || !safeText(savedLabel, 100) || !safeText(statedLabel, 100)) continue;
+    const text = voice.mismatch({ field: mismatchLabel(field), saved: savedLabel, quote });
+    if (document.turns.some(turn => turn.question?.split('\u2029').at(-1) === text)) continue;
+    return { id: proposal.id, text, suggestions: [savedLabel, statedLabel] };
+  }
+  return null;
+}
+// The member's choice is in the transcript: «keep what I saved» withdraws the conflicting suggestion,
+// the other choice (or their own words, read by Luna) lets it stand for review.
+export function resolveMismatches(document) {
+  let profileProposals = document.profileProposals ?? [];
+  document.turns.forEach((turn, index) => {
+    if (turn.skipped || !isMismatch(turn.question)) return;
+    const match = turn.question.split('\u2029').at(-1).match(/«([^»]+)»: «([^»]+)»، وهنا/u);
+    for (const field of match ? [...profileById.values()].filter(item => Array.isArray(item.options) && mismatchLabel(item) === match[1]) : []) {
+    const before = proposal => proposal.fieldId === field.fieldId && proposal.evidence.every(item => document.turns.findIndex(entry => entry.id === item.turnId) < index);
+    if (turn.answer.trim() === match[2]) profileProposals = profileProposals.filter(proposal => !before(proposal));
+    else profileProposals = profileProposals.map(proposal => before(proposal) && profileValueLabel(field, proposal) === turn.answer.trim() ? { ...proposal, needsClarification: false } : proposal);
+    }
+  });
+  return profileProposals === document.profileProposals ? document : { ...document, profileProposals };
 }
 export function confirmProfileChoices(document, choices) {
   if (document.pendingAnalysis) throw new InterviewError(409,'analysis_pending','انتظر اكتمال فهم الرسالة قبل اعتماد إضافاتها.');
@@ -717,7 +770,7 @@ function schemaFor(document, sensitiveProfileAllowed, liveOpening, hybrid) {
       kind: { type: 'string', enum: ['preference', 'personality'] } } } } } } : base;
 }
 
-export function interviewCompletionRequest(document, finalReview = false, sensitiveProfileAllowed = false, memberGender = null, { hybrid = false, answeredFieldIds = [], familyRelation = null } = {}) {
+export function interviewCompletionRequest(document, finalReview = false, sensitiveProfileAllowed = false, memberGender = null, { hybrid = false, answeredFieldIds = [], familyRelation = null, threads = false } = {}) {
   const providerSafe = providerDocument(document, sensitiveProfileAllowed);
   const last = document.turns.at(-1);
   const next = nextTopic(document, false);
@@ -778,10 +831,12 @@ nextTopic.missingFields وpossibleFollowUpTopic.missingFields يحددان ال�
   if (finalReview) instructions += '\nهذه مراجعة استخراج فقط: reply فارغ وanswerDisposition=answered وquickReplies=[]. لا تكتب رد محادثة جديدًا.';
   if (hybrid) instructions += '\n' + statementGuidance;
   if (answeredFieldIds.length) instructions += '\nمعرّفات answeredFieldIds تخص بطاقات أجاب عنها العضو في المسودة. استخدميها فقط لتجنّب تكرار السؤال، ولا تفترضي أي اختيار ولا تستخدمي المعرّفات دليلًا.';
-  const liveOpening = hybrid && !finalReview && isOpeningTurn(last);
+  const liveOpening = hybrid && !finalReview && (isOpeningTurn(last) || (threads && isConversationTurn(last)));
   if (liveOpening) instructions += `\nأنتِ لونا في بداية تعارف خاص. اكتبي في reply جملة سعودية قصيرة تردّ على معنى محدد من آخر رسالة، حتى لو كانت جملة واحدة. replyEvidence عبارة حرفية قصيرة من آخر answer تسند ردك. احفظي الفرق بين الرغبة والشرط والتردّد. مثال توضيحي فقط: من «أبي بيت مستقل بس قريب من أهلي» يمكن أن تقولي «يهمّك يكون لكم بيتكم، وبنفس الوقت يكون أهلك قريبين.» لا تكرري المثال مع شخص آخر. إذا طلب شرحًا فاشرحي المقصود باختصار. تجنّبي المدح الجاهز ووصف الشخصية ووعد الحفظ، ولا تضعي سؤالًا في reply. لا تذكري في reply أي حالة صحية أو مرض أو علاج ذكره العضو. إذا ذكر العضو تجربة سابقة فيها عنف أو إيذاء، لا تعيدي وصفها؛ يكفي اعتراف لطيف قصير مثل «من حقك تاخذين وقتك». إذا سأل عنك فأنتِ ذكاء اصطناعي يساعده يرتب تفضيلاته للزواج. أجيبي على سؤال العضو مرة واحدة فقط ولا تعيديه في ردود لاحقة. لا تقولي «التقطت» أو «سجّلت» أو «لاحظت»؛ اعكسي كلامه مباشرة وبكلماته هو («موظفة بنك»، «ممرضة»)، لا بأسماء التصنيفات مثل «المجال المالي والمحاسبي» أو «مجال الرعاية الصحية». لا تذكري مددًا أو أرقامًا عن التطبيق أو التسجيل. لا تفتي في الأحكام الشرعية ولا تختاري للعضو قرارًا شخصيًا؛ قولي باختصار إن هذا يرجع له ولأهل العلم أو أهله، ثم ارجعي للحوار. لا تعدي بحذف أو إعدادات أو دعم لا تعرفين أنها موجودة. إذا سأل من يشوف كلامه: الحوار خاص ولا يظهر في ملفه ولا لأي عضو، وما يدخل ملفه إلا اللي يراجعه ويوافق عليه. لا تجيبي عن الأسعار أو الصور أو أي شيء خارج الحوار؛ وجّهيه لصفحة التطبيق المختصة باختصار. إذا كتب عن شخص آخر (بنته أو أخته أو أخيه) كأنه صاحب الزواج، فلا تسجّلي كلامه عن ذلك الشخص كأنه عن العضو، واسأليه بلطف هل يكتب عن نفسه أو يعبّي عن قريبه. كل معلومة تذكرينها في reply ولها حقل في القوائم، ضعيها أيضًا في profileProposals أو proposals مع الاقتباس الحرفي نفسه. إذا لم تجدي معنى تسندينه اتركي reply وreplyEvidence فارغين.
 في هذه البداية وحدها، question اختياري. اقترحي سؤالًا واحدًا فقط إذا أضاف معلومة تفرق في فهم آخر إجابة أو تناول جانبًا مرتبطًا بها ما زال مفتوحًا. إذا حسم الشخص السكن أو المصاريف أو طريقة التعامل مع اختلاف الرأي، لا تعيدي السؤال عنها. لا تسألي عن استثناء افتراضي أو تبرير قرار واضح. عند وجود سؤال، حددي questionTopic وquestionFields للجانب الناقص من openingTopics. إذا لم يوجد سؤال مفيد اتركي question وquestionTopic فارغين وquestionFields=[] وfollowUp=false. دعي الانتقال للموقف التالي للتطبيق.
 إذا كانت عبارته تفتح موضوعًا مرتبطًا بسؤالين متبقيين أو أكثر من missingFields، فاسألي عن الفرق الناقص بسؤال طبيعي واحد يختصر عليه عدة بطاقات. حدّدي questionFields لهذين البندين أو الثلاثة في نفس محور questionTopic، وreplyEvidence من عبارته الحرفية ذات الصلة. مثال: حين يذكر توزيع المصاريف دون توضيح التفاصيل، اسألي كيف يتصوّر تقسيمها وما يفضّله في الطرف الآخر. لا تفتعلي رابطًا، ولا تطلبي تكرار أمر قد حسمه.`;
+  if (liveOpening) instructions += '\nطابقي أسلوب كتابته في reply وquestion: إن كتب بالفصحى فبفصحى مبسطة، وإن كتب بلهجته فبعربية سعودية بيضاء، وإن خلط العربية بالإنجليزية فأبقي كلماته الإنجليزية كما كتبها داخل جملتك العربية. لا تترجمي كلماته ولا تصححيها.';
+  if (liveOpening && threads) instructions += '\nهذه محادثة قصيرة قبل الأسئلة السريعة، وهدفك فيها أن تفهمي الشخص؛ تعبئة البنود ناتج جانبي تستخرجينه من كل ما يقوله. ما سبق عن ربط question بـopeningTopics لا ينطبق هنا: اكتبي في question سؤال متابعة واحدًا قصيرًا (≤140 حرفًا) يكمل أهم نقطة في آخر رسالة وبكلماته هو، وquestionTopic أقرب محور له وquestionFields=[] إن لم يستهدف بنودًا بعينها. لا تسألي عمّا قاله، ولا عن خطوته القادمة بعد القبول (التطبيق يسألها)، ولا أكثر من سؤال في الرسالة. إذا وصف نفسه أو شريكه بصفات عامة فقط مثل «طيب» و«حنون» و«محترم» و«متفاهم» و«أحب الاستقرار»، اطلبي موقفًا واحدًا يوضّح قصده، مثل «عطيني موقف يوضّح وش تقصدين بمتفاهم». إذا كانت رسالته الأخيرة مكتملة ولا يوجد خيط يستحق، أو قال إنه اكتفى، اتركي question فارغًا. إذا قال شيئين في موضعين مختلفين يدلّان معًا على خيار واحد من قاموس التفضيلات دون أن يصرّح به، أخرجي ذلك الاقتراح مع الاقتباسين الحرفيين القصيرين في evidence وneedsClarification=true؛ التطبيق يعرض عليه الاقتباسين ويسأله «صح؟».';
   if (hybrid) instructions += '\nعند تحليل التعريف، راجع كل الجمل والقائمة كاملة، وافصل بين معلومات العضو وتفضيلاته لشريكه واتفاقاتهما المشتركة. اكتب اقتراحًا لكل جواب صريح يطابق خيارًا كاملًا مع اقتباسه ولو بقيت جملة أخرى غامضة. راجع بنود العمل والسكن والمصاريف وتوقيت الخطوة الرسمية، وبنود الملف مثل الدراسة والعمل واللغة وإشراك الأهل والعمر والتدخين والطول. لا تحوّل «قصيرة» إلى رقم. المدة الصريحة الأقصر من خيار توقيت تدخل في أقرب خيار يحتويها: «خلال شهر» أو «خلال شهرين» = within_3_months، ولا تختَر خيارًا لمدة لم يحددها. قبول التعدد بشرط مثل «ما عندي مانع أكون زوجة ثانية إذا كان عادل» يسند polygynyPreference=open_to_discussion، وبلا شرط open. طول الشريك بالأرقام («طوله فوق ١٧٥») يسند partnerCriteria.height. عدد الأطفال المرغوب («أبغى ثلاث أطفال» أو «يكفي اثنين») يعني رغبة صريحة بالإنجاب: children_plan للعضو. الدخل والثروة والراتب ليست مهنة: لا تكتبها في profession أو partnerCriteria.profession. «ننتقل لمدينة نتفق عليها» أو «ما عندي مانع ينتقل معي» تخص مكان السكن بعد الزواج؛ اقترحها في حقل السكن المناسب من القوائم. عند الرد على سؤال الخطوة القادمة، لا تسحب إجابة سبق تأكيدها بالأدلة إلا إذا صحّحها العضو أو ناقضها.';
   if (hybrid) instructions += '\nاستثناء من تأجيل readiness: أخرج nextStep الآن فقط إذا وصف العضو بوضوح خطوة هو مستعد لها عند القبول المتبادل. اكتبها باختصار وبضمير المتكلم مع اقتباس حرفي داعم. ذكر التوقيت وحده أو قول «أنا جاد» أو وصف ما ينتظره من الطرف الآخر لا يكفي. عند تعديل الخطوة، اتبع آخر وصف صريح من العضو. لا تحوّلها إلى درجة أو تقييم للجدية.';
   return {
@@ -809,7 +864,7 @@ nextTopic.missingFields وpossibleFollowUpTopic.missingFields يحددان ال�
   };
 }
 
-export function applyInterviewCompletion(document, completion, finalReview = false, previousProposals = document.proposals, { hybrid = false, finishOpening = false, pendingGrounding = false, sensitiveProfileAllowed = false, refinementsAvailable = false, answeredFieldIds = [] } = {}) {
+export function applyInterviewCompletion(document, completion, finalReview = false, previousProposals = document.proposals, { hybrid = false, finishOpening = false, pendingGrounding = false, sensitiveProfileAllowed = false, refinementsAvailable = false, answeredFieldIds = [], threads = false, capture = null } = {}) {
   const choice = completion?.choices?.[0];
   if (choice?.finish_reason !== 'stop' || choice.message?.refusal) throw unavailable();
   let result;
@@ -964,7 +1019,7 @@ export function applyInterviewCompletion(document, completion, finalReview = fal
     const reply = result.reply.trim().slice(0, Math.max(0, 498 - question.text.length));
     if (reply) question.text = `${reply}\n\n${question.text}`;
   }
-  const openingFlow = hybrid && isOpeningTurn(last);
+  const openingFlow = hybrid && (isOpeningTurn(last) || (threads && isConversationTurn(last)));
   const groundedReply = !finalReview && bounded(result.replyEvidence, 160) && last?.answer.includes(result.replyEvidence.trim())
     && !/[؟?\r\n\u2029]/u.test(result.reply) && !result.reply.includes(SENSITIVE_REDACTION) ? result.reply.trim() : '';
   const adaptiveFollowUp = refinementsAvailable && openingFlow && finishOpening && !finalReview && document.turns.length === 1
@@ -973,6 +1028,14 @@ export function applyInterviewCompletion(document, completion, finalReview = fal
     : null;
   const opening = adaptiveFollowUp ?? (openingFlow && !finalReview && !finishOpening ? nextOpeningQuestion(document, proposals, result, groundedReply, answeredFieldIds) : null);
   const closing = groundedReply && !opening ? { topic: last.topic, text: groundedReply, suggestions: [] } : null;
+  if (capture && threads && openingFlow && !finalReview) {
+    // Luna's own follow-up, when it is one clean question that neither repeats an earlier one nor the next step.
+    const asked = typeof result.question === 'string' ? result.question.trim() : '';
+    if (result.answerDisposition !== 'off_topic' && safeText(asked, 280) && /^[^\r\n\u2029؟?]+[؟?]$/u.test(asked) && !asked.includes(SENSITIVE_REDACTION)
+      && !healthMention.test(asked) && !hardshipMention.test(asked) && !/خطو(?:ة|تك|ه)\s+(?:ال)?(?:جاية|قادمة|تالية)/u.test(asked) && !alreadyAsked(asked, document)) {
+      capture.thread = { topic: topicById.has(result.questionTopic) ? result.questionTopic : last.topic, text: asked };
+    }
+  }
   return { ...document, model: INTERVIEW_MODEL,
     ...(hybrid ? {statements} : {}),
     proposals: hybrid && !pendingGrounding ? proposals.filter(p => p.needsClarification || directCarryForward(p, document.turns) || p.evidence.every(e => e.turnId.startsWith('context:'))) : proposals,
@@ -1138,6 +1201,7 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         for (const proposal of [explicitPartnerChildren(turns), explicitSelfChildren(turns)]) {
           if (proposal && !document.proposals.some(item => item.id === proposal.id)) document.proposals.push(proposal);
         }
+        document.proposals = withReflectionAnswers(document.proposals, document.turns, memberGender);
         const polygyny = validateProfileProposal(explicitPolygyny(turns), document.turns);
         if (polygyny && !document.profileProposals.some(item => item.id === polygyny.id)) document.profileProposals.push(polygyny);
       }
@@ -1324,7 +1388,9 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       const optionalNextStep = isNextStep(question?.text);
       const optionalFollowUp = input.cardsAfterReply && document.status === 'review' && !document.pendingAnalysis
         && document.currentQuestion?.text.includes('\u2029') && /[؟?]$/u.test(question?.text ?? '');
-      const optionalQuestion = optionalNextStep || optionalFollowUp;
+      // A follow-up in the short conversation is never required: skipping it goes on to the cards.
+      const optionalThread = !clarifying && document.status === 'active' && isConversationTurn({ question: question?.text });
+      const optionalQuestion = optionalNextStep || optionalFollowUp || optionalThread;
       if (requiredInterview(document) && input.skip && (!optionalQuestion || !hasAnalyzedIntroduction(document))) {
         throw new InterviewError(409, 'answer_required', 'هذه النقطة مطلوبة لإكمال التوافق. أجب بكلماتك أو اطلب توضيح السؤال.');
       }
@@ -1371,6 +1437,28 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         statements: document.statements, readiness: document.readiness, clarifications: document.clarifications,
         currentQuestion: { topic: 'intent', suggestions: [], text: `${relativeNote}\u2029${voiceOf(document).again}` } });
     }
+    // After a reflection or a mismatch question, the next step (when still unknown) or the cards.
+    const proceed = (doc, lead) => {
+      const known = doc.statements?.some(note => note.topic === 'nextStep' && note.subject === 'intent') || doc.readiness.some(note => note.id === 'nextStep');
+      const asks = !known && !doc.turns.some(turn => isNextStep(turn.question)) && !(input.refinementsAvailable && nextRefinement(doc));
+      return asks ? { ...doc, status: 'active', currentQuestion: { topic: 'intent', suggestions: [], text: `${lead}\u2029${voiceOf(doc).nextStep}` } }
+        : { ...doc, status: 'review', currentQuestion: { topic: doc.turns.at(-1).topic, suggestions: [], text: lead } };
+    };
+    const settled = { pendingAnalysis: false, lastMode: 'luna', proposals: document.proposals, profileProposals: document.profileProposals,
+      statements: document.statements, readiness: document.readiness, clarifications: document.clarifications };
+    // «صح» or «مو بالضبط» to a reflection needs no model call; the transcript carries the answer.
+    if (input.action === 'answer' && !input.skip && isReflection(next.turns.at(-1).question) && (saysYes(input.answer) || saysNo(input.answer))) {
+      return save(proceed({ ...next, ...settled }, saysYes(input.answer) ? voiceOf(document).reflectConfirmed : voiceOf(document).reflectDeclined));
+    }
+    // One of the two offered answers to a mismatch question settles it the same way.
+    if (input.action === 'answer' && !input.skip && isMismatch(next.turns.at(-1).question) && document.currentQuestion?.suggestions.includes(input.answer.trim())) {
+      const resolved = resolveMismatches({ ...next, ...settled });
+      const kept = input.answer.trim() === document.currentQuestion.suggestions[0];
+      const again = profileMismatch(resolved, input.profileContext, voiceOf(document));
+      return save(again ? { ...resolved, status: 'active', currentQuestion: { topic: 'intent', text: again.text, suggestions: again.suggestions },
+        profileProposals: resolved.profileProposals.map(item => item.id === again.id ? { ...item, needsClarification: true } : item) }
+        : proceed(resolved, kept ? voiceOf(document).mismatchKept : voiceOf(document).mismatchChanged));
+    }
     const explains = text => asksMeaning(text) || asksWhy(text);
     // «وش تقصدين؟» to the opening question: say what to write about, once, in the right voice.
     if (input.action === 'answer' && !input.skip && input.hybrid === true && isOpeningQuestion(next.turns.at(-1).question) && asksMeaning(input.answer)
@@ -1391,15 +1479,17 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
     let analyzed;
     try {
       const hybrid = input.hybrid === true || input.action === 'clarify' || (input.action === 'retry' && requiredInterview(document));
-      const liveOpening = hybrid && isOpeningTurn(next.turns.at(-1));
+      const threads = input.threadTurns === true && hybrid && input.openingFlow === true;
+      const capture = {};
+      const liveOpening = hybrid && (isOpeningTurn(next.turns.at(-1)) || (threads && isConversationTurn(next.turns.at(-1))));
       const reviewPass = finalReview || (!liveOpening && (hybrid || next.turns.length >= turnLimit(next)
         || !nextTopic({ ...next, proposals: document.proposals }, false)));
       const providerTimeout = reviewPass ? 36000 : 30000;
       const openai = clientFactory({ apiKey: env.OPENAI_API_KEY, maxRetries: 0, timeout: providerTimeout });
       // Keep the saved pending document clear, but give Luna the previous
       // validated extraction as context so it can preserve or correct it.
-      const completion = await completeLuna(openai, interviewCompletionRequest({ ...next, proposals: document.proposals }, reviewPass, input.sensitiveProfileAllowed === true, memberGender, { hybrid, answeredFieldIds:input.answeredFieldIds, familyRelation:input.familyRelation }), { timeout: providerTimeout, maxRetries: 0 });
-      analyzed = applyInterviewCompletion(next, completion, reviewPass, document.proposals, { hybrid, refinementsAvailable: input.refinementsAvailable === true, answeredFieldIds:input.answeredFieldIds, sensitiveProfileAllowed: input.sensitiveProfileAllowed === true, pendingGrounding: hybrid, finishOpening: input.openingFlow || (input.cardsAfterReply && next.turns.length > 1) });
+      const completion = await completeLuna(openai, interviewCompletionRequest({ ...next, proposals: document.proposals }, reviewPass, input.sensitiveProfileAllowed === true, memberGender, { hybrid, answeredFieldIds:input.answeredFieldIds, familyRelation:input.familyRelation, threads }), { timeout: providerTimeout, maxRetries: 0 });
+      analyzed = applyInterviewCompletion(next, completion, reviewPass, document.proposals, { hybrid, refinementsAvailable: input.refinementsAvailable === true, answeredFieldIds:input.answeredFieldIds, sensitiveProfileAllowed: input.sensitiveProfileAllowed === true, pendingGrounding: hybrid, threads, capture, finishOpening: input.openingFlow || (input.cardsAfterReply && next.turns.length > 1) });
       if (hybrid && (input.cardsAfterReply || input.openingFlow || input.verifyChoices || input.editNextStep)) {
         const turns = providerDocument(next, input.sensitiveProfileAllowed === true).turns.filter(t => !t.skipped);
         const latest = next.turns.at(-1);
@@ -1409,7 +1499,7 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         // Keep independently checked evidence for unaffected topics. New evidence,
         // invalidations and the topic being clarified still go through verification.
         const inClarifiedTopic = new Set(assessment().requiredFields.filter(f => f.topic.id === latest?.topic).map(f => f.id));
-        const retainedChecks = isNextStep(latest?.question) ? document.proposals :
+        const retainedChecks = isNextStep(latest?.question) || (threads && isConversationTurn(latest)) ? document.proposals :
           answeringOptional ? document.proposals.filter(p => !inClarifiedTopic.has(p.id)) : [];
         analyzed.proposals = await groundHybridChoices(analyzed.proposals, turns, memberGender, async data => {
           try {
@@ -1432,7 +1522,9 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       if (input.action === 'retry' && document.status === 'active' && document.draftAnswer.trim()) {
         analyzed = { ...analyzed, status: 'active', currentQuestion: document.currentQuestion, draftAnswer: document.draftAnswer };
       }
-      const introduction = analyzed.turns.length <= 2 && analyzed.turns.every(turn => isOpeningQuestion(turn.question));
+      if (threads) analyzed = resolveMismatches(analyzed);
+      const introduction = threads ? analyzed.turns.every(turn => isOpeningTurn(turn) || isConversationTurn(turn))
+        : analyzed.turns.length <= 2 && analyzed.turns.every(turn => isOpeningQuestion(turn.question));
       const introductionIds = new Set(introduction ? analyzed.turns.map(turn => turn.id) : []);
       const heardNothing = !analyzed.proposals.length && !(analyzed.profileProposals ?? []).length && !(analyzed.statements ?? []).length &&
         !analyzed.readiness.length && !analyzed.clarifications.length;
@@ -1445,6 +1537,29 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         // When her own sentence already invites the member to write, the invitation below would say it twice.
         const reply = first && !invites.test(first) ? first : voice.againLead;
         analyzed = { ...analyzed, status: 'active', currentQuestion: { topic: 'intent', suggestions: [], text: `${reply}\u2029${voice.again}` } };
+      }
+      if (threads && analyzed.status === 'review' && introduction) {
+        // The short conversation: settle a contradiction first, reflect once, otherwise follow the member's thread.
+        const voice = voiceOf(analyzed);
+        const said = analyzed.currentQuestion?.text ?? '';
+        const adaptive = said.includes('\u2029') && /[؟?]$/u.test(said);
+        const raw = adaptive ? '' : said.split('\u2029')[0].trim();
+        const lead = (raw && !/[؟?]/u.test(raw) ? cleanLead(raw, document.currentQuestion?.text, input.answer) : '') || acknowledgement(next.turns.at(-1).id);
+        const asked = analyzed.turns.filter(turn => isThreadQuestion(turn.question)).length;
+        const thread = asked >= THREAD_LIMIT ? null : adaptive ? analyzed.currentQuestion
+          : capture.thread ? { topic: capture.thread.topic, suggestions: [], text: `${lead}\u2029${capture.thread.text}` } : null;
+        const mismatch = profileMismatch(analyzed, input.profileContext, voice);
+        const reflection = mismatch || analyzed.turns.some(turn => isReflection(turn.question)) || (thread && !asked) ? null
+          : reflectionFor(analyzed.proposals, analyzed.turns, memberGender, voice, { answeredFieldIds: input.answeredFieldIds ?? [],
+            blocked: quote => healthMention.test(quote) || hardshipMention.test(quote) });
+        if (mismatch) {
+          analyzed = { ...analyzed, status: 'active', currentQuestion: { topic: 'intent', text: mismatch.text, suggestions: mismatch.suggestions },
+            profileProposals: analyzed.profileProposals.map(item => item.id === mismatch.id ? { ...item, needsClarification: true } : item) };
+        } else if (reflection) {
+          analyzed = { ...analyzed, status: 'active', currentQuestion: { topic: analyzed.turns.at(-1).topic, text: reflection.text, suggestions: REFLECTION_CHOICES } };
+        } else if (thread) {
+          analyzed = { ...analyzed, status: 'active', currentQuestion: thread };
+        }
       }
       if (hybrid && input.openingFlow && analyzed.status === 'review' && introduction && !analyzed.currentQuestion?.text.includes('\u2029') &&
         !(input.refinementsAvailable && nextRefinement(analyzed)) &&

@@ -100,7 +100,7 @@ Measured on 50 live conversations: Luna understood people but filled few cards (
   `api/_lib/interview-grounding.mjs`; a single guess backed by two remarks keeps the older «قلتِ … و …» form.
   At most two such moments per conversation; they come before a follow-up question.
 - **Common phrasings.** `phraseGuesses` turns a few clear ways of saying a card answer (continuing work,
-  wanting children, «بيتوتية», «بيت مستقل», «خلال سنة», «حسب النصيب», going quiet then talking) into
+  wanting children, «بيتوتية», «بيت مستقل», «خلال ٦ أشهر», «حسب النصيب», going quiet then talking) into
   guesses when the model left them unfiled. Clause by clause; negated wishes are skipped.
 - **Guess, don't interrogate.** The short-conversation instructions ask for a question only when it fills
   an open card or clears a vague word, phrased as two or three options from the member's words (also as
@@ -118,3 +118,13 @@ Measured on 50 live conversations: Luna understood people but filled few cards (
   في الأسئلة وتقدرين تعدّلينها.» A timeline filed for the profile is also offered for the timeline card.
 - **Feelings-only openers.** Statements that are only a feeling or a general remark do not count as
   something to build on: after one warm line Luna invites the member to tell her about themselves.
+- **Never in silence.** Moving to the cards always comes with a line: the prepared-answers count when two
+  or more are ready, otherwise «تمام، نكمل بالأسئلة.», or her last remark followed by «نكمل الحين بالأسئلة.».
+  A closing lead that starts mid-sentence («مع وقت كافي…») is dropped.
+- **One line is not a conversation.** A first message under 12 words with fewer than two prepared answers
+  (an excited «هذي السنة سنة الزواج 😄») is answered, then the member is invited to say more.
+- **Retired options.** `phraseGuesses` never proposes an option the current cards retired. «خلال سنة» spans
+  two live timeline options, so it is no longer guessed (it used to map to the retired E).
+- **Measured.** Eight rounds of the same 50 live cases: 0 errors in the final rounds, every case confirmed,
+  no open «وش يعني لك» questions, probes or hobby questions, 0 silent endings (27 before), cards filled from
+  the conversation 11–20 per round (6 before).

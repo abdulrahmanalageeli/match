@@ -34,7 +34,8 @@ try {
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60000});
   await page.getByRole('button',{name:/فتح المحادثة مع/}).click();
   await input.waitFor();
-  await page.evaluate(()=>document.documentElement.style.setProperty('--nf-system-text','32px'));
+  // Mirrors settings/preferences.ts reading iOS Dynamic Type at an accessibility size.
+  await page.evaluate(()=>{document.documentElement.style.setProperty('--nf-system-text','32px');document.documentElement.setAttribute('data-nf-system-large','');});
   const log = page.getByRole('log');
   await page.locator('[data-server-id=hello]').waitFor();
   const snapshot = await log.ariaSnapshot();

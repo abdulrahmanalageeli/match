@@ -426,7 +426,9 @@ try{
  await page.emulateMedia({reducedMotion:'reduce'});assert(await first.evaluate(n=>parseFloat(getComputedStyle(n).transitionDuration)<.001));
  assert(await page.locator('.dr-filter-shortcut').evaluate(n=>n.getBoundingClientRect().height>=44));assert(await first.locator('.dr-row-request').evaluate(n=>n.getBoundingClientRect().height>=44));
  assert.equal(await scoreText(first),percent(72));
- assert.equal(await scoreText(page.getByRole('article',{name:'ملف نورة',exact:true})),percent(0));
+ // An ineligible profile keeps its reason and shows no percentage that would read as zero.
+ assert.equal(await page.getByRole('article',{name:'ملف نورة',exact:true}).locator('.nf-score-tile,.dr-fit-visual').count(),0);
+ await page.getByRole('article',{name:'ملف نورة',exact:true}).getByRole('button',{name:/غير مؤهل للتعارف/}).waitFor();
  assert.equal(await page.getByRole('article',{name:'ملف ريم',exact:true}).locator('.nf-score-tile').count(),0);
  assert.equal(await page.getByRole('article',{name:'ملف لولو',exact:true}).locator('.nf-score-tile').count(),0);
  await page.setViewportSize({width:390,height:844});

@@ -39,7 +39,11 @@ export function initializeDevicePreferences() {
     document.body.append(metric);
     const sync = () => {
       const size = parseFloat(getComputedStyle(metric).fontSize);
-      if (size > 0) document.documentElement.style.setProperty("--nf-system-text", size * 16 / 17 + "px");
+      if (size > 0) {
+        document.documentElement.style.setProperty("--nf-system-text", size * 16 / 17 + "px");
+        // From iOS «xxLarge» up, compact headers switch to their large-text layout.
+        document.documentElement.toggleAttribute("data-nf-system-large", size * 16 / 17 >= 19);
+      }
     };
     sync();
     new ResizeObserver(sync).observe(metric);

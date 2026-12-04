@@ -332,3 +332,6 @@
    profile's own padding at some text sizes. Clip that sliver so the page itself never scrolls sideways
    (clip, unlike hidden, keeps the sticky section bar working). */
 .phone-app .mp-profile { overflow-x: clip; }
+/* The member's own preview turns an empty bio into the one step that fills it. */
+.phone-app .mp-profile .mp-content .mp-story p.mp-empty-own { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.phone-app .mp-profile .mp-empty-action { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--accent-fill); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }

@@ -247,7 +247,7 @@ export function Settings({ testerSession, state, demoMember, demo, paused, busy,
   if(profilePanel==='preview'&&member){
     const preview = state?.user.profileReviewPending ? summary.data?.approvedPreview : publicProfile(member,owner??'self',previewPhoto);
     return <main className="app-screen st-profile-view" dir="rtl">{preview ?
-    <MemberProfile key={owner} person={{...preview,manualVerifications:ownClaims,membershipTier:tier}} source={state?.user.profileReviewPending ? undefined : source} preview back={closePanel} backText="الإعدادات"/> :
+    <MemberProfile key={owner} person={{...preview,manualVerifications:ownClaims,membershipTier:tier}} source={state?.user.profileReviewPending ? undefined : source} preview onEdit={onEdit} back={closePanel} backText="الإعدادات"/> :
     <div className="screen-content"><button className="mp-back" data-nf-back onClick={closePanel}><ArrowRight size={18}/>الإعدادات</button>
       <p role="status">{summary.error ? 'تعذّر تحميل النسخة المعتمدة.' : summary.data ? 'تقدر تعاين ملفك بعد ما تكتمل مراجعته.' : 'جارٍ تحميل النسخة المعتمدة…'}</p>{summary.error&&<button className="btn-secondary" onClick={summary.refresh}>إعادة المحاولة</button>}</div>}</main>;
   }

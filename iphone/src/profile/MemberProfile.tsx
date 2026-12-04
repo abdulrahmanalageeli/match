@@ -85,9 +85,9 @@ const ProfilePhotoViewer = forwardRef<{open(id:string):void},{photos:ViewerPhoto
     return viewing&&photos.some(p=>p.id===viewing)?<PhotoViewer photos={photos} startId={viewing} protect={protect} title={title} origin={origin} onClose={close}/>:null;
   });
 const validCount = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
-export function MemberProfile({person,source,back,backText,primary,children,identity,featured,preview=false,connectionId,onReport,onBlock,interestAction,onAsk}: {
+export function MemberProfile({person,source,back,backText,primary,children,identity,featured,preview=false,connectionId,onReport,onBlock,interestAction,onAsk,onEdit}: {
   person: PublicPerson; source?: CommunitySource | null; back:()=>void; backText:string;
-  primary?:ReactNode; children?:ReactNode; identity?:RefObject<HTMLElement|null>; featured?:boolean; preview?:boolean; connectionId?:string; onReport?:()=>void; onBlock?:()=>void;
+  primary?:ReactNode; children?:ReactNode; identity?:RefObject<HTMLElement|null>; featured?:boolean; preview?:boolean; /** The member's own preview: where an empty part can be filled. */ onEdit?:()=>void; connectionId?:string; onReport?:()=>void; onBlock?:()=>void;
   onAsk?: (key: PublicStarterKey) => void;
   interestAction?: { toggle:()=>void; busy:boolean; notice:string; error:string };
 }) {
@@ -282,7 +282,7 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
             {ask && person.bio?.trim() && <ProfileStarterAction title={person.familyManager ? `عن ${person.alias}` : 'عنّي'} onClick={() => ask('bio')}/>}
           </div>
           <div className="mp-story-body">
-            {person.bio ? <p dir="auto" data-wd-selectable="">{person.bio}</p> : <p className="mp-empty">ما فيه نبذة في هذا الملف إلى الآن.</p>}
+            {person.bio ? <p dir="auto" data-wd-selectable="">{person.bio}</p> : preview && onEdit ? <p className="mp-empty mp-empty-own">النبذة أول ما يقرأه من يفتح ملفك. <button type="button" className="mp-empty-action" onClick={onEdit}>أضف نبذة</button></p> : <p className="mp-empty">ما فيه نبذة في هذا الملف إلى الآن.</p>}
             {person.interests.length > 0 && <ul className="mp-hero-interests" aria-label="الاهتمامات">
               {person.interests.map(item=><li key={item}>{interests.find(interest=>interest.id===item)?.label??item}</li>)}
             </ul>}

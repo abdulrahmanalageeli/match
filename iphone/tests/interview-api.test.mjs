@@ -3,7 +3,7 @@ import priorPractical from '../src/compatibility/catalog-v3.json' with {type:'js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createInterviewService, initialInterviewDocument, parseInterviewInput, interviewCompletionRequest,
+import { createInterviewService, initialInterviewDocument, MINOR_REPLY, statesMinorAge, parseInterviewInput, interviewCompletionRequest,
   applyInterviewCompletion, confirmInterviewChoices, validateProposal, interviewCoverage, INTERVIEW_MODEL, CONSENT_VERSION, MAX_BODY } from '../api/_lib/interview.mjs';
 import handler from '../api/interview.mjs';
 import preferenceCatalog from '../src/compatibility/catalog.json' with { type: 'json' };
@@ -1432,4 +1432,26 @@ test('opening a completed pre-structured interview preserves its original privat
   assert.equal(result.document.promptVersion,'wudayn-interview-3');
   assert.equal(result.document.confirmed[0].id,selected.id);
   assert.equal(h.calls.some(request=>request.command==='save'),false);
+});
+
+test('a member who says they are under 18 gets the age rule, no analysis and no suggestions', async () => {
+  const h = harness();
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const reply = await h.service({ action: 'answer', revision: started.revision, requestId: randomUUID(), answer: 'عمري ١٦ سنة وأهلي يبغون يزوجوني.',
+    skip: false, hybrid: true, cardsAfterReply: true, openingFlow: true }, headers);
+  assert.equal(h.modelCalls.length, 0, 'no model call');
+  assert.equal(h.calls.some(call => call.command === 'reserve'), false, 'no quota spent');
+  assert.equal(reply.document.currentQuestion.text, MINOR_REPLY);
+  assert.equal(reply.document.status, 'active', 'the member can correct the number');
+  assert.equal(reply.document.pendingAnalysis, false);
+  assert.deepEqual(reply.document.proposals, []);
+  assert.equal(statesMinorAge('ولد عمره سبع سنين'), false, 'a child\'s age is not the member\'s');
+  assert.equal(statesMinorAge('أنا عمري ٢٩'), false);
+});
+
+test('Luna never says a member\'s health back to them', async () => {
+  const h = harness({ response: () => ({ reply: 'تتعايشين مع السكري من النوع الأول بشكل طبيعي.', replyEvidence: 'متعايش معه' }) });
+  const started = await start(h);
+  const reply = await send(h, started.revision, 'عندي سكري بس متعايش معه طبيعي.');
+  assert.doesNotMatch(reply.document.currentQuestion?.text ?? '', /السكري/);
 });

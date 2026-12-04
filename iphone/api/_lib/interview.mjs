@@ -232,7 +232,8 @@ function unfinishedOpeningScenario(document) {
   const turns = document.turns ?? [];
   if (!isOpeningQuestion(turns[0]?.question) || !turns.every(isOpeningTurn)) return null;
   const saved = document.currentQuestion;
-  if (isNextStep(saved?.text)) return null;
+  // The next-step question and the age rule stand as they are; neither leads to a scenario.
+  if (isNextStep(saved?.text) || saved?.text === MINOR_REPLY) return null;
   if (openingScenario(saved?.text, saved?.topic)) return saved;
   return nextOpeningQuestion(document, document.proposals);
 }
@@ -501,6 +502,20 @@ const sensitiveTextPatterns = [
   ] },
 ];
 
+// Any mention of a condition, diagnosis or treatment, in Luna's words rather than the member's.
+export const healthMention = /(?:السكري|سكري|السكر\b|مرض|أمراض|امراض|ضغط الدم|الضغط المرتفع|اكتئاب|القلق المرضي|اضطراب|توحد|إعاقة|اعاقة|سرطان|صرع|الربو|ربو|الغدة|عقم|عقيم|علاج|دواء|أدوية|ادوية|تشخيص)/u;
+
+const arabicDigits = value => value.replace(/[٠-٩۰-۹]/g, digit => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10));
+const ageWords = { 'عشر': 10, 'احدعش': 11, 'حدعش': 11, 'اثنعش': 12, 'اطنعش': 12, 'ثلاثطعش': 13, 'ثلطعش': 13, 'اربعطعش': 14, 'ربعطعش': 14,
+  'خمسطعش': 15, 'ستطعش': 16, 'سبعطعش': 17, 'خمسة عشر': 15, 'ستة عشر': 16, 'سبعة عشر': 17, 'اربعة عشر': 14, 'ثلاثة عشر': 13 };
+/** The member says, in the first person, that they are under 18. */
+export function statesMinorAge(text) {
+  const value = arabicDigits(String(text ?? '')).normalize('NFKC').replace(/[\u064B-\u065F\u0670ـ]/gu, '').replace(/[إأآ]/gu, 'ا');
+  const said = [...value.matchAll(/(?:عمري|سني|انا عمري|i am|i'm|im|my age is)\s*(?:هو\s*)?(\d{1,2}|[\p{L} ]{3,10}?)(?=\s|$|[.,،!؟])/giu)];
+  return said.some(([, age]) => { const n = /^\d+$/.test(age) ? Number(age) : ageWords[age.trim()]; return Number.isFinite(n) && n >= 8 && n < 18; });
+}
+export const MINOR_REPLY = 'وُدَين للزواج بين البالغين من عمر ١٨ سنة وأكثر، فما نقدر نكمل التسجيل لمن عمره أقل من ١٨. وإذا كان الرقم غير صحيح، يكفي تصحيحه هنا ونكمل.';
+
 /** Keeps the member's saved answer intact while producing a provider-safe copy. */
 export function redactSensitiveInterviewText(value) {
   let text = typeof value === 'string' ? value : '';
@@ -719,7 +734,7 @@ nextTopic.missingFields وpossibleFollowUpTopic.missingFields يحددان ال�
   if (hybrid) instructions += '\n' + statementGuidance;
   if (answeredFieldIds.length) instructions += '\nمعرّفات answeredFieldIds تخص بطاقات أجاب عنها العضو في المسودة. استخدميها فقط لتجنّب تكرار السؤال، ولا تفترضي أي اختيار ولا تستخدمي المعرّفات دليلًا.';
   const liveOpening = hybrid && !finalReview && isOpeningTurn(last);
-  if (liveOpening) instructions += `\nأنتِ لونا في بداية تعارف خاص. اكتبي في reply جملة سعودية قصيرة تردّ على معنى محدد من آخر رسالة، حتى لو كانت جملة واحدة. replyEvidence عبارة حرفية قصيرة من آخر answer تسند ردك. احفظي الفرق بين الرغبة والشرط والتردّد. مثال توضيحي فقط: من «أبي بيت مستقل بس قريب من أهلي» يمكن أن تقولي «يهمّك يكون لكم بيتكم، وبنفس الوقت يكون أهلك قريبين.» لا تكرري المثال مع شخص آخر. إذا طلب شرحًا فاشرحي المقصود باختصار. تجنّبي المدح الجاهز ووصف الشخصية ووعد الحفظ، ولا تضعي سؤالًا في reply. إذا لم تجدي معنى تسندينه اتركي reply وreplyEvidence فارغين.
+  if (liveOpening) instructions += `\nأنتِ لونا في بداية تعارف خاص. اكتبي في reply جملة سعودية قصيرة تردّ على معنى محدد من آخر رسالة، حتى لو كانت جملة واحدة. replyEvidence عبارة حرفية قصيرة من آخر answer تسند ردك. احفظي الفرق بين الرغبة والشرط والتردّد. مثال توضيحي فقط: من «أبي بيت مستقل بس قريب من أهلي» يمكن أن تقولي «يهمّك يكون لكم بيتكم، وبنفس الوقت يكون أهلك قريبين.» لا تكرري المثال مع شخص آخر. إذا طلب شرحًا فاشرحي المقصود باختصار. تجنّبي المدح الجاهز ووصف الشخصية ووعد الحفظ، ولا تضعي سؤالًا في reply. لا تذكري في reply أي حالة صحية أو مرض أو علاج ذكره العضو. إذا لم تجدي معنى تسندينه اتركي reply وreplyEvidence فارغين.
 في هذه البداية وحدها، question اختياري. اقترحي سؤالًا واحدًا فقط إذا أضاف معلومة تفرق في فهم آخر إجابة أو تناول جانبًا مرتبطًا بها ما زال مفتوحًا. إذا حسم الشخص السكن أو المصاريف أو طريقة التعامل مع اختلاف الرأي، لا تعيدي السؤال عنها. لا تسألي عن استثناء افتراضي أو تبرير قرار واضح. عند وجود سؤال، حددي questionTopic وquestionFields للجانب الناقص من openingTopics. إذا لم يوجد سؤال مفيد اتركي question وquestionTopic فارغين وquestionFields=[] وfollowUp=false. دعي الانتقال للموقف التالي للتطبيق.
 إذا كانت عبارته تفتح موضوعًا مرتبطًا بسؤالين متبقيين أو أكثر من missingFields، فاسألي عن الفرق الناقص بسؤال طبيعي واحد يختصر عليه عدة بطاقات. حدّدي questionFields لهذين البندين أو الثلاثة في نفس محور questionTopic، وreplyEvidence من عبارته الحرفية ذات الصلة. مثال: حين يذكر توزيع المصاريف دون توضيح التفاصيل، اسألي كيف يتصوّر تقسيمها وما يفضّله في الطرف الآخر. لا تفتعلي رابطًا، ولا تطلبي تكرار أمر قد حسمه.`;
   if (hybrid) instructions += '\nعند تحليل التعريف، راجع كل الجمل والقائمة كاملة، وافصل بين معلومات العضو وتفضيلاته لشريكه واتفاقاتهما المشتركة. اكتب اقتراحًا لكل جواب صريح يطابق خيارًا كاملًا مع اقتباسه ولو بقيت جملة أخرى غامضة. راجع بنود العمل والسكن والمصاريف وتوقيت الخطوة الرسمية، وبنود الملف مثل الدراسة والعمل واللغة وإشراك الأهل والعمر والتدخين والطول. لا تحوّل «قصيرة» إلى رقم. عند الرد على سؤال الخطوة القادمة، لا تسحب إجابة سبق تأكيدها بالأدلة إلا إذا صحّحها العضو أو ناقضها.';
@@ -764,6 +779,9 @@ export function applyInterviewCompletion(document, completion, finalReview = fal
     || (result.invalidatedProfileProposals!==undefined&&(!Array.isArray(result.invalidatedProfileProposals)||result.invalidatedProfileProposals.length>MAX_PROFILE_PROPOSALS))
     || (result.invalidatedProposals !== undefined && (!Array.isArray(result.invalidatedProposals) || result.invalidatedProposals.length > MAX_PROPOSALS))
     || (result.questionFields !== undefined && (!Array.isArray(result.questionFields) || result.questionFields.length > 3))) throw unavailable();
+  // Luna does not say a member's health back to them, even with sensitive-data consent: the reply
+  // is dropped and the question stands on its own.
+  if (healthMention.test(result.reply)) result = { ...result, reply: '', replyEvidence: '' };
   const last = document.turns.at(-1);
   const needsClarification = (hybrid || !finalReview) && (result.answerDisposition !== 'answered' || (last && unclearConfirmation(last)));
   const previous = withContextProposals(document,previousProposals.map(value => validateProposal(value, document.turns,document.assessmentContext)).filter(Boolean));
@@ -1285,6 +1303,12 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       return save({ ...next, lastMode: 'guided', pendingAnalysis: document.pendingAnalysis });
     }
     if (!next.turns.some(turn => !turn.skipped)) return save({ ...next, ...(requiredInterview(next) ? { currentQuestion: focusedQuestion(nextTopic(next, false), next), status: 'active' } : {}), pendingAnalysis: false, lastMode: 'guided' });
+    // A member who says they are under 18 is not analysed: Luna states the age rule and waits
+    // for a correction. Nothing is suggested and no model call is made.
+    if (input.action === 'answer' && !input.skip && statesMinorAge(input.answer)) {
+      return save({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: [], profileProposals: [], readiness: [], clarifications: [],
+        currentQuestion: { topic: next.turns.at(-1).topic, text: MINOR_REPLY, suggestions: [] } });
+    }
     // Quotas survive session deletion, failed model calls and concurrent hosts.
     const reserve = await rpc('reserve', { expectedRevision: snapshot.revision });
     if (reserve.status !== 'allowed' || !env.OPENAI_API_KEY) return fail(next, reserve.status !== 'allowed' ? 'capacity' : 'unavailable');

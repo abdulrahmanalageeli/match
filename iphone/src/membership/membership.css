@@ -247,8 +247,11 @@
 .wd-plan-portrait{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
 .wd-plan-portrait>img{width:clamp(44px,14vw,60px);height:auto}
 .wd-paywall .wd-plan-portrait h2{margin:0;color:#fff9f4;font-size:1.28rem;line-height:1.5}
-.wd-paywall .wd-plan-portrait p,.wd-paywall .wd-plan-capacity{margin:4px 0 0;color:#f2e3e7;font-size:.875rem;line-height:1.65}
-.wd-paywall .wd-plan-capacity{margin:14px 0 4px;padding-top:9px;border-top:1px solid #ffffff35}
+.wd-paywall .wd-plan-portrait p{margin:4px 0 0;color:#f2e3e7;font-size:.875rem;line-height:1.65}
+.wd-paywall .wd-plan-benefits{display:grid;gap:7px;margin:14px 0 6px;padding:12px 0 0;border-top:1px solid #ffffff35;list-style:none}
+.wd-paywall .wd-plan-benefits li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:9px;color:#fff6f2;font-size:.9rem;line-height:1.55}
+.wd-paywall .wd-plan-benefits svg{margin-top:.2em;color:#f2c9b4}
+.wd-paywall-seriousness .wd-plan-benefits svg{color:#a9dccf}
 .wd-paywall .wd-billing-note,.wd-membership-card .wd-price-context{font-size:.8rem}
 .wd-paywall-seriousness .wd-purchase{background:linear-gradient(120deg,#d8eee6,#9dcabf);color:#173735}
 .wd-paywall .wd-purchase:disabled{opacity:.55}

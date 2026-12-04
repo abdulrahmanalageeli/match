@@ -282,8 +282,10 @@ export function createLunaSearch({env=process.env,fetcher=fetch,clientFactory=op
       const response=await fetcher(`${PROJECT_URL}/rest/v1/rpc/${name}`, {method:'POST',headers:{apikey:PUBLISHABLE_KEY,Authorization:bearer,'Content-Type':'application/json'},body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});
       const result=await response.json();
       if (!response.ok) {
-        if (result.code==='42501') throw new AIError(403,'forbidden','البحث متاح لعضوية وسام الجدية المفعّلة.');
-        if (result.code==='54000') throw new AIError(429,'quota','وصلت إلى ٣٠ بحثًا اليوم. جرّب غدًا.');
+        // The database words the tier and the day's allowance; English or empty messages never reach the member.
+        const said=typeof result.message==='string'&&/\p{Script=Arabic}/u.test(result.message)?result.message:'';
+        if (result.code==='42501') throw new AIError(403,'forbidden',said||'البحث مع لونا متاح للعضوية المميزة ووسام الجدية.');
+        if (result.code==='54000') throw new AIError(429,'quota',said||'وصلت إلى حد البحث اليوم. جرّب غدًا.');
         throw failure();
       }
       return result;

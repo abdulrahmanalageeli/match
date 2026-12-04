@@ -470,7 +470,7 @@ try{
  await page.getByRole('button',{name:'فتح تفاصيل التوافق مع العضوية المميزة'}).press('Enter');
  await selected(/المميزة/).waitFor();await back.click();
  await page.getByRole('button',{name:'ابحث مع لونا'}).click();
- await page.getByRole('button',{name:'اكتشف وسام الجدية'}).click();await selected(/وسام الجدية/).waitFor();await back.click();
+ await page.getByRole('button',{name:'اكتشف العضوية المميزة'}).click();await selected(/المميزة/).waitFor();await back.click();
  for(const [tier,label] of [['premium','تفعّلت عضويتك المميزة'],['seriousness','تفعّل وسام الجدية'],['premium','عضويتك الآن المميزة'],['free','عضويتك الآن مجانية']]){
   const initialReads=await page.evaluate(()=>window.__filters.length);
   await page.evaluate(value=>window.__setTier(value),tier);

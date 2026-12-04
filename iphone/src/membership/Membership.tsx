@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import { launchEvent } from '../launchEvents';
 import {getMembershipOffer,type MembershipOffer,type MembershipPromotion} from '../billing';
-import {membershipPriceLabel,seriousnessPriceLabel,type MembershipPlan} from '../membershipPricing';
+import {membershipPriceLabel,seriousnessPriceLabel,seriousnessTileLabel,storePriceLabel,type MembershipPlan} from '../membershipPricing';
 import {Check} from '../BrandIcons';
 import {Gift} from 'lucide-react';
 import {Frame} from '../Screens';
@@ -30,6 +30,8 @@ const benefitExplanations:Record<string,string>={
  'المكالمات الصوتية':'مكالمات داخل التطبيق بعد القبول واتفاق التواصل، وبموافقة الطرف الآخر.',
  'ميثاق التعارف':'اتفاق بينكما على أسلوب التواصل والحدود قبل بدء الحديث. قبول طلب التعارف وحده لا يفعّل المحادثة.',
 };
+const PREMIUM_BENEFITS=['نسب التوافق في كل الملفات المؤهلة','إرسال طلبات التعارف','نقاط الاتفاق والاختلاف قبل أي خطوة','البحث مع لونا، ٣ بحوث في اليوم','تعارفان في الوقت نفسه'];
+const SERIOUSNESS_BENEFITS=['كل مزايا العضوية المميزة','البحث مع لونا، ٣٠ بحثًا في اليوم','تحليل وُدَين المعمّق بموافقة الطرفين','أولوية الظهور في جميع الملفات','ثلاثة تعارفات في الوقت نفسه'];
 export function Membership({back,measurementOwner,initialPlan,active,demo,price,canStart,canBuy,busy,buy,restore,manage,refresh,expiry,onPolicy,priceFailed,sandboxCheckout,offerRevision,
  period,introduction,promotion,giftUntil,memberGiftUntil,openGifts,giftAttention=0,status,pilotEligible,startPilot,gender,trialEligible=false,currency,currentTier,loadOffer=getMembershipOffer}: {
  back:Click;measurementOwner?:string;initialPlan?:MembershipPlan;active:boolean;demo:boolean;price:string|null;canStart:boolean;canBuy:boolean;busy:boolean;
@@ -47,7 +49,7 @@ export function Membership({back,measurementOwner,initialPlan,active,demo,price,
  const [offerError,setOfferError]=useState(false);
  useEffect(()=>{if(!seriousness||!canBuy||demo)return;let cancelled=false;setSeriousOffer(null);setOfferError(false);loadOffer(gender,'seriousness').then(offer=>{if(!cancelled)setSeriousOffer(offer)}).catch(()=>{if(!cancelled)setOfferError(true)});return()=>{cancelled=true}},[seriousness,canBuy,demo,gender,loadOffer,offerRevision]);
  const checkoutAvailable=canStart || (seriousness?seriousOffer?.sandboxCheckout:sandboxCheckout);
- const selectedPrice=seriousness?(demo?seriousnessPriceLabel(gender):seriousOffer?.price??null):price;
+ const selectedPrice=seriousness?(demo?seriousnessPriceLabel(gender):seriousOffer?storePriceLabel(seriousOffer.price,seriousOffer.currency):null):price?storePriceLabel(price,currency):null;
  const displayPrice=selectedPrice??(seriousness?seriousnessPriceLabel(gender):membershipPriceLabel(gender));
  const selectedPeriod=seriousness?seriousOffer?.period:period;
  const selectedPromo=seriousness?seriousOffer?.promotion:promotion;
@@ -65,24 +67,24 @@ export function Membership({back,measurementOwner,initialPlan,active,demo,price,
   {status==='expired'&&<p className="wd-billing-note">انتهت صلاحية عضويتك.</p>}
   {status==='trial'&&<p className="wd-billing-note">تجربتك المجانية مفعّلة.</p>}
   {pilotEligible && startPilot && <TestingTrial busy={busy} accept={startPilot}/>}
-  {(!active||currentTier==='premium')&&<div className="wd-plan-choice" role="group" aria-label="اختر عضويتك"><button type="button" aria-pressed={!seriousness} onClick={()=>setPlan('premium')}><img src="/brand/wudayn-member-seal.png" alt=""/><span><span className="wd-choice-name">المميزة{!seriousness&&<Check size={13} aria-hidden="true"/>}</span><small>{price??membershipPriceLabel(gender)}</small></span></button><button type="button" aria-pressed={seriousness} onClick={()=>setPlan('seriousness')}><img src="/brand/wudayn-seriousness-seal.png" alt=""/><span><span className="wd-choice-name">وسام الجدية{seriousness&&<Check size={13} aria-hidden="true"/>}</span><small>{seriousOffer?.price??seriousnessPriceLabel(gender)}</small></span></button></div>}
+  {(!active||currentTier==='premium')&&<div className="wd-plan-choice" role="group" aria-label="اختر عضويتك"><button type="button" aria-pressed={!seriousness} onClick={()=>setPlan('premium')}><img src="/brand/wudayn-member-seal.png" alt=""/><span><span className="wd-choice-name">المميزة{!seriousness&&<Check size={13} aria-hidden="true"/>}</span><small>{price?storePriceLabel(price,currency):membershipPriceLabel(gender)}</small></span></button><button type="button" aria-pressed={seriousness} onClick={()=>setPlan('seriousness')}><img src="/brand/wudayn-seriousness-seal.png" alt=""/><span><span className="wd-choice-name">وسام الجدية{seriousness&&<Check size={13} aria-hidden="true"/>}</span><small>{seriousOffer?storePriceLabel(seriousOffer.price,seriousOffer.currency):seriousnessTileLabel(gender)}</small></span></button></div>}
   <section className="wd-membership-card" aria-label="تفاصيل العضوية والسعر">
    {selectedPromo&&!active&&<div className="wd-return-offer"><strong>عرض العودة إلى {seriousness?'وسام الجدية':'وُدَين المميزة'}</strong><span>{selectedPromo.terms}</span></div>}
    {trial&&<div className="wd-trial-highlight"><strong>{introduction||'٧ أيام مجانًا'}</strong><span className="wd-trial-limit"><span>عرض إطلاق محدود</span><b><span>لأول ٥٠ امرأة</span><span>و٥٠ رجلًا</span></b></span></div>}
    <div className="wd-plan-portrait" key={plan}>
     <img src={seriousness?'/brand/wudayn-seriousness-seal.png':'/brand/wudayn-member-seal.png'} alt="" width="56" height="56"/>
     <div><h2>{seriousness?'وسام الجدية':'وُدَين المميزة'}</h2>
-     <p>{seriousness?'كل مزايا المميزة، مع البحث مع لونا وطلب تحليل التوافق المعمّق.':'اطّلع على نسب التوافق في الاستكشاف، وبادر بطلب تعارف.'}</p>
+     <p>{seriousness?'لمن قرّر ويريد الوصول أسرع: كل مزايا المميزة وأكثر.':'تعرف من يناسبك قبل أي خطوة، وتبادر أنت بالطلب.'}</p>
     </div>
    </div>
-   <p className="wd-plan-capacity">{seriousness?'ثلاثة تعارفات في الوقت نفسه':'تعارفان في الوقت نفسه'}</p>
+   <ul className="wd-plan-benefits" aria-label={managing?'مزايا عضويتك':'تشمل العضوية'}>{(seriousness?SERIOUSNESS_BENEFITS:PREMIUM_BENEFITS).map(item=><li key={item}><Check size={15} aria-hidden="true"/>{item}</li>)}</ul>
    <div className="wd-price-row"><strong>{managing?'عضوية فعّالة':selectedPromo?'ثم '+displayPrice:displayPrice}</strong>{!managing&&<small>{selectedPeriod?' / '+selectedPeriod:' / شهريًا'}</small>}
    </div>
    {!managing&&!selectedPrice&&<p className="wd-price-context">سعر الباقة في السعودية. يظهر سعر متجرك عند الشراء.</p>}
    {active&&<p className="wd-price-context">{memberGiftUntil?(status==='paid'?'لديك هدية عضوية. يمكنك إدارة اشتراكك القائم من Apple.':'عضويتك هدية مدفوعة، دون تجديد تلقائي للهدية.'):gift?(status==='paid'?'منحتك من وُدَين دون رسوم. يبقى اشتراكك في Apple منفصلًا عنها.':'منحة من وُدَين دون رسوم أو تجديد تلقائي للمنحة.'):'راجع سعر التجديد وموعده في اشتراكات Apple.'}</p>}
   </section>
   {active&&until&&!isNaN(until.getTime())&&<p className="wd-billing-note">عضويتك سارية حتى {until.toLocaleDateString('ar-SA',{calendar:'gregory',dateStyle:'long'})}.</p>}
-  {!managing&&<p className="wd-billing-note">{selectedPromo?`بعد العرض، يتجدد الاشتراك بسعر ${selectedPrice} لكل ${selectedPeriod} عبر Apple حتى الإلغاء.`:trial?`٧ أيام مجانًا، ثم ${price} لكل ${selectedPeriod} بتجديد تلقائي عبر Apple. ألغِ قبل نهاية التجربة بـ٢٤ ساعة لتجنب الخصم.`:`${selectedPrice&&selectedPeriod?selectedPrice+' لكل '+selectedPeriod+'. ':''}تجديد تلقائي عبر Apple حتى الإلغاء.`}</p>}
+  {!managing&&<p className="wd-billing-note">{selectedPromo?`بعد العرض، يتجدد الاشتراك بسعر ${selectedPrice} لكل ${selectedPeriod} عبر Apple حتى الإلغاء.`:trial?`٧ أيام مجانًا، ثم ${selectedPrice} لكل ${selectedPeriod} بتجديد تلقائي عبر Apple. ألغِ قبل نهاية التجربة بـ٢٤ ساعة لتجنب الخصم.`:`${selectedPrice&&selectedPeriod?selectedPrice+' لكل '+selectedPeriod+'. ':''}تجديد تلقائي عبر Apple حتى الإلغاء.`}</p>}
   {!demo && !managing && canBuy && !selectedPrice && <p className="wd-billing-note" role="status">{(seriousness?offerError:priceFailed)
     ? (seriousness?'تعذّر تحميل وسام الجدية. حدّث عرض العضوية للمحاولة مجددًا.':'تعذّر تحميل سعر المميزة. حدّث عرض العضوية للمحاولة مجددًا.')
     : 'جارٍ تحميل سعر العضوية من المتجر…'}</p>}
@@ -97,7 +99,7 @@ export function Membership({back,measurementOwner,initialPlan,active,demo,price,
    <tbody>
     <tr className="wd-connection-counts"><th scope="row">التوافقات في نفس الوقت<BenefitInfo label="التوافقات في نفس الوقت">{benefitExplanations['التوافقات في نفس الوقت']}</BenefitInfo></th><td>١</td><td>٢</td><td>٣</td></tr>
     <tr><th scope="row">أولوية الظهور<BenefitInfo label="أولوية الظهور">يزيد ظهور ملفك عند تصفّح «جميع الملفات» في الاستكشاف.</BenefitInfo></th><td><span aria-label="غير متاح">—</span></td><td><span aria-label="غير متاح">—</span></td><td><span role="img" aria-label="متاح"><Check size={15}/></span></td></tr>
-    <tr><th scope="row">البحث مع لونا<BenefitInfo label="البحث مع لونا">صف تفضيلاتك حتى ٦٠٠ حرف. تفهم لونا طلبك وتبحث ضمن التبويب والفلاتر النشطة، وترتبها حسب مطابقة الوصف والتوافق. حتى ٣٠ بحثًا يوميًا.</BenefitInfo></th><td>—</td><td>—</td><td><span role="img" aria-label="متاح"><Check size={15}/></span></td></tr>
+    <tr><th scope="row">البحث مع لونا<BenefitInfo label="البحث مع لونا">صف تفضيلاتك حتى ٦٠٠ حرف. تفهم لونا طلبك وتبحث ضمن التبويب والفلاتر النشطة، وترتبها حسب مطابقة الوصف والتوافق. ٣ بحوث يوميًا للمميزة، و٣٠ لوسام الجدية.</BenefitInfo></th><td>—</td><td>٣ يوميًا</td><td>٣٠ يوميًا</td></tr>
     <tr><th scope="row">تحليل وُدَين المعمّق<BenefitInfo label="تحليل وُدَين المعمّق">طلب تقرير مشترك من إجاباتكما المحفوظة، دون استبيان إضافي. يبدأ بموافقة الطرفين، وتراجعان الإفصاحات قبل مشاركتها. استقبال الطلب وقراءة التقرير متاحان للطرف الآخر بأي عضوية.</BenefitInfo></th><td>—</td><td>—</td><td><span role="img" aria-label="متاح"><Check size={15}/></span></td></tr>
     {[
      ['إرسال طلبات التعارف',false],

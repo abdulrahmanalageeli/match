@@ -14,7 +14,13 @@ test('Luna enforces tiers, searches past page one, preserves blocks and quotas; 
   const viewer=await member('man');
   await assert.rejects(call(viewer,'public.marriage_luna_search_reserve()'));
   await assert.rejects(call(viewer,'public.marriage_browse($1)',[{mode:'all',luna:[]} ]));
-  await db.query("insert into marriage.admin_membership_grants values($1,'seriousness',now()+interval '1 day')",[viewer.id]);
+  // المميزة searches three times a day; the fourth is refused before any provider call.
+  await db.query("insert into marriage.admin_membership_grants values($1,'premium',now()+interval '1 day')",[viewer.id]);
+  for(const left of [2,1,0])assert.equal((await call(viewer,'public.marriage_luna_search_reserve()')).remaining,left);
+  await assert.rejects(call(viewer,'public.marriage_luna_search_reserve()'),/الثلاثة/);
+  assert.equal(await rpc('(select requests from marriage.luna_search_usage where member_id=$1)',[viewer.id]),3);
+  await db.query('update marriage.luna_search_usage set requests=0 where member_id=$1',[viewer.id]);
+  await db.query("update marriage.admin_membership_grants set tier='seriousness' where member_id=$1",[viewer.id]);
   const women=[];for(let i=0;i<26;i++)women.push(await member('woman'));
   const ordinary=await call(viewer,'public.marriage_browse($1)',[{mode:'all'}]);
   const target=women.find(w=>!ordinary.some(p=>p.id===w.id));assert.ok(target);

@@ -299,7 +299,9 @@ async function runChecks(){
    if(plan==='premium')await directory.getByRole('button',{name:/عرض العضوية لقراءة نقاط الاتفاق/}).tap();
    else{
     await directory.getByRole('button',{name:'ابحث مع لونا'}).tap();
-    await directory.getByRole('button',{name:'اكتشف وسام الجدية'}).tap();
+    // Luna search opens with المميزة; the seriousness plan is one tap away on the same paywall.
+    await directory.getByRole('button',{name:'اكتشف العضوية المميزة'}).tap();
+    await page.locator('.wd-plan-choice button').filter({hasText:'وسام الجدية'}).tap();
    }
    const paywall=page.locator('.wd-paywall-'+plan);
    await paywall.locator('.wd-plan-choice button[aria-pressed=true]').waitFor();

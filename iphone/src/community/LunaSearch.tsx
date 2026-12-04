@@ -25,6 +25,7 @@ async function readPage(source:CommunitySource, options:LunaResults['options']):
 
 export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;filters:Filters;open:(person:PublicPerson,options:LunaResults['options'])=>void;/** Discovery's own controls, sharing Luna's bar. */tools?:ReactNode}) {
   const {tier,upgrade}=useMembershipAccess();
+  const searchable=tier==='seriousness'||tier==='premium';
   const accessId=useId();
   const [expanded,setExpanded]=useState(false),[query,setQuery]=useState('');
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -91,7 +92,7 @@ export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;f
   // `page` reads an existing plan (paging, an edited plan, a recent search): no request to Luna and
   // none of the day's searches. `refine` sends a change beside the words behind the current plan.
   async function search(page?:LunaResults['options'], history:number[]=[], {saved=false,refine,edited}:{saved?:boolean;refine?:string;edited?:string}={}) {
-    if(lock.current || !source.lunaSearch || tier!=='seriousness') return;
+    if(lock.current || !source.lunaSearch || !searchable) return;
     if(page && !saved && (!result || needsClarification)) return;
     lock.current=true;setBusy(true);setError('');setRelaxed(null);
     if(!page)setResult(null);
@@ -180,26 +181,26 @@ export function LunaSearch({source,filters,open,tools}:{source:CommunitySource;f
   }
   return <section className="luna-search" aria-label="البحث مع لونا" data-with-tools={tools ? true : undefined}>
     <div className="luna-search-bar">
-    <button className="luna-search-entry" data-locked={tier!=='seriousness'||undefined} type="button" aria-label="ابحث مع لونا" aria-expanded={expanded} aria-describedby={tier!=='seriousness'?accessId:undefined} onClick={()=>{if(expanded){sequence.current++;lock.current=false;setOpening(null);setBusy(false);setResult(null);setError('');}setExpanded(value=>!value);}}>
+    <button className="luna-search-entry" data-locked={!searchable||undefined} type="button" aria-label="ابحث مع لونا" aria-expanded={expanded} aria-describedby={!searchable?accessId:undefined} onClick={()=>{if(expanded){sequence.current++;lock.current=false;setOpening(null);setBusy(false);setResult(null);setError('');}setExpanded(value=>!value);}}>
       <span className="luna-search-signature">
         <img src="/brand/wudayn-emblem-v2.png" width="24" height="24" alt=""/>
         <strong>لونا</strong>
       </span>
       <span className="luna-search-prompt">{familyName ? (tools ? `وش يناسب ${familyName}؟` : `وش يهمّكم في شريك ${familyName}؟`) : tools ? 'وش تبي في شريكك؟' : 'وش يهمّك في شريك حياتك؟'}</span>
-      {tier!=='seriousness'
-        ? <span id={accessId} className="luna-search-access"><LockKeyhole size={tools ? 15 : 12}/><span><span className="mi-sr-only">يتطلب </span>وسام الجدية</span></span>
+      {!searchable
+        ? <span id={accessId} className="luna-search-access"><LockKeyhole size={tools ? 15 : 12}/><span><span className="mi-sr-only">يتطلب </span>المميزة</span></span>
         : <ChevronDown size={15} className="luna-search-chevron"/>}
     </button>
     {tools}
     </div>
     {expanded&&<div className="luna-search-conversation">
-      {tier!=='seriousness'?<><div className="luna-search-upgrade"><p>البحث حسب الوصف متاح مع وسام الجدية.</p><button className="f-primary" onClick={()=>upgrade("seriousness")}>اكتشف وسام الجدية</button></div>
+      {!searchable?<><div className="luna-search-upgrade"><p>البحث حسب الوصف متاح مع العضوية المميزة، ٣ بحوث في اليوم، و٣٠ مع وسام الجدية.</p><button className="f-primary" onClick={()=>upgrade("premium")}>اكتشف العضوية المميزة</button></div>
         <div className="luna-search-preview"><p>اكتب اللي تبيه بكلامك، ولونا تفهمه وتعرض لك من يناسبه. مثلًا:</p>
           <ul>{starters.slice(0,3).map(idea=><li key={idea}>«{idea}»</li>)}</ul></div></>:!source.lunaSearch?<p role="status">البحث متاح عند تسجيل الدخول بحساب عضوية حقيقي.</p>:<>
         <form onSubmit={event=>{event.preventDefault();void search();}}>
           <label htmlFor="luna-discovery-query">تفضيلاتك</label>
           <textarea ref={field} id="luna-discovery-query" rows={2} maxLength={600} minLength={3} required value={query} disabled={busy||opening!==null} onChange={event=>{setQuery(event.target.value);setResult(null);setRelaxed(null);setError('');}} placeholder="مثلًا: شخص من الرياض ذكر التصوير في نبذته"/>
-          <div className="luna-search-compose"><small dir={query.length>530?'ltr':'rtl'}>{query.length>530?`${query.length} / 600`:'٣٠ بحثًا في اليوم'}</small><button disabled={busy||opening!==null||query.trim().length<3} type="submit"><Sparkles size={16}/>{busy?'لونا تبحث…':'بحث'}</button></div>
+          <div className="luna-search-compose"><small dir={query.length>530?'ltr':'rtl'}>{query.length>530?`${query.length} / 600`:tier==='seriousness'?'٣٠ بحثًا في اليوم':'٣ بحوث في اليوم'}</small><button disabled={busy||opening!==null||query.trim().length<3} type="submit"><Sparkles size={16}/>{busy?'لونا تبحث…':'بحث'}</button></div>
         </form>
         {!result&&!busy&&!query.trim()&&<div className="luna-search-ideas">
           <section aria-labelledby={accessId+'-ideas'}>

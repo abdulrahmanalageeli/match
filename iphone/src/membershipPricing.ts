@@ -23,3 +23,16 @@ export function membershipPriceLabel(gender?: 'man' | 'woman'): string {
 export function seriousnessPriceLabel(gender?: 'man'|'woman'):string {
   return gender ? `${amount.format(SERIOUSNESS_MEMBERSHIP_SAR[gender])} ر.س` : `${amount.format(SERIOUSNESS_MEMBERSHIP_SAR.man)} ر.س للرجال · ${amount.format(SERIOUSNESS_MEMBERSHIP_SAR.woman)} ر.س للنساء`;
 }
+
+/** The store's own amount, written the way the rest of the screen writes riyals («٥٥٫٠٠ ر.س», not «SAR 55»). */
+export function storePriceLabel(price: string, currency?: string): string {
+  const riyal = currency === 'SAR' || /SAR|ر\.?\s?س/.test(price);
+  const digits = price.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٫]/g, '.').replace(/[٬,]/g, '');
+  const number = digits.match(/\d+(?:\.\d+)?/);
+  if (!riyal || !number) return price;
+  return `${amount.format(Number(number[0]))} ر.س`;
+}
+/** A tile has room for one figure: the member's own, or the lower one before gender is known. */
+export function seriousnessTileLabel(gender?: 'man' | 'woman'): string {
+  return gender ? seriousnessPriceLabel(gender) : `من ${amount.format(SERIOUSNESS_MEMBERSHIP_SAR.woman)} ر.س`;
+}

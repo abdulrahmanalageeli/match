@@ -3,7 +3,7 @@ import priorPractical from '../src/compatibility/catalog-v3.json' with {type:'js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createInterviewService, initialInterviewDocument, MINOR_REPLY, statesMinorAge, parseInterviewInput, interviewCompletionRequest,
+import { createInterviewService, initialInterviewDocument, MINOR_REPLY, NEXT_STEP_MEANING, asksMeaning, statesMinorAge, parseInterviewInput, interviewCompletionRequest,
   applyInterviewCompletion, confirmInterviewChoices, validateProposal, interviewCoverage, INTERVIEW_MODEL, CONSENT_VERSION, MAX_BODY } from '../api/_lib/interview.mjs';
 import handler from '../api/interview.mjs';
 import preferenceCatalog from '../src/compatibility/catalog.json' with { type: 'json' };
@@ -1469,5 +1469,21 @@ test('an opening with nothing to work with is invited once more; the next step f
   const reloaded = await h.service({ action: 'load' }, headers);
   assert.equal(reloaded.document.currentQuestion.text, first.document.currentQuestion.text, 'no scenario replaces the invitation');
   const second = await send(first.revision, 'ما عندي شي أقوله الحين');
-  assert.equal(second.document.currentQuestion?.text.split(' ').at(-1), openingPrompts.nextStep, 'invited only once: the next step follows');
+  assert.equal(second.document.currentQuestion?.text.split(' ').at(-1), openingPrompts.nextStepWoman, 'invited only once: the next step follows, in her gender');
+  const calls = h.modelCalls.length;
+  const meaning = await send(second.revision, 'وش تقصدين؟');
+  assert.equal(h.modelCalls.length, calls, 'explaining the question needs no model call');
+  assert.deepEqual(meaning.document.currentQuestion.text.split('\u2029'), [NEXT_STEP_MEANING.woman, openingPrompts.nextStepWoman]);
+  assert.equal(meaning.document.status, 'active');
+  await send(meaning.revision, 'وش تقصدين؟');
+  assert.equal(h.modelCalls.length > calls, true, 'explained once; a second question goes to Luna');
+});
+
+test('Luna acknowledges a hard past marriage without describing it back', async () => {
+  const h = harness({ response: () => ({ reply: 'تجربتك السابقة كانت عنيفة، ومن حقك تاخذين وقتك.', replyEvidence: 'كان صعب وعنيف' }) });
+  const started = await start(h);
+  const reply = await send(h, started.revision, 'زواجي الأول كان صعب وعنيف، وأبغى أكون حذرة.');
+  assert.doesNotMatch(reply.document.currentQuestion?.text ?? '', /عنيف/);
+  assert.equal(asksMeaning('وش تقصدين؟'), true);
+  assert.equal(asksMeaning('أبغى نتعرف بحضور الأهل، وش رايك؟ وبعدها يتقدم رسميًا إذا ارتحنا.'), false);
 });

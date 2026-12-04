@@ -12,7 +12,7 @@
 // Writes .tmp/luna-lab/<run>/report.html (open it in a browser) and report.json: for each scenario,
 // what the member said, what Luna replied, every suggestion she made with the member's own words it
 // rests on, which questions those suggestions answer ahead, screenshots, and automatic checks:
-// quotes that are not the member's exact words, suggestions the scenario says must or must not
+// quotes that are not the member's exact words, Luna wording the scenario rules out (lunaMustNot), suggestions the scenario says must or must not
 // appear, errors and timings.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -107,6 +107,10 @@ async function play(scenario) {
     for (const item of suggestions) for (const quote of item.quotes) if (!words.includes(quote)) flags.push(`"${item.field}" quotes words the member never wrote: «${quote}»`);
     for (const prefix of scenario.mustNot ?? []) for (const item of suggestions.filter(item => item.id.startsWith(prefix))) flags.push(`Should not suggest ${item.id} (${item.field} → ${item.answer})`);
     for (const prefix of scenario.must ?? []) if (!suggestions.some(item => item.id.startsWith(prefix))) flags.push(`Expected a suggestion for ${prefix}`);
+    const lunaSaid = [...new Set(entries.map(entry => entry.response?.document?.currentQuestion?.text).filter(Boolean))].join('\n');
+    for (const pattern of scenario.lunaMustNot ?? []) if (new RegExp(pattern, 'u').test(lunaSaid)) flags.push(`Luna should not say /${pattern}/`);
+    // A woman is never addressed in the masculine by the fixed next-step question.
+    if (scenario.as === 'woman' && /وش تتخيّل تكون/u.test(lunaSaid)) flags.push('Luna addressed her in the masculine');
     for (const entry of entries.filter(entry => entry.status !== 200)) flags.push(`Luna returned ${entry.status} ${entry.response?.code ?? ''} on ${entry.request.action}`);
     if (errors.length) flags.push('Page errors: ' + errors.join(' | '));
     return { ...scenario, said, thread, lunaAsked: (document.status === 'active' && document.currentQuestion?.text) || '', status: document.status ?? 'none',

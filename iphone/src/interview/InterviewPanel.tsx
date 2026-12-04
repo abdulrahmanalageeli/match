@@ -231,7 +231,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const hasOpening = doc?.turns.some(turn => !turn.skipped && turn.answer.trim());
   const openingTurn = Boolean(doc?.status === 'active' && doc.turns.length === 0);
   const knowsDayToDay = (profileContext ?? doc?.profileContext)?.some(item => item.fieldId === 'profession' && item.values.some(Boolean));
-  const nextStepTurn = hybridEnabled && doc?.currentQuestion?.text.split('\u2029').at(-1) === openingPrompts.nextStep;
+  const nextStepTurn = hybridEnabled && [openingPrompts.nextStep, openingPrompts.nextStepWoman].includes(doc?.currentQuestion?.text.split('\u2029').at(-1) ?? '');
   const nextStepText = recalledNextStep(doc)?.text;
   const owner = auth.testSession ?? auth.token ?? '';
   const reviewVersion = doc ? JSON.stringify([doc.status, doc.proposals, doc.confirmed]) : '';
@@ -301,7 +301,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
       if ((action === 'load' || action === 'start' || action === 'answer') && !direct) {
         const prompt = next.document?.currentQuestion?.text;
         const writtenOpening = next.document?.status === 'active' && next.document.turns.length === 0;
-        const writtenNextStep = hybridEnabled && prompt?.split('\u2029').at(-1) === openingPrompts.nextStep;
+        const writtenNextStep = hybridEnabled && [openingPrompts.nextStep, openingPrompts.nextStepWoman].includes(prompt?.split('\u2029').at(-1) ?? '');
         setTypewriterPrompt(prompt && (writtenOpening || (action !== 'load' && writtenNextStep)) ? prompt : null);
       }
       if (auth.token && action === 'draft' && answerRef.current !== payload.answer)

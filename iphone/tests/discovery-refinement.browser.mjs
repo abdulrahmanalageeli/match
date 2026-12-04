@@ -561,7 +561,7 @@ try{
      return {width:img.naturalWidth};
    });
    assert.ok(art.width>=600,'the capture backing must render the bundled privacy artwork');
-   const [photoBox,identityBox,headerBox]=await Promise.all([card.locator('.wd-private-portrait'),card.locator('.df-portrait-identity'),card.locator('.df-card-portrait')].map(el=>el.boundingBox()));
+   const [photoBox,identityBox,headerBox]=await Promise.all([card.locator('.wd-private-portrait'),card.locator('.df-portrait-identity'),card].map(el=>el.boundingBox()));
    const mediaBox=await card.locator('.df-portrait-media').boundingBox();
    for(const edge of ['x','y','width','height']) assert.ok(Math.abs(photoBox[edge]-mediaBox[edge])<1,'the protected portrait must match its reserved photo slot');
    assert.ok(photoBox.x>=headerBox.x && photoBox.x+photoBox.width<=headerBox.x+headerBox.width,'privacy artwork remains inside the card');
@@ -591,8 +591,8 @@ try{
        const card=node.closest('.df-recommendation'), photo=node.getBoundingClientRect();
        const name=card.querySelector('.df-identity-line h2').getBoundingClientRect();
        return name.left>=photo.left-1 && name.right<=photo.right+1 && name.bottom<=photo.bottom+1 &&
-         card.querySelector('.df-card-copy').getBoundingClientRect().top>=photo.bottom-1;
-     }),'the name sits on the native image, with the bio and actions below it');
+         card.querySelector('.df-open-profile').getBoundingClientRect().top>=photo.bottom-1;
+     }),'the name sits on the native image, with the way in below it');
    }
    assert.equal(await page.locator(container+' :is(img[src*="/portraits/"],.nf-avatar-portrait)').count(),0);
  }

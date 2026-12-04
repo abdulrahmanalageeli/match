@@ -209,30 +209,36 @@ type Overlay = { key: string; paint: (ctx: CanvasRenderingContext2D, width: numb
  * The membership seal and score mark stay in HTML and are cut out of the photo instead.
  */
 async function spotlightOverlay(node: HTMLElement): Promise<Overlay | undefined> {
-  const identity = node.closest('.df-feed[data-spotlight] .df-recommendation:not(.dr-compact)')?.querySelector<HTMLElement>('.df-portrait-identity');
-  if (!identity) return;
+  const card = node.closest<HTMLElement>('.df-feed[data-spotlight] .df-recommendation:not(.dr-compact)');
+  const identity = card?.querySelector<HTMLElement>('.df-portrait-identity');
+  if (!card || !identity) return;
   const box = node.getBoundingClientRect();
   if (!box.width || !box.height) return;
-  type Run = { text: string; font: string; color: string; shadow: string; x: number; y: number; width: number; direction: CanvasDirection };
+  type Run = { text: string; font: string; color: string; shadow: boolean; x: number; y: number };
   const runs: Run[] = [];
-  const walker = document.createTreeWalker(identity, NodeFilter.SHOW_TEXT);
-  for (let text = walker.nextNode() as Text | null; text; text = walker.nextNode() as Text | null) {
-    // Keep edge spaces: the text box measured below includes them.
-    const value = text.data.replace(/\s+/g, ' ');
-    const parent = text.parentElement;
-    if (!value.trim() || !parent || parent.closest('.wd-member-badge,.df-portrait-fit,[aria-hidden="true"] svg')) continue;
-    const style = getComputedStyle(parent);
-    if (style.visibility === 'hidden' || style.display === 'none') continue;
-    const range = document.createRange();
-    range.selectNodeContents(text);
-    // Bidirectional runs (Arabic words with digits) can report several boxes on one line.
-    const rects = [...range.getClientRects()].filter(rect => rect.width && rect.height);
-    if (!rects.length || rects.some(other => Math.abs(other.top - rects[0].top) > 2)) continue;
-    const left = Math.min(...rects.map(r => r.left)), right = Math.max(...rects.map(r => r.right));
-    const rect = new DOMRect(left, rects[0].top, right - left, rects[0].height);
-    runs.push({ text: value, font: [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '), color: style.color,
-      shadow: style.textShadow, x: rect.right - box.left, y: rect.top + rect.height / 2 - box.top, width: rect.width,
-      direction: style.direction === 'ltr' ? 'ltr' : 'rtl' });
+  const inside = (rect: DOMRect) => rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1;
+  // Word by word, so wrapped lines and Arabic mixed with digits land exactly where the page sets them.
+  for (const scope of [identity, card.querySelector<HTMLElement>('.df-luna-reason-line')]) {
+    if (!scope) continue;
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    for (let text = walker.nextNode() as Text | null; text; text = walker.nextNode() as Text | null) {
+      const parent = text.parentElement;
+      if (!parent || parent.closest('.wd-member-badge,.df-portrait-fit')) continue;
+      const style = getComputedStyle(parent);
+      if (style.visibility === 'hidden' || style.display === 'none') continue;
+      const font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+      for (const word of text.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(text, word.index!);
+        range.setEnd(text, word.index! + word[0].length);
+        const rects = [...range.getClientRects()].filter(rect => rect.width && rect.height);
+        if (!rects.length) continue;
+        const right = Math.max(...rects.map(r => r.right)), rect = rects[0];
+        const whole = new DOMRect(Math.min(...rects.map(r => r.left)), rect.top, right - Math.min(...rects.map(r => r.left)), rect.height);
+        if (!inside(whole)) continue;
+        runs.push({ text: word[0], font, color: style.color, shadow: style.textShadow !== 'none', x: right - box.left, y: rect.top + rect.height / 2 - box.top });
+      }
+    }
   }
   // Separators between facts are drawn by CSS and have no text node of their own.
   identity.querySelectorAll<HTMLElement>('.df-identity-meta > span + span').forEach(span => {
@@ -243,32 +249,35 @@ async function spotlightOverlay(node: HTMLElement): Promise<Overlay | undefined>
     const rect = span.getBoundingClientRect();
     const margin = parseFloat(style.marginInlineStart) || 0;
     runs.push({ text: content, font: [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '), color: style.color,
-      shadow: 'none', x: rect.right - margin - box.left, y: rect.top + rect.height / 2 - box.top, width: 0, direction: 'rtl' });
+      shadow: false, x: rect.right - margin - box.left, y: rect.top + rect.height / 2 - box.top });
   });
   if (!runs.length) return;
   await Promise.all([...new Set(runs.map(run => run.font))].map(font => document.fonts.load(font).catch(() => undefined)));
   const identityBox = identity.getBoundingClientRect();
-  const fadeTop = Math.max(0, Math.min(1, (identityBox.top - box.top - 70) / box.height));
+  const fadeTop = Math.max(0, Math.min(1, (identityBox.top - box.top - 90) / box.height));
   return {
     key: JSON.stringify([Math.round(box.width), Math.round(box.height), runs.map(run => [run.text, run.font, run.color, Math.round(run.x), Math.round(run.y)])]),
     paint(ctx, width, height) {
       const sx = width / box.width, sy = height / box.height;
+      // The fade ends in the card's own wine, so the photo runs on into the panel that holds the button.
       const gradient = ctx.createLinearGradient(0, fadeTop * height, 0, height);
       gradient.addColorStop(0, 'rgba(42,12,24,0)');
-      gradient.addColorStop(.45, 'rgba(42,12,24,.42)');
-      gradient.addColorStop(1, 'rgba(42,12,24,.82)');
+      gradient.addColorStop(.4, 'rgba(42,12,24,.5)');
+      gradient.addColorStop(.8, 'rgba(42,12,24,.9)');
+      gradient.addColorStop(1, 'rgb(42,12,24)');
       ctx.fillStyle = gradient;
-      ctx.fillRect(0, fadeTop * height, width, height * (1 - fadeTop));
+      ctx.fillRect(0, fadeTop * height, width, height * (1 - fadeTop) + 1);
       ctx.save();
       ctx.scale(sx, sy);
       ctx.textBaseline = 'middle';
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
       for (const run of runs) {
         ctx.font = run.font;
-        ctx.direction = run.direction;
-        ctx.textAlign = run.direction === 'rtl' ? 'right' : 'left';
         ctx.fillStyle = run.color;
-        if (run.shadow && run.shadow !== 'none') { ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 8; } else ctx.shadowBlur = 0;
-        ctx.fillText(run.text, run.direction === 'rtl' ? run.x : run.x - run.width, run.y);
+        ctx.shadowColor = 'rgba(0,0,0,.3)';
+        ctx.shadowBlur = run.shadow ? 8 : 0;
+        ctx.fillText(run.text, run.x, run.y);
       }
       ctx.restore();
     }

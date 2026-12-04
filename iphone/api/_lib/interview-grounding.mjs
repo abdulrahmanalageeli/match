@@ -175,3 +175,26 @@ export async function groundHybridChoices(proposals, turns, gender, verify, prev
     return p.needsClarification || p.evidence.every(e => e.turnId.startsWith('context:')) ? [p] : [];
   });
 }
+
+// Clear statements about polygyny, matched as one clause of the member's own words. A stated
+// condition («إذا كان عادل») makes it open to discussion; anything hedged is left to the model.
+const polygynyClauses = [
+  { value: 'not_open', pattern: /(?:ما|لا|مو) (?:اقبل|ابغى|ابي|ارضى|اوافق|افكر)(?: ابدا)? (?:ب|في )?(?:التعدد|اكون زوجه ثانيه|اكون زوجة ثانية|اعدد|ازوج على زوجتي)(?: ابدا)?|ارفض التعدد/u },
+  { value: 'open_to_discussion', pattern: /(?:ما عندي مانع|اقبل|موافقه|موافقة|ما امانع)(?: (?:ب|في )?(?:التعدد|اكون زوجه ثانيه|اكون زوجة ثانية))(?: (?:اذا|لو|بشرط)[^،.!؟]{1,40})/u },
+  { value: 'open', pattern: /(?:ما عندي مانع|اقبل|ما امانع)(?: (?:ب|في )?(?:التعدد|اكون زوجه ثانيه|اكون زوجة ثانية))$/u },
+];
+const polygynyLabels = { not_open: 'لا أرغب في التعدد', open_to_discussion: 'منفتح على النقاش', open: 'منفتح على التعدد' };
+export function explicitPolygyny(turns) {
+  for (const turn of [...turns].reverse()) {
+    if (turn.skipped || typeof turn.answer !== 'string') continue;
+    for (const clause of turn.answer.split(/(?<=[.!؟\n])\s+|،\s*(?=و?(?:انا|أنا|ما|لا|بس))/u)) {
+      const quote = clause.trim().replace(/[.!؟]+$/u, '');
+      const text = normalize(quote).replace(/ة(?=\s|$)/gu, 'ه');
+      if (/(?:يمكن|ممكن|ما ادري|مدري|احتمال)/u.test(text)) continue;
+      const found = polygynyClauses.find(item => item.pattern.test(text.replace(/ه(?=\s|$)/gu, 'ه')));
+      if (!found || !quote) continue;
+      return { fieldId: 'marriageBasics.polygynyPreference', values: [found.value], mode: null, exclude: false,
+        summary: 'الموقف من التعدد: ' + polygynyLabels[found.value], evidence: [{ turnId: turn.id, quote }], needsClarification: false };
+    }
+  }
+}

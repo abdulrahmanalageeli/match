@@ -2,8 +2,9 @@ import priorTraits from '../src/compatibility/personality-catalog-v1.json' with 
 import priorPractical from '../src/compatibility/catalog-v3.json' with {type:'json'};
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { explicitPolygyny } from '../api/_lib/interview-grounding.mjs';
 import { randomUUID } from 'node:crypto';
-import { createInterviewService, initialInterviewDocument, MINOR_REPLY, NEXT_STEP_MEANING, asksMeaning, statesMinorAge, parseInterviewInput, interviewCompletionRequest,
+import { createInterviewService, initialInterviewDocument, MINOR_REPLY, NEXT_STEP_MEANING, asksMeaning, asksWhy, repeats, statesMinorAge, parseInterviewInput, interviewCompletionRequest,
   applyInterviewCompletion, confirmInterviewChoices, validateProposal, interviewCoverage, INTERVIEW_MODEL, CONSENT_VERSION, MAX_BODY } from '../api/_lib/interview.mjs';
 import handler from '../api/interview.mjs';
 import preferenceCatalog from '../src/compatibility/catalog.json' with { type: 'json' };
@@ -195,9 +196,9 @@ test('Luna choice help is authorized, question-scoped, and never changes the int
   assert.deepEqual((await request({ answer: 'ما أدري.' })).choiceHelp, { message: options.choiceResult.message, code: null, nearest: ['C', 'A'] });
   // A model that still asks back never leaves the member with only a question.
   options.choiceResult = { message: 'هل تميلين للعمل أو تفضلين تتركين القرار للظروف؟', code: null, closest: 'C', alternate: 'A' };
-  assert.deepEqual((await request({ answer: 'ما أدري.' })).choiceHelp, { message: 'وصفك قريب من هذين الخيارين. اختر الأقرب لك.', code: null, nearest: ['C', 'A'] });
+  assert.deepEqual((await request({ answer: 'ما أدري.' })).choiceHelp, { message: 'وصفك قريب من هذين الخيارين. اختاري الأقرب لك.', code: null, nearest: ['C', 'A'] });
   // The second description of the same question is always decided.
-  assert.deepEqual((await request({ answer: 'يمكن.', priorAnswer: 'ما أدري. رقمي ٠٥٥١٢٣٤٥٦٧' })).choiceHelp, { message: 'هذا أقرب خيار لوصفك. راجعه واعتمده إذا يناسبك.', code: 'C', nearest: ['C', 'A'] });
+  assert.deepEqual((await request({ answer: 'يمكن.', priorAnswer: 'ما أدري. رقمي ٠٥٥١٢٣٤٥٦٧' })).choiceHelp, { message: 'هذا أقرب خيار لوصفك. راجعيه واعتمديه إذا يناسبك.', code: 'C', nearest: ['C', 'A'] });
   assert.match(JSON.parse(h.modelCalls.at(-1).request.messages[1].content).priorAnswer, /تفصيل حساس محجوب/);
   assert.match(h.modelCalls.at(-1).request.messages[0].content, /لا أن تستجوبه/);
   assert.deepEqual(h.modelCalls.at(-1).request.response_format.json_schema.schema.required, ['message', 'code', 'closest', 'alternate']);
@@ -206,7 +207,7 @@ test('Luna choice help is authorized, question-scoped, and never changes the int
   assert.deepEqual((await request({ answer: 'على حسب الاتفاق.' })).choiceHelp, { message: 'تفضلين ترك القرار للظروف.', code: 'C', nearest: ['C'] });
   options.choiceResult = { message: 'code = C.', code: 'C', closest: 'C', alternate: null };
   assert.deepEqual((await request({ answer: 'على حسب الاتفاق.' })).choiceHelp, {
-    code: 'C', nearest: ['C'], message: 'هذا أقرب خيار لوصفك. راجعه واعتمده إذا يناسبك.',
+    code: 'C', nearest: ['C'], message: 'هذا أقرب خيار لوصفك. راجعيه واعتمديه إذا يناسبك.',
   });
   // Off-topic words get a plain reply and no invented option.
   options.choiceResult = { message: 'كلامك عن موضوع ثاني. اقرئي شرح الخيارات واختاري الأقرب.', code: null, closest: null, alternate: null };
@@ -1477,6 +1478,24 @@ test('an opening with nothing to work with is invited once more; the next step f
   assert.equal(meaning.document.status, 'active');
   await send(meaning.revision, 'وش تقصدين؟');
   assert.equal(h.modelCalls.length > calls, true, 'explained once; a second question goes to Luna');
+});
+
+test('«ليش؟» to the next-step question gets the reason, once, without a model call', async () => {
+  assert.equal(asksWhy('ليش كل هالأسئلة؟'), true);
+  assert.equal(asksWhy('أبغاه يكلم أهلي لأن هذا الأصول'), false);
+  assert.equal(repeats('أنا لونا، ذكاء اصطناعي أساعدك ترتبين تفضيلاتك للزواج.', 'أنا لونا، ذكاء اصطناعي أساعدك ترتبين تفضيلاتك للزواج وتراجعينها.\u2029سؤال'), true);
+  assert.equal(repeats('تعملين محاسبة في جدة.', 'أنا لونا، ذكاء اصطناعي.'), false);
+});
+
+test('a clear statement about polygyny is suggested even when the model leaves it out', async () => {
+  const h = harness({ memberGender: 'woman' });
+  const started = await start(h);
+  const reply = await send(h, started.revision, 'أنا معلمة، وما عندي مانع أكون زوجة ثانية إذا كان عادل.');
+  const polygyny = reply.document.profileProposals.find(item => item.fieldId === 'marriageBasics.polygynyPreference');
+  assert.deepEqual(polygyny?.values, ['open_to_discussion']);
+  assert.equal(polygyny.evidence[0].quote, 'وما عندي مانع أكون زوجة ثانية إذا كان عادل');
+  assert.equal(explicitPolygyny([{ id: 'a', answer: 'يمكن أقبل بالتعدد' }]), undefined, 'a hedge is left to the member');
+  assert.deepEqual(explicitPolygyny([{ id: 'a', answer: 'ما أقبل بالتعدد أبدًا.' }]).values, ['not_open']);
 });
 
 test('a woman reads the introduction in the feminine', async () => {

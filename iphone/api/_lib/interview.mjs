@@ -1,6 +1,6 @@
 import { completeLuna, LunaContentError } from './luna-safety.mjs';
 import OpenAI from 'openai';
-import { checkCatalogAnswers, directCarryForward, eligibleCarryForward, explicitPartnerChildren, explicitSelfChildren, genericEvidence, groundHybridChoices } from './interview-grounding.mjs';
+import { checkCatalogAnswers, directCarryForward, eligibleCarryForward, explicitPartnerChildren, explicitPolygyny, explicitSelfChildren, genericEvidence, groundHybridChoices } from './interview-grounding.mjs';
 import { randomUUID } from 'node:crypto';
 import { reconcileStatements, validatedStatements, statementGuidance, statementSchema } from './interview-memory.mjs';
 import { canRefine, endsInRefinement, refinementSelection, applyRefinement, correctedRefinementFields, ageRangeConflict } from './interview-refinement.mjs';
@@ -172,6 +172,15 @@ const olderIntroduction = 'وش يهمك نعرف عن حياتك اليوم و�
 // When the first message gives Luna nothing to work with (a greeting, «ما أدري», a question back,
 // an emoji), she asks for the introduction once more, in one short line, instead of jumping to the next step.
 const openingAgain = { woman: 'احكي لي بكلماتك عنك وعن الزواج اللي تتمنينه، الاثنين مع بعض.', man: 'احكِ لي بكلماتك عنك وعن الزواج اللي تتمناه، الاثنين مع بعض.' };
+export const ACKNOWLEDGED = 'تمام، وصلني كلامك.';
+const invites = /(?:تكتب|اكتب|احك|احكي|عرّف|عرف(?:ي|ني)|خذي راحتك|خذ راحتك|نبذة)/u;
+// A lead that shares most of its words with what Luna said just before is a repeat.
+export function repeats(lead, previous) {
+  const words = text => new Set(String(text ?? '').split('\u2029')[0].replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/u).filter(word => word.length > 2));
+  const a = words(lead), b = words(previous);
+  if (a.size < 3 || !b.size) return false;
+  return [...a].filter(word => b.has(word)).length / a.size >= 0.5;
+}
 const openingAgainLead = { woman: 'خذي راحتك، ما فيه إجابة صح أو غلط.', man: 'خذ راحتك، ما فيه إجابة صح أو غلط.' };
 const isOpeningQuestion = text => [openingPrompts.introduction, openingPrompts.introductionWoman, olderIntroduction, previousOpening, 'وش أهم شيء تبحث عنه في حياتك مع شريكك؟ جملة واحدة تكفي.', openingAgain.woman, openingAgain.man].includes(text?.split('\u2029').at(-1));
 const nextStepPrompts = [openingPrompts.nextStep, openingPrompts.nextStepWoman];
@@ -229,7 +238,7 @@ function suggestedDecisionQuestion(document, proposals, result, reply, answeredF
       result.question.includes(SENSITIVE_REDACTION) || alreadyAsked(result.question, document)) return null;
   const pending = new Set(missingFields({...document,proposals}, topicById.get(result.questionTopic)).map(item => item.id));
   if (!topicById.has(result.questionTopic) || !fields.every(id => pending.has(id) && !answeredFieldIds.includes(id))) return null;
-  return {topic:result.questionTopic,text:(reply || 'ذكرت «' + quote + '».') + '\u2029' + result.question.trim(),suggestions:[]};
+  return {topic:result.questionTopic,text:(reply || ACKNOWLEDGED) + '\u2029' + result.question.trim(),suggestions:[]};
 }
 
 function openingQuestion() { return { topic: 'intent', text: openingPrompts.introduction, suggestions: [] }; }
@@ -511,7 +520,7 @@ const sensitiveTextPatterns = [
 // Any mention of a condition, diagnosis or treatment, in Luna's words rather than the member's.
 // A past marriage with violence or abuse is acknowledged gently, never described back.
 export const hardshipMention = /(?:عنف|عنيف|عنيفة|ضرب|يضرب|إيذاء|ايذاء|اعتداء|تحرش|تعنيف)/u;
-export const healthMention = /(?:السكري|سكري|السكر\b|مرض|أمراض|امراض|ضغط الدم|الضغط المرتفع|اكتئاب|القلق المرضي|اضطراب|توحد|إعاقة|اعاقة|سرطان|صرع|الربو|ربو|الغدة|عقم|عقيم|علاج|دواء|أدوية|ادوية|تشخيص)/u;
+export const healthMention = /(?:السكري|سكري|السكر\b|مرض|أمراض|امراض|ضغط الدم|الضغط المرتفع|اكتئاب|القلق المرضي|اضطراب|توحد|إعاقة|اعاقة|سرطان|صرع|الربو|ربو|الغدة|عقم|عقيم|علاج|دواء|أدوية|ادوية|تشخيص|ضعف سمع|ضعف السمع|ضعف بصر|ضعف النظر|سماعة|سماعه|إعاقة|اعاقة|إعاقه|اعاقه|عكاز|كرسي متحرك)/u;
 
 const arabicDigits = value => value.replace(/[٠-٩۰-۹]/g, digit => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10));
 const ageWords = { 'عشر': 10, 'احدعش': 11, 'حدعش': 11, 'اثنعش': 12, 'اطنعش': 12, 'ثلاثطعش': 13, 'ثلطعش': 13, 'اربعطعش': 14, 'ربعطعش': 14,
@@ -526,7 +535,15 @@ export function statesMinorAge(text) {
 // examples and asks again once, without spending a model call.
 export const asksMeaning = text => {
   const value = String(text ?? '').trim();
-  return value.length <= 40 && /(?:وش\s*تقصد|ايش\s*تقصد|إيش\s*تقصد|شو\s*تقصد|ما\s*فهمت|مو\s*فاهم|يعني\s*(?:وش|ايش|إيش|كيف)|وضّحي|وضحي|وضح|اشرحي|اشرح|كيف\s*يعني)/u.test(value);
+  return value.length <= 40 && /(?:وش\s*تنصح|ايش\s*تنصح|وش\s*رأيك|وش\s*رايك|وش\s*تقصد|ايش\s*تقصد|إيش\s*تقصد|شو\s*تقصد|ما\s*فهمت|مو\s*فاهم|يعني\s*(?:وش|ايش|إيش|كيف)|وضّحي|وضحي|وضح|اشرحي|اشرح|كيف\s*يعني)/u.test(value);
+};
+export const asksWhy = text => {
+  const value = String(text ?? '').trim();
+  return value.length <= 40 && /(?:^|\s)(?:ليش|ليه|لماذا|لمَ)(?:\s|$)/u.test(value);
+};
+export const NEXT_STEP_WHY = {
+  woman: 'السؤال يساعدني أفهم وش يناسبك بعد القبول، عشان تكون الخطوات اللي نقترحها أقرب لك. وإذا ما ودّك تجاوبين، تقدرين تتخطينه.',
+  man: 'السؤال يساعدني أفهم وش يناسبك بعد القبول، عشان تكون الخطوات اللي نقترحها أقرب لك. وإذا ما ودّك تجاوب، تقدر تتخطاه.',
 };
 export const NEXT_STEP_MEANING = {
   woman: 'أقصد أول خطوة عملية تشوفينها لو لقيتِ الشخص المناسب، مثل إنك تعرّفين أهلك عليه، أو لقاء بحضور الأهل، أو يتقدّم رسميًا.',
@@ -569,7 +586,7 @@ function choiceHelpRequest(input, memberGender) {
       closest: { type: ['string', 'null'], enum: [...codes, null] }, alternate: { type: ['string', 'null'], enum: [...codes, null] } }
     : { message: { type: 'string' }, explanations: { type: 'object', properties: Object.fromEntries(codes.map(code => [code, { type: 'string' }])), required: codes, additionalProperties: false } };
   return {
-    codes, answer, question, options,
+    codes, answer, question, options, gender,
     request: {
       model: INTERVIEW_MODEL, store: false, reasoning_effort: 'low', max_completion_tokens: 550,
       messages: [
@@ -588,8 +605,10 @@ ${answer ? 'مهمتك أن تقرّب وصف العضو إلى أقرب خيا�
 // `code` is Luna's single proposal. The second description of the same question is always decided,
 // so the member is never asked "do you mean…?" twice in a row.
 const CHOICE_FALLBACK = 'هذا أقرب خيار لوصفك. راجعه واعتمده إذا يناسبك.';
+const CHOICE_FALLBACK_WOMAN = 'هذا أقرب خيار لوصفك. راجعيه واعتمديه إذا يناسبك.';
 const CHOICE_PAIR_FALLBACK = 'وصفك قريب من هذين الخيارين. اختر الأقرب لك.';
-function parseChoiceHelp(completion, { codes, answer }, decide = false) {
+const CHOICE_PAIR_FALLBACK_WOMAN = 'وصفك قريب من هذين الخيارين. اختاري الأقرب لك.';
+function parseChoiceHelp(completion, { codes, answer, options = [], gender = null }, decide = false) {
   const choice = completion?.choices?.[0];
   if (choice?.finish_reason !== 'stop' || choice.message?.refusal) throw unavailable();
   const result = JSON.parse(choice.message.content);
@@ -598,6 +617,11 @@ function parseChoiceHelp(completion, { codes, answer }, decide = false) {
     const known = value => value === null || codes.includes(value);
     if (!keysOnly(result, ['message', 'code', 'closest', 'alternate']) || ![result.code, result.closest, result.alternate].every(known)) throw unavailable();
     const readable = /\p{Script=Arabic}/u.test(result.message) && !/\b(?:code|closest|alternate)\s*[:=]/i.test(result.message);
+    // An option is named by its label; the member never sees a bare code letter.
+    result.message = result.message.replace(/«?\b([A-E])\b»?/gu, (match, letter) => {
+      const option = options.find(item => item.code === letter);
+      return option ? '«' + option.label + '»' : match;
+    });
     const nearest = [...new Set([result.code, result.closest, result.alternate].filter(Boolean))].slice(0, 2);
     const code = result.code ?? (decide || nearest.length === 1 ? nearest[0] ?? null : null);
     if (code === null && !nearest.length) {
@@ -606,8 +630,8 @@ function parseChoiceHelp(completion, { codes, answer }, decide = false) {
     }
     // A reply that still ends in a question would send the member back to typing; say what to do instead.
     const asks = /[؟?]\s*$/.test(result.message.trim());
-    if (code === null) return { code, nearest, message: readable && !asks ? result.message : CHOICE_PAIR_FALLBACK };
-    return { code, nearest, message: readable && (result.code !== null || !asks) ? result.message : CHOICE_FALLBACK };
+    if (code === null) return { code, nearest, message: readable && !asks ? result.message : gender === 'woman' ? CHOICE_PAIR_FALLBACK_WOMAN : CHOICE_PAIR_FALLBACK };
+    return { code, nearest, message: readable && (result.code !== null || !asks) ? result.message : gender === 'woman' ? CHOICE_FALLBACK_WOMAN : CHOICE_FALLBACK };
   }
   if (!keysOnly(result, ['message', 'explanations']) || !keysOnly(result.explanations, codes)
     || !codes.every(code => safeText(result.explanations[code], 180))) throw unavailable();
@@ -752,10 +776,10 @@ nextTopic.missingFields وpossibleFollowUpTopic.missingFields يحددان ال�
   if (hybrid) instructions += '\n' + statementGuidance;
   if (answeredFieldIds.length) instructions += '\nمعرّفات answeredFieldIds تخص بطاقات أجاب عنها العضو في المسودة. استخدميها فقط لتجنّب تكرار السؤال، ولا تفترضي أي اختيار ولا تستخدمي المعرّفات دليلًا.';
   const liveOpening = hybrid && !finalReview && isOpeningTurn(last);
-  if (liveOpening) instructions += `\nأنتِ لونا في بداية تعارف خاص. اكتبي في reply جملة سعودية قصيرة تردّ على معنى محدد من آخر رسالة، حتى لو كانت جملة واحدة. replyEvidence عبارة حرفية قصيرة من آخر answer تسند ردك. احفظي الفرق بين الرغبة والشرط والتردّد. مثال توضيحي فقط: من «أبي بيت مستقل بس قريب من أهلي» يمكن أن تقولي «يهمّك يكون لكم بيتكم، وبنفس الوقت يكون أهلك قريبين.» لا تكرري المثال مع شخص آخر. إذا طلب شرحًا فاشرحي المقصود باختصار. تجنّبي المدح الجاهز ووصف الشخصية ووعد الحفظ، ولا تضعي سؤالًا في reply. لا تذكري في reply أي حالة صحية أو مرض أو علاج ذكره العضو. إذا ذكر العضو تجربة سابقة فيها عنف أو إيذاء، لا تعيدي وصفها؛ يكفي اعتراف لطيف قصير مثل «من حقك تاخذين وقتك». إذا سأل عنك فأنتِ ذكاء اصطناعي يساعده يرتب تفضيلاته للزواج. إذا سأل من يشوف كلامه: الحوار خاص ولا يظهر في ملفه ولا لأي عضو، وما يدخل ملفه إلا اللي يراجعه ويوافق عليه. لا تجيبي عن الأسعار أو الصور أو أي شيء خارج الحوار؛ وجّهيه لصفحة التطبيق المختصة باختصار. إذا كتب عن شخص آخر (بنته أو أخته أو أخيه) كأنه صاحب الزواج، فلا تسجّلي كلامه عن ذلك الشخص كأنه عن العضو، واسأليه بلطف هل يكتب عن نفسه أو يعبّي عن قريبه. كل معلومة تذكرينها في reply ولها حقل في القوائم، ضعيها أيضًا في profileProposals أو proposals مع الاقتباس الحرفي نفسه. إذا لم تجدي معنى تسندينه اتركي reply وreplyEvidence فارغين.
+  if (liveOpening) instructions += `\nأنتِ لونا في بداية تعارف خاص. اكتبي في reply جملة سعودية قصيرة تردّ على معنى محدد من آخر رسالة، حتى لو كانت جملة واحدة. replyEvidence عبارة حرفية قصيرة من آخر answer تسند ردك. احفظي الفرق بين الرغبة والشرط والتردّد. مثال توضيحي فقط: من «أبي بيت مستقل بس قريب من أهلي» يمكن أن تقولي «يهمّك يكون لكم بيتكم، وبنفس الوقت يكون أهلك قريبين.» لا تكرري المثال مع شخص آخر. إذا طلب شرحًا فاشرحي المقصود باختصار. تجنّبي المدح الجاهز ووصف الشخصية ووعد الحفظ، ولا تضعي سؤالًا في reply. لا تذكري في reply أي حالة صحية أو مرض أو علاج ذكره العضو. إذا ذكر العضو تجربة سابقة فيها عنف أو إيذاء، لا تعيدي وصفها؛ يكفي اعتراف لطيف قصير مثل «من حقك تاخذين وقتك». إذا سأل عنك فأنتِ ذكاء اصطناعي يساعده يرتب تفضيلاته للزواج. أجيبي على سؤال العضو مرة واحدة فقط ولا تعيديه في ردود لاحقة. لا تقولي «التقطت» أو «سجّلت» أو «لاحظت»؛ اعكسي كلامه مباشرة. لا تذكري مددًا أو أرقامًا عن التطبيق أو التسجيل. لا تفتي في الأحكام الشرعية ولا تختاري للعضو قرارًا شخصيًا؛ قولي باختصار إن هذا يرجع له ولأهل العلم أو أهله، ثم ارجعي للحوار. لا تعدي بحذف أو إعدادات أو دعم لا تعرفين أنها موجودة. إذا سأل من يشوف كلامه: الحوار خاص ولا يظهر في ملفه ولا لأي عضو، وما يدخل ملفه إلا اللي يراجعه ويوافق عليه. لا تجيبي عن الأسعار أو الصور أو أي شيء خارج الحوار؛ وجّهيه لصفحة التطبيق المختصة باختصار. إذا كتب عن شخص آخر (بنته أو أخته أو أخيه) كأنه صاحب الزواج، فلا تسجّلي كلامه عن ذلك الشخص كأنه عن العضو، واسأليه بلطف هل يكتب عن نفسه أو يعبّي عن قريبه. كل معلومة تذكرينها في reply ولها حقل في القوائم، ضعيها أيضًا في profileProposals أو proposals مع الاقتباس الحرفي نفسه. إذا لم تجدي معنى تسندينه اتركي reply وreplyEvidence فارغين.
 في هذه البداية وحدها، question اختياري. اقترحي سؤالًا واحدًا فقط إذا أضاف معلومة تفرق في فهم آخر إجابة أو تناول جانبًا مرتبطًا بها ما زال مفتوحًا. إذا حسم الشخص السكن أو المصاريف أو طريقة التعامل مع اختلاف الرأي، لا تعيدي السؤال عنها. لا تسألي عن استثناء افتراضي أو تبرير قرار واضح. عند وجود سؤال، حددي questionTopic وquestionFields للجانب الناقص من openingTopics. إذا لم يوجد سؤال مفيد اتركي question وquestionTopic فارغين وquestionFields=[] وfollowUp=false. دعي الانتقال للموقف التالي للتطبيق.
 إذا كانت عبارته تفتح موضوعًا مرتبطًا بسؤالين متبقيين أو أكثر من missingFields، فاسألي عن الفرق الناقص بسؤال طبيعي واحد يختصر عليه عدة بطاقات. حدّدي questionFields لهذين البندين أو الثلاثة في نفس محور questionTopic، وreplyEvidence من عبارته الحرفية ذات الصلة. مثال: حين يذكر توزيع المصاريف دون توضيح التفاصيل، اسألي كيف يتصوّر تقسيمها وما يفضّله في الطرف الآخر. لا تفتعلي رابطًا، ولا تطلبي تكرار أمر قد حسمه.`;
-  if (hybrid) instructions += '\nعند تحليل التعريف، راجع كل الجمل والقائمة كاملة، وافصل بين معلومات العضو وتفضيلاته لشريكه واتفاقاتهما المشتركة. اكتب اقتراحًا لكل جواب صريح يطابق خيارًا كاملًا مع اقتباسه ولو بقيت جملة أخرى غامضة. راجع بنود العمل والسكن والمصاريف وتوقيت الخطوة الرسمية، وبنود الملف مثل الدراسة والعمل واللغة وإشراك الأهل والعمر والتدخين والطول. لا تحوّل «قصيرة» إلى رقم. المدة الصريحة الأقصر من خيار توقيت تدخل في أقرب خيار يحتويها: «خلال شهر» أو «خلال شهرين» = within_3_months، ولا تختَر خيارًا لمدة لم يحددها. قبول التعدد بشرط مثل «ما عندي مانع أكون زوجة ثانية إذا كان عادل» يسند polygynyPreference=open_to_discussion، وبلا شرط open. طول الشريك بالأرقام («طوله فوق ١٧٥») يسند partnerCriteria.height. الدخل والثروة والراتب ليست مهنة: لا تكتبها في profession أو partnerCriteria.profession. «ننتقل لمدينة نتفق عليها» أو «ما عندي مانع ينتقل معي» تخص مكان السكن بعد الزواج؛ اقترحها في حقل السكن المناسب من القوائم. عند الرد على سؤال الخطوة القادمة، لا تسحب إجابة سبق تأكيدها بالأدلة إلا إذا صحّحها العضو أو ناقضها.';
+  if (hybrid) instructions += '\nعند تحليل التعريف، راجع كل الجمل والقائمة كاملة، وافصل بين معلومات العضو وتفضيلاته لشريكه واتفاقاتهما المشتركة. اكتب اقتراحًا لكل جواب صريح يطابق خيارًا كاملًا مع اقتباسه ولو بقيت جملة أخرى غامضة. راجع بنود العمل والسكن والمصاريف وتوقيت الخطوة الرسمية، وبنود الملف مثل الدراسة والعمل واللغة وإشراك الأهل والعمر والتدخين والطول. لا تحوّل «قصيرة» إلى رقم. المدة الصريحة الأقصر من خيار توقيت تدخل في أقرب خيار يحتويها: «خلال شهر» أو «خلال شهرين» = within_3_months، ولا تختَر خيارًا لمدة لم يحددها. قبول التعدد بشرط مثل «ما عندي مانع أكون زوجة ثانية إذا كان عادل» يسند polygynyPreference=open_to_discussion، وبلا شرط open. طول الشريك بالأرقام («طوله فوق ١٧٥») يسند partnerCriteria.height. عدد الأطفال المرغوب («أبغى ثلاث أطفال» أو «يكفي اثنين») يعني رغبة صريحة بالإنجاب: children_plan للعضو. الدخل والثروة والراتب ليست مهنة: لا تكتبها في profession أو partnerCriteria.profession. «ننتقل لمدينة نتفق عليها» أو «ما عندي مانع ينتقل معي» تخص مكان السكن بعد الزواج؛ اقترحها في حقل السكن المناسب من القوائم. عند الرد على سؤال الخطوة القادمة، لا تسحب إجابة سبق تأكيدها بالأدلة إلا إذا صحّحها العضو أو ناقضها.';
   if (hybrid) instructions += '\nاستثناء من تأجيل readiness: أخرج nextStep الآن فقط إذا وصف العضو بوضوح خطوة هو مستعد لها عند القبول المتبادل. اكتبها باختصار وبضمير المتكلم مع اقتباس حرفي داعم. ذكر التوقيت وحده أو قول «أنا جاد» أو وصف ما ينتظره من الطرف الآخر لا يكفي. عند تعديل الخطوة، اتبع آخر وصف صريح من العضو. لا تحوّلها إلى درجة أو تقييم للجدية.';
   return {
     model: INTERVIEW_MODEL, store: false, reasoning_effort: 'low', max_completion_tokens: requiredInterview(document) ? 10000 : 7000,
@@ -1109,6 +1133,8 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         for (const proposal of [explicitPartnerChildren(turns), explicitSelfChildren(turns)]) {
           if (proposal && !document.proposals.some(item => item.id === proposal.id)) document.proposals.push(proposal);
         }
+        const polygyny = validateProfileProposal(explicitPolygyny(turns), document.turns);
+        if (polygyny && !document.profileProposals.some(item => item.id === polygyny.id)) document.profileProposals.push(polygyny);
       }
       return { ...value, document, coverage: interviewCoverage(document), fallbackAvailable: value.fallbackAvailable === true,
         carryForwardIds:document.proposals.filter(p => eligibleCarryForward(p, document.turns)).map(p => p.id),
@@ -1288,7 +1314,7 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
     if (['answer', 'clarify'].includes(input.action)) {
       const clarifying = input.action === 'clarify';
       const question = clarifying
-        ? input.editNextStep ? nextStepQuestion(memberGender) : { topic: document.currentQuestion?.topic ?? document.turns.at(-1)?.topic ?? 'intent', text: 'وش تحب توضّح عن إجاباتك؟' }
+        ? input.editNextStep ? nextStepQuestion(memberGender) : { topic: document.currentQuestion?.topic ?? document.turns.at(-1)?.topic ?? 'intent', text: memberGender === 'woman' ? 'وش تحبين توضّحين عن إجاباتك؟' : 'وش تحب توضّح عن إجاباتك؟' }
         : unfinishedOpeningScenario(document) ?? document.currentQuestion;
       const optionalNextStep = isNextStep(question?.text);
       const optionalFollowUp = input.cardsAfterReply && document.status === 'review' && !document.pendingAnalysis
@@ -1331,11 +1357,12 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       return save({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: [], profileProposals: [], readiness: [], clarifications: [],
         currentQuestion: { topic: next.turns.at(-1).topic, text: MINOR_REPLY, suggestions: [] } });
     }
-    if (input.action === 'answer' && !input.skip && isNextStep(next.turns.at(-1).question) && asksMeaning(input.answer)
-      && !document.turns.some(turn => isNextStep(turn.question) && asksMeaning(turn.answer))) {
+    const explains = text => asksMeaning(text) || asksWhy(text);
+    if (input.action === 'answer' && !input.skip && isNextStep(next.turns.at(-1).question) && explains(input.answer)
+      && !document.turns.some(turn => isNextStep(turn.question) && explains(turn.answer))) {
       return save({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: document.proposals, profileProposals: document.profileProposals,
         statements: document.statements, readiness: document.readiness, clarifications: document.clarifications,
-        currentQuestion: { topic: 'intent', suggestions: [], text: `${NEXT_STEP_MEANING[memberGender === 'woman' ? 'woman' : 'man']}\u2029${nextStepText(memberGender)}` } });
+        currentQuestion: { topic: 'intent', suggestions: [], text: `${(asksWhy(input.answer) ? NEXT_STEP_WHY : NEXT_STEP_MEANING)[memberGender === 'woman' ? 'woman' : 'man']}\u2029${nextStepText(memberGender)}` } });
     }
     // Quotas survive session deletion, failed model calls and concurrent hosts.
     const reserve = await rpc('reserve', { expectedRevision: snapshot.revision });
@@ -1392,7 +1419,9 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         !analyzed.currentQuestion?.text.includes('\u2029')) {
         const voice = memberGender === 'woman' ? 'woman' : 'man';
         // Keep only Luna's first sentence: when she already invites the member herself, the line below would repeat it.
-        const reply = analyzed.currentQuestion && !/[؟?]/u.test(analyzed.currentQuestion.text) ? analyzed.currentQuestion.text.match(/^[^.!]*[.!]?/u)[0].trim() || openingAgainLead[voice] : openingAgainLead[voice];
+        const first = analyzed.currentQuestion && !/[؟?]/u.test(analyzed.currentQuestion.text) ? analyzed.currentQuestion.text.match(/^[^.!]*[.!]?/u)[0].trim() : '';
+        // When her own sentence already invites the member to write, the invitation below would say it twice.
+        const reply = first && !invites.test(first) && !repeats(first, document.currentQuestion?.text) ? first : openingAgainLead[voice];
         analyzed = { ...analyzed, status: 'active', currentQuestion: { topic: 'intent', suggestions: [], text: `${reply}\u2029${openingAgain[voice]}` } };
       }
       if (hybrid && input.openingFlow && analyzed.status === 'review' && introduction && !analyzed.currentQuestion?.text.includes('\u2029') &&
@@ -1401,9 +1430,9 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         !analyzed.readiness.some(note => note.id === 'nextStep' &&
           note.evidence.some(evidence => introductionIds.has(evidence.turnId)))) {
         const question = nextStepQuestion(memberGender);
-        if (analyzed.currentQuestion && !/[؟?]/u.test(analyzed.currentQuestion.text)) {
-          question.text = `${analyzed.currentQuestion.text}\u2029${question.text}`;
-        }
+        // Luna always says something before the question, and never repeats what she already said.
+        const lead = analyzed.currentQuestion?.text.split('\u2029')[0].trim() ?? '';
+        question.text = `${lead && !/[؟?]/u.test(lead) && !repeats(lead, document.currentQuestion?.text) ? lead : ACKNOWLEDGED}\u2029${question.text}`;
         analyzed = { ...analyzed, status: 'active', currentQuestion: question };
       }
     } catch (error) {

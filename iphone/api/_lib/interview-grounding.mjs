@@ -339,7 +339,7 @@ export function profilePhrases(profileProposals, turns, { family = false } = {})
   const add = (fieldId, values, mode, exclude, quote, turnId, summary) => {
     if (!has(fieldId)) added.push({ id: 'profile:' + fieldId, fieldId, values, mode, exclude, summary, evidence: [{ turnId, quote: quote.slice(0, 240) }], needsClarification: false });
   };
-  let fixed = profileProposals;
+  let fixed = profileProposals, height = null;
   for (const turn of turns) {
     if (turn.skipped || typeof turn.answer !== 'string') continue;
     const whole = digits(n(turn.answer));
@@ -366,13 +366,20 @@ export function profilePhrases(profileProposals, turns, { family = false } = {})
         add('preferredMaxAge', [String(Number(range[2]))], null, false, clause, turn.id, 'أكبر عمر مناسب');
       }
       if (!family && /(?:انا|اني)\s+(?:ما|لا|مو)\s+(?:ادخن|مدخن)/u.test(plain)) add('marriageBasics.smoking', ['never'], null, false, clause, turn.id, 'لا أدخن');
-      const above = plain.match(/(?:طوله|طولها|طول)\s+(?:فوق|اكثر من|اطول من|ما يقل عن)\s+(\d{3})/u);
-      if (above && Number(above[1]) >= 120 && Number(above[1]) <= 230) {
-        const at = Number(above[1]);
-        fixed = fixed.map(item => item.fieldId === 'partnerCriteria.height' && Number(item.values[0]) === at + 1 ? { ...item, values: [String(at), item.values[1]] } : item);
-        add('partnerCriteria.height', [String(at), '230'], mode, false, clause, turn.id, 'طول الشريك');
-      }
+      // «طوله فوق ١٨٠», or a bare «فوق ١٧٥» (a three-digit number in the height range): the latest one counts.
+      const above = plain.match(/(?:(?:طوله|طولها|طول)\s+)?(?:فوق|اكثر من|اطول من|ما يقل عن)\s+(\d{3})(?!\d)/u);
+      if (above && Number(above[1]) >= 140 && Number(above[1]) <= 220 && !/(?:كيلو|وزن|الف|ريال)/u.test(plain)) height = { at: Number(above[1]), clause, turnId: turn.id, mode };
     }
+  }
+  if (height) {
+    const position = id => turns.findIndex(turn => turn.id === id);
+    const values = [String(height.at), '230'];
+    const filed = { id: 'profile:partnerCriteria.height', fieldId: 'partnerCriteria.height', values, mode: height.mode, exclude: false, summary: 'طول الشريك',
+      evidence: [{ turnId: height.turnId, quote: height.clause.slice(0, 240) }], needsClarification: false };
+    const current = fixed.find(item => item.fieldId === 'partnerCriteria.height');
+    if (!current) added.push(filed);
+    else if (Number(current.values[0]) === height.at + 1) fixed = fixed.map(item => item === current ? { ...item, values: [String(height.at), item.values[1]] } : item);
+    else if (Math.max(...current.evidence.map(e => position(e.turnId))) < position(height.turnId)) fixed = fixed.map(item => item === current ? filed : item);
   }
   return fixed !== profileProposals || added.length ? [...fixed, ...added] : profileProposals;
 }

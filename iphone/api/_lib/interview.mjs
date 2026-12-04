@@ -1531,7 +1531,7 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
         const retainedChecks = isNextStep(latest?.question) || (threads && isConversationTurn(latest)) ? document.proposals :
           answeringOptional ? document.proposals.filter(p => !inClarifiedTopic.has(p.id)) : [];
         // In the short conversation, common phrasings the model left unfiled become guesses she confirms.
-        if (threads && isConversationOrOpening(latest)) analyzed.profileProposals = profilePhrases(analyzed.profileProposals ?? [], turns, { family: Boolean(input.familyRelation) });
+        if (threads) analyzed.profileProposals = profilePhrases(analyzed.profileProposals ?? [], turns, { family: Boolean(input.familyRelation) });
         if (threads && isConversationOrOpening(latest)) analyzed.proposals = phraseGuesses(analyzed.proposals, turns, memberGender, input.answeredFieldIds ?? [], analyzed.profileProposals ?? []);
         analyzed.proposals = await groundHybridChoices(analyzed.proposals, turns, memberGender, async data => {
           try {

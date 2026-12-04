@@ -1726,6 +1726,17 @@ test('plain profile details the model left unfiled are filed from her own words'
   assert.ok(Object.values(filed).every(p => !p.needsClarification));
 });
 
+test('a bare «فوق ١٨٠» is a height, and a later correction replaces it', async () => {
+  const h = harness({ memberGender: 'woman', proposals: () => [], response: () => ({ reply: 'تمام.', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: [] }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const first = await talk(h, started.revision, 'أبيه فوق ١٨٠ ويكون حنون وهادي ويحب أهله كثير.', { profileContext: [] });
+  assert.deepEqual(first.document.profileProposals.find(p => p.fieldId === 'partnerCriteria.height')?.values, ['180', '230']);
+  if (first.document.status === 'active') {
+    const second = await talk(h, first.revision, 'لا لحظة، خلها فوق ١٧٥ أحسن', { profileContext: [] });
+    assert.deepEqual(second.document.profileProposals.find(p => p.fieldId === 'partnerCriteria.height')?.values, ['175', '230']);
+  }
+});
+
 test('a relative described by family never gets the speaker\'s own age or smoking', async () => {
   const h = harness({ memberGender: 'woman', proposals: () => [], response: () => ({ reply: 'تمام.', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: [] }) });
   const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true, familyRelation: 'sister' }, headers);

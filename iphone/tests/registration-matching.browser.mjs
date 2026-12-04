@@ -199,6 +199,12 @@ async function register(browser, gender) {
         await button('دون أبناء').click();
       } else if(question==='smoking') {
         await button('لا أستخدم أيًا منها').click();
+      } else if(question==='dress') {
+        // Required for women since 678bdf9: the current style and the stance on changing it.
+        await button('حجاب').click();
+        await button('أرغب في الاستمرار باختياري الحالي').click();
+      } else if(question==='tribal') {
+        await button('غير قبلي').click();
       }
       await next();
     }

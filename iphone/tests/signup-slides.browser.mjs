@@ -165,9 +165,13 @@ try{
  await next();await page.getByRole('heading',{name:'كم طولك ووزنك؟',exact:true}).waitFor();assert.equal(await page.locator('.nf-marriage-group').count(),1);
  await page.getByRole('spinbutton',{name:/^الطول/}).fill('165');await page.getByRole('spinbutton',{name:/^الوزن/}).fill('60');assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.heightCm),165);assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.weightKg),60);await next();await page.getByRole('heading',{name:'وش أقرب درجة للون بشرتك؟',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'أفضل عدم الإفصاح',exact:true}).count(),0);
  await next();await page.getByText('اختر درجة البشرة الأقرب لك.',{exact:true}).waitFor();await capture('04-appearance');
- await page.locator('.nf-tone-choices button').nth(2).click();await next();await page.getByRole('heading',{name:/^وش اللغات اللي تتحدث(ها|ينها)؟$/}).waitFor();assert.equal(await page.locator('.nf-marriage-group').count(),1);checks.push('one details question per screen, required skin after consent, publication remains separate');
+ await page.locator('.nf-tone-choices button').nth(2).click();await next();
+ // Dress is required for women since 678bdf9: the style and the stance on changing it.
+ await page.getByRole('heading',{name:'وش لباسك الحالي؟',exact:true}).waitFor();await page.getByRole('button',{name:'حجاب',exact:true}).click();await page.getByRole('button',{name:'أرغب في الاستمرار باختياري الحالي',exact:true}).click();await next();
+ await page.getByRole('heading',{name:/^وش اللغات اللي تتحدث(ها|ينها)؟$/}).waitFor();assert.equal(await page.locator('.nf-marriage-group').count(),1);checks.push('one details question per screen, required skin after consent, publication remains separate');
+ await page.locator('.nf-intake-header').getByRole('button',{name:'رجوع',exact:true}).click();await page.getByRole('heading',{name:'وش لباسك الحالي؟',exact:true}).waitFor();
  await page.locator('.nf-intake-header').getByRole('button',{name:'رجوع',exact:true}).click();await page.locator('.nf-tone-choices button[aria-pressed=true]').waitFor();assert.equal(await page.locator('.nf-tone-choices button[aria-pressed=true]').count(),1);assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.permissions.sensitiveProfile),true);
- await next();await page.getByRole('heading',{name:/^وش اللغات اللي تتحدث(ها|ينها)؟$/}).waitFor();await next();await page.getByText('اختر لغة واحدة على الأقل تتحدثها.',{exact:true}).waitFor();
+ await next();await page.getByRole('heading',{name:'وش لباسك الحالي؟',exact:true}).waitFor();await next();await page.getByRole('heading',{name:/^وش اللغات اللي تتحدث(ها|ينها)؟$/}).waitFor();await next();await page.getByText('اختر لغة واحدة على الأقل تتحدثها.',{exact:true}).waitFor();
  const languageChips=page.locator('.nf-language-chips');
  await languageChips.getByText('العربية',{exact:true}).click();
  assert.equal(await page.locator('.nf-language-value strong').innerText(),'العربية');
@@ -186,6 +190,8 @@ try{
  await page.getByRole('button',{name:'أفضّل أن نتحدث لغة مشتركة',exact:true}).click();
  await next();checks.push('common and searchable additional languages, automatic single-language preference, and a picker limited to spoken languages');
  await page.getByRole('button',{name:/^جنسيتك/}).click();await page.getByRole('option',{name:/^سعودية?$/}).click();await next();
+ // Tribal background is required since 678bdf9 once sensitive details are allowed.
+ await page.getByRole('heading',{name:'خلفيتك القبلية',exact:true}).waitFor();await page.getByRole('button',{name:'غير قبلي',exact:true}).click();await next();
  await page.getByRole('button',{name:'خلال ٣–٦ أشهر',exact:true}).click();await next();
  await page.getByRole('button',{name:'أفضل لقاءً بحضور الأهل قبل الخطوة الرسمية',exact:true}).click();await next();assert.equal(await page.getByRole('heading',{name:'حالتك الاجتماعية',exact:true}).count(),0);
  await page.getByRole('heading',{name:'كم عدد أبنائك؟',exact:true}).waitFor();
@@ -291,7 +297,8 @@ try{
  assert.match(review,/تحتاج إجابة · اللغة المشتركة/);
  assert.match(review,/طول الشريك · أفضل · من ١٦٠ سم/);
  assert.match(review,/لا يهمني · مجال العمل/);
- assert.match(review,/غير محدد · الخلفية القبلية/);
+ // Required since 678bdf9 once sensitive details are allowed, so it waits under «تحتاج إجابة».
+ assert.match(review,/تحتاج إجابة · [^\n]*الخلفية القبلية/);
  await criteriaReview.screenshot({path:resolve(artifacts,'criteria-review-states.png')});
  checks.push('review separates explicit preferences, flexibility, required gaps, and unspecified optional criteria');
  await criteriaReview.locator('summary').click();
@@ -371,7 +378,7 @@ try{
  checks.push('protected checkpoint survives an offline reload and reconciles with the account copy');
  const resumed=structuredClone(drafts.get(owner));
  resumed.permissions={version:'2026-11-07-privacy',assessment:true,sensitiveProfile:true,sensitivePublication:true,interview:true};
- Object.assign(resumed.answers.marriageBasics,{heightCm:165,weightKg:60,skinTone:'tone_4'});
+ Object.assign(resumed.answers.marriageBasics,{heightCm:165,weightKg:60,skinTone:'tone_4',dressStyle:'hijab',dressFlexibility:'keep'});
  for (const field of ['spokenLanguages','preferredLanguage','languageOpenness']) delete resumed.answers.marriageBasics[field];
  drafts.set(owner,resumed);
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=details&interview&recovery&restore-language',{waitUntil:'networkidle'});
@@ -388,7 +395,7 @@ try{
  const completedDetails=structuredClone(drafts.get(owner));
  Object.assign(completedDetails.answers.marriageBasics,{
    languageOpenness:'shared_required',nationality:'سعودي',marriageTimeline:'three_to_six_months',
-   meetingPreference:'family_before_formal',polygynyPreference:'not_open',childrenCount:0,smoking:'never',
+   meetingPreference:'family_before_formal',polygynyPreference:'not_open',childrenCount:0,smoking:'never',tribalBackground:'non_tribal',
  });
  drafts.set(owner,completedDetails);
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=details&interview&recovery',{waitUntil:'networkidle'});

@@ -1309,6 +1309,13 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       snapshot = await rpc('save', { expectedRevision: snapshot.revision, document: next });
       return decorate(snapshot);
     };
+    // A turn Luna answers without a model call (a reflection, a contradiction, «ممكن نكمل بعدين؟»…) still changes the
+    // transcript, so it is attested like an analysis; otherwise the confirmation that follows has nothing to match.
+    const settleWithoutModel = async next => {
+      const saved = await save(next);
+      if (requiredInterview(next) && next.pendingAnalysis === false) await certify('analyzed', saved);
+      return saved;
+    };
     const certify = async (event, saved) => {
       try { await attest(event, saved); }
       catch (error) {
@@ -1438,7 +1445,7 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
     // A member who says they are under 18 is not analysed: Luna states the age rule and waits
     // for a correction. Nothing is suggested and no model call is made.
     if (input.action === 'answer' && !input.skip && statesMinorAge(input.answer)) {
-      return save({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: [], profileProposals: [], readiness: [], clarifications: [],
+      return settleWithoutModel({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: [], profileProposals: [], readiness: [], clarifications: [],
         currentQuestion: { topic: next.turns.at(-1).topic, text: MINOR_REPLY, suggestions: [] } });
     }
     // Someone writing for a relative on their own personal account is told how family registration works,
@@ -1446,7 +1453,7 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
     const relativeNote = voiceOf(document).forRelative;
     if (input.action === 'answer' && !input.skip && relativeNote && writesForRelative(input.answer)
       && !document.turns.some(turn => turn.question?.startsWith(relativeNote))) {
-      return save({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: document.proposals, profileProposals: document.profileProposals,
+      return settleWithoutModel({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: document.proposals, profileProposals: document.profileProposals,
         statements: document.statements, readiness: document.readiness, clarifications: document.clarifications,
         currentQuestion: { topic: 'intent', suggestions: [], text: `${relativeNote}\u2029${voiceOf(document).again}` } });
     }
@@ -1461,14 +1468,14 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
       statements: document.statements, readiness: document.readiness, clarifications: document.clarifications };
     // «صح» or «مو بالضبط» to a reflection needs no model call; the transcript carries the answer.
     if (input.action === 'answer' && !input.skip && isReflection(next.turns.at(-1).question) && (saysYes(input.answer) || saysNo(input.answer))) {
-      return save(proceed({ ...next, ...settled }, saysYes(input.answer) ? voiceOf(document).reflectConfirmed : voiceOf(document).reflectDeclined));
+      return settleWithoutModel(proceed({ ...next, ...settled }, saysYes(input.answer) ? voiceOf(document).reflectConfirmed : voiceOf(document).reflectDeclined));
     }
     // One of the two offered answers to a mismatch question settles it the same way.
     if (input.action === 'answer' && !input.skip && isMismatch(next.turns.at(-1).question) && document.currentQuestion?.suggestions.includes(input.answer.trim())) {
       const resolved = resolveMismatches({ ...next, ...settled });
       const kept = input.answer.trim() === document.currentQuestion.suggestions[0];
       const again = profileMismatch(resolved, input.profileContext, voiceOf(document));
-      return save(again ? { ...resolved, status: 'active', currentQuestion: { topic: 'intent', text: again.text, suggestions: again.suggestions },
+      return settleWithoutModel(again ? { ...resolved, status: 'active', currentQuestion: { topic: 'intent', text: again.text, suggestions: again.suggestions },
         profileProposals: resolved.profileProposals.map(item => item.id === again.id ? { ...item, needsClarification: true } : item) }
         : proceed(resolved, kept ? voiceOf(document).mismatchKept : voiceOf(document).mismatchChanged));
     }
@@ -1477,19 +1484,19 @@ export function createInterviewService({ env = process.env, fetcher = fetch, cli
     if (input.action === 'answer' && !input.skip && input.hybrid === true && asksLater(input.answer) && !document.turns.some(turn => asksLater(turn.answer))
       && (isOpeningQuestion(next.turns.at(-1).question) || isThreadQuestion(next.turns.at(-1).question) || isNextStep(next.turns.at(-1).question))) {
       const question = next.turns.at(-1).question.split('\u2029').at(-1);
-      return save({ ...next, ...settled, status: 'active',
+      return settleWithoutModel({ ...next, ...settled, status: 'active',
         currentQuestion: { ...document.currentQuestion, text: `${voiceOf(document).later}\u2029${question}` } });
     }
     // «وش تقصدين؟» to the opening question: say what to write about, once, in the right voice.
     if (input.action === 'answer' && !input.skip && input.hybrid === true && isOpeningQuestion(next.turns.at(-1).question) && asksMeaning(input.answer)
       && !document.turns.some(turn => isOpeningQuestion(turn.question) && asksMeaning(turn.answer))) {
-      return save({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: document.proposals, profileProposals: document.profileProposals,
+      return settleWithoutModel({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: document.proposals, profileProposals: document.profileProposals,
         statements: document.statements, readiness: document.readiness, clarifications: document.clarifications,
         currentQuestion: { topic: 'intent', suggestions: [], text: `${voiceOf(document).introMeaning}\u2029${voiceOf(document).again}` } });
     }
     if (input.action === 'answer' && !input.skip && isNextStep(next.turns.at(-1).question) && explains(input.answer)
       && !document.turns.some(turn => isNextStep(turn.question) && explains(turn.answer))) {
-      return save({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: document.proposals, profileProposals: document.profileProposals,
+      return settleWithoutModel({ ...next, pendingAnalysis: false, lastMode: 'luna', status: 'active', proposals: document.proposals, profileProposals: document.profileProposals,
         statements: document.statements, readiness: document.readiness, clarifications: document.clarifications,
         currentQuestion: { topic: 'intent', suggestions: [], text: `${asksWhy(input.answer) ? voiceOf(next).why : voiceOf(next).meaning}\u2029${next.turns.at(-1).question.split('\u2029').at(-1)}` } });
     }

@@ -1658,6 +1658,19 @@ test('«ممكن نكمل بعدين؟» is answered with reassurance and the sa
   assert.equal(question, openingPrompts.introductionWoman);
 });
 
+test('a reply settled without a model call can still be confirmed: the new transcript is attested', async () => {
+  const unsure = transcript => [{ kind: 'preference', fieldId: 'housing_arrangement', side: 'self', values: ['A'], summary: 'سكن', needsClarification: true,
+    evidence: [{ turnId: transcript[0].id, quote: 'أبغى أكون قريبة من أهلي' }, { turnId: transcript[0].id, quote: 'يكون لنا بيتنا' }] }];
+  const h = harness({ memberGender: 'woman', checkFingerprint: true, proposals: unsure, response: transcript => ({ reply: '', replyEvidence: '', questionTopic: '', questionFields: [], question: '', profileProposals: teacher(transcript) }) });
+  const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);
+  const reflected = await talk(h, started.revision, 'أنا معلمة. أبغى أكون قريبة من أهلي، وأهم شي يكون لنا بيتنا.');
+  const confirmedReflection = await talk(h, reflected.revision, 'صح');
+  // The member skips the next-step question and goes to the cards.
+  const skipped = await h.service({ action: 'answer', revision: confirmedReflection.revision, requestId: randomUUID(), answer: '', skip: true, hybrid: true, cardsAfterReply: true, openingFlow: true, threadTurns: true }, headers);
+  const confirmed = await h.service({ action: 'structuredConfirm', revision: skipped.revision, choices: structuredChoices() }, headers);
+  assert.equal(confirmed.document.status, 'confirmed');
+});
+
 test('a woman reads the introduction in the feminine', async () => {
   const h = harness({ memberGender: 'woman' });
   const started = await h.service({ action: 'start', consentVersion: CONSENT_VERSION, hybrid: true }, headers);

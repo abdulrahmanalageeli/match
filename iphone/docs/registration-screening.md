@@ -44,7 +44,7 @@ Migration `20261204150000_registration_screening.sql`:
 
 ## Interview rubric worker
 
-Since 5 December the rubric runs from the member app's project: `api/registration-screening.ts` (cron every ten minutes in `iphone/vercel.json`) reuses `admin/server/registration-screening.ts` with that project's `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and model `gpt-5.4-mini` (override with `WUDAYN_SCREENING_MODEL`). It is on unless `WUDAYN_REGISTRATION_SCREENING_ENABLED=false`, and needs that project's `CRON_SECRET`. A dated snapshot of the model name in the reply is accepted.
+Since 5 December the rubric runs from the member app's project: `api/registration-screening.ts` reuses `admin/server/registration-screening.ts` with that project's `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and model `gpt-5.4-mini` (override with `WUDAYN_SCREENING_MODEL`). The app calls it right after a new application with the record agreement is sent (`src/screening/requestScreening.ts`, fire-and-forget); the endpoint accepts a signed-in member's session (confirmed with Supabase Auth) or, if one is set, the project's `CRON_SECRET`. Each call rates one waiting interview, first come first served. It is on unless `WUDAYN_REGISTRATION_SCREENING_ENABLED=false`. A dated snapshot of the model name in the reply is accepted.
 
 The admin copy, `admin/api/registration-screening.ts`, runs every ten minutes and does nothing unless `WUDAYN_REGISTRATION_SCREENING_ENABLED=true` and the model variables (`WUDAYN_SCREENING_MODEL_ENDPOINT`, `WUDAYN_SCREENING_APPROVED_MODEL`, `WUDAYN_SCREENING_MODEL_KEY`) are set. It is a separate pass after submission; Luna's conversation never judges the member.
 

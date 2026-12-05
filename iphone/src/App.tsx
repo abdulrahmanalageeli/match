@@ -1011,6 +1011,8 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
           throw problem;
         });
         if (!editingExisting && owner) void import('./launchEvents').then(({launchEvent})=>launchEvent('success','review',owner));
+        // A new application with the record agreement is rated for staff right away.
+        if (!editingExisting && record && live?.user.registrationRecord) void import('./screening/requestScreening').then(m=>m.requestRegistrationScreening()).catch(()=>{});
         if (tokenRef.current !== member || version.current !== submissionVersion) return;
       }
       if(portraitChange!==undefined||(portraitPolicy!==undefined&&p.portrait&&portraitPolicy!==(p.portrait.revealPolicy??'never'))){

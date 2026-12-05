@@ -143,5 +143,9 @@
   { "id": "relocate-agreed", "group": "Where to live", "as": "woman",
     "says": "أفضّل نسكن في الرياض، بس ما عندي مانع ينتقل معي أو ننتقل لمدينة نتفق عليها.",
     "watch": "Where she can live after marriage is captured, not left for a card.",
-    "must": ["preference:residence_plan:self"] }
+    "must": ["preference:residence_plan:self"] },
+  { "id": "run-on-self-and-partner", "group": "Clear and complete", "as": "man",
+    "says": "ابي بنت حلوه قصيره طولي ١٧٥ وزني ٨٥ كاريزما احب الشطرنج ومحنك أفلام ورهيب وذكي وغامض واجتماعي ابي بنت زيي وكيوته ودلوعه عربيه بس تتكلم إنجليزي متفتحه مو متدينه مره",
+    "watch": "A real run-on opener: his height, weight, hobbies and traits and every partner wish are kept, and applied with the one confirmation.",
+    "must": ["profile:marriageBasics.heightCm", "profile:marriageBasics.weightKg"] }
 ]

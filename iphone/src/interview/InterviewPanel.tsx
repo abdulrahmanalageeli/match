@@ -226,7 +226,6 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const [refinementNotice, setRefinementNotice] = useState('');
   const refinementRequest = useRef<{ key: string; id: string } | null>(null);
   const [clarifying, setClarifying] = useState<false | 'followUp' | 'correction' | 'nextStep'>(false);
-  const [includeProfile,setIncludeProfile] = useState(false);
   const [profileEdits, setProfileEdits] = useState<Record<string, ProfileChoice>>({});
   const [editedProfile, setEditedProfile] = useState<string[]>([]);
   const [ignoredProfile, setIgnoredProfile] = useState<string[]>([]);
@@ -408,7 +407,6 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   useEffect(() => { setShareReview(doc?.reviewSharing ?? false); }, [doc?.reviewSharing]);
   useEffect(() => {
     setProfileEdits(Object.fromEntries((doc?.profileProposals ?? []).map(p => [p.id, { id:p.id, fieldId:p.fieldId, values:p.needsClarification ? [] : p.values, mode:p.mode, exclude:p.exclude }])));
-    setIncludeProfile(false);
     setIgnoredProfile([]);
     setEditedProfile([]);
   }, [profileVersion]);
@@ -555,7 +553,8 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
     if (activeRequest.current?.action === 'draft' && !await afterDraft('confirm')) return;
     const choices = structuredChoices ?? validProposals.map(proposal => ({ id: proposal.id, values: selections[proposal.id] ?? (proposal.needsClarification ? [] : proposal.values) }));
     if (!choices.length || choices.some(choice => !choice.values.length)) return;
-    const approvedProfile = onboarding && !includeProfile ? [] : profileChoices;
+    // What Luna understood is applied with the member's single confirmation; no extra opt-in.
+    const approvedProfile = profileChoices;
     if (structuredChoices && inferredPartnerIds && snapshot.structuredConfirmation) {
       const before=new Map(doc?.confirmed.map(item=>[item.id,item.values[0]]));
       const after=new Map(structuredChoices.map(item=>[item.id,item.values[0]]));
@@ -615,7 +614,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         const confirmed = updated.profileConfirmed?.filter(p => fields.includes(p.fieldId) && p.evidence.some(e => e.turnId === turn?.id)) ?? [];
         if (confirmed.length) {
           profileApplyRef.current?.(confirmed, updated);
-          setRefinementNotice('حُفظ التفضيل في مسودة ملفك.');
+          setRefinementNotice('حُفظ التفضيل في ملفك.');
         }
       }
       feedback('selection');
@@ -702,7 +701,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
   const responding = (!refining && ['answer', 'retry', 'clarify'].includes(busy)) || queuedIntent === 'answer';
   const showPendingReply = pendingReply && doc?.lastRequestId !== pendingReply.id;
   const reviewMode = fallbackReview || doc?.status === 'review' || doc?.status === 'confirmed';
-  const saveMessage = draftState === 'error' ? 'تعذّر حفظ المسودة' : '';
+  const saveMessage = draftState === 'error' ? 'تعذّر حفظ ما كتبته' : '';
   const actionBlocked = !!queuedIntent || (!!busy && busy !== 'draft');
   const unavailable = snapshot.fallbackAvailable === true && doc?.pendingAnalysis === true;
   const unresolved = validProposals.filter(proposal => !(selections[proposal.id] ?? (proposal.needsClarification ? [] : proposal.values)).length).length;
@@ -718,7 +717,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
     && ([item.text,item.clarification,...item.priorWording].includes(questionParts.at(-1) ?? '')
       || (questionParts.length === 2 && /[؟?]$/u.test(questionParts[1]))));
   const answerLimit = clarifying !== 'correction' && scenarioIndex >= 0 ? 700 : 900;
-  const family = parentingContext([...(profileContext ?? doc?.profileContext ?? []), ...(doc?.profileConfirmed ?? []), ...(includeProfile ? profileChoices : [])]);
+  const family = parentingContext([...(profileContext ?? doc?.profileContext ?? []), ...(doc?.profileConfirmed ?? []), ...profileChoices]);
   const needsParenting = doc?.promptVersion === 'wudayn-interview-5' && doc.status === 'confirmed' && snapshot.structuredConfirmation &&
     !doc.confirmed.some(item=>item.fieldId==='parenting_approach') &&
     parentingApplicable({children_plan:structuredChoices['preference:children_plan:self']?.[0]}, family.childrenCount, family.partnerChildren);
@@ -856,10 +855,10 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
         : profileReview ? <section className="wi-profile-review">
           <button className="wi-link" type="button" data-nf-back="local" onClick={()=>setProfileReview(false)} disabled={actionBlocked}>العودة إلى الحوار <ArrowLeft size={15}/></button>
           <h1 id="wi-title" ref={heading} tabIndex={-1}>ملفك يتشكّل من كلامك</h1>
-          <p className="wi-lead">اختر ما تضيفه لمسودتك. لا تُنشر قبل إرسال الملف.</p>
+          <p className="wi-lead">هذا ما فهمته لونا من كلامك. عدّل أي بند، ثم أكّد.</p>
           <div className="wi-profile-capture-list">{profileProposals.map(proposal=><ProfileProposalReview key={proposal.id} proposal={proposal} choice={profileEdits[proposal.id]} restricted={Boolean(profileField(proposal.fieldId)?.sensitive&&!sensitiveProfileAllowed)} ignored={ignoredProfile.includes(proposal.id)} onChange={changeProfileChoice} onIgnore={()=>setIgnoredProfile(previous=>previous.includes(proposal.id)?previous.filter(id=>id!==proposal.id):[...previous,proposal.id])}/>)}</div>
           {profileChoices.length<profileProposals.length-ignoredProfile.length && <p className="wi-review-attention">بعض التفاصيل تحتاج توضيحك.</p>}
-          <MotionPressButton className="wi-button wi-button-primary wi-wide" disabled={actionBlocked || doc.pendingAnalysis || !profileChoices.length} onClick={()=>void saveProfileCapture()}>{busy==='profileConfirm'?'نحفظ التعديلات…':`إضافة ${number(profileChoices.length)} تفاصيل إلى مسودتي`}<Check size={17}/></MotionPressButton>
+          <MotionPressButton className="wi-button wi-button-primary wi-wide" disabled={actionBlocked || doc.pendingAnalysis || !profileChoices.length} onClick={()=>void saveProfileCapture()}>{busy==='profileConfirm'?'نحفظ التعديلات…':`تأكيد ${number(profileChoices.length)} تفاصيل`}<Check size={17}/></MotionPressButton>
         </section>
         : (applied || (structuredReceipt && !receiptDraft && !showReceiptSummary)) && !needsParenting ? <section className="wi-complete">
           {structuredReceipt && !direct && !registration && <LunaSessionSteps current="complete"/>}
@@ -955,12 +954,8 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             completingUnavailable={!hybridReady || actionBlocked || (!direct && (Boolean(clarifying) || Boolean(answer.trim())))}
             onClarify={!direct && !structuredReceipt && hybridReady && !actionBlocked && !clarifying ? () => setClarifying('correction') : undefined}
             reviewOptions={!direct && profileProposals.length > 0 && <div className="wi-profile-review">
-              {onboarding && profileChoices.length > 0 && <label className="wi-sharing wi-profile-carry-choice">
-                <input type="checkbox" checked={includeProfile} onChange={event=>setIncludeProfile(event.target.checked)}/>
-                <span>أضيف هذه التفاصيل إلى مسودة ملفي<small>اختيارات جاهزة للإضافة: {number(profileChoices.length)}</small></span>
-              </label>}
-              <details className="wi-review-group wi-profile-group">
-                <summary><span><strong>عرض تفاصيل الملف</strong></span><ChevronDown size={17}/></summary>
+              <details className="wi-review-group wi-profile-group" open>
+                <summary><span><strong>من كلامك مع لونا</strong><small>تُضاف لملفك مع التأكيد · اضغط أي بند لتعديله</small></span><ChevronDown size={17}/></summary>
                 <div className="wi-profile-capture-list">{profileProposals.map(proposal => <ProfileProposalReview
                   key={proposal.id} proposal={proposal} choice={profileEdits[proposal.id]}
                   restricted={Boolean(profileField(proposal.fieldId)?.sensitive && !sensitiveProfileAllowed)}
@@ -1013,7 +1008,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
               setShowReceiptSummary(false);
               reviseReceipt();
             }}>تعديل تفاصيل ملفي وتفضيلاتي <ArrowLeft size={15} aria-hidden="true"/></button>}
-            {!savedDetails && !!profileProposals.length && <details className="wi-review-group wi-profile-group"><summary><span><strong>ملفك وما يناسبك في الشريك</strong><small>مسودة من كلامك · راجعها قبل الإضافة</small></span><ChevronDown size={17}/></summary><div className="wi-profile-capture-list">{profileProposals.map(proposal=><ProfileProposalReview key={proposal.id} proposal={proposal} choice={profileEdits[proposal.id]} restricted={Boolean(profileField(proposal.fieldId)?.sensitive&&!sensitiveProfileAllowed)} ignored={ignoredProfile.includes(proposal.id)} onChange={changeProfileChoice} onIgnore={()=>setIgnoredProfile(previous=>previous.includes(proposal.id)?previous.filter(id=>id!==proposal.id):[...previous,proposal.id])}/>)}</div></details>}
+            {!savedDetails && !!profileProposals.length && <details className="wi-review-group wi-profile-group"><summary><span><strong>ملفك وما يناسبك في الشريك</strong><small>من كلامك مع لونا</small></span><ChevronDown size={17}/></summary><div className="wi-profile-capture-list">{profileProposals.map(proposal=><ProfileProposalReview key={proposal.id} proposal={proposal} choice={profileEdits[proposal.id]} restricted={Boolean(profileField(proposal.fieldId)?.sensitive&&!sensitiveProfileAllowed)} ignored={ignoredProfile.includes(proposal.id)} onChange={changeProfileChoice} onIgnore={()=>setIgnoredProfile(previous=>previous.includes(proposal.id)?previous.filter(id=>id!==proposal.id):[...previous,proposal.id])}/>)}</div></details>}
           {!!doc.readiness.length && <details className="wi-private-notes"><summary>عن خطوتك القادمة <ChevronDown size={14}/></summary><ul>{doc.readiness.map(note => <li key={note.id}>{note.text}</li>)}</ul></details>}
           {!!doc.clarifications.length && <details className="wi-private-notes"><summary>نقاط للحوار لاحقًا <ChevronDown size={14}/></summary><ul>{doc.clarifications.map(note => <li key={note.id}>{note.text}</li>)}</ul></details>}
           {!transcriptReviewed && !fallbackReview && <details className="wi-sharing-options"><summary>مشاركة الملخص مع فريق العضوية <ChevronDown size={14}/></summary><label className="wi-sharing"><input type="checkbox" checked={shareReview} disabled={doc.pendingAnalysis} onChange={event => { setShareReview(event.target.checked); setSharingSaved(false); }}/><span>أشارك ملخص الاستعداد ونقاط التوضيح فقط.<small>اختياري. الحوار وإجابات التوافق تبقى خاصة.</small></span></label>{shareReview !== doc.reviewSharing && <button type="button" className="wi-link wi-sharing-save" disabled={!!busy || doc.pendingAnalysis} onClick={() => void saveSharing()}>{shareReview ? 'حفظ خيار المشاركة فقط' : 'سحب مشاركة الملخص فقط'}</button>}{sharingSaved && <p className="wi-sharing-saved" role="status"><Check size={14}/>حُفظ خيار المشاركة.</p>}</details>}
@@ -1100,7 +1095,7 @@ function ProfileProposalReview({proposal,choice,ignored,restricted=false,onChang
   const valid=validProfileProposalValues(value),multiple=field.kind==='set'||field.criterionShape==='values';
   const change=(patch:Partial<ProfileChoice>)=>onChange({...value,...patch});
   return <details className="wi-profile-proposal" data-ignored={ignored||undefined} open={!valid&&!ignored||undefined}>
-    <summary><span><small>{label}{restricted?' · يتطلب موافقة التفاصيل الاختيارية':''}</small><strong>{ignored?'لن يُضاف إلى المسودة':profileProposalValue(value)||'نحتاج توضيحك'}</strong></span><Pencil size={15} aria-hidden="true"/></summary>
+    <summary><span><small>{label}{restricted?' · يتطلب موافقة التفاصيل الاختيارية':''}</small><strong>{ignored?'لن يُضاف':profileProposalValue(value)||'نحتاج توضيحك'}</strong></span><Pencil size={15} aria-hidden="true"/></summary>
     <div className="wi-profile-editor">
       {field.criterionShape&&<label>أهمية هذا التفضيل<select value={value.mode??'prefer'} onChange={event=>change({mode:event.target.value as ProfileChoice['mode'],...(event.target.value==='any'?{values:[],exclude:false}:{})})}><option value="prefer">أفضل</option><option value="require">شرط أساسي</option><option value="any">لا تفضيل محدد</option></select></label>}
       {value.mode!=='any'&&field.criterionShape!=='mode'&&(field.kind==='text'?<label>{label}<textarea dir="rtl" rows={3} maxLength={field.maxLength??600} value={value.values[0]??''} onChange={event=>change({values:[event.target.value]})}/></label>

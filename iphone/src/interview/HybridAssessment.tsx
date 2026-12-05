@@ -842,7 +842,7 @@ export function HybridAssessment({
         onChange(explicit, pendingSuggestions.map(field => field.id));
         event.currentTarget.closest('details')?.removeAttribute('open');
         heading.current?.focus({preventScroll:true});
-      }}>حفظ هذه الإجابات في مسودتي</button>}
+      }}>حفظ هذه الإجابات</button>}
     </details> : null;
   const questionEvidence = currentEvidence
     ? <p className="wi-question-evidence"><span>من كلامك</span><q>{currentEvidence}</q></p>

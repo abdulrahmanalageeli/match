@@ -541,7 +541,7 @@ try {
   assert.deepEqual(draft,{ 'personality:explore_views:self':['C'] });
   await closeEvidence();
   const beforeBatch = calls.length;
-  await suggestions.getByRole('button',{name:'حفظ هذه الإجابات في مسودتي'}).click();
+  await suggestions.getByRole('button',{name:'حفظ هذه الإجابات'}).click();
   await page.waitForFunction(() => !document.querySelector('.wi-hybrid-captured-review')?.open);
   assert.deepEqual(draft,{ 'personality:explore_views:self':['C'], [firstId]:['A'] });
   assert.equal(Number(await settled.getAttribute('data-pending')),0);

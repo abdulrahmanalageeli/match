@@ -454,8 +454,8 @@ test('message captures show profile additions and require one review before appl
  nodes(tree).find(n=>n.type==='textarea').props.onChange({target:{value:'أفضّل منقبة'}});tree=ui.render();sendAction(tree).props.onClick();await tick();tree=ui.render();
  assert.match(textOf(tree),/أُضيف للملخص/);assert.equal(ui.profileApplied.length,0);
  assert.equal(ui.calls.find(p=>p.action==='answer').profileContext[0].fieldId,'city');assert.equal(ui.calls.find(p=>p.action==='answer').assessmentContext.length,1);
- find(tree,'تفاصيل لملفك وتفضيلاتك').props.onClick();tree=ui.render();assert.match(textOf(tree),/لا تُنشر قبل إرسال الملف/);
- find(tree,'تفاصيل إلى مسودتي').props.onClick();await tick();ui.render();
+ find(tree,'تفاصيل لملفك وتفضيلاتك').props.onClick();tree=ui.render();assert.match(textOf(tree),/ثم أكّد/);
+ find(tree,'تفاصيل').props.onClick();await tick();ui.render();
  assert.equal(ui.calls.filter(p=>p.action==='profileConfirm').length,1);assert.deepEqual(ui.calls.at(-1).profileChoices,[{id:capturedProfile.id,values:['niqab'],mode:'prefer',exclude:false}]);
  assert.equal(ui.profileApplied.length,1);
  ui.unmount();
@@ -477,7 +477,7 @@ test('unclear unrestricted criteria and sensitive disclosures are not silently a
   {...capturedProfile,id:'profile:partnerCriteria.sharedLanguage',fieldId:'partnerCriteria.sharedLanguage',values:[],mode:'any',needsClarification:true},
   {...capturedProfile,id:'profile:marriageBasics.religiousAffiliation',fieldId:'marriageBasics.religiousAffiliation',values:['sunni'],mode:null},
  ]){
-  const ui=mount({document:{...baseDocument(),profileProposals:[proposal]},revision:1});ui.render();await tick();let tree=ui.render();find(tree,'تفاصيل لملفك وتفضيلاتك').props.onClick();tree=ui.render();assert.equal(find(tree,'تفاصيل إلى مسودتي').props.disabled,true);assert.equal(ui.profileApplied.length,0);ui.unmount();
+  const ui=mount({document:{...baseDocument(),profileProposals:[proposal]},revision:1});ui.render();await tick();let tree=ui.render();find(tree,'تفاصيل لملفك وتفضيلاتك').props.onClick();tree=ui.render();assert.equal(find(tree,'تفاصيل').props.disabled,true);assert.equal(ui.profileApplied.length,0);ui.unmount();
  }
 });
 

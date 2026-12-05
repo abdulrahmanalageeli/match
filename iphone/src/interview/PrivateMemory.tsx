@@ -52,7 +52,7 @@ function RefinePreference({ statement, disabled, save }: {
         {topic === 'height' && <label className="wi-range-require"><input type="checkbox" checked={required}
           disabled={disabled} onChange={e => setRequired(e.target.checked)}/>هذا النطاق شرط أساسي عندي</label>}
       </>}
-      <div className="wi-refine-actions"><button className="wi-button" type="submit" disabled={disabled || !valid}>حفظ في مسودة ملفي</button>
+      <div className="wi-refine-actions"><button className="wi-button" type="submit" disabled={disabled || !valid}>حفظ في ملفي</button>
         <button className="wi-link" type="button" disabled={disabled} onClick={() => save(topic, { approximate: true })}>يكفيني الوصف</button></div>
     </form> : <div className="wi-refine-actions"><button className="wi-button" type="button" onClick={() => setEditing(true)} disabled={disabled}>
       {topic === 'timeline' ? 'أحدد الوقت' : 'أحدد النطاق'}</button>

@@ -55,7 +55,7 @@ export function OpeningWords({ text, highlights, proposals, fields, saved, rende
               <button type="button" disabled={disabled} aria-disabled={Boolean(savedCode) || disabled} tabIndex={savedCode ? -1 : undefined}
                 onClick={() => { if (!savedCode) onChoose(id, option.code); }}>
                 <Check size={15} aria-hidden="true"/>
-                {savedCode ? (savedCode === option.code ? 'محفوظ في مسودتك' : 'تعديلك محفوظ في المسودة') : 'اعتماد الاقتراح'}
+                {savedCode ? (savedCode === option.code ? 'محفوظ' : 'تعديلك محفوظ') : 'اعتماد الاقتراح'}
               </button>
             </div>
           </div>;

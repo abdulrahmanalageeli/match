@@ -1114,7 +1114,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                     ? `تجدّدت أسئلة التوافق. حفظنا ${arabicNumber(assessmentMove.kept)} من ${arabicNumber(assessmentMove.total)} مواضيع، وأكمل الباقي مع لونا أو هنا.`
                     : 'تجدّدت أسئلة التوافق. أجب عنها مع لونا أو هنا.'}</p>}
                   {p.assessmentVersion === 'marriage-v4' && <InterviewEntry available={!!interviewAuth} open={() => setInterviewOpen(true)}/>}
-                  {interviewApplied && <p className="wi-applied-note" role="status"><Check size={15}/>أُضيفت إجاباتك إلى المسودة.</p>}
+                  {interviewApplied && <p className="wi-applied-note" role="status"><Check size={15}/>أُضيفت إجاباتك.</p>}
                   <CompatibilityFields profileEditor initialField={supportField} version={p.assessmentVersion} childrenCount={p.marriageBasics?.childrenCount} partnerChildren={p.partnerCriteria?.children} gender={p.gender || undefined} interestIds={p.interestIds ?? []} surveyAnswers={p.surveyAnswers ?? {}} hardRequirements={p.hardRequirements ?? []} priorityCategories={p.priorityCategories ?? []} onChange={update}/>
                 </> : <div className="nf-session-stage" data-field="surveyAnswers" tabIndex={-1}>
                   {assessmentApproved ? <div className="wi-onboarding-summary"><div><CheckCheck size={22}/><p><strong>ملخصك معتمد</strong></p></div><button type="button" onClick={()=>setInterviewOpen(true)}>عرض الملخص<ChevronLeft size={15}/></button></div> : <>

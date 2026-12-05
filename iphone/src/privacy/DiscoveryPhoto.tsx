@@ -23,7 +23,7 @@ async function thumbnail(url: string, max: number, signal: AbortSignal, crop?: {
     const height = crop ? Math.min(naturalHeight, naturalWidth / crop.aspect) : naturalHeight;
     // Words painted onto the photo need the screen's full resolution even when the photo is smaller:
     // the photo may be enlarged, the letters must not be.
-    const scale = overlay ? max / Math.max(width, height) : Math.min(1, max / Math.max(width, height));
+    const scale = Math.min(overlay ? max : Math.min(max, Math.max(width, height)), NATIVE_PORTRAIT_MAX) / Math.max(width, height);
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
@@ -52,11 +52,14 @@ async function thumbnail(url: string, max: number, signal: AbortSignal, crop?: {
 // Pro Max card is not upscaled from a 640px bitmap. Capped to bound bridge
 // payloads and memory.
 // A photo carrying painted words is drawn at the exact screen size (up to 3x), so the letters stay sharp.
+// MarriageBridgeController's DiscoveryFrameDecode drops any frame wider or taller than 1024px,
+// leaving an empty card. Every bitmap handed to the native layer stays within it.
+export const NATIVE_PORTRAIT_MAX = 1024;
 function portraitPixels(width: number, height: number, compact: boolean, words = false) {
   const scale = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
   const needed = Math.ceil(Math.max(width, height) * scale);
-  if (words) return Math.min(2100, Math.max(640, needed));
-  return compact ? Math.min(240, Math.max(192, needed)) : Math.min(1080, Math.max(640, needed));
+  if (words) return Math.min(NATIVE_PORTRAIT_MAX, Math.max(640, needed));
+  return compact ? Math.min(240, Math.max(192, needed)) : Math.min(NATIVE_PORTRAIT_MAX, Math.max(640, needed));
 }
 
 // Scrolling a card out and back used to decode, redraw and JPEG-encode the

@@ -74,6 +74,7 @@ const start = member();
 function Registration() {
   const [submitted, setSubmitted] = useState(false);
   const draft = useRef<ApplicationDraft | null>(start.draft);
+  Object.assign(window, { __lunaDraft: draft });
   const { account } = start;
   if (submitted) return <main className="app-screen" style={{ padding: 24 }}><h1>تم إرسال الملف</h1><p><a href={location.pathname + location.search.replace(/[?&]keep\b/, '')}>ابدأ من جديد</a></p></main>;
   return <GuidedApplication initial={null} previouslyApproved={false} busy={false} back={() => location.reload()} onPrivacy={() => {}}

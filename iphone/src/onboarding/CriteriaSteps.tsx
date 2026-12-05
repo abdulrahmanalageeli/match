@@ -82,6 +82,10 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
   });
   const [showAll, setShowAll] = useState(false);
   const keys = showAll ? applicable : remaining;
+  // Every criterion sits on one screen; anything not chosen yet shows «لا يهمني», so the member only
+  // touches the few that matter to them. The defaults are saved when they continue.
+  const defaults: PartnerCriteria = required && !reviewing ? Object.fromEntries(applicable.filter(key => !value[key]).map(key => [key, { mode: 'any' }])) : {};
+  const shown: PartnerCriteria = { ...defaults, ...value };
   // With nothing left to answer, one short screen confirms and offers a review.
   // With three or more hard requirements, one short round asks which could become a preference.
   // No pool figures are shown: the screen only says that every hard requirement narrows suggestions.
@@ -89,7 +93,7 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
   const [relaxed, setRelaxed] = useState<Criterion | 'none' | null>(null);
   const [tradeoffShown, setTradeoffShown] = useState(false);
   const tradeoff = required && !reviewing && (tradeoffShown || hardKeys.length >= 3);
-  const steps: (Criterion | 'extra' | 'done' | 'tradeoff')[] = [...(keys.length ? keys : ['done' as const]), ...(tradeoff ? ['tradeoff' as const] : []), ...(extra ? ['extra' as const] : [])];
+  const steps: ('all' | 'extra' | 'done' | 'tradeoff')[] = ['all', ...(tradeoff ? ['tradeoff' as const] : []), ...(extra ? ['extra' as const] : [])];
   const [index, setIndex] = useState(0);
   const [issue, setIssue] = useState<{ criterion: Criterion; text: string } | null>(null);
   const step = steps[Math.min(index, steps.length - 1)];
@@ -127,13 +131,11 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
   useEffect(() => {
     const criterion = feedback?.criterion;
     if (!criterion) return;
-    let at = steps.indexOf(criterion);
-    if (at < 0 && applicable.includes(criterion)) { setShowAll(true); at = applicable.indexOf(criterion); }
-    if (at >= 0 && at !== index) setIndex(at);
+    if (applicable.includes(criterion) && index !== 0) setIndex(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feedback]);
 
-  const shownFeedback = issue ?? (feedback?.criterion === step ? feedback : null);
+  const shownFeedback = issue ?? (step === 'all' && feedback?.criterion ? feedback : null);
   useLayoutEffect(() => {
     if (previous.current !== index) {
       previous.current = index;
@@ -146,12 +148,14 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
 
   const reportProgress = useRef(onProgress);
   reportProgress.current = onProgress;
-  const currentIssue = step !== 'extra' && step !== 'done' && step !== 'tradeoff' ? criterionIssue(step, value, basics, required, gender, sensitiveAllowed) : null;
+  const firstIssue = step === 'all' ? applicable.map(key => ({ criterion: key, text: criterionIssue(key, shown, basics, required, gender, sensitiveAllowed) })).find(item => item.text) : undefined;
+  const currentIssue = firstIssue?.text ?? null;
   useLayoutEffect(() => { reportProgress.current?.(index, steps.length, !currentIssue); }, [index, steps.length, currentIssue]);
 
   useImperativeHandle(ref, () => ({
     advance() {
-      if (step !== 'extra' && step !== 'done' && step !== 'tradeoff' && currentIssue) { haptic('warning'); setIssue({ criterion: step, text: currentIssue }); return true; }
+      if (firstIssue?.text) { haptic('warning'); setIssue({ criterion: firstIssue.criterion, text: firstIssue.text }); return true; }
+      if (step === 'all' && Object.keys(defaults).length) onChange(shown);
       if (index >= steps.length - 1) return false;
       move(index + 1); return true;
     },
@@ -160,8 +164,8 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
 
 
   const she = gender === 'woman';
-  const title = step === 'extra' ? extra!.title : step === 'done' ? 'معاييرك محفوظة' : step === 'tradeoff' ? (she ? 'لو لازم تخلّين واحد منها مرن، أي واحد؟' : 'لو لازم تخلّي واحد منها مرن، أي واحد؟') : criterionTitle(step, gender);
-  const note = step === 'extra' ? extra!.note : step === 'tradeoff' ? (she ? 'كل شرط أساسي يضيّق ترشيحاتك. اللي تخلّينه مرن يبقى مفضّلًا عندك، وما ينحذف.' : 'كل شرط أساسي يضيّق ترشيحاتك. اللي تخلّيه مرن يبقى مفضّلًا عندك، وما ينحذف.') : step === 'done' ? (gender === 'woman' ? 'تقدرين تكمّلين، أو تراجعين معاييرك وتعدّلينها.' : 'تقدر تكمّل، أو تراجع معاييرك وتعدّلها.') : (gender === 'woman' && criterionNotes[step] ? womanNote(criterionNotes[step]!) : criterionNotes[step]);
+  const title = step === 'extra' ? extra!.title : step === 'done' ? 'معاييرك محفوظة' : step === 'tradeoff' ? (she ? 'لو لازم تخلّين واحد منها مرن، أي واحد؟' : 'لو لازم تخلّي واحد منها مرن، أي واحد؟') : (she ? 'وش يهمّك في شريكك؟' : 'وش يهمّك في شريكتك؟');
+  const note = step === 'extra' ? extra!.note : step === 'tradeoff' ? (she ? 'كل شرط أساسي يضيّق ترشيحاتك. اللي تخلّينه مرن يبقى مفضّلًا عندك، وما ينحذف.' : 'كل شرط أساسي يضيّق ترشيحاتك. اللي تخلّيه مرن يبقى مفضّلًا عندك، وما ينحذف.') : step === 'done' ? (gender === 'woman' ? 'تقدرين تكمّلين، أو تراجعين معاييرك وتعدّلينها.' : 'تقدر تكمّل، أو تراجع معاييرك وتعدّلها.') : (she ? 'كل شيء يبدأ على «لا يهمني». غيّري اللي يهمّك فقط.' : 'كل شيء يبدأ على «لا يهمني». غيّر اللي يهمّك فقط.');
   return <section ref={container} className="wd-signup-slides wd-criteria-steps" aria-label="معايير الشريك" data-chapter="criteria" data-question={step}>
     <div className="wd-slide-content">
       <div className="wd-slide-heading">
@@ -174,12 +178,12 @@ export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function Crit
           {tradeoffOrder.map(key => <button type="button" key={key} aria-pressed={relaxed === key} onClick={() => chooseTradeoff(key)}>{criterionLabels[key]}{relaxed === key && <small> · صار تفضيلًا</small>}</button>)}
           <button type="button" aria-pressed={relaxed === 'none'} onClick={() => chooseTradeoff('none')}>كلها أساسية عندي</button>
         </div></fieldset></div>}
-        {step === 'extra' ? extra!.node : step !== 'done' && step !== 'tradeoff' && <PartnerCriteriaFields only={step} reviewing={reviewing} feedback={shownFeedback}
-          confirmedKeys={confirmedKeys} required={required} value={value} sensitiveAllowed={sensitiveAllowed} gender={gender} basics={basics} onBasics={onBasics} onChange={answered}/>}
+        {step === 'extra' ? extra!.node : step === 'all' && <PartnerCriteriaFields all skip={order.filter(key => !applicable.includes(key))} reviewing={reviewing} feedback={shownFeedback}
+          confirmedKeys={confirmedKeys} required={required} value={step === 'all' ? shown : value} sensitiveAllowed={sensitiveAllowed} gender={gender} basics={basics} onBasics={onBasics} onChange={answered}/>}
         {index === 0 && <details className="nf-intake-draft-help wd-criteria-privacy"><summary><LockKeyhole size={14} aria-hidden="true"/><span>تفضيلاتك خاصة بك</span><ChevronLeft size={14} aria-hidden="true"/></summary>
           <p>ترشيحاتك تراعي شروطك الأساسية دائمًا. إذا قلّت عن ثلاثة، قد يظهر «ترشيح قريب» يختلف في تفضيل واحد. ويمكنك تصفّح بقية الملفات واختيار الطلبات التي تناسبك.</p>
         </details>}
-        {required && !reviewing && remaining.length < applicable.length && (step === 'done' || index === 0) &&
+        {false && required && !reviewing && remaining.length < applicable.length && (step === 'done' || index === 0) &&
           <button type="button" className="f-link" aria-expanded={showAll} onClick={() => push('next', () => { setShowAll(!showAll); setIndex(0); })}>
             {showAll ? 'عرض المتبقي فقط' : 'مراجعة المعايير المحفوظة'}</button>}
       </div>

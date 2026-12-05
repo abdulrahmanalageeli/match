@@ -120,7 +120,7 @@ function LanguageFields({ value, fields, ask = () => true, inline = false, requi
 /** One question of the personal details, shown on its own screen during registration. */
 export type DetailQuestion = 'body'|'skinTone'|'dress'|'languages'|'languageOpenness'|'nationality'|'tribal'|'marriageTimeline'|'meetingPreference'|'maritalStatus'|'polygynyPreference'|'childrenCount'|'smoking'|'hobbies'|'religiousAffiliation'|'prayerPractice'|'plans';
 
-export function MarriageBasicsFields({ lunaAnswers, value = {}, gender, onChange, sensitiveAllowed = true, required = false, activeSection, skinRequired = false, eligibilityOnly = false, fields, question }: { lunaAnswers?: Readonly<Record<string, string>>; question?: DetailQuestion; fields?: (keyof MarriageBasics)[]; eligibilityOnly?: boolean; activeSection?: string; skinRequired?: boolean; required?: boolean; value?: MarriageBasics; gender?: string; onChange: (value: MarriageBasics) => void; sensitiveAllowed?: boolean }) {
+export function MarriageBasicsFields({ lunaAnswers, value = {}, gender, onChange, sensitiveAllowed = true, required = false, activeSection, skinRequired = false, eligibilityOnly = false, fields, question }: { lunaAnswers?: Readonly<Record<string, string>>; question?: DetailQuestion | DetailQuestion[]; fields?: (keyof MarriageBasics)[]; eligibilityOnly?: boolean; activeSection?: string; skinRequired?: boolean; required?: boolean; value?: MarriageBasics; gender?: string; onChange: (value: MarriageBasics) => void; sensitiveAllowed?: boolean }) {
   const [reveal, setReveal] = useState<string | null>(null);
   function revealMissing(event: FocusEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return;
@@ -150,10 +150,10 @@ export function MarriageBasicsFields({ lunaAnswers, value = {}, gender, onChange
   const family = familyContext(gender, value);
   const show = (field: keyof MarriageBasics) => !fields || fields.includes(field);
   // On a one-question screen the question itself is the page title.
-  const ask = (key: DetailQuestion) => !question || question === key;
+  const ask = (key: DetailQuestion) => !question || (Array.isArray(question) ? question.includes(key) : question === key);
   const selfMaritalLabels = gender === "man" ? { never_married: "لم يسبق لي الزواج", divorced: "مطلّق", widowed: "أرمل", married: "متزوج حاليًا" } : { never_married: "لم يسبق لي الزواج", divorced: "مطلّقة", widowed: "أرملة" };
   const pluralMarriageLabels = gender === "woman" ? { not_open: "لا أقبل التعدد", open_to_discussion: "منفتحة على النقاش", open: "منفتحة على التعدد", prefer_not_to_say: "أفضل مناقشته لاحقًا" } : polygynyLabels;
-  return <div className="nf-marriage-fields" data-slideshow={Boolean(activeSection) || undefined} data-question={question} data-field="marriageBasics" tabIndex={-1} onFocus={revealMissing}>
+  return <div className="nf-marriage-fields" data-slideshow={Boolean(activeSection) || undefined} data-question={Array.isArray(question) ? question.join(" ") : question} data-field="marriageBasics" tabIndex={-1} onFocus={revealMissing}>
     {!activeSection && !required && <p className="nf-detail-intro">اختر التفاصيل التي تود مشاركتها في ملفك.</p>}
     <Group activeSection={activeSection} title="خطط الحياة الزوجية" note="السكن، والمصاريف، وحفل الزواج، وتوقيت الإنجاب" icon={Home}>
       {activeSection ? <>
@@ -182,7 +182,7 @@ export function MarriageBasicsFields({ lunaAnswers, value = {}, gender, onChange
       </>}
     </Group>
     <Group activeSection={activeSection} title="اللغات والتواصل" note="اختر لغاتك وطريقة التواصل التي تناسبك." icon={BookOpen} open={reveal === "اللغات والتواصل"} summary={value.spokenLanguages?.join(' · ')}>
-      <LanguageFields fields={fields} ask={ask} inline={question === 'languageOpenness'} value={value} required={required} onChange={change}/>
+      <LanguageFields fields={fields} ask={ask} inline={question === 'languageOpenness' || (Array.isArray(question) && question.includes('languageOpenness'))} value={value} required={required} onChange={change}/>
     </Group>
     <Group activeSection={activeSection} title="الخلفية والعائلة" note="جزء من حكايتك" icon={Users} open={reveal === "الخلفية والعائلة"} summary={[value.nationality, value.tribalBackground && tribalLabels[value.tribalBackground]].filter(Boolean).join(' · ')}>
       {ask('nationality') && show('nationality') && <ChoiceSelect label="جنسيتك" value={value.nationality ?? ''} options={nationalityChoicesFor(gender)} onChange={nationality => change({ nationality: nationality || undefined })} placeholder="اختر الجنسية" required={required} allowClear={!required} />}
@@ -203,7 +203,7 @@ export function MarriageBasicsFields({ lunaAnswers, value = {}, gender, onChange
       </>}
     </Group>
     <Group activeSection={activeSection} title="الأبناء والعادات" note="تفاصيل من حياتك اليومية" icon={Home} open={reveal === "الأبناء والعادات"} summary={[value.childrenCount !== undefined && (value.childrenCount ? `${arabicNumber(value.childrenCount)} أبناء` : 'دون أبناء'), value.smoking && smokingLabels[value.smoking]].filter(Boolean).join(' · ')}>
-      {question === 'childrenCount' && show('childrenCount') && <ChildrenCountChoices value={value.childrenCount} required={required} onChange={childrenCount => change({ childrenCount })}/>}
+      {ask('childrenCount') && question && show('childrenCount') && <ChildrenCountChoices value={value.childrenCount} required={required} onChange={childrenCount => change({ childrenCount })}/>}
       {!question && show('childrenCount') && <ChoiceSelect label="عدد الأبناء" value={value.childrenCount === undefined ? '' : String(value.childrenCount)} options={childrenOptions} onChange={children => change({ childrenCount: optionalNumber(children) })} placeholder="اختر العدد" required={required} allowClear={!required} />}
       {ask('smoking') && show('smoking') && <Choices title="التدخين · ما الذي تستخدمه غالبًا؟" required={required} value={value.smoking} labels={{never:smokingLabels.never,cigarettes:smokingLabels.cigarettes,vape:smokingLabels.vape,shisha:smokingLabels.shisha,...(value.smoking==='yes'||value.smoking==='sometimes'?{[value.smoking]:smokingLabels[value.smoking]}:{})}} onChange={smoking => change({ smoking })} />}
       {ask('hobbies') && show('hobbies') && <HobbiesField value={value.hobbies} required={required} onChange={hobbies => change({ hobbies })}/>}
@@ -223,13 +223,13 @@ function Range({ criterion, title, options, value, onChange }: { title: string; 
     <NumberField label={title + ' إلى'} value={value?.max} min={value?.min??Number(options[0].value)} max={Number(options.at(-1)!.value)} onChange={max=>onChange({...value,mode:targetMode(value?.mode),max})} placeholder="دون حد أعلى"/></div></Mode>;
 }
 
-export function PartnerCriteriaFields({ onBasics, only, confirmedKeys = [], reviewing = false, feedback, value = {}, basics, gender, onChange, sensitiveAllowed = true, required = false }: { /** Adds a missing prerequisite (spoken languages) without leaving the criterion. */ onBasics?: (patch: Partial<MarriageBasics>) => void; /** Registration asks one criterion per screen; the stepper picks which. */ only?: keyof PartnerCriteria; required?: boolean; confirmedKeys?: string[]; reviewing?:boolean; feedback?:{criterion?:keyof PartnerCriteria;text:string} | null; value?: PartnerCriteria; basics?: MarriageBasics; gender?: string; onChange: (value: PartnerCriteria) => void; sensitiveAllowed?: boolean }) {
+export function PartnerCriteriaFields({ all = false, skip = [], onBasics, only, confirmedKeys = [], reviewing = false, feedback, value = {}, basics, gender, onChange, sensitiveAllowed = true, required = false }: { /** Adds a missing prerequisite (spoken languages) without leaving the criterion. */ onBasics?: (patch: Partial<MarriageBasics>) => void; /** Registration asks one criterion per screen; the stepper picks which. */ only?: keyof PartnerCriteria; /** Registration lists every criterion on one screen. */ all?: boolean; /** Criteria already answered elsewhere. */ skip?: (keyof PartnerCriteria)[]; required?: boolean; confirmedKeys?: string[]; reviewing?:boolean; feedback?:{criterion?:keyof PartnerCriteria;text:string} | null; value?: PartnerCriteria; basics?: MarriageBasics; gender?: string; onChange: (value: PartnerCriteria) => void; sensitiveAllowed?: boolean }) {
   const [initiallySaved] = useState(() => Object.keys(value).filter(key => validPartnerCriteria({[key]:value[key as keyof PartnerCriteria]}, basics)));
   const [showSaved, setShowSaved] = useState(false);
   // Once open, the language list stays while the member picks, rather than vanishing after the first one.
   const [addingLanguages] = useState(() => !basics?.spokenLanguages?.length);
   const saved = new Set([...initiallySaved,...confirmedKeys]);
-  const show = (key:keyof PartnerCriteria) => only ? key === only : !required || reviewing || showSaved || !saved.has(key) || !validPartnerCriteria({[key]:value[key]}, basics) || key === feedback?.criterion;
+  const show = (key:keyof PartnerCriteria) => only ? key === only : all ? !skip.includes(key) : !required || reviewing || showSaved || !saved.has(key) || !validPartnerCriteria({[key]:value[key]}, basics) || key === feedback?.criterion;
   const change = (patch: Partial<PartnerCriteria>) => onChange({ ...value, ...patch });
   const nationality = value.nationality;
   const selectedNationalities = nationality?.values ?? [];
@@ -243,17 +243,17 @@ export function PartnerCriteriaFields({ onBasics, only, confirmedKeys = [], revi
     }});
   }
 
-  return <CriteriaFeedback.Provider value={feedback ?? null}><div className="nf-marriage-fields nf-criteria-form" data-field="partnerCriteria" data-only={only} tabIndex={-1}>
-    {!only && required && !reviewing && saved.size > 0 && <button type="button" className="f-link" aria-expanded={showSaved} onClick={()=>setShowSaved(!showSaved)}>{showSaved?'عرض المتبقي فقط':'مراجعة المعايير المحفوظة'}</button>}
-    {!only && <div className="nf-detail-intro"><LockKeyhole size={19} strokeWidth={1.5} aria-hidden="true"/><p><strong>تفضيلاتك خاصة بك.</strong><span>ترشيحاتك تراعي شروطك الأساسية دائمًا. إذا قلّت عن ثلاثة، قد يظهر «ترشيح قريب» يختلف في تفضيل واحد. ويمكنك تصفّح بقية الملفات واختيار الطلبات التي تقبلها.</span></p></div>}
-    <section className="nf-criteria-section"><h3>لغة مشتركة</h3>
+  return <CriteriaFeedback.Provider value={feedback ?? null}><div className="nf-marriage-fields nf-criteria-form" data-field="partnerCriteria" data-only={only} data-all={all || undefined} tabIndex={-1}>
+    {!only && !all && required && !reviewing && saved.size > 0 && <button type="button" className="f-link" aria-expanded={showSaved} onClick={()=>setShowSaved(!showSaved)}>{showSaved?'عرض المتبقي فقط':'مراجعة المعايير المحفوظة'}</button>}
+    {!only && !all && <div className="nf-detail-intro"><LockKeyhole size={19} strokeWidth={1.5} aria-hidden="true"/><p><strong>تفضيلاتك خاصة بك.</strong><span>ترشيحاتك تراعي شروطك الأساسية دائمًا. إذا قلّت عن ثلاثة، قد يظهر «ترشيح قريب» يختلف في تفضيل واحد. ويمكنك تصفّح بقية الملفات واختيار الطلبات التي تقبلها.</span></p></div>}
+    {show('sharedLanguage') && <section className="nf-criteria-section"><h3>لغة مشتركة</h3>
       {show('sharedLanguage') && <Mode criterion="sharedLanguage" title="هل تشترط لغة مشتركة؟" value={value.sharedLanguage?.mode} onChange={mode => change({sharedLanguage:{mode}})}>
         <p>نبحث عن لغة واحدة على الأقل من اللغات التي تتحدثها.</p>
         {onBasics && addingLanguages ? <div className="nf-criterion-prereq"><small>أضف اللغات التي تتحدثها هنا، وتُحفظ في تفاصيلك أيضًا.</small>
               <LanguageFields value={basics ?? {}} fields={['spokenLanguages']} inline required={required} onChange={onBasics}/></div>
           : !basics?.spokenLanguages?.length && <p role="alert">أضف اللغات التي تتحدثها في تفاصيلك قبل حفظ هذا التفضيل.</p>}
       </Mode>}
-    </section>
+    </section>}
     <section className="nf-criteria-section"><h3>الدراسة والعمل</h3>
       {([
         {key:'education', title:'المؤهل التعليمي للشريك', options:educationOptions, shortcuts:educationShortcuts, addLabel:'أضف مؤهلًا'},

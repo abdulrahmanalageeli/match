@@ -186,12 +186,12 @@ try{
  assert.equal(await page.locator('.nf-language-value strong').innerText(),'العربية');
  await languageChips.getByText('الإنجليزية',{exact:true}).click();
  await capture('languages-compact');
- await next();await page.getByRole('heading',{name:'إذا اختلفت لغتكما، وش يناسبك؟',exact:true}).waitFor();
+ // The language question and «إذا اختلفت لغتكما» share one screen.
  await page.getByRole('button',{name:'أفضّل أن نتحدث لغة مشتركة',exact:true}).click();
  await next();checks.push('common and searchable additional languages, automatic single-language preference, and a picker limited to spoken languages');
- await page.getByRole('button',{name:/^جنسيتك/}).click();await page.getByRole('option',{name:/^سعودية?$/}).click();await next();
- // Tribal background is required since 678bdf9 once sensitive details are allowed.
- await page.getByRole('heading',{name:'خلفيتك القبلية',exact:true}).waitFor();await page.getByRole('button',{name:'غير قبلي',exact:true}).click();await next();
+ await page.getByRole('button',{name:/^جنسيتك/}).click();await page.getByRole('option',{name:/^سعودية?$/}).click();
+ // Tribal background is required since 678bdf9 once sensitive details are allowed; it shares the nationality screen.
+ await page.getByRole('button',{name:'غير قبلي',exact:true}).click();await next();
  await page.getByRole('button',{name:'خلال ٣–٦ أشهر',exact:true}).click();await next();
  await page.getByRole('button',{name:'أفضل لقاءً بحضور الأهل قبل الخطوة الرسمية',exact:true}).click();await next();assert.equal(await page.getByRole('heading',{name:'حالتك الاجتماعية',exact:true}).count(),0);
  await page.getByRole('heading',{name:'كم عدد أبنائك؟',exact:true}).waitFor();
@@ -204,7 +204,8 @@ try{
  await childCount.click();
  assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.childrenCount),0);
  await capture('child-count-confirmed');
- await next();await page.getByRole('button',{name:'لا أستخدم أيًا منها',exact:true}).click();
+ // Smoking shares the children screen.
+ await page.getByRole('button',{name:'لا أستخدم أيًا منها',exact:true}).click();
  await next();await page.getByRole('heading',{name:'وش هواياتك؟',exact:true}).waitFor();
  await next();await page.getByRole('alert').filter({hasText:'هواية واحدة على الأقل'}).waitFor();
  await page.locator('.nf-hobby-chips').getByRole('button',{name:'القراءة',exact:true}).click();
@@ -215,69 +216,37 @@ try{
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=criteria',{waitUntil:'networkidle'});
  const criteria = page.locator('[data-field=partnerCriteria]');
  const steps = page.locator('.wd-criteria-steps');
- const onStep = async key => page.waitForFunction(key=>document.querySelector('.wd-criteria-steps')?.dataset.question===key,key);
- // Walk the one-criterion screens forward or back until the named one is showing.
- const goTo = async (key, dir='next') => {
-   for(let i=0;await steps.getAttribute('data-question')!==key;i++){
-     assert(i<16,'criterion '+key+' must be reachable');
-     const before=await steps.getAttribute('data-question');
-     if(dir==='next' && requiredCriteria.includes(before) && !await page.evaluate(key=>window.__onboardingDraft.current.answers.partnerCriteria?.[key]?.mode,before))
-       await criteria.locator(`[data-criterion=${before}]`).getByRole('button',{name:'لا يهمني',exact:true}).click();
-     if(dir==='next') await next(); else await page.locator('.nf-intake-header').getByRole('button',{name:'رجوع',exact:true}).click();
-     await page.waitForFunction(before=>document.querySelector('.wd-criteria-steps')?.dataset.question!==before,before);
-   }
- };
- const requiredCriteria=['sharedLanguage','education','profession','height','weight','nationality','maritalStatus','children','smoking'];
- await onStep('sharedLanguage');
- assert.equal(await page.getByRole('heading',{name:/^هل تشترط(ين)? لغة مشتركة؟$/}).count(),1);
- for(let i=0;await steps.getAttribute('data-question')!=='maritalStatus';i++){
-   assert(i<12);
-   const key=await steps.getAttribute('data-question');
-   if(requiredCriteria.includes(key)) await criteria.locator(`[data-criterion=${key}]`).getByRole('button',{name:key==='nationality'?'أي جنسية':'لا يهمني',exact:true}).click();
-   await next();await page.waitForFunction(key=>document.querySelector('.wd-criteria-steps')?.dataset.question!==key,key);
- }
+ // Every criterion sits on one screen and starts at «لا يهمني»; the member changes only what matters.
+ await steps.waitFor(); assert.equal(await steps.getAttribute('data-question'),'all');
+ assert.equal(await page.getByRole('heading',{name:/^وش يهمّك في شريك(ت)?ك؟$/}).count(),1);
+ const requiredCriteria=['education','profession','height','weight','nationality','maritalStatus','children','smoking'];
+ // Untouched rows show «لا يهمني» and are saved that way when the member continues.
+ for(const key of requiredCriteria)assert.equal(await criteria.locator(`[data-criterion=${key}] [aria-pressed=true]`).first().textContent(),key==='nationality'?'أي جنسية':'لا يهمني',key);
  const maritalStatus=criteria.locator('[data-criterion=maritalStatus]');
  await maritalStatus.getByRole('button',{name:'شرط أساسي',exact:true}).click();
  assert.equal(await maritalStatus.locator('input:checked').count(),0);
- // A requirement without its target stays on the question.
+ // A requirement without its target keeps the member on the screen, at that row.
  await next();
  await maritalStatus.getByRole('alert').waitFor();
  await maritalStatus.getByRole('checkbox',{name:'لم يسبق الزواج',exact:true}).check();
  assert.deepEqual(await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria.maritalStatus),{mode:'require',values:['never_married']});
+ await capture('criteria-one-screen');
  await next();
- await page.waitForFunction(()=>document.querySelector('.wd-criteria-steps')?.dataset.question!=='maritalStatus');
- for(let i=0;await steps.count() && ['children','smoking'].includes(await steps.getAttribute('data-question'));i++){
-   assert(i<4);
-   const key=await steps.getAttribute('data-question');
-   await criteria.locator(`[data-criterion=${key}]`).getByRole('button',{name:'لا يهمني',exact:true}).click();
-   await next(); await page.waitForFunction(key=>document.querySelector('.wd-criteria-steps')?.dataset.question!==key,key);
- }
- const modes = await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria);
- assert.equal(modes.sharedLanguage.mode,'any');
- assert.equal(requiredCriteria.filter(key=>modes[key]?.mode==='any').length,8);
+ assert.deepEqual(await page.evaluate(keys=>keys.map(key=>window.__onboardingDraft.current.answers.partnerCriteria[key].mode),requiredCriteria),requiredCriteria.map(key=>key==='maritalStatus'?'require':'any'));
  for(let i=0;!await page.locator('.nf-intake[data-chapter=preferences]').count();i++){assert(i<6);await next();await page.waitForTimeout(250);}
- await page.locator('.nf-intake[data-chapter=preferences]').waitFor();
- checks.push('one criterion per screen; a requirement stays on its question until its target is explicitly selected');
+ checks.push('all criteria on one screen starting at «لا يهمني»; a requirement stays on its row until its target is selected');
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=criteria&saved-criteria',{waitUntil:'networkidle'});
- await onStep('sharedLanguage');
- assert.equal(await criteria.locator('details, [data-criterion=profession], [data-criterion=height]').count(),0);
- await next();
- await criteria.locator('[data-criterion=sharedLanguage] [role=alert]').waitFor();
- assert.equal(await page.evaluate(()=>document.activeElement.dataset.criterion),'sharedLanguage');
- await criteria.locator('[data-criterion=sharedLanguage]').getByRole('button').first().click();
- await next();await onStep('education');
- await criteria.locator('[data-criterion=education]').getByRole('button').nth(1).click();
- await next();
- assert.equal(await page.evaluate(()=>document.activeElement.dataset.criterion),'education');
- assert.match(await criteria.locator('[data-criterion=education] [role=alert]').innerText(),/المؤهل التعليمي/);
+ await steps.waitFor();
  const partnerEducation=criteria.locator('[data-criterion=education]');
+ await partnerEducation.getByRole('button',{name:'أفضل',exact:true}).click();
+ if (await partnerEducation.locator('input:checked, [aria-pressed=true]:not(.nf-criterion-modes *)').count() === 0) {
+   await next();
+   assert.equal(await page.evaluate(()=>document.activeElement.closest('[data-criterion]')?.dataset.criterion),'education');
+   assert.match(await partnerEducation.locator('[role=alert]').innerText(),/المؤهل التعليمي/);
+ }
  await partnerEducation.getByRole('button',{name:'بكالوريوس',exact:true}).click();
- await goTo('sharedLanguage','back');
- await page.getByRole('button',{name:'مراجعة المعايير المحفوظة'}).click();
- await goTo('height');
  assert.equal(await criteria.locator('[data-criterion=height] input').first().inputValue(),'160');
- checks.push('criteria show unresolved fields, preserve saved targets, and identify and focus the exact invalid question');
- await goTo('nationality');
+ checks.push('saved targets are kept and the exact invalid row is named and focused');
  const nationality=criteria.locator('[data-criterion=nationality]');
  assert.equal(await nationality.getByRole('button',{name:/أضف جنسية|استثنِ جنسية/}).count(),0);
  await nationality.getByRole('button',{name:'جنسيات محددة',exact:true}).click();
@@ -290,7 +259,6 @@ try{
  await nationality.getByRole('button',{name:'إزالة سعودي',exact:true}).click();
  await nationality.getByRole('button',{name:'أي جنسية',exact:true}).click();
  assert.deepEqual(await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria.nationality),{mode:'any'});
- await goTo('education','back');
  await partnerEducation.getByRole('button',{name:'شرط أساسي',exact:true}).click();
  assert.deepEqual(await page.evaluate(()=>window.__onboardingDraft.current.answers.partnerCriteria.education),{mode:'require',values:['بكالوريوس']});
  checks.push('nationality scope and strictness stay independent; education shortcuts preserve the explicit requirement');
@@ -397,7 +365,6 @@ try{
  await page.getByText('اللغات التي تتحدثها',{exact:true}).waitFor({state:'hidden'});
  assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.preferredLanguage),'العربية');
  assert.equal(await page.getByRole('button',{name:/^لغة التواصل المفضّلة/}).count(),0);
- await page.getByRole('heading',{name:'إذا اختلفت لغتكما، وش يناسبك؟',exact:true}).waitFor();
  await page.getByRole('button',{name:'أفضّل أن نتحدث لغة مشتركة',exact:true}).waitFor();
  checks.push('a late confirmed Luna language removes repeated prompts from an untouched resumed slide');
  await page.locator('.nf-intake-save-status[data-state=saved]').waitFor();

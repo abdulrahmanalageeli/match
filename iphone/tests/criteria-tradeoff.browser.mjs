@@ -1,5 +1,5 @@
 // With three hard requirements, the criteria chapter asks once which could become a preference.
-// Picking one relaxes it (and can be undone); «كلها أساسية عندي» keeps all three.
+// Picking one relaxes it to a preference; «كلها أساسية عندي» keeps all three.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createLunaFixtureServer } from './fixtures/luna-registration-server.mjs';
@@ -20,23 +20,22 @@ try {
     await page.getByRole('button', { name: 'متابعة', exact: true }).click();
     await page.locator('.wd-criteria-tradeoff').waitFor();
   };
-  const backToRound = async () => {
-    await page.waitForFunction(() => document.querySelector('.wd-criteria-steps')?.getAttribute('data-question') !== 'tradeoff');
-    await page.locator('[data-nf-back]').first().click();
-    await page.locator('.wd-criteria-tradeoff').waitFor();
-  };
+  const modes = () => page.evaluate(() => ['nationality', 'maritalStatus', 'smoking'].map(key => window.__lunaDraft.current.answers.partnerCriteria?.[key]?.mode));
+  const leftRound = () => page.waitForFunction(() => document.querySelector('.wd-criteria-steps')?.getAttribute('data-question') !== 'tradeoff');
   await open();
   assert.equal(await page.locator('.wd-slide-heading h1').textContent(), 'لو لازم تخلّين واحد منها مرن، أي واحد؟');
   assert.deepEqual(await choices.allTextContents(), ['الجنسيات المقبولة', 'الحالات الاجتماعية المقبولة', 'التدخين', 'كلها أساسية عندي']);
+  // The trade-off is the chapter's last question: answering it saves and moves on. Undoing it later is a
+  // tap on that row of the one-screen criteria.
   await choices.first().click();
-  await backToRound();
-  assert.deepEqual(await page.locator('.wd-criteria-tradeoff button[aria-pressed="true"]').allTextContents(), ['الجنسيات المقبولة · صار تفضيلًا']);
-  assert.equal(await choices.count(), 4, 'the relaxed criterion stays listed so the choice can be changed');
+  await leftRound();
+  assert.deepEqual(await modes(), ['prefer', 'require', 'require']);
+  await open();
   await choices.nth(3).click();
-  await backToRound();
-  assert.deepEqual(await page.locator('.wd-criteria-tradeoff button[aria-pressed="true"]').allTextContents(), ['كلها أساسية عندي']);
+  await leftRound();
+  assert.deepEqual(await modes(), ['require', 'require', 'require']);
   assert.deepEqual(errors, [], 'no page errors');
-  console.log('criteria trade-off: asked with three hard requirements, one can be relaxed and restored');
+  console.log('criteria trade-off: asked with three hard requirements, one can be relaxed, or all kept');
 } finally {
   await browser.close();
   await server.close();

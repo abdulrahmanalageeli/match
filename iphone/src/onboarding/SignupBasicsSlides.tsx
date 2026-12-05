@@ -28,21 +28,19 @@ import '../family/family-registration.css';
 export type SignupSlidesHandle = { advance: () => boolean; back: () => boolean };
 const details = ['المظهر واللباس','اللغات والتواصل','الخلفية والعائلة','بداية تناسبك','الزواج والتعدد','الأبناء والعادات','الدين في حياتي','خطط الحياة الزوجية'];
 /** Details ask one question per screen; ids are slide*10+n so each question keeps its topic. */
-type DetailStep = { id: number; key: DetailQuestion; fields: (keyof MarriageBasics)[] };
+type DetailStep = { id: number; key: DetailQuestion; fields: (keyof MarriageBasics)[];
+  /** Questions of the same topic asked on this screen too, so short pairs share one screen. */
+  also?: { id: number; key: DetailQuestion }[] };
 const detailSteps: DetailStep[] = [
   {id:10, key:'body', fields:['heightCm','weightKg']},
   {id:11, key:'skinTone', fields:['skinTone']},
   {id:12, key:'dress', fields:['dressStyle','dressFlexibility']},
-  {id:20, key:'languages', fields:['spokenLanguages','preferredLanguage']},
-  {id:21, key:'languageOpenness', fields:['languageOpenness']},
-  {id:30, key:'nationality', fields:['nationality']},
-  {id:31, key:'tribal', fields:['tribalBackground']},
+  {id:20, key:'languages', fields:['spokenLanguages','preferredLanguage','languageOpenness'], also:[{id:21, key:'languageOpenness'}]},
+  {id:30, key:'nationality', fields:['nationality','tribalBackground'], also:[{id:31, key:'tribal'}]},
   {id:40, key:'marriageTimeline', fields:['marriageTimeline']},
   {id:41, key:'meetingPreference', fields:['meetingPreference']},
-  {id:50, key:'maritalStatus', fields:['maritalStatus','currentWives']},
-  {id:51, key:'polygynyPreference', fields:['polygynyPreference']},
-  {id:60, key:'childrenCount', fields:['childrenCount']},
-  {id:61, key:'smoking', fields:['smoking']},
+  {id:50, key:'maritalStatus', fields:['maritalStatus','currentWives','polygynyPreference'], also:[{id:51, key:'polygynyPreference'}]},
+  {id:60, key:'childrenCount', fields:['childrenCount','smoking'], also:[{id:61, key:'smoking'}]},
   {id:62, key:'hobbies', fields:['hobbies']},
   {id:70, key:'religiousAffiliation', fields:[]},
   {id:71, key:'prayerPractice', fields:[]},
@@ -159,7 +157,7 @@ export function signupSlideError(chapter: Chapter, index: number, p: Answers, re
     if(index===2)return required&&profilePrompts.some(prompt=>!p[prompt.key]?.trim())?'أكمل اللمحات الثلاث؛ جملة قصيرة لكل منها تكفي.':null;
     return required&&!p.marriageIntent?.trim()?'اختر ما يعبّر عن استعدادك.':null;
   }
-  if(index>=10)return detailStepError(index,p,required,sensitive);
+  if(index>=10)return [index,...(detailStep(index)?.also?.map(item=>item.id)??[])].map(id=>detailStepError(id,p,required,sensitive)).find(Boolean)??null;
   if(index===0)return required&&(!sensitive||!publication)?'راجع ووافق على معالجة التفاصيل الحساسة وعرضها لإكمال التسجيل.':null;
   const b=p.marriageBasics??{};
   if(index===1){
@@ -519,7 +517,7 @@ export const SignupBasicsSlides=forwardRef<SignupSlidesHandle,Props>(function Si
       </>}
       {question?.key === 'meetingPreference' && !basics.meetingPreference && nextStep && /(?:مقابل|نتقابل|أقابل|اقابل|لقاء|نلتقي|ألتقي|التقي|الشوفة|النظرة الشرعية)/u.test(nextStep) &&
         <details className="nf-intake-draft-help"><summary>عن اللقاء، قلت للونا</summary><p dir="auto">{nextStep}</p></details>}
-      {chapter==='details'&&!showingPrivacy&&question&&<MarriageBasicsFields lunaAnswers={p.surveyAnswers} question={question.key} fields={remaining?.filter(item=>item.slide===topicIndex).map(item=>item.field)} activeSection={details[topicIndex-1]} required={required} skinRequired={consents.sensitiveProfile} value={basics} gender={p.gender} sensitiveAllowed={consents.sensitiveProfile} onChange={marriageBasics=>answer({marriageBasics})}/>}
+      {chapter==='details'&&!showingPrivacy&&question&&<MarriageBasicsFields lunaAnswers={p.surveyAnswers} question={question.also?[question.key,...question.also.map(item=>item.key)]:question.key} fields={remaining?.filter(item=>item.slide===topicIndex).map(item=>item.field)} activeSection={details[topicIndex-1]} required={required} skinRequired={consents.sensitiveProfile} value={basics} gender={p.gender} sensitiveAllowed={consents.sensitiveProfile} onChange={marriageBasics=>answer({marriageBasics})}/>}
               {chapter==='details' && index===0 && question && !showingPrivacy && required && (!reviewing || Boolean(missingDetails?.length)) && consents.sensitiveProfile && <details className="nf-intake-draft-help"><summary>تعديل التفاصيل المحفوظة وإضافة الاختياري</summary>
           <p>{reviewing ? 'تقدر تعدّل أي إجابة قبل الإرسال.' : 'تقدر ترجع لها في المراجعة الأخيرة.'}</p>
           <button type="button" className="nf-intake-policy" aria-pressed={allDetails} onClick={()=>setAllDetails(!allDetails)}>{allDetails?'عرض الأسئلة المتبقية فقط':'عرض كل تفاصيل الملف'}</button>

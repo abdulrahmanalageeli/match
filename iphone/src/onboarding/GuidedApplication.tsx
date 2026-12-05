@@ -1,5 +1,4 @@
 // Registration-only styles first, so they keep their place ahead of this screen's other CSS.
-import { HeardAboutChips } from '../growth/HeardAboutChips';
 import './registrationIntake.css';
 import { matchingEditChanged, matchingEditDate, restoreMatchingAnswers } from './profileEditPolicy';
 import { MemberNameFields } from './MemberNameFields';
@@ -1113,7 +1112,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 onBasics={patch => update({ marriageBasics: { ...p.marriageBasics, ...patch } })}
                 onChange={partnerCriteria => update({ partnerCriteria })}
                 onProgress={(index, total, ready) => setSlideStep({ chapter: 'criteria', index, total, ready })}
-                extra={p.personalityVersion === 'personality-v2' ? { title: p.gender === 'man' ? 'وش ترتاح له في شخصية شريكتك؟' : 'وش ترتاح له في شخصية شريكك؟', note: 'اختياري. حدّد ما يهمك فقط.', node: <PartnerTraitFields p={p} update={update}/> } : undefined}/>}
+                />}
               {!criteriaSteps && chapter.key === "criteria" && consents.assessment && <PartnerCriteriaFields reviewing={draft.returnToReview} feedback={error}
                 confirmedKeys={confirmedProfileProposals.current.filter(item=>item.fieldId.startsWith('partnerCriteria.')).map(item=>item.fieldId.slice('partnerCriteria.'.length))}
                 required={!editing&&includeCompatibility} value={p.partnerCriteria} sensitiveAllowed={consents.sensitiveProfile} gender={p.gender} basics={p.marriageBasics} onChange={partnerCriteria => update({ partnerCriteria })} />}
@@ -1210,7 +1209,6 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 {!editing && <div className="nf-studio-finish"><div><strong>أقسام ملفك</strong><p>اضغط أي قسم لمراجعته أو تعديله.</p></div></div>}
                 <Review p={reviewAnswers} original={editing?originalAnswers:undefined} edit={step => move(step, true)} withCompatibility={includeCompatibility} registration={!editing} changed={editing?changedSections:undefined} portraitChange={portraitChange} portraitSource={portraitSource} portraitPolicy={portraitPolicy} sensitivePublication={consents.sensitiveProfile&&consents.sensitivePublication}/>
                 {includeCompatibility && <ReviewAudience registration={!editing}/>}
-                {!editing && !previouslyApproved && <HeardAboutChips live={!demo}/>}
                 {previouslyApproved && <p className="nf-intake-note"><ShieldCheck size={16} aria-hidden="true" />تعديل الملف العام متاح مرة كل ٣٠ يومًا ويعيده للمراجعة. تبقى المحادثات المقبولة متاحة، ويرى الطرف الآخر النص المعتمد السابق دون الصورة حتى اعتماد التعديل. يتوقف الظهور والطلبات الجديدة مؤقتًا، ويستمر اشتراك Apple إلى أن تغيّره من إعدادات الاشتراك. نشر قصة جديدة في «بيننا» يخضع لمراجعة الملف العام.</p>}
                 {profileReviewPending ? <p className="nf-intake-note">نراجع تعديلات ملفك الآن. تقدر ترسل التصحيحات المطلوبة قبل موعد التعديل القادم.</p> : previouslyApproved && nextPublicProfileEditAt && Date.parse(nextPublicProfileEditAt)>Date.now() && <p className="nf-intake-note">موعد تعديل ملفك العام التالي: {new Date(nextPublicProfileEditAt).toLocaleString('ar-SA',{calendar:'gregory',timeZone:'Asia/Riyadh',dateStyle:'long',timeStyle:'short'})} بتوقيت السعودية. تعديلاتك تنحفظ وتُرسل في موعدك.</p>}
                 <SignupConsentReview family={isFamilyManaged(p)} recorded={Object.values(recordedAccountAgreements(initial?.signupConsents ?? accountAgreements)).every(Boolean)} requiredAssessment={!editing&&includeCompatibility} requiredSensitive={!editing&&includeCompatibility} optionalPublication={entryAuthorized} value={consents} change={chooseConsent} onPrivacy={onPrivacy} preview={preview}/>

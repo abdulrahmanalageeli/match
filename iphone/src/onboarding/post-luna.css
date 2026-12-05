@@ -116,3 +116,26 @@
 .phone-app .nf-intake.nf-intake--new .nf-review-agreements > .nf-consent-choice + .nf-consent-choice { border-block-start: 1px solid #54152a12 !important; }
 .phone-app .nf-intake.nf-intake--new .nf-review-agreements small { color: var(--muted, #7a6870) !important; font-size: .75rem !important; line-height: 1.7 !important; }
 .phone-app .nf-intake.nf-intake--new .nf-consent-required-receipt--review { border: 0 !important; background: transparent !important; box-shadow: none !important; padding-inline: 4px !important; }
+
+/* Partner criteria on one screen: each row a calm segmented control. «لا يهمني» rests as a white
+   pill on a soft track; only «أفضل» and «شرط أساسي» fill with burgundy, so what matters stands out. */
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-all] .nf-criterion { margin: 0; padding: 0 0 12px; border: 0 !important; }
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-all] .nf-criterion > legend { margin-block-end: 6px; font-size: .875rem; font-weight: 600; color: var(--ink); }
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-all] .nf-criterion-modes {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 3px !important;
+  padding: 3px !important; border: 0 !important; border-radius: 13px !important; background: #f3edf0 !important; box-shadow: none !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-all] .nf-criterion-modes > button {
+  min-block-size: 40px !important; margin: 0 !important; padding: 4px 6px !important; border: 0 !important; border-radius: 10px !important;
+  background: transparent !important; box-shadow: none !important; color: #6b5560 !important; font-size: .8125rem !important; font-weight: 500 !important; line-height: 1.35 !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-all] .nf-criterion-modes > button[aria-pressed="true"] {
+  background: #fff !important; color: var(--ink) !important; font-weight: 700 !important; box-shadow: 0 2px 8px -3px #3a122240 !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-all] .nf-criterion-modes > button:not(:first-child)[aria-pressed="true"] {
+  background: var(--accent) !important; color: #fff !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-all] .nf-criteria-section > h3 {
+  margin: 22px 0 10px; color: var(--accent); font-size: .8125rem; font-weight: 700;
+}
+.phone-app .nf-intake.nf-intake--new .nf-criteria-form[data-all] .nf-criteria-section { border: 0 !important; padding: 0 !important; }

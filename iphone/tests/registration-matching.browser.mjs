@@ -108,7 +108,8 @@ async function register(browser, gender) {
   // Visual QA only: every screen of the walk, before leaving it.
   const walk = async () => { if (!process.env.NISFAYN_QA_WALK || await page.locator('.wd-journey').count()) return;
     const name = String(++shot).padStart(3,'0') + '-' + gender + '-' + ((await page.locator('.nf-intake').getAttribute('data-chapter').catch(()=>null)) ?? 'luna');
-    await page.screenshot({ path: resolve(root, '.tmp/registration-walk', name + '.png') }); };
+    await page.screenshot({ path: resolve(root, '.tmp/registration-walk', name + '.png') });
+    if (name.includes('criteria')) { await page.setViewportSize({width:390,height:3200}); await page.waitForTimeout(200); await page.screenshot({ path: resolve(root, '.tmp/registration-walk', name + '-full.png') }); await page.setViewportSize({width:390,height:844}); await page.waitForTimeout(200); } };
   const next = async () => { await walk(); await page.locator('.nf-intake-actions > button[type=submit]').click(); };
   const chapter = async key => {
     await page.locator('main[data-chapter='+key+']').waitFor();
@@ -184,35 +185,28 @@ async function register(browser, gender) {
     for(let i=0;await slides.count();i++) {
       assert(i<20,'details must advance');
       const question=await slides.getAttribute('data-question');
-      if(question==='body') {
+      // A screen may hold a short pair of questions; each one shown is answered.
+      const asked=new Set(((await page.locator('[data-field=marriageBasics]').getAttribute('data-question').catch(()=>null))??question??'').split(' '));
+      const tap=async locator=>{ if(await locator.count()) await locator.first().click(); };
+      if(asked.has('body')) {
         await page.getByRole('spinbutton',{name:/^الطول/}).fill(gender==='man'?'178':'165');
         await page.getByRole('spinbutton',{name:/^الوزن/}).fill(gender==='man'?'75':'60');
-      } else if(question==='skinTone') {
-        await page.locator('.nf-tone-choices button').nth(2).click();
-      } else if(question==='languages') {
-        await page.locator('.nf-language-chips').getByText('العربية',{exact:true}).click();
-      } else if(question==='languageOpenness') {
-        await button('أفضّل أن نتحدث لغة مشتركة').click();
-      } else if(question==='marriageTimeline') {
-        assert(!carry,'accepted marriage timing must not be asked again');
-        await button('خلال ٣–٦ أشهر').click();
-      } else if(question==='meetingPreference') {
-        await button('أفضل لقاءً بحضور الأهل قبل الخطوة الرسمية').click();
-      } else if(question==='polygynyPreference') {
-        await button(/لا (أرغب|أقبل|أفضل|أفكر).*التعدد/).click();
-      } else if(question==='childrenCount') {
-        await button('دون أبناء').click();
-      } else if(question==='smoking') {
-        await button('لا أستخدم أيًا منها').click();
-      } else if(question==='hobbies') {
-        await page.locator('.nf-hobby-chips').getByRole('button',{name:'القراءة',exact:true}).click();
-      } else if(question==='dress') {
+      }
+      if(asked.has('skinTone')) await page.locator('.nf-tone-choices button').nth(2).click();
+      if(asked.has('languages')) await tap(page.locator('.nf-language-chips').getByText('العربية',{exact:true}));
+      if(asked.has('languageOpenness')) await tap(button('أفضّل أن نتحدث لغة مشتركة'));
+      if(asked.has('marriageTimeline')) { assert(!carry,'accepted marriage timing must not be asked again'); await button('خلال ٣–٦ أشهر').click(); }
+      if(asked.has('meetingPreference')) await button('أفضل لقاءً بحضور الأهل قبل الخطوة الرسمية').click();
+      if(asked.has('polygynyPreference')) await tap(button(/لا (أرغب|أقبل|أفضل|أفكر).*التعدد/));
+      if(asked.has('childrenCount')) await tap(button('دون أبناء'));
+      if(asked.has('smoking')) await tap(button('لا أستخدم أيًا منها'));
+      if(asked.has('hobbies')) await page.locator('.nf-hobby-chips').getByRole('button',{name:'القراءة',exact:true}).click();
+      if(asked.has('dress')) {
         // Required for women since 678bdf9: the current style and the stance on changing it.
         await button('حجاب').click();
         await button('أرغب في الاستمرار باختياري الحالي').click();
-      } else if(question==='tribal') {
-        await button('غير قبلي').click();
       }
+      if(asked.has('tribal')) await tap(button('غير قبلي'));
       await next();
     }
     await chapter('criteria');

@@ -1,3 +1,4 @@
+import { HeardAboutChips } from './growth/HeardAboutChips';
 import { ChapterArt } from './onboarding/ChapterArt';
 import { confirmSignupSms } from './auth/SignupSms';
 import type { SignupVerification } from './auth/registrationDevice';
@@ -366,6 +367,8 @@ export function Pending({
           <span className="timeline-dot hollow" /> اختيار العضوية عند توفرها وتأكيد الشراء
         </span>
       </div>
+      {/* Asked once the application is in, not in the middle of the final review. */}
+      <HeardAboutChips live={import.meta.env.MODE !== 'demo'}/>
       <details className="nf-waiting-guidance">
         <summary>ماذا يحدث بعد المراجعة؟ <ChevronDown size={16} aria-hidden="true"/></summary>
         <p>بعد القبول، يمكنك الاستكشاف مجانًا. يبدأ الاشتراك المدفوع إذا اخترت باقة وأكّدت الشراء.</p>

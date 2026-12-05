@@ -510,7 +510,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       void syncNativePushOwner(t).catch(()=>{});
       if (liveDraftOwner.current && !draftCleared) {
         void (cloudSelected ? releaseIntake(liveDraftOwner.current) : discardLocalIntake(liveDraftOwner.current)).catch(() => {
-          setNotice("تعذّر مسح المسودة من هذا الجهاز. افتح قفل الجهاز وحاول مجددًا.");
+          setNotice("تعذّر مسح الإجابات المحفوظة على هذا الجهاز. افتح قفل الجهاز وحاول مجددًا.");
         });
       }
       liveDraftOwner.current = null;
@@ -1057,7 +1057,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       const destination = navigationVersion.current;
       void cleanup?.then(cleared => {
         if (!cleared && navigationVersion.current === destination && liveDraftOwner.current === owner)
-          setError("حُفظ ملفك، لكن تعذّر مسح المسودة من هذا الجهاز.");
+          setError("حُفظ ملفك، لكن تعذّر مسح الإجابات المحفوظة على هذا الجهاز.");
       });
     });
   }

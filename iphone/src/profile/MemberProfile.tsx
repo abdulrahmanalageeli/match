@@ -174,6 +174,8 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
     {access === 'error' && <button className="btn-secondary" onClick={()=>{setVisible(null);setAttempt(value=>value+1);}}>إعادة المحاولة</button>}
   </article>;
   const b=person.marriageBasics;
+  // The member's own hobbies first, then any picks from the short interests list, without repeats.
+  const heroInterests=[...new Set([...(b?.hobbies??[]),...person.interests.map(item=>interests.find(interest=>interest.id===item)?.label??item)])];
   const privateDemo = person.isDemo && (source?.simulation || source?.demoInteractions || source?.familyTestMode);
   const acceptedConnection = connectionId ?? (person.connectionStatus==='accepted' ? person.connectionId : undefined);
   const ask = acceptedConnection && !preview ? onAsk : undefined;
@@ -283,8 +285,8 @@ export function MemberProfile({person,source,back,backText,primary,children,iden
           </div>
           <div className="mp-story-body">
             {person.bio ? <p dir="auto" data-wd-selectable="">{person.bio}</p> : preview && onEdit ? <p className="mp-empty mp-empty-own">النبذة أول ما يقرأه من يفتح ملفك. <button type="button" className="mp-empty-action" onClick={onEdit}>أضف نبذة</button></p> : <p className="mp-empty">ما فيه نبذة في هذا الملف إلى الآن.</p>}
-            {person.interests.length > 0 && <ul className="mp-hero-interests" aria-label="الاهتمامات">
-              {person.interests.map(item=><li key={item}>{interests.find(interest=>interest.id===item)?.label??item}</li>)}
+            {heroInterests.length > 0 && <ul className="mp-hero-interests" aria-label="الهوايات والاهتمامات">
+              {heroInterests.map(item=><li key={item} dir="auto">{item}</li>)}
             </ul>}
           </div>
         </section>

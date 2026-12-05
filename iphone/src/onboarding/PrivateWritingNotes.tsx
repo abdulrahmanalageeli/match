@@ -26,13 +26,13 @@ export function PrivateWritingNotes({ quotes, onAdd, value, limit }: {
   if (!quotes?.length) return null;
   return <details className="nf-story-more wd-private-writing-notes">
     <summary>كلامي مع لونا</summary>
-    <p>هذه العبارات خاصة بك. اختر فقط ما تحب إضافته إلى مسودة ملفك.</p>
+    <p>هذه العبارات خاصة بك. اختر ما تحب إضافته إلى ملفك.</p>
     {quotes.map(quote => {
       const included = value.includes(quote);
       const next = [value.trimEnd(), quote].filter(Boolean).join('\n');
       return <button className="wd-slide-rephrase" key={quote} type="button"
         disabled={included || next.length > limit}
-        aria-label={`أضف إلى المسودة: ${quote}`} onClick={() => onAdd(next)}>
+        aria-label={`أضف إلى ملفك: ${quote}`} onClick={() => onAdd(next)}>
         {included ? '✓' : '+'} «{quote}»
       </button>;
     })}

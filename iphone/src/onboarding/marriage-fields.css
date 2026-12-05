@@ -364,3 +364,18 @@
 /* Registration owns horizontal swipes (back / continue): the browser's own swipe-through-history stays off there. */
 html:has(.nf-intake.nf-intake--new:not([data-editing])) { overscroll-behavior-x: none; }
 .nf-intake.nf-intake--new:not([data-editing]) .nf-intake-form { touch-action: pan-y pinch-zoom; }
+
+/* Hobbies: a line for the member's own words, then quick picks as wrapped pills. */
+.nf-hobbies { display: grid; gap: 12px; padding: 0; margin: 0; border: 0; min-inline-size: 0; }
+.nf-hobby-add { display: flex; gap: 8px; align-items: stretch; }
+.nf-hobby-add input { flex: 1; min-inline-size: 0; min-block-size: 46px; padding: 0 16px; border: 1px solid #54152a29; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 1rem; }
+.nf-hobby-add input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.nf-hobby-add button { min-block-size: 46px; padding-inline: 20px; border: 0; border-radius: 999px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; white-space: nowrap; }
+.nf-hobby-add button:disabled { background: #54152a1f; color: #54152a80; }
+.nf-hobby-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nf-hobby-chips button { display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; padding: 0 14px; border: 1px solid #54152a24; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: .9375rem; }
+.nf-hobby-chips button[aria-pressed="true"] { border-color: transparent; background: var(--blush); color: var(--accent); font-weight: 600; }
+.nf-hobby-chips button:disabled { opacity: .45; }
+.nf-hobby-chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nf-hobby-count { margin: 0; color: var(--muted, #6b5b60); font-size: .8125rem; min-block-size: 1.2em; }
+@media (prefers-reduced-motion: no-preference) { .nf-hobby-chips button { transition: background-color .16s ease, color .16s ease, border-color .16s ease; } }

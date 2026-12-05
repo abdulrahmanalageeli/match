@@ -20,7 +20,7 @@ export function publicProfile(profile: Profile, id: string, demoPhoto?: string):
     marriageBasics: b ? {
       spokenLanguages: b.spokenLanguages, preferredLanguage: b.preferredLanguage, languageOpenness: b.languageOpenness,
       ...(profile.gender === 'woman' && b.mahrRange ? { mahrRange: b.mahrRange } : {}),
-      heightCm: b.heightCm, weightKg: b.weightKg, nationality: b.nationality, originCity: b.originCity,
+      heightCm: b.heightCm, weightKg: b.weightKg, nationality: b.nationality, originCity: b.originCity, hobbies: b.hobbies,
       maritalStatus: b.maritalStatus, childrenCount: b.childrenCount, smoking: b.smoking,
       tribalBackground: b.tribalBackground, tribeName: b.tribalBackground === 'tribal' ? b.tribeName : undefined,
       skinTone: b.skinTone, dressStyle: b.dressStyle, dressFlexibility: b.dressFlexibility,

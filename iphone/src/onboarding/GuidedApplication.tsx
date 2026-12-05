@@ -258,6 +258,7 @@ function Review({ p, original, edit, withCompatibility, registration = false, ch
         {p.marriageBasics?.preferredLanguage && <p>لغة التواصل المفضلة: {p.marriageBasics.preferredLanguage}</p>}
         {p.marriageBasics?.nationality && <p>الجنسية: {p.marriageBasics.nationality}</p>}
         {p.marriageBasics?.originCity && <p>مدينة الأصل: {p.marriageBasics.originCity}</p>}
+        {p.marriageBasics?.hobbies?.length ? <p>هواياتي: {p.marriageBasics.hobbies.join(' · ')}</p> : null}
         {marriagePlanKeys.map(key=>{const label=marriagePlanLabel(key,p.marriageBasics?.[key]);return label?<p key={key}>{marriagePlanQuestions[key].label}: {label}</p>:null;})}
         {p.marriageBasics?.tribalBackground && p.marriageBasics.tribalBackground !== 'prefer_not_to_say' && <p>الخلفية القبلية: {tribalLabels[p.marriageBasics.tribalBackground]}{p.marriageBasics.tribeName ? " — " + p.marriageBasics.tribeName : ""}</p>}
         {p.marriageBasics?.maritalStatus && <p>الحالة الاجتماعية: {maritalLabels[p.marriageBasics.maritalStatus]}</p>}
@@ -579,13 +580,12 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
         if (!active) return null;
         if (!local) throw cause;
         retryRecovery.current = true;
-        if (recoveryChoice === 'account') { setChooseRecovery(true); return null; }
         setChooseRecovery(false);
         return local;
       }
       if (!active) return null;
       retryRecovery.current = false;
-      if (local && remote && !recoveryChoice) { setChooseRecovery(true); return null; }
+      // Unsynced edits on this device are always the newest: continue with them and sync, without asking.
       setChooseRecovery(false);
       if (local && recoveryChoice === 'account') {
         await pendingIntake.acknowledge(local, checkpointLease.current);
@@ -660,6 +660,14 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     const timer=window.setTimeout(()=>void saveProgressNow(),600);
     return()=>window.clearTimeout(timer);
   },[draft,consents,deviceDraft,hasCheckpoint,chooseRecovery,checkingDevice,busy]);
+  // Answers saved on this device go to the account on their own as soon as the connection is back.
+  useEffect(()=>{
+    if(saveProgress!=='local')return;
+    const retry=()=>reconnect();
+    window.addEventListener('online',retry);
+    const timer=window.setTimeout(retry,15000);
+    return()=>{window.removeEventListener('online',retry);window.clearTimeout(timer);};
+  },[saveProgress]);
   function reconnect() {
     if (retryRecovery.current) {
       // Reconcile with the account copy before replaying offline edits.
@@ -993,18 +1001,17 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
   const submitLabel = usesSteps ? "متابعة" : chapter.key === "review" ? (busy ? "جارٍ الحفظ…" : editing ? (matchingChanged ? "اعتماد تعديلات التوافق" : "حفظ التعديلات") : preview || demo ? "إكمال الملف" : initial ? "إرسال التعديلات" : "إرسال طلب العضوية") :
     draft.returnToReview ? "العودة للمراجعة" : editing ? "تم" : choosingAssessment ? (interviewAuth ? 'ابدأ الحوار مع لونا' : 'إكمال جلسة التوافق') : steps[idx + 1]?.key === "review" ? "شاهد ملفك" : assessmentStep ? `متابعة إلى ${steps[idx + 1]?.label}` : "متابعة";
   const draftNotices = <>
-    {chooseRecovery && <section className="nf-intake-note" role="group" aria-label="اختيار المسودة"><strong>وجدنا تعديلات محفوظة على هذا الجهاز ونسخة في حسابك.</strong><p>بأي نسخة تود المتابعة؟</p><button type="button" className="f-secondary" onClick={()=>setRecoveryChoice('device')}>متابعة تعديلات هذا الجهاز</button><button type="button" className="f-link" onClick={()=>setRecoveryChoice('account')}>متابعة نسخة الحساب</button></section>}
-    {storageState === "restored" && <p role="status" className="nf-intake-note">استعدنا مسودتك الخاصة. راجع موافقات النشر والإقرار قبل الإرسال.</p>}
-    {storageState === "loadError" && <div className="nf-intake-error" role="alert">تعذّرت قراءة مسودتك. <button type="button" className="nf-intake-policy" onClick={() => { touched.current=false;setStorageState(null); setRestoreAttempt(n => n + 1); }}>حاول مجددًا</button></div>}
-    {storageState === "saveError" && <p className="nf-intake-error" role="alert">تعذّر حفظ المسودة. تأكد من اتصالك، ثم اضغط «رجوع» مرة ثانية.</p>}
+    {storageState === "loadError" && <div className="nf-intake-error" role="alert">تعذّرت قراءة إجاباتك المحفوظة. <button type="button" className="nf-intake-policy" onClick={() => { touched.current=false;setStorageState(null); setRestoreAttempt(n => n + 1); }}>حاول مجددًا</button></div>}
+    {storageState === "saveError" && <p className="nf-intake-error" role="alert">تعذّر حفظ إجاباتك. تأكد من اتصالك، ثم اضغط «رجوع» مرة ثانية.</p>}
   </>;
   const validationNotice = error && !(chapter.key === "criteria" && error.criterion) &&
     <p role="alert" id="nf-intake-error" className="nf-intake-error">{error.text}</p>;
   const draftDetails = <div className="nf-intake-action-meta">
-    {deviceDraft && (checkingDevice || saveProgress !== 'idle') && <p className="nf-intake-save-status" role="status" data-state={saveProgress}>
-      {checkingDevice ? 'جارٍ استعادة المسودة…' : saveProgress === 'local' ? <>محفوظ على هذا الجهاز. <button type="button" className="nf-intake-policy" onClick={reconnect}>مزامنة مع الحساب</button></> : saveProgress === 'error' ? <>تعذّر حفظ التعديلات. <button type="button" className="nf-intake-policy" onClick={() => void saveProgressNow()}>إعادة المحاولة</button></> : saveProgress === 'saved' ? <><Check size={13} aria-hidden="true"/> تم الحفظ</> : 'جارٍ الحفظ…'}
+    {/* Saving is automatic and silent; only a failure is shown. Screen readers still hear «تم الحفظ». */}
+    {deviceDraft && !checkingDevice && saveProgress === 'error' && <p className="nf-intake-save-status" role="status" data-state={saveProgress}>
+      تعذّر حفظ إجاباتك. <button type="button" className="nf-intake-policy" onClick={() => void saveProgressNow()}>إعادة المحاولة</button>
     </p>}
-    {draftRef && (!editing || chapter.key==='review') && !(chapter.key==='identity' && !editing && usesBasicSlides && identityStep && identityStep.index !== 1) && <details className="nf-intake-draft-help"><summary><LockKeyhole size={14} aria-hidden="true"/><span>كيف تُحفظ إجاباتي؟</span><ChevronLeft size={14} aria-hidden="true"/></summary><p>{accountDraft ? "مسودتك خاصة بحسابك لمدة ٣٠ يومًا من آخر حفظ. تقدر تكملها من جهاز آخر." : deviceDraft ? "تبقى مسودتك على هذا الجهاز لمدة ٣٠ يومًا." : "تقدر ترجع وتكمّل إجاباتك ما دام التطبيق مفتوح."} أكمل رفع الصورة أو تعديلها قبل المغادرة.</p></details>}
+    {deviceDraft && !checkingDevice && saveProgress !== 'error' && saveProgress !== 'idle' && <p className="nf-intake-save-status mi-sr-only" role="status" data-state={saveProgress}>{saveProgress === 'saved' ? 'تم الحفظ' : ''}</p>}
   </div>;
   const photoWarning = confirmPhotoDraftLoss && <section ref={photoDraftWarning} tabIndex={-1} role="alertdialog" aria-modal="false" aria-labelledby="photo-draft-warning" className="nf-intake-photo-warning"><h2 id="photo-draft-warning">حفظ الإجابات دون تعديل الصورة؟</h2><p>تعديل الصورة ما انحفظ. تقدر ترجع وتكمّله، أو تحفظ إجاباتك وتعدّل الصورة بعدين. صورتك المحفوظة تبقى مثل ما هي.</p><button type="button" className="f-secondary" onClick={()=>setConfirmPhotoDraftLoss(false)}>العودة إلى الملف</button><button type="button" className="f-primary" disabled={leaving} onClick={()=>{setConfirmPhotoDraftLoss(false);void leaveForLater(true);}}>حفظ الإجابات والمتابعة لاحقًا</button></section>;
   const identityNavigation = !editing && usesBasicSlides && chapter.key === 'identity';
@@ -1191,7 +1198,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 {includeCompatibility && <ReviewAudience registration={!editing}/>}
                 {!editing && !previouslyApproved && <HeardAboutChips live={!demo}/>}
                 {previouslyApproved && <p className="nf-intake-note"><ShieldCheck size={16} aria-hidden="true" />تعديل الملف العام متاح مرة كل ٣٠ يومًا ويعيده للمراجعة. تبقى المحادثات المقبولة متاحة، ويرى الطرف الآخر النص المعتمد السابق دون الصورة حتى اعتماد التعديل. يتوقف الظهور والطلبات الجديدة مؤقتًا، ويستمر اشتراك Apple إلى أن تغيّره من إعدادات الاشتراك. نشر قصة جديدة في «بيننا» يخضع لمراجعة الملف العام.</p>}
-                {profileReviewPending ? <p className="nf-intake-note">نراجع تعديلات ملفك الآن. تقدر ترسل التصحيحات المطلوبة قبل موعد التعديل القادم.</p> : previouslyApproved && nextPublicProfileEditAt && Date.parse(nextPublicProfileEditAt)>Date.now() && <p className="nf-intake-note">موعد تعديل ملفك العام التالي: {new Date(nextPublicProfileEditAt).toLocaleString('ar-SA',{calendar:'gregory',timeZone:'Asia/Riyadh',dateStyle:'long',timeStyle:'short'})} بتوقيت السعودية. تقدر تحتفظ بتعديلاتك كمسودة إلى موعدك.</p>}
+                {profileReviewPending ? <p className="nf-intake-note">نراجع تعديلات ملفك الآن. تقدر ترسل التصحيحات المطلوبة قبل موعد التعديل القادم.</p> : previouslyApproved && nextPublicProfileEditAt && Date.parse(nextPublicProfileEditAt)>Date.now() && <p className="nf-intake-note">موعد تعديل ملفك العام التالي: {new Date(nextPublicProfileEditAt).toLocaleString('ar-SA',{calendar:'gregory',timeZone:'Asia/Riyadh',dateStyle:'long',timeStyle:'short'})} بتوقيت السعودية. تعديلاتك تنحفظ وتُرسل في موعدك.</p>}
                 <SignupConsentReview family={isFamilyManaged(p)} recorded={Object.values(recordedAccountAgreements(initial?.signupConsents ?? accountAgreements)).every(Boolean)} requiredAssessment={!editing&&includeCompatibility} requiredSensitive={!editing&&includeCompatibility} optionalPublication={entryAuthorized} value={consents} change={chooseConsent} onPrivacy={onPrivacy} preview={preview}/>
                 {requiresIntegrity && <label className="nf-consent-choice">
                   <input {...field('applicationIntegrity')} type="checkbox" required checked={integrityAccepted} onChange={event => {

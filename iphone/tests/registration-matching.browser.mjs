@@ -198,6 +198,8 @@ async function register(browser, gender) {
         await button('دون أبناء').click();
       } else if(question==='smoking') {
         await button('لا أستخدم أيًا منها').click();
+      } else if(question==='hobbies') {
+        await page.locator('.nf-hobby-chips').getByRole('button',{name:'القراءة',exact:true}).click();
       } else if(question==='dress') {
         // Required for women since 678bdf9: the current style and the stance on changing it.
         await button('حجاب').click();

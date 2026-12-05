@@ -43,6 +43,7 @@ const detailSteps: DetailStep[] = [
   {id:51, key:'polygynyPreference', fields:['polygynyPreference']},
   {id:60, key:'childrenCount', fields:['childrenCount']},
   {id:61, key:'smoking', fields:['smoking']},
+  {id:62, key:'hobbies', fields:['hobbies']},
   {id:70, key:'religiousAffiliation', fields:[]},
   {id:71, key:'prayerPractice', fields:[]},
   {id:80, key:'plans', fields:[]},
@@ -57,7 +58,7 @@ function detailTitle(key: DetailQuestion, gender?: string) {
     marriageTimeline: woman ? 'متى تتمنين يتم الزواج نفسه؟' : 'متى تتمنى يتم الزواج نفسه؟',
     meetingPreference: woman ? 'كيف تفضّلين ترتيب اللقاء؟' : 'كيف تفضّل ترتيب اللقاء؟',
     maritalStatus: 'حالتك الاجتماعية', polygynyPreference: woman ? 'وش موقفك من التعدد؟' : 'وش موقفك من التعدد مستقبلًا؟',
-    childrenCount: 'كم عدد أبنائك؟', smoking: woman ? 'هل تدخّنين؟' : 'هل تدخّن؟',
+    childrenCount: 'كم عدد أبنائك؟', smoking: woman ? 'هل تدخّنين؟' : 'هل تدخّن؟', hobbies: woman ? 'وش هواياتك؟' : 'وش هواياتك؟',
     religiousAffiliation: 'مذهبك', prayerPractice: 'الصلاة في حياتك', plans: woman ? 'كيف تتخيّلين حياتكم الزوجية؟' : 'كيف تتخيّل حياتكم الزوجية؟',
   } satisfies Record<DetailQuestion, string>)[key];
 }
@@ -74,6 +75,7 @@ function detailSubtitle(key: DetailQuestion, gender?: string) {
     polygynyPreference: woman ? 'الزواج برجل متزوج، أو التعدد لاحقًا. نسأل حتى ما نعرّفك على من يختلف معك فيه. يظهر في ملفك، إلا إذا اخترتِ «أفضل مناقشته لاحقًا».'
       : 'نسأل حتى ما نعرّفك على من يختلف معك فيه. يظهر في ملفك، إلا إذا اخترت «أفضل مناقشته لاحقًا».',
     childrenCount: `${choose} «دون أبناء» إن لم يكن لديك أبناء.`, smoking: woman ? 'اختاري ما تستخدمينه غالبًا.' : 'اختر ما تستخدمه غالبًا.',
+    hobbies: woman ? 'اختاري أو اكتبي بكلماتك، من هواية إلى ثمان. تظهر في ملفك.' : 'اختر أو اكتب بكلماتك، من هواية إلى ثمان. تظهر في ملفك.',
     religiousAffiliation: 'اختياري. يظهر في ملفك بموافقتك.', prayerPractice: 'اختياري. يظهر في ملفك بموافقتك.',
     plans: woman ? 'اختياري. اختاري اللي تحبين يظهر في ملفك، وإجابات التوافق تبقى خاصة.' : 'اختياري. اختر اللي تحب يظهر في ملفك، وإجابات التوافق تبقى خاصة.',
   } as Partial<Record<DetailQuestion, string>>)[key];
@@ -211,6 +213,7 @@ function detailStepError(id: number, p: Answers, required: boolean, sensitive: b
     case 51: return required&&!b.polygynyPreference?'حدّد موقفك من التعدد.':null;
     case 60: return required&&b.childrenCount===undefined?'اختر عدد أبنائك، أو اختر «دون أبناء».':null;
     case 61: return required&&!b.smoking?'حدّد ما يصف عاداتك.':null;
+    case 62: return required&&!b.hobbies?.length?(p.gender==='woman'?'أضيفي هواية واحدة على الأقل.':'أضف هواية واحدة على الأقل.'):null;
     default: return null;
   }
 }

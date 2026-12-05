@@ -44,6 +44,9 @@ export function validProfileProposalValues(value: unknown): value is ProfileCont
   if (field.kind === 'text') return values.length === 1 && bounded(values[0], field.maxLength ?? 600) && !/https?:\/\/|www\./i.test(values[0]);
   if (field.kind === 'number') return values.length === 1 && validNumber(values[0], field);
   if (field.kind === 'range') return values.length === 2 && values.some(Boolean) && values.every(v => v === '' || validNumber(v, field)) && (!values[0] || !values[1] || Number(values[0]) <= Number(values[1]));
+  // A free list (hobbies): the member's own short words, no fixed options.
+  if (field.kind === 'set' && !field.options) return values.length >= 1 && values.length <= (field.maxItems ?? 8)
+    && values.every(item => bounded(item, field.maxLength ?? 30) && item.trim() === item && item.length >= 2 && !/https?:\/\/|www\.|@|[0-9٠-٩]{5,}/i.test(item));
   const allowed = new Set(field.options?.map(option => option.value));
   if (!values.length || !values.every(item => allowed.has(item))) return false;
   if (field.kind === 'enum' || field.criterionShape === 'target') return values.length === 1;
@@ -102,6 +105,10 @@ export function applyProfileProposals<T extends ProfileCaptureAnswers>(current: 
     } else if (field.kind === 'number') {
       const preserveString = field.path.length === 1 && typeof current[field.path[0] as keyof T] !== 'number';
       value = preserveString ? proposal.values[0] : Number(proposal.values[0]);
+    } else if (field.fieldId === 'marriageBasics.hobbies') {
+      // Hobbies Luna heard join the ones already chosen, without repeats, up to eight.
+      const before = (patch.marriageBasics as Profile['marriageBasics'])?.hobbies ?? current.marriageBasics?.hobbies ?? [];
+      value = [...before, ...proposal.values.filter(item => !before.some(old => old.toLowerCase() === item.toLowerCase()))].slice(0, field.maxItems ?? 8);
     } else value = field.kind === 'set' ? [...proposal.values] : proposal.values[0].trim();
     if (field.path.length === 1) patch[field.path[0]] = value;
     else {

@@ -2196,6 +2196,17 @@
     "maxItems": 16
   },
   {
+    "fieldId": "marriageBasics.hobbies",
+    "path": [
+      "marriageBasics",
+      "hobbies"
+    ],
+    "label": "هواياتي",
+    "kind": "set",
+    "maxItems": 8,
+    "maxLength": 30
+  },
+  {
     "fieldId": "marriageBasics.tribalBackground",
     "path": [
       "marriageBasics",

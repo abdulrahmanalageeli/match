@@ -3,7 +3,7 @@ import { familyContext } from './familyContext';
 import { feedback } from '../feedback/haptics';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode, type FocusEvent } from "react";
 import { BookOpen, Check, ChevronLeft, ChevronRight, Clock3, Heart, Home, LockKeyhole, UserRound, Users, type LucideIcon } from "../BrandIcons";
-import { languageOptions, languageOpennessLabels, validPartnerCriteria, polygynyLabels, religiousAffiliationLabels, prayerPracticeLabels, marriageTimelineLabels, meetingPreferenceLabels, type MarriageBasics, type PartnerCriteria, type RangeCriterion } from "../compatibility/marriage";
+import { hobbySuggestions, cleanHobby, maxHobbies, maxHobbyLength, languageOptions, languageOpennessLabels, validPartnerCriteria, polygynyLabels, religiousAffiliationLabels, prayerPracticeLabels, marriageTimelineLabels, meetingPreferenceLabels, type MarriageBasics, type PartnerCriteria, type RangeCriterion } from "../compatibility/marriage";
 import { personalityQuestionsFor, personalityVersion } from "../compatibility/personality";
 import { normalizeNationality } from "../compatibility/model";
 import { arabicNumber, latinDigits } from "./draft";
@@ -118,7 +118,7 @@ function LanguageFields({ value, fields, ask = () => true, inline = false, requi
 }
 
 /** One question of the personal details, shown on its own screen during registration. */
-export type DetailQuestion = 'body'|'skinTone'|'dress'|'languages'|'languageOpenness'|'nationality'|'tribal'|'marriageTimeline'|'meetingPreference'|'maritalStatus'|'polygynyPreference'|'childrenCount'|'smoking'|'religiousAffiliation'|'prayerPractice'|'plans';
+export type DetailQuestion = 'body'|'skinTone'|'dress'|'languages'|'languageOpenness'|'nationality'|'tribal'|'marriageTimeline'|'meetingPreference'|'maritalStatus'|'polygynyPreference'|'childrenCount'|'smoking'|'hobbies'|'religiousAffiliation'|'prayerPractice'|'plans';
 
 export function MarriageBasicsFields({ lunaAnswers, value = {}, gender, onChange, sensitiveAllowed = true, required = false, activeSection, skinRequired = false, eligibilityOnly = false, fields, question }: { lunaAnswers?: Readonly<Record<string, string>>; question?: DetailQuestion; fields?: (keyof MarriageBasics)[]; eligibilityOnly?: boolean; activeSection?: string; skinRequired?: boolean; required?: boolean; value?: MarriageBasics; gender?: string; onChange: (value: MarriageBasics) => void; sensitiveAllowed?: boolean }) {
   const [reveal, setReveal] = useState<string | null>(null);
@@ -206,6 +206,7 @@ export function MarriageBasicsFields({ lunaAnswers, value = {}, gender, onChange
       {question === 'childrenCount' && show('childrenCount') && <ChildrenCountChoices value={value.childrenCount} required={required} onChange={childrenCount => change({ childrenCount })}/>}
       {!question && show('childrenCount') && <ChoiceSelect label="عدد الأبناء" value={value.childrenCount === undefined ? '' : String(value.childrenCount)} options={childrenOptions} onChange={children => change({ childrenCount: optionalNumber(children) })} placeholder="اختر العدد" required={required} allowClear={!required} />}
       {ask('smoking') && show('smoking') && <Choices title="التدخين · ما الذي تستخدمه غالبًا؟" required={required} value={value.smoking} labels={{never:smokingLabels.never,cigarettes:smokingLabels.cigarettes,vape:smokingLabels.vape,shisha:smokingLabels.shisha,...(value.smoking==='yes'||value.smoking==='sometimes'?{[value.smoking]:smokingLabels[value.smoking]}:{})}} onChange={smoking => change({ smoking })} />}
+      {ask('hobbies') && show('hobbies') && <HobbiesField value={value.hobbies} required={required} onChange={hobbies => change({ hobbies })}/>}
     </Group>
     {sensitiveAllowed ? <Group activeSection={activeSection} title="الدين في حياتي" note="معلومات حساسة، تختار مشاركتها أو تركها" icon={BookOpen} open={reveal === "الدين في حياتي"} summary={[value.religiousAffiliation && value.religiousAffiliation !== 'prefer_not_to_say' && religiousAffiliationLabels[value.religiousAffiliation], value.prayerPractice && value.prayerPractice !== 'prefer_not_to_say' && 'موقفك من الصلاة محدد'].filter(Boolean).join(' · ')}>
       {ask('religiousAffiliation') && <p className="nf-sensitive-note"><LockKeyhole size={16} aria-hidden="true"/><span>الإجابة اختيارية. تظهر في ملفك بموافقتك على المشاركة.</span></p>}
@@ -357,4 +358,32 @@ export function PersonalityFields({ initialField, version = personalityVersion, 
     {count === personalityQuestions.length && <p className="nf-personality-complete" role="status"><Check size={18} aria-hidden="true"/>ملفك أصبح أغنى. يمكنك المتابعة للخطوة التالية.</p>}
     {registration ? <details className="nf-question-about"><summary><LockKeyhole size={15} aria-hidden="true"/><span>إجاباتك خاصة · كيف نستخدمها؟</span><ChevronLeft size={15} aria-hidden="true"/></summary><div>{privacy}{explanation}</div></details> : explanation}
   </section>;
+}
+
+/** Hobbies in the member's own words: quick picks plus anything they write, up to eight. */
+export function HobbiesField({ value, required = false, onChange }: { value?: string[]; required?: boolean; onChange: (value: string[] | undefined) => void }) {
+  const [draft, setDraft] = useState('');
+  const chosen = value ?? [];
+  const has = (hobby: string) => chosen.some(item => item.toLowerCase() === hobby.toLowerCase());
+  const full = chosen.length >= maxHobbies;
+  const set = (next: string[]) => onChange(next.length ? next : undefined);
+  const toggle = (hobby: string) => has(hobby) ? set(chosen.filter(item => item.toLowerCase() !== hobby.toLowerCase())) : !full && set([...chosen, hobby]);
+  const typed = cleanHobby(draft);
+  const addable = typed.length >= 2 && !has(typed) && !full && !/https?:\/\/|www\.|@|[0-9٠-٩]{5,}/i.test(typed);
+  function add() { if (!addable) return; set([...chosen, typed]); setDraft(''); }
+  const own = chosen.filter(item => !hobbySuggestions.includes(item));
+  return <fieldset className="nf-hobbies">
+    <legend className="mi-sr-only">هواياتي</legend>
+    <div className="nf-hobby-add">
+      <input aria-label="أضف هواية بكلماتك" placeholder="اكتب هواية بكلماتك" value={draft} maxLength={maxHobbyLength} enterKeyHint="done" disabled={full}
+        onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); add(); } }}/>
+      <button type="button" onClick={add} disabled={!addable}>إضافة</button>
+    </div>
+    <div className="nf-hobby-chips" role="group" aria-label="هوايات شائعة">
+      {[...own, ...hobbySuggestions].map(hobby => <button key={hobby} type="button" aria-pressed={has(hobby)} disabled={!has(hobby) && full} onClick={() => toggle(hobby)}>
+        {has(hobby) && <Check size={14} aria-hidden="true"/>}<span dir="auto">{hobby}</span>
+      </button>)}
+    </div>
+    <p className="nf-hobby-count" aria-live="polite">{chosen.length ? `${arabicNumber(chosen.length)} من ${arabicNumber(maxHobbies)}` : required ? 'اختر هواية واحدة على الأقل' : ''}</p>
+  </fieldset>;
 }

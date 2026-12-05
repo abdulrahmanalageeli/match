@@ -184,7 +184,7 @@ test('registration requires every detail a partner preference compares', async (
     const complete = gender => ({ gender, education: 'بكالوريوس', marriageIntent: 'جاد', lookingFor: 'شريك', lifeTogether: 'حياة', valuesStatement: 'قيم',
       signupConsents: { assessment: true, sensitiveProfile: true },
       marriageBasics: { heightCm: 170, weightKg: 70, preferredLanguage: 'العربية', languageOpenness: 'flexible', nationality: 'سعودي', maritalStatus: 'never_married',
-        polygynyPreference: 'not_open', childrenCount: 0, smoking: 'never', marriageTimeline: 'when_ready', meetingPreference: 'discuss_together', spokenLanguages: ['العربية'],
+        polygynyPreference: 'not_open', childrenCount: 0, smoking: 'never', marriageTimeline: 'when_ready', meetingPreference: 'discuss_together', spokenLanguages: ['العربية'], hobbies: ['القراءة'], hobbies: ['القراءة'],
         tribalBackground: 'non_tribal', skinTone: 'tone_4', ...(gender === 'woman' ? { dressStyle: 'hijab', dressFlexibility: 'keep' } : {}) },
       partnerCriteria: Object.fromEntries(['sharedLanguage', 'height', 'weight', 'nationality', 'education', 'profession', 'maritalStatus', 'children', 'smoking', 'tribalBackground', 'skinTone',
         ...(gender === 'man' ? ['dressStyle', 'dressFlexibility'] : [])].map(k => [k, { mode: 'any' }])),

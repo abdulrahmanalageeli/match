@@ -13,6 +13,8 @@ export type CriteriaMode = "any" | "prefer" | "require";
 export type MarriageBasics = MarriagePlans & {
   mahrRange?: keyof typeof mahrRanges;
   originCity?: string;
+  /** The member's own hobbies, in their words: one to eight short entries, shown on the profile. */
+  hobbies?: string[];
   heightCm?: number;
   weightKg?: number;
   tribalBackground?: "tribal" | "non_tribal" | "prefer_not_to_say";
@@ -72,11 +74,24 @@ const object = (value: unknown): value is Record<string, unknown> => !!value && 
 const integer = (value: unknown, min: number, max: number) => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 const oneOf = (value: unknown, values: string[]) => typeof value === "string" && values.includes(value);
 
+export const maxHobbies = 8, maxHobbyLength = 30;
+/** Quick picks for the hobbies question; the member can write any other. */
+export const hobbySuggestions = ['القراءة','الرياضة','المشي','السفر','الطبخ','القهوة','الأفلام والمسلسلات','الشطرنج','الألعاب الإلكترونية','التصوير','الرسم','الكتابة','البر والكشتات','السباحة','كرة القدم','الخيل','التطوع','تعلّم اللغات'];
+/** One hobby as the member wrote it: trimmed spaces, no links, no numbers that could be a phone. */
+export function cleanHobby(value: string) { return value.replace(/\s+/g, ' ').trim(); }
+export function validHobbies(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length >= 1 && value.length <= maxHobbies
+    && value.every(item => typeof item === 'string' && cleanHobby(item) === item && item.length >= 2 && item.length <= maxHobbyLength
+      && !/https?:\/\/|www\.|@|[0-9٠-٩]{5,}/i.test(item))
+    && new Set(value.map(item => item.toLowerCase())).size === value.length;
+}
+
 export function validMarriageBasics(value: unknown, allowIncomplete = false): value is MarriageBasics {
   if (!object(value)) return false;
   const allowed = ["mahrRange", "spokenLanguages", "preferredLanguage", "languageOpenness", "heightCm", "weightKg", "tribalBackground", "tribeName", "nationality", "maritalStatus", "currentWives", "polygynyPreference", "religiousAffiliation", "prayerPractice", "marriageTimeline", "meetingPreference", "childrenCount", "smoking", "skinTone", "dressStyle", "dressFlexibility"];
-  if (Object.keys(value).some(key => !allowed.includes(key) && key !== 'originCity' && !marriagePlanKeys.includes(key as keyof MarriagePlans))) return false;
+  if (Object.keys(value).some(key => !allowed.includes(key) && key !== 'originCity' && key !== 'hobbies' && !marriagePlanKeys.includes(key as keyof MarriagePlans))) return false;
   if (value.mahrRange !== undefined && !oneOf(value.mahrRange,Object.keys(mahrRanges))) return false;
+  if (value.hobbies !== undefined && !validHobbies(value.hobbies)) return false;
   if (value.originCity !== undefined && (typeof value.originCity !== 'string' || !value.originCity.trim() || value.originCity.length > 80 || /https?:\/\/|www\./i.test(value.originCity))) return false;
   for (const key of marriagePlanKeys) {
     if (value[key] !== undefined && (typeof value[key] !== 'string' || !marriagePlanLabel(key, value[key] as string))) return false;

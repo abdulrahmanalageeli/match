@@ -134,6 +134,7 @@ export function remainingDetailFields(p: Answers, sensitive: boolean) {
     [5, 'polygynyPreference', Boolean(basics.polygynyPreference)],
     [6, 'childrenCount', validRange(basics.childrenCount,0,20)],
     [6, 'smoking', Boolean(basics.smoking)],
+    [6, 'hobbies', Boolean(basics.hobbies?.length)],
   ];
   return fields.filter(([, , answered]) => !answered).map(([slide, field]) => ({slide, field}));
 }
@@ -190,6 +191,7 @@ export function validateStep(step: Chapter, p: Answers, consent: boolean, requir
         if (compared.includes('dressStyle') || compared.includes('dressFlexibility')) return { field: 'marriageBasics', text: 'اختاري لباسك الحالي وموقفك من تغييره.' };
         if (compared.includes('tribalBackground')) return { field: 'marriageBasics', text: 'اختر خلفيتك القبلية لإكمال تفاصيلك.' };
       }
+      if (requireAssessment && !p.marriageBasics?.hobbies?.length) return { field: 'marriageBasics', text: 'أضف هواية واحدة على الأقل.' };
       if (requireAssessment && p.marriageBasics?.childrenCount === undefined) return { field: 'marriageBasics', text: 'اختر عدد أبنائك، أو اختر «دون أبناء».' };
       if (requireAssessment && (['heightCm','weightKg','preferredLanguage','languageOpenness','nationality','maritalStatus','polygynyPreference','smoking','marriageTimeline','meetingPreference'] as const).some(key => p.marriageBasics?.[key] === undefined || p.marriageBasics?.[key] === '') || requireAssessment && !p.marriageBasics?.spokenLanguages?.length) return { field: 'marriageBasics', text: 'أكمل تفاصيلك الأساسية في كل مجموعة، بما فيها اللغات.' };
       if (requireAssessment && !p.marriageBasics?.spokenLanguages?.includes(p.marriageBasics.preferredLanguage ?? '')) return { field: 'marriageBasics', text: 'اختر لغة التواصل المفضّلة من اللغات التي تتحدثها.' };

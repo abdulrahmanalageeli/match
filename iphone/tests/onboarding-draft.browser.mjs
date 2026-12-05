@@ -148,7 +148,7 @@ try {
  seeded.step='details';
  seeded.permissions={...seeded.permissions,assessment:true,sensitiveProfile:true,sensitivePublication:false};
  seeded.answers.marriageBasics={...seeded.answers.marriageBasics,maritalStatus:'never_married',polygynyPreference:'not_open',
-   heightCm:165,weightKg:65,skinTone:'tone_4',dressStyle:'hijab',dressFlexibility:'keep',spokenLanguages:['العربية'],
+   heightCm:165,weightKg:65,skinTone:'tone_4',dressStyle:'hijab',dressFlexibility:'keep',spokenLanguages:['العربية'],hobbies:['القراءة'],
    preferredLanguage:'العربية',languageOpenness:'flexible',nationality:'سعودي',originCity:'الرياض',tribalBackground:'non_tribal',
    marriageTimeline:'when_ready',meetingPreference:'discuss_together',childrenCount:0,smoking:'never',religiousAffiliation:'sunni'};
  drafts.set(owner,seeded);

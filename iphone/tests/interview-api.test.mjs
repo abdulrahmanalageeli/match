@@ -1856,3 +1856,30 @@ test('Luna acknowledges a hard past marriage without describing it back', async 
   assert.equal(asksMeaning('وش تقصدين؟'), true);
   assert.equal(asksMeaning('أبغى نتعرف بحضور الأهل، وش رايك؟ وبعدها يتقدم رسميًا إذا ارتحنا.'), false);
 });
+
+// Every question on the current compatibility cards, with every answer it offers, can be filled ahead from
+// what the member says in the conversation (the model and the independent checker both agree here; their
+// real judgement is measured live with `npm run luna:lab`). A gap here means a question Luna can never
+// answer for the member, whatever they say.
+test('Luna can fill ahead every compatibility question and every answer it offers', async () => {
+  const cases = [];
+  for (const dimension of preferenceCatalog.dimensions) for (const side of dimension.id === 'residence_plan' ? ['self'] : ['self', 'partner'])
+    for (const option of dimension.options.filter(option => !option.retired))
+      cases.push([`preference:${dimension.id}:${side}`, option.code, side === 'self' ? option.self : option.partner]);
+  for (const question of personalityCatalog) for (const code of ['A', 'B', 'C', 'D', 'E'])
+    cases.push([`personality:${question.id}:self`, code, question.prompt]);
+  const gaps = [];
+  for (const [id, code, phrase] of cases) {
+    const [kind, fieldId, side] = id.split(':');
+    const said = phrase.replace(/[.؟?]$/u, '');
+    const h = harness({
+      proposals: turns => [{ kind, fieldId, side, values: [code], summary: 'اقتراح', needsClarification: false, evidence: [{ turnId: turns[0].id, quote: said }] }],
+      checkChoices: ({ turns }) => [{ id, code, turnId: turns[0].id, quote: said }],
+    });
+    const first = await start(h);
+    const result = await h.service({ action: 'answer', revision: first.revision, requestId: randomUUID(), answer: said + '، وهذا اللي يمثلني.', hybrid: true, openingFlow: true }, headers);
+    if (!result.carryForwardIds?.includes(id)) gaps.push(`${id}=${code}`);
+  }
+  assert.deepEqual(gaps, [], `Luna cannot fill: ${gaps.join(', ')}`);
+  assert.ok(cases.length > 150);
+});

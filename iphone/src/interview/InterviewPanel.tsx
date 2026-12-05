@@ -1091,7 +1091,8 @@ function ProfileProposalReview({proposal,choice,ignored,restricted=false,onChang
   const field=profileField(proposal.fieldId);
   if(!field)return null;
   const value=choice??{id:proposal.id,fieldId:proposal.fieldId,values:proposal.needsClarification?[]:proposal.values,mode:proposal.mode,exclude:proposal.exclude};
-  const options=profileProposalOptions(proposal),label=profileProposalLabel(proposal);
+  // A free list (hobbies) offers back the words Luna heard, so each can be unticked.
+  const options=field.kind==='set'&&!field.options?[...new Set([...proposal.values,...(choice?.values??[])])].map(item=>({value:item,label:item})):profileProposalOptions(proposal),label=profileProposalLabel(proposal);
   const valid=validProfileProposalValues(value),multiple=field.kind==='set'||field.criterionShape==='values';
   const change=(patch:Partial<ProfileChoice>)=>onChange({...value,...patch});
   return <details className="wi-profile-proposal" data-ignored={ignored||undefined} open={!valid&&!ignored||undefined}>

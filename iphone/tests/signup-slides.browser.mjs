@@ -205,7 +205,13 @@ try{
  assert.equal(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.childrenCount),0);
  await capture('child-count-confirmed');
  await next();await page.getByRole('button',{name:'لا أستخدم أيًا منها',exact:true}).click();
- await next();await page.locator('.nf-intake[data-chapter=criteria]').waitFor();checks.push('missing child count stays unanswered and explicit zero unlocks the criteria stage');
+ await next();await page.getByRole('heading',{name:'وش هواياتك؟',exact:true}).waitFor();
+ await next();await page.getByRole('alert').filter({hasText:'هواية واحدة على الأقل'}).waitFor();
+ await page.locator('.nf-hobby-chips').getByRole('button',{name:'القراءة',exact:true}).click();
+ await page.getByLabel('أضف هواية بكلماتك').fill('  ركوب   الخيل ');await page.getByRole('button',{name:'إضافة',exact:true}).click();
+ assert.deepEqual(await page.evaluate(()=>window.__onboardingDraft.current.answers.marriageBasics.hobbies),['القراءة','ركوب الخيل']);
+ await capture('hobbies');
+ await next();await page.locator('.nf-intake[data-chapter=criteria]').waitFor();checks.push('hobbies: quick picks plus the member\'s own words, required');checks.push('missing child count stays unanswered and explicit zero unlocks the criteria stage');
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=criteria',{waitUntil:'networkidle'});
  const criteria = page.locator('[data-field=partnerCriteria]');
  const steps = page.locator('.wd-criteria-steps');
@@ -360,21 +366,24 @@ try{
  assert.equal(await page.locator('[data-field=birthDate]').count(),0,'saved age stays private and is not repeated when residence details are missing');
  await editSavedName();
  await nameField.fill('اسم الحساب');
- await page.locator('.nf-intake-save-status[data-state=saved]').waitFor();
+ const until=async(ok,label)=>{for(let i=0;i<100&&!ok();i++)await page.waitForTimeout(100);assert(ok(),label);};
+ // Saving is silent: no status line unless it fails.
+ await until(()=>drafts.get(owner)?.answers.displayName==='اسم الحساب','saved to the account');
+ assert.equal(await page.locator('.nf-intake-save-status:not(.mi-sr-only)').count(),0,'no visible save line');
  let disconnected=true;
  await page.route('**/__interview-draft-rpc',route=>disconnected ? route.abort() : route.fallback());
  await nameField.fill('تعديل دون اتصال');
- await page.locator('.nf-intake-save-status[data-state=local]').waitFor();
+ await page.waitForTimeout(1500);
  await page.reload({waitUntil:'networkidle'});
  await editSavedName();
  assert.equal(await nameField.inputValue(),'تعديل دون اتصال');
  assert.equal(drafts.get(owner).answers.displayName,'اسم الحساب');
  disconnected=false;
+ // Back online, the device's newer edits reach the account on their own, without asking which copy to keep.
  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
- await page.getByRole('button',{name:'متابعة تعديلات هذا الجهاز'}).click();
- await page.locator('.nf-intake-save-status[data-state=saved]').waitFor();
- assert.equal(drafts.get(owner).answers.displayName,'تعديل دون اتصال');
- assert.equal(deviceRecords.size,0);
+ await until(()=>drafts.get(owner).answers.displayName==='تعديل دون اتصال','offline edits synced automatically');
+ assert.equal(await page.getByRole('button',{name:'متابعة تعديلات هذا الجهاز'}).count(),0);
+ await until(()=>deviceRecords.size===0,'device checkpoint cleared after sync');
  checks.push('protected checkpoint survives an offline reload and reconciles with the account copy');
  const resumed=structuredClone(drafts.get(owner));
  resumed.permissions={version:'2026-11-07-privacy',assessment:true,sensitiveProfile:true,sensitivePublication:true,interview:true};
@@ -395,7 +404,7 @@ try{
  const completedDetails=structuredClone(drafts.get(owner));
  Object.assign(completedDetails.answers.marriageBasics,{
    languageOpenness:'shared_required',nationality:'سعودي',marriageTimeline:'three_to_six_months',
-   meetingPreference:'family_before_formal',polygynyPreference:'not_open',childrenCount:0,smoking:'never',tribalBackground:'non_tribal',
+   meetingPreference:'family_before_formal',polygynyPreference:'not_open',childrenCount:0,smoking:'never',tribalBackground:'non_tribal',hobbies:['القراءة'],
  });
  drafts.set(owner,completedDetails);
  await page.goto('http://127.0.0.1:5287/__onboarding-interview?chapter=details&interview&recovery',{waitUntil:'networkidle'});

@@ -156,8 +156,13 @@ function perspective(field: Field) {
   return field.id.startsWith('personality:') ? 'عن شخصيتي' : 'عنّي';
 }
 
-function AnswerList({ fields, choices, preview, inferred, sourceOf, onChoose, onDetails, disabled = false }: {
+function AnswerList({ fields, groups, lead, tail, choices, preview, inferred, sourceOf, onChoose, onDetails, disabled = false }: {
   fields: readonly Field[];
+  /** The answers by phase of the questionnaire; without it, one list. */
+  groups?: readonly { title: string; fields: readonly Field[] }[];
+  /** Shown first inside the list (what Luna heard for the profile) and last (the private notes). */
+  lead?: ReactNode;
+  tail?: ReactNode;
   choices: Choices;
   preview?: string;
   inferred: ReadonlySet<string>;
@@ -169,11 +174,13 @@ function AnswerList({ fields, choices, preview, inferred, sourceOf, onChoose, on
   return <>
     <details className="wi-all-answers">
       <summary>
-        <span><strong><LockKeyhole size={15} aria-hidden="true"/>إجاباتي ({number.format(fields.length)})</strong>
-          {preview && <small>{preview}</small>}</span><ChevronDown size={16} aria-hidden="true"/>
+        <span><strong><LockKeyhole size={15} aria-hidden="true"/>{groups ? 'كل إجاباتك' : `إجاباتي (${number.format(fields.length)})`}</strong>
+          {groups ? <small>{number.format(fields.length)} إجابة · اضغط أي إجابة لتعديلها</small> : preview && <small>{preview}</small>}</span><ChevronDown size={16} aria-hidden="true"/>
       </summary>
-      <div className="wi-summary-fields">
-        {fields.map(field => {
+      {lead}
+      {(groups ?? [{ title: '', fields }]).filter(group => group.fields.length).map(group => <div key={group.title || 'all'} className="wi-summary-fields" role={group.title ? 'group' : undefined} aria-label={group.title || undefined}>
+        {group.title && <h3 className="wi-summary-phase">{group.title}</h3>}
+        {group.fields.map(field => {
           const answer = selected(field, choices);
           const side = perspective(field);
           const source = [inferred.has(field.id) && 'اقتراح من إجابتك', sourceOf?.(field)].filter(Boolean).join(' · ');
@@ -197,7 +204,8 @@ function AnswerList({ fields, choices, preview, inferred, sourceOf, onChoose, on
             </select>
           </label> : <div key={field.id} className="wi-summary-answer" data-field-id={field.id}>{content}</div>;
         })}
-      </div>
+      </div>)}
+      {tail}
     </details>
     {onDetails && <button type="button" className="wi-link wi-review-details" onClick={onDetails}>تفاصيل المراجعة</button>}
   </>;
@@ -630,6 +638,12 @@ export function HybridAssessment({
       .flatMap(assessmentFields).filter(field => field.id.startsWith('preference:'));
   const topicReviewed = topicFields.filter(field => selected(field, choices) && !pendingIds.has(field.id) && !implicitPartner.has(field.id)).length;
   const reviewPairs = assessmentReviewPairs(fields, choices, new Set([...pendingIds, ...implicitPartner]));
+  // The review list by phase: the four practical phases, then the personality statements.
+  const reviewGroups = [
+    ...assessmentTopics.map((title, themeIndex) => ({ title, fields: fields.filter(field => !field.id.startsWith('personality:')
+      && cards.some(item => item.themeIndex === themeIndex && (item.self === field || item.partner === field))) })),
+    { title: 'عن شخصيتك', fields: fields.filter(field => field.id.startsWith('personality:')) },
+  ];
   const assessmentReview = useAssessmentReviews(memberId ?? '', manualCatalog?.practical ?? (historical ? 'marriage-v3' : 'marriage-v4'), reviewPairs);
   const sourceOf = (field: Field) => pendingIds.has(field.id) ? 'مقترح من لونا' : wasCaptured(field) ? 'يطابق اقتراح لونا' : undefined;
   const [separateFor,setSeparateFor] = useState<string>();
@@ -859,7 +873,7 @@ export function HybridAssessment({
       field !== activeField && fields.includes(field) && selected(field, choices)) : [];
   const reviewHelp = !card && <>
     {completingUnavailable && <p className="wi-small" role="status">يمكنك مراجعة الإجابات ريثما يكتمل تحليل كلامك.</p>}
-    {onClarify && <div className="wi-hybrid-secondary">
+    {onClarify && !composed && <div className="wi-hybrid-secondary">
       <button type="button" className="wi-link" onClick={onClarify} disabled={disabled}>أبي أوضّح إجابتي</button>
     </div>}
   </>;
@@ -1026,19 +1040,23 @@ export function HybridAssessment({
           onEditTrait={disabled ? undefined : editTraits}
           lines={portraitOf(fields, choices, unsaid, [])}/>}
         <p className="wi-lead">{composed ? 'أي سطر ما يمثّلك، عدّله من إجاباتك تحت.' : 'تقدر تراجع أي إجابة وتعدّلها قبل الاعتماد.'}</p>
-        <AssessmentReview review={assessmentReview} disabled={disabled} onKept={() => heading.current?.focus({preventScroll:true})} edit={id => {
-          const field = fields.find(item => item.id === id);
-          if (field) pickQuestion(field);
-        }}/>
-        {reviewOptions}
+        {/* One list holds everything to check: what Luna heard for the profile, then every answer by phase. */}
         <div className="wi-hybrid-review">
           <AnswerList fields={fields} choices={choices} preview={preview} inferred={implicitPartner}
+            groups={composed ? reviewGroups : undefined} lead={composed ? reviewOptions : undefined} tail={composed ? reviewExtras : undefined}
             sourceOf={sourceOf} onChoose={choose} disabled={disabled}/>
         </div>
-        <div className="wi-summary-notes">
-          {suggestionsReview}
-          {reviewExtras}
-        </div>
+        {!composed && <>
+          <AssessmentReview review={assessmentReview} disabled={disabled} onKept={() => heading.current?.focus({preventScroll:true})} edit={id => {
+            const field = fields.find(item => item.id === id);
+            if (field) pickQuestion(field);
+          }}/>
+          {reviewOptions}
+          <div className="wi-summary-notes">
+            {suggestionsReview}
+            {reviewExtras}
+          </div>
+        </>}
       </>}
     </div>
     {previous && (!card || previous.themeIndex === card.themeIndex) && !previous.selfOnly && inferred.has(previous.partner.id) && suggestionRow(previous)}

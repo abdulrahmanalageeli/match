@@ -29,3 +29,33 @@
 .wi-dialog.wi-dialog.wi-dialog :is(.wi-hybrid-captured-review, .wi-private-notes) { margin: 0; border: 0; border-radius: 0; background: transparent; }
 .wi-dialog.wi-dialog.wi-dialog .wi-summary-notes > :last-child { border-block-end: 1px solid #54152a14; }
 .wi-dialog.wi-dialog.wi-dialog .wi-summary-notes .wi-sharing { margin-block-start: 14px; padding: 0; border: 0; background: transparent; }
+
+/* The whole review is one list: a single row that opens onto every answer, grouped by phase. */
+.wi-dialog.wi-dialog.wi-dialog .wi-hybrid-review > .wi-all-answers { border-block: 1px solid #54152a1a; }
+.wi-dialog.wi-dialog.wi-dialog .wi-hybrid-review > .wi-all-answers > summary { min-block-size: 68px; border: 0; padding-block: 14px; }
+.wi-dialog.wi-dialog.wi-dialog .wi-hybrid-review > .wi-all-answers > summary strong { font-size: 1.0625rem; font-weight: 700; }
+.wi-dialog.wi-dialog.wi-dialog .wi-hybrid-review > .wi-all-answers[open] { padding-block-end: 10px; }
+.wi-dialog.wi-dialog.wi-dialog :is(.wi-summary-phase, .wi-all-answers .wi-review-flat > h2) {
+  display: block; margin: 22px 0 2px; color: var(--wl-accent, #54152a);
+  font-size: .8125rem; font-weight: 700; line-height: 1.5; letter-spacing: 0;
+}
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-review-flat { margin: 0; }
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-review-flat > h2 small { display: none; }
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-answer { border: 0; border-block-end: 1px solid #54152a0f; border-radius: 0; background: transparent; padding-inline: 0; }
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-fields > .wi-summary-answer:last-child, .wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-personality-review:last-child > .wi-summary-answer { border-block-end: 0; }
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers > :is(.wi-private-notes, .wi-sharing) { margin-block-start: 18px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-nf-motion=reduced]) .wi-dialog .wi-hybrid-review > .wi-all-answers[open] > :not(summary) { animation: wi-review-open .26s cubic-bezier(.32,.72,0,1) both; }
+  @keyframes wi-review-open { from { opacity: 0; transform: translateY(-4px); } }
+}
+/* Inside the list, who an answer is about is a quiet word beside its topic, not a coloured tag. */
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-answer > span { display: block; }
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-answer > span > small:first-child,
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-perspective {
+  display: inline; margin: 0; padding: 0; border: 0; background: none; color: var(--wl-muted, #7a6870); font-size: .75rem; font-weight: 400;
+}
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-perspective::before { content: " · "; }
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-perspective[data-side="partner"] { color: var(--wl-accent, #54152a); }
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-answer strong { display: block; margin-block-start: 3px; font-size: .9375rem; font-weight: 600; color: var(--wl-ink, #2c1f26); }
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-answer { min-block-size: 0; padding-block: 12px; }
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers .wi-summary-answer > svg { color: #54152a59; }

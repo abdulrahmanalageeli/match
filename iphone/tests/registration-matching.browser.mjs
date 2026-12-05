@@ -163,7 +163,8 @@ async function register(browser, gender) {
     await page.locator('.wi-portrait-closing[data-reading]').getByText(/^قراءتي لك يا /).waitFor();
     // What Luna understood is listed openly and applied with the one confirmation; there is no extra opt-in.
     assert.equal(await page.locator('.wi-profile-carry-choice').count(),0);
-    assert(await page.locator('.wi-review-flat .wi-profile-proposal').first().isVisible(),'Luna\'s profile details must be visible without opening a disclosure');
+    // Luna's profile details sit at the top of the one review list, applied with the confirmation.
+    assert(await page.locator('.wi-all-answers .wi-review-flat .wi-profile-proposal').count()>0,'Luna\'s profile details are listed in the review');
     const carry = true;
     await button(/^(هذا يمثّلني|اعتماد إجاباتي)$/).click();
     // Luna's closing message hands straight on to the next registration step.

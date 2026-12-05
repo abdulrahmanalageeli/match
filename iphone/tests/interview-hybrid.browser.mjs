@@ -401,15 +401,17 @@ try {
   assert.equal(calls.length, actionsBeforeCards, 'Structured taps do not call the interview API');
   assert.equal(await page.locator('.wi-hybrid-batch').count(), 0);
   await page.screenshot({ path: resolve(output, 'review-390.png') });
-  if (process.env.NISFAYN_QA_PROFILE) { await page.locator('.wi-hybrid-review').scrollIntoViewIfNeeded(); await page.screenshot({ path: resolve(output, 'review-lower-390.png') }); await page.locator('.wi-summary-notes').scrollIntoViewIfNeeded(); await page.screenshot({ path: resolve(output, 'review-bottom-390.png') }); }
+  if (process.env.NISFAYN_QA_PROFILE) { await page.locator('.wi-hybrid-review').scrollIntoViewIfNeeded(); await page.screenshot({ path: resolve(output, 'review-lower-390.png') }); await page.locator('.wi-all-answers > summary').click(); await page.waitForTimeout(400); await page.locator('.wi-all-answers > summary').evaluate(el=>el.scrollIntoView({block:'start'})); await page.screenshot({ path: resolve(output, 'review-bottom-390.png') }); await page.locator('.wi-summary-phase').nth(1).evaluate(el=>el.scrollIntoView({block:'start'})); await page.screenshot({ path: resolve(output, 'review-phase-390.png') }); await page.locator('.wi-all-answers > summary').click(); }
   const review = page.locator('.wi-hybrid-review');
   assert.equal(await page.locator('.wi-luna-steps [aria-current=step]').innerText(),'المراجعة');
   const reviewFields = review.locator('.wi-summary-fields [data-field-id]');
-  assert.equal(await review.locator('.wi-summary-fields').count(), 1);
-  assert.deepEqual(await reviewFields.evaluateAll(items => items.map(item => item.dataset.fieldId)), routeOrder);
+  // One list, by phase: the four practical phases and the personality statements.
+  assert.equal(await review.locator('.wi-all-answers').count(), 1);
+  assert.deepEqual(await review.locator('.wi-summary-phase').allTextContents(), ['أساسيات الزواج','الحياة اليومية والعائلة','القيم وأسلوب الحياة','الحوار عند الاختلاف','عن شخصيتك']);
+  assert.deepEqual((await reviewFields.evaluateAll(items => items.map(item => item.dataset.fieldId))).sort(), [...routeOrder].sort());
   assert.equal(await review.locator('select, .wi-personality-review > .wi-answer-scale').count(),expectedIds.length);
   const revealSummary = async container => {
-    const list = container.locator('.wi-summary-fields');
+    const list = container.locator('.wi-summary-fields').first();
     if (await list.isVisible()) return;
     await container.locator('.wi-all-answers > summary').click();
     await list.waitFor();
@@ -426,27 +428,14 @@ try {
   const previousChildren = [await ownChildren.inputValue(), await partnerChildren.inputValue()];
   await ownChildren.selectOption('A');
   await partnerChildren.selectOption('B');
-  const difference = page.locator('.wi-answer-difference').filter({hasText:'نراجع اختيارين عن الإنجاب؟'});
-  await difference.waitFor();
-  const openDifference = difference.getByRole('button');
-  const resolution = page.getByRole('dialog',{name:'نراجع اختيارين عن الإنجاب؟',exact:true});
+  // The review is one quiet list: no separate «نراجع اختيارين» prompts on top of it.
+  assert.equal(await page.locator('.wi-answer-difference').count(), 0);
+  assert.deepEqual([await ownChildren.inputValue(),await partnerChildren.inputValue()],['A','B']);
   const confirmation = page.getByRole('button', { name: 'هذا يمثّلني', exact: true });
   const initialAction = await confirmation.boundingBox();
   assert.ok(await confirmation.evaluate(button => button.closest('.wi-assessment-action-region')));
   await page.locator('.wi-content').evaluate(el => { el.scrollTop = el.scrollHeight; });
   assert.equal((await confirmation.boundingBox()).y, initialAction.y, 'review action stays docked while answers scroll');
-  await openDifference.click();
-  await resolution.waitFor();
-  assert.equal(await resolution.locator('.wi-resolution-choices button').count(), 2);
-  await page.keyboard.press('Escape');
-  await resolution.waitFor({state:'hidden'});
-  assert.ok(await openDifference.evaluate(button => document.activeElement === button));
-  assert.deepEqual([await ownChildren.inputValue(),await partnerChildren.inputValue()],['A','B']);
-  await openDifference.click();
-  await resolution.screenshot({path:resolve(output,'children-choices-review.png')});
-  await resolution.getByRole('button',{name:'أحتفظ بالاختيارين'}).click();
-  await difference.waitFor({state:'hidden'});
-  assert.deepEqual([await ownChildren.inputValue(),await partnerChildren.inputValue()],['A','B']);
   await ownChildren.selectOption(previousChildren[0]);
   await partnerChildren.selectOption(previousChildren[1]);
   assert.equal(await confirmation.isDisabled(), false);

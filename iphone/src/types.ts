@@ -84,6 +84,8 @@ export type AccountState = {
     paused: boolean;
     /** Member-requested changes awaiting review; existing accepted conversations remain available. */
     profileReviewPending?: boolean;
+    /** The screening held the application for a person to decide. */
+    screeningHold?: boolean;
     nextPublicProfileEditAt?: string | null;
     nextCompatibilityEditAt?: string | null;
     /** The server accepts a profile registered and managed by a relative; the entry stays hidden without it. */

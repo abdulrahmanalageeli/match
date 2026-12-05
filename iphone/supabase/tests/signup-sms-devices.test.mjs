@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID,createHash } from 'node:crypto';
 import { createDatabase,asService } from './harness.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
-test('SMS proof is single-use, bound to email/device, mandatory on rollout; duplicate devices still allowed',async()=>{
+test('SMS proof is single-use, bound to email/device, mandatory on rollout; duplicate devices still allowed, a verified number opens one account',async()=>{
  const db=await createDatabase();try{
   const rpc=async(action,payload)=>asService(db,async()=>(await db.query('select public.marriage_signup_sms($1,$2) v',[action,payload])).rows[0].v);
   await db.exec('update marriage.signup_sms_settings set required=true');
@@ -36,7 +36,8 @@ test('SMS proof is single-use, bound to email/device, mandatory on rollout; dupl
   const second=await start('two@example.test','+966500000002');assert.equal(second.result.duplicateDevice,true);
   await verified({proofHash:second.proofHash});await signup('two@example.test',second.proofHash);
   assert.equal((await db.query('select count(*)::int n from marriage.registration_devices where device_hash=$1',[device])).rows[0].n,2);
-  await assert.rejects(start('third@example.test','+966500000002'),/rate_limited/);
+  await assert.rejects(start('third@example.test','+966500000002'),/phone_in_use/,'a verified number cannot open a second account');
+  await assert.rejects(start('two@example.test','+966500000002'),/rate_limited/,'its owner may confirm it again, within the limits');
   const expired=await start('expired@example.test','+966500000003');await verified({proofHash:expired.proofHash});
   await db.query("update marriage.signup_sms_challenges set expires_at=now()-interval '1 second' where proof_hash=$1",[expired.proofHash]);
   await assert.rejects(signup('expired@example.test',expired.proofHash),/تأكيد/);

@@ -150,3 +150,7 @@ html[data-nf-motion="reduced"] :is(.nf-intake--new, .nf-onboarding-sandbox) butt
 /* Shared type scale for section controls and the review step. */
 
 .phone-app .nf-onboarding-sandbox .nf-sandbox-finish h1 { font-size: 24px; font-weight: 700; line-height: 1.45; letter-spacing: 0; }
+
+.nf-signup-status .nf-review-flagged { display: grid; gap: 6px; margin: 2px 0 18px; padding: 0; color: inherit; font-size: .9375rem; line-height: 1.8; }
+.nf-signup-status .nf-review-flagged p + p { color: var(--muted, #665a62); font-size: .875rem; }
+.nf-signup-status .nf-review-flagged p { margin: 0; }

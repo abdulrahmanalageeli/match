@@ -15,7 +15,9 @@ const save=(u,s,document)=>call(u,'save',{expectedRevision:s.revision,document})
 const turn={id:randomUUID(),topic:'intent',question:'ما الذي يناسبك؟',answer:'هذه إجابة تجريبية صريحة محفوظة للتأكد من حماية الجلسة.',skipped:false};
 const proposals=preferences.dimensions.flatMap(d=>['self','partner'].map(side=>({id:`preference:${d.id}:${side}`,kind:'preference',fieldId:d.id,side,values:[d.options[0].code]}))).concat(personality.map(p=>({id:`personality:${p.id}:self`,kind:'personality',fieldId:p.id,side:'self',values:['C']}))).map(p=>({...p,summary:'إجابة واضحة.',needsClarification:false,evidence:[{turnId:turn.id,quote:turn.answer}]}));
 const review=()=>({...initialInterviewDocument(true),status:'review',currentQuestion:null,turns:[turn],proposals,lastMode:'luna'});
-const profile=u=>({_applicationIntegrity:'wudayn-application-integrity-v1',firstName:'اسم خاص',lastName:'عائلة خاصة',displayName:'عضوة تجريبية',birthDate:'1998-01-01',age:28,gender:'woman',city:'الرياض',profession:'مهندسة',bio:'نبذة للتجربة',contact:u.email,preferredMinAge:25,preferredMaxAge:40,familyPreference:'من البداية',education:'بكالوريوس',marriageIntent:'تعارف جاد يهدف إلى الزواج',lookingFor:'شريك متفاهم',lifeTogether:'حياة متوازنة',valuesStatement:'التفاهم والاحترام',appearanceVersion:'appearance-v1',assessmentVersion:'marriage-v4',consentVersion:'2026-11-07-privacy',personalityVersion:'personality-v2',hardRequirements:[],priorityCategories:[],signupConsents:{version:'2026-11-07-privacy',adult:true,terms:true,privacy:true,sensitiveProfile:true,sensitivePublication:true,assessment:true,photo:false},marriageBasics:{heightCm:165,weightKg:65,skinTone:'tone_4',spokenLanguages:['العربية'],hobbies:['القراءة'],preferredLanguage:'العربية',languageOpenness:'flexible',nationality:'سعودي',maritalStatus:'never_married',polygynyPreference:'not_open',childrenCount:0,smoking:'never',marriageTimeline:'when_ready',meetingPreference:'discuss_together',tribalBackground:'non_tribal',dressStyle:'hijab',dressFlexibility:'keep'},partnerCriteria:Object.fromEntries(['sharedLanguage','height','weight','nationality','education','profession','maritalStatus','children','smoking','tribalBackground','skinTone','dressStyle','dressFlexibility'].map(k=>[k,{mode:'any'}])),surveyAnswers:Object.fromEntries(preferences.dimensions.flatMap(d=>[[d.id,d.options[0].code],[d.partnerId,d.options[0].code]])),personalityAnswers:Object.fromEntries(personality.map(p=>[p.id,'C']))});
+// A distinct family name per account: identical name and birth date mark the same person.
+const family=u=>'عائلة '+[...u.id.replace(/-/g,'').slice(0,6)].map(c=>'ابتثجحخدذرزسشصضط'[parseInt(c,16)]).join('');
+const profile=u=>({_applicationIntegrity:'wudayn-application-integrity-v1',firstName:'اسم خاص',lastName:family(u),displayName:'عضوة تجريبية',birthDate:'1998-01-01',age:28,gender:'woman',city:'الرياض',profession:'مهندسة',bio:'نبذة للتجربة',contact:u.email,preferredMinAge:25,preferredMaxAge:40,familyPreference:'من البداية',education:'بكالوريوس',marriageIntent:'تعارف جاد يهدف إلى الزواج',lookingFor:'شريك متفاهم',lifeTogether:'حياة متوازنة',valuesStatement:'التفاهم والاحترام',appearanceVersion:'appearance-v1',assessmentVersion:'marriage-v4',consentVersion:'2026-11-07-privacy',personalityVersion:'personality-v2',hardRequirements:[],priorityCategories:[],signupConsents:{version:'2026-11-07-privacy',adult:true,terms:true,privacy:true,sensitiveProfile:true,sensitivePublication:true,assessment:true,photo:false},marriageBasics:{heightCm:165,weightKg:65,skinTone:'tone_4',spokenLanguages:['العربية'],hobbies:['القراءة'],preferredLanguage:'العربية',languageOpenness:'flexible',nationality:'سعودي',maritalStatus:'never_married',polygynyPreference:'not_open',childrenCount:0,smoking:'never',marriageTimeline:'when_ready',meetingPreference:'discuss_together',tribalBackground:'non_tribal',dressStyle:'hijab',dressFlexibility:'keep'},partnerCriteria:Object.fromEntries(['sharedLanguage','height','weight','nationality','education','profession','maritalStatus','children','smoking','tribalBackground','skinTone','dressStyle','dressFlexibility'].map(k=>[k,{mode:'any'}])),surveyAnswers:Object.fromEntries(preferences.dimensions.flatMap(d=>[[d.id,d.options[0].code],[d.partnerId,d.options[0].code]])),personalityAnswers:Object.fromEntries(personality.map(p=>[p.id,'C']))});
 const apply=(u,p)=>asMember(db,u.id,u.sessionId,()=>q('public.marriage_apply($1)',[p]));
 
 async function validApplication(u, phone) {
@@ -73,12 +75,21 @@ test('signed first-time registration is atomic, private, automatically admitted 
   assert.equal(await q("(select count(*)::int from marriage.reviews where member_id=$1 and action='approve')",[u.id]),1);
 });
 
-test('a linked device is privately flagged after admission; authorized review clears once without changing access',async()=>{
-  const u=await user(),linked=await user(),staff=await user(),form=await validApplication(u,'+966500001002');
-  const device='b'.repeat(64);
+test('a device linked to a suspended account is held before admission, and the member is told',async()=>{
+  const u=await user(),linked=await user(),form=await validApplication(u,'+966500001012');
   await db.query('update marriage.members set suspended=true where id=$1',[linked.id]);
-  await db.query('insert into marriage.registration_devices(user_id,device_hash) values($1,$3),($2,$3)',[u.id,linked.id,device]);
-  await db.query('insert into marriage.reports(member_id,reported_id,reason) values($1,$2,$3)',[linked.id,u.id,'بلاغ تجريبي لم يُراجع']);
+  await db.query('insert into marriage.registration_devices(user_id,device_hash) values($1,$3),($2,$3)',[u.id,linked.id,'e'.repeat(64)]);
+  const state=await apply(u,form);
+  assert.equal(state.user.applicationStatus,'pending');
+  assert.equal(state.user.screeningHold,true);
+  assert.equal((await integrity(u)).decision,'manual_review');
+  assert.deepEqual([...(await integrity(u)).review_reasons].sort(),['repeat_registration','screening_hold']);
+  assert.deepEqual(await q('marriage.screening_hold_reasons($1)',[u.id]),['shared_device','suspended_link']);
+});
+
+test('an open report is privately flagged after admission; authorized review clears once without changing access',async()=>{
+  const u=await user(),reporter=await user(),staff=await user(),form=await validApplication(u,'+966500001002');
+  await db.query('insert into marriage.reports(member_id,reported_id,reason) values($1,$2,$3)',[reporter.id,u.id,'بلاغ تجريبي لم يُراجع']);
   await db.query("insert into marriage.staff_accounts(user_id,role,display_name) values($1,'reviewer','فريق المراجعة')",[staff.id]);
   const staffCall=(sql,args)=>asMember(db,staff.id,staff.sessionId,async()=>{
     await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:staff.id,session_id:staff.sessionId,role:'authenticated',aal:'aal2'})]);
@@ -87,15 +98,15 @@ test('a linked device is privately flagged after admission; authorized review cl
   const queue="public.marriage_admin_applications('registration_review',null)";
   const clear='public.marriage_admin_clear_registration_review($1,$2,$3)';
   assert.equal((await apply(u,form)).user.applicationStatus,'approved');
-  assert.deepEqual((await integrity(u)).review_reasons,['repeat_registration','open_safety_report']);
+  assert.deepEqual((await integrity(u)).review_reasons,['open_safety_report']);
   await assert.rejects(asMember(db,u.id,u.sessionId,()=>q(queue)),/42501|صلاحية|غير مصرح|الوصول|موظف/);
   const flagged=(await staffCall(queue)).find(row=>row.memberId===u.id);
   assert.equal(flagged.applicationDecision,'automatic');
-  assert.deepEqual(flagged.applicationReviewReasons,['repeat_registration','open_safety_report']);
+  assert.deepEqual(flagged.applicationReviewReasons,['open_safety_report']);
   assert.equal(flagged.applicationReviewResolvedAt,null);
   await assert.rejects(asMember(db,u.id,u.sessionId,()=>q(clear,[u.id,flagged.revision,'فحص تجريبي'])));
   await assert.rejects(staffCall(clear,[u.id,'outdated','فحص تجريبي']),/تغيّر/);
-  const args=[u.id,flagged.revision,'راجعت ارتباط الجهاز التجريبي.'];
+  const args=[u.id,flagged.revision,'راجعت البلاغ التجريبي.'];
   const resolved=await staffCall(clear,args);
   assert.ok(resolved.applicationReviewResolvedAt);
   assert.equal((await staffCall(clear,args)).applicationReviewResolvedAt,resolved.applicationReviewResolvedAt);

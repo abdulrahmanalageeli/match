@@ -52,3 +52,18 @@ test('three or more independent notes hold the application for a look before the
   assert.equal(junk.route, 'hold');
   assert.equal(screeningView({ ...base, signals: { ...base.signals, writing: { contact: [], copied: ['bio'], gibberish: [] } } }).route, 'review', 'one note stays a normal review');
 });
+
+test('one account per person: links to other accounts hold, the total time and family are shown, chats are counted', () => {
+  const identity = { sharedDevice: 0, samePerson: false, photoReused: 0, networkBurst: 0, country: 'SA', familyManaged: null, registrationSeconds: 1500 };
+  const calm = screeningView({ ...base, signals: { ...base.signals, identity } });
+  assert.equal(calm.route, 'clear');
+  assert.deepEqual(calm.stages.find(stage => stage.id === 'identity').findings.map(item => item.level), ['note'], 'a normal duration is only shown');
+  assert.equal(calm.stages.some(stage => stage.id === 'conduct'), false, 'no chat yet, no chat section');
+  const linked = screeningView({ ...base, signals: { ...base.signals, identity: { ...identity, photoReused: 1, registrationSeconds: 140, country: 'AE', familyManaged: 'father' } } });
+  assert.equal(linked.route, 'hold');
+  assert.deepEqual(linked.stages.find(stage => stage.id === 'identity').findings.map(item => item.level), ['hold', 'note', 'flag', 'note']);
+  const chats = screeningView({ ...base, conduct: { messages: 12, contact: 2, contactKinds: ['number'], repeatedOpener: 4 } });
+  assert.equal(chats.route, 'hold');
+  assert.deepEqual(chats.stages.find(stage => stage.id === 'conduct').findings.map(item => item.level), ['hold', 'flag']);
+  assert.equal(screeningView({ ...base, holdReasons: ['warning_pattern'] }).route, 'hold', 'the database hold is never shown as clear');
+});

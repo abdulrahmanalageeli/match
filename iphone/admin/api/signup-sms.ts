@@ -15,14 +15,14 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
  if(url!=='https://wupkifqbwhhebwrgvwai.supabase.co'||!key||!process.env.AUTHENTICA_KEY?.trim())return res.status(503).json({error:'unavailable'});
  const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.timeout(8000)})}});
  const deviceHash=hash('wudayn-device-v1:'+p.deviceId);
- async function rpc(action:string,payload:Record<string,unknown>){const result=await client.rpc('marriage_signup_sms',{action,payload});if(result.error)throw Error(result.error.message.includes('rate_limited')?'rate_limited':'expired');return result.data;}
+ async function rpc(action:string,payload:Record<string,unknown>){const result=await client.rpc('marriage_signup_sms',{action,payload});if(result.error)throw Error(result.error.message.includes('rate_limited')?'rate_limited':result.error.message.includes('phone_in_use')?'phone_in_use':'expired');return result.data;}
  try{
   if(p.action==='send'){
    if(typeof p.email!=='string'||p.email.length>254||!/^\S+@\S+\.\S+$/.test(p.email)||typeof p.phone!=='string'||!/^\+9665\d{8}$/.test(p.phone)||p.consent!==true||p.consentVersion!=='signup-sms-device-v1')return res.status(400).json({error:'invalid'});
    const network=req.headers['x-vercel-forwarded-for'];
    if(typeof network!=='string'||!network)return res.status(503).json({error:'unavailable'});
    const proof=randomBytes(32).toString('hex'),proofHash=hash(proof);
-   const state=await rpc('start',{proofHash,deviceHash,consentVersion:p.consentVersion,email:p.email.trim().toLowerCase(),phone:p.phone,networkHash:hash(key+':sms-network:'+network.split(',')[0].trim())});
+   const state=await rpc('start',{proofHash,deviceHash,consentVersion:p.consentVersion,email:p.email.trim().toLowerCase(),phone:p.phone,networkHash:hash(key+':sms-network:'+network.split(',')[0].trim()),country:countryOf(req.headers['x-vercel-ip-country'])});
    try {await authenticaOtp('send',p.phone);}
    catch(error) {
     await client.rpc('marriage_launch_counter',{kind_value:'provider_error',bucket:hash(key+':sms-error:'+new Date().toISOString().slice(0,13)+':'+network.split(',')[0].trim())}).then(()=>{},()=>{});
@@ -37,5 +37,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   try{verified=await authenticaOtp('verify',claim.phone,p.otp);}
   finally{await rpc('finish',{proofHash,lease:claim.lease,verified});}
   return res.status(verified?200:422).json(verified?{verified:true}:{error:'wrong_code'});
- }catch(e){const code=e instanceof Error?e.message:'';return res.status(code==='rate_limited'?429:code==='expired'?409:503).json({error:['rate_limited','expired'].includes(code)?code:'unavailable'});}
+ }catch(e){const code=e instanceof Error?e.message:'';return res.status(code==='rate_limited'?429:code==='expired'||code==='phone_in_use'?409:503).json({error:['rate_limited','expired','phone_in_use'].includes(code)?code:'unavailable'});}
 }
+// Only the two-letter country code is kept, for a mismatch note; never the address.
+function countryOf(value:unknown){return typeof value==='string'&&/^[A-Za-z]{2}$/.test(value)?value.toUpperCase():null;}

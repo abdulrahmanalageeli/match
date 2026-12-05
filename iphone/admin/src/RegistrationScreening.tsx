@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, RefreshCw, ShieldCheck } from 'lucide-react';
 import { AdminError, friendly } from './client';
 import type { AdminApi } from './types';
-import { ratingLabels, redFlagLabels, rubricLabels, screeningView, type RegistrationScreening } from './screening';
+import { holdReasonLabels, ratingLabels, redFlagLabels, rubricLabels, screeningView, type RegistrationScreening } from './screening';
 
 const marks = { hold: ['rose', 'مهم'], flag: ['gold', 'ملاحظة'], note: ['neutral', 'للعلم'], good: ['green', 'جيد'] } as const;
 const day = (value: string) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { dateStyle: 'medium' }).format(new Date(value));
@@ -24,13 +24,14 @@ export function RegistrationScreeningPanel({ id, api }: { id: string; api: Admin
   const view = value ? screeningView(value) : null;
   return <details className="review-section screening" onToggle={event => { if (event.currentTarget.open && value === undefined && !busy && !error) void load(); }}>
     <summary><ShieldCheck size={17} aria-hidden="true" /> فحص الطلب <ChevronDown size={16} aria-hidden="true" /></summary>
-    <p className="muted">مؤشرات مساعدة للمراجع، وليست قرارًا. لا يُقبل أو يُرفض أحد بناءً عليها وحدها، ولا يراها العضو.</p>
+    <p className="muted">مؤشرات مساعدة للمراجع، وليست قرارًا. لا يُقبل أو يُرفض أحد بناءً عليها وحدها. لا يرى العضو تفاصيلها؛ إذا عُلّق طلبه يُخبَر فقط أن حسابه بانتظار موافقة الإدارة.</p>
     {busy && <p role="status">جارٍ تحميل الفحص…</p>}
     {error && <p role="alert">{error}</p>}
     {value === null && <p className="quiet-box">لا يوجد طلب مكتمل لهذا الحساب بعد.</p>}
     {value && view && <>
       <p className="screening-route"><span className={'badge ' + (view.route === 'hold' ? 'rose' : view.route === 'review' ? 'gold' : 'green')}>{view.routeLabel}</span>
         {value.computedAt && <small className="muted">آخر فحص · {when(value.computedAt)}</small>}</p>
+      {!!value.holdReasons?.length && <p className="screening-hold">عُلّق الطلب للمراجعة اليدوية، وأُخبر العضو بذلك: {value.holdReasons.map(reason => holdReasonLabels[reason] ?? reason).join('، ')}.</p>}
       {view.stages.map(stage => <section key={stage.id} className="screening-stage">
         <h4>{stage.title}</h4>
         {stage.findings.length ? <ul>{stage.findings.map((finding, index) => <li key={index} data-level={finding.level}>

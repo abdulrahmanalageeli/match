@@ -605,6 +605,7 @@ details>summary{cursor:pointer}
 @media(max-width:640px){.bar-list li{grid-template-columns:minmax(100px,40%) 1fr auto;gap:8px}.push-card{flex-wrap:wrap}.push-card>button{width:100%}.alert-row time{display:none}.inline-form label{max-width:none}}
 .account-tags .badge.dummy{font-size:11px;font-weight:700;color:#514363;background:#f3edf7;line-height:1.5}
 .screening .screening-route{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}
+.screening .screening-hold{margin:2px 0 8px;color:#8a1f3d;font-weight:600;line-height:1.7}
 .screening .screening-stage{margin-top:16px}.screening .screening-stage h4{margin:0 0 6px;font-size:14px}
 .screening .screening-stage>.muted{margin:0;font-size:14px}
 .screening .screening-stage ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}

@@ -11,8 +11,14 @@ export type RegistrationScreening = {
     criteria?: { required: number; sameAnswer: string | null };
     readiness?: { nextStep: string | null; family: string | null; timeline: string | null; writtenNextStep: boolean };
     writing?: { contact: Array<{ field: string; kind: string }>; copied: string[]; gibberish?: string[] };
+    identity?: { sharedDevice: number; samePerson: boolean; photoReused: number; networkBurst: number; country: string | null;
+      familyManaged: string | null; registrationSeconds: number | null };
   };
   rubric: ScreeningRubric | null; rubricAt: string | null;
+  /** Why the database kept the application from approving itself; empty when nothing holds it. */
+  holdReasons?: string[];
+  /** The first week of the member's own messages, as counts. Null before any chat. */
+  conduct?: { messages: number; contact: number; contactKinds: string[]; repeatedOpener: number } | null;
 };
 export type Finding = { level: 'hold' | 'flag' | 'note' | 'good'; text: string };
 export type ScreeningView = { route: 'hold' | 'review' | 'clear'; routeLabel: string; stages: Array<{ id: string; title: string; findings: Finding[] }> };
@@ -41,12 +47,37 @@ export const redFlagLabels: Record<string, string> = {
   off_app_contact: 'طلب تواصل خارج وُدَين', money: 'ذكر المال أو طلبه', secret_marriage: 'زواج سري', not_marriage: 'غرض غير الزواج',
   hidden_marriage: 'زواج قائم غير مذكور', other: 'ملاحظة أخرى',
 };
+export const holdReasonLabels: Record<string, string> = {
+  shared_device: 'جهاز مستخدم في حساب آخر', same_person: 'الاسم وتاريخ الميلاد يطابقان حسابًا آخر', photo_reused: 'الصورة مستخدمة في حساب آخر',
+  suspended_link: 'مرتبط بحساب موقوف', interview_red_flag: 'ملاحظة حمراء من حوار لونا', warning_pattern: 'ثلاث علامات تحذير أو أكثر معًا',
+};
+const relations: Record<string, string> = { father: 'الأب', mother: 'الأم', brother: 'الأخ', sister: 'الأخت', relative: 'أحد الأقارب' };
+const minutes = (seconds: number) => seconds < 60 ? `${number(seconds)} ثانية` : `${number(Math.round(seconds / 60))} دقيقة`;
 // Rushing is a share of the cards answered in under a second, on enough cards to mean something.
 const rushed = (fast = 0, total = 0, least = 8) => total >= least && fast / total >= 0.6;
 
 export function screeningView(value: RegistrationScreening): ScreeningView {
-  const { basics, criteria, readiness, writing } = value.signals, client = value.client ?? {};
-  const first: Finding[] = [], second: Finding[] = [], third: Finding[] = [], fourth: Finding[] = [];
+  const { basics, criteria, readiness, writing, identity } = value.signals, client = value.client ?? {};
+  const first: Finding[] = [], second: Finding[] = [], third: Finding[] = [], fourth: Finding[] = [], links: Finding[] = [], chats: Finding[] = [];
+  if (identity) {
+    if (identity.sharedDevice > 0) links.push({ level: 'hold', text: identity.sharedDevice === 1 ? 'سُجّل من الجهاز نفسه حساب آخر.' : `سُجّل من الجهاز نفسه ${number(identity.sharedDevice)} حسابات أخرى.` });
+    if (identity.samePerson) links.push({ level: 'hold', text: 'الاسم الكامل وتاريخ الميلاد يطابقان حسابًا آخر.' });
+    if (identity.photoReused > 0) links.push({ level: 'hold', text: 'الصورة نفسها (أو نسخة معدّلة قليلًا منها) في حساب آخر.' });
+    if (identity.networkBurst >= 4) links.push({ level: 'flag', text: `${number(identity.networkBurst)} حسابات أخرى سُجّلت من الشبكة نفسها خلال يوم.` });
+    else if (identity.networkBurst > 0) links.push({ level: 'note', text: `حساب آخر سُجّل من الشبكة نفسها خلال يوم (قد يكون من نفس البيت أو العمل).` });
+    if (identity.country && identity.country !== 'SA') links.push({ level: 'note', text: `التسجيل من خارج السعودية (${identity.country}). قد يكون مسافرًا أو مقيمًا بالخارج.` });
+    if (typeof identity.registrationSeconds === 'number')
+      links.push(identity.registrationSeconds < 360
+        ? { level: 'flag', text: `أنهى التسجيل كاملًا في ${minutes(identity.registrationSeconds)} فقط، وهذا أسرع من قراءة الأسئلة.` }
+        : { level: 'note', text: `مدة التسجيل كاملة: ${minutes(identity.registrationSeconds)}.` });
+    if (identity.familyManaged) links.push({ level: 'note', text: `يدير الحساب ${relations[identity.familyManaged] ?? 'أحد الأهل'}؛ تأكد أن الحوار يتكلم عن صاحب الملف.` });
+  }
+  const conduct = value.conduct;
+  if (conduct && conduct.messages > 0) {
+    if (conduct.contact > 0) chats.push({ level: 'hold', text: `أرسل وسيلة تواصل خارج وُدَين في ${number(conduct.contact)} رسالة خلال أول أسبوع (${conduct.contactKinds.map(kind => contactKinds[kind] ?? kind).join('، ')}).` });
+    if (conduct.repeatedOpener >= 3) chats.push({ level: 'flag', text: `بدأ ${number(conduct.repeatedOpener)} محادثات بالرسالة نفسها حرفيًا.` });
+    if (!chats.length) chats.push({ level: 'good', text: `${number(conduct.messages)} رسالة في أول أسبوع، بلا وسائل تواصل خارجية أو رسائل منسوخة.` });
+  }
   if (basics?.linkedAccount) first.push({ level: 'hold', text: 'رقم الجوال أو الجهاز مرتبط بحساب موقوف.' });
   if (basics?.name) first.push({ level: 'flag', text: nameIssues[basics.name] ?? 'الاسم يحتاج نظرة.' });
   if (basics?.throwawayEmail) first.push({ level: 'flag', text: 'بريد مؤقت يُستخدم لمرة واحدة.' });
@@ -77,13 +108,15 @@ export function screeningView(value: RegistrationScreening): ScreeningView {
     { id: 'basics', title: 'الأساسيات', findings: first },
     { id: 'criteria', title: 'المعايير والبطاقات', findings: second },
     { id: 'writing', title: 'كتابة الملف', findings: fourth },
-  ];
+    { id: 'identity', title: 'حساب واحد لكل شخص', findings: links },
+    { id: 'conduct', title: 'أول أسبوع في المحادثات', findings: chats },
+  ].filter(stage => stage.id !== 'conduct' || stage.findings.length);
   const all = stages.flatMap(stage => stage.findings), flags = all.filter(item => item.level === 'flag').length;
   const redFlags = value.rubric?.redFlags.length ?? 0;
   // «No notes» needs evidence: device timings and a rated Luna interview. Missing either is not a clean result.
   const complete = timed && !!value.rubric;
   // Several independent notes together (rushing, a fake name, noise text…) are a pattern, not a detail.
-  const route = all.some(item => item.level === 'hold') || redFlags || flags >= 3 ? 'hold' : flags || !complete ? 'review' : 'clear';
+  const route = all.some(item => item.level === 'hold') || redFlags || flags >= 3 || (value.holdReasons?.length ?? 0) > 0 ? 'hold' : flags || !complete ? 'review' : 'clear';
   return { route, stages, routeLabel: route === 'hold' ? 'يحتاج نظرة قبل القرار' : flags ? 'مراجعة عادية مع ملاحظات'
     : route === 'review' ? 'الفحص غير مكتمل: راجع الطلب بنفسك' : 'لا ملاحظات من الفحص' };
 }

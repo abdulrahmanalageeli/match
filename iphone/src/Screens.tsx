@@ -176,7 +176,10 @@ export function Auth({
     {login ? "إنشاء حساب جديد" : "لدي حساب بالفعل"}
   </button>;
   const receipt = login ? undefined : { ...agreements, version: LEGAL_NOTICE_VERSION, registrationVersion };
-  const consentReview = ready && !login && <RegistrationAgreements value={agreements} change={setAgreements} onPrivacy={onPrivacy} disabled={locked}/>;
+  const consentReview = ready && !login && <>
+    <OneAccountNotice/>
+    <RegistrationAgreements value={agreements} change={setAgreements} onPrivacy={onPrivacy} disabled={locked}/>
+  </>;
   function returnToMembership() {
     if (entry) { back(); return; }
     setSignupProvider(undefined);
@@ -328,16 +331,29 @@ export function Auth({
   );
 }
 
+/** Said before sign-up, not after: one person, one account, and how a second one is found. */
+function OneAccountNotice() {
+  return (
+    <aside className="nf-one-account" aria-label="حساب واحد لكل شخص">
+      <strong><ShieldCheck size={16} aria-hidden="true"/>حساب واحد لكل شخص</strong>
+      <p>يرتبط الحساب برقم جوالك الموثّق وبجهازك وصورتك. لا يُقبل رقم مسجّل في حساب آخر، والحساب الثاني لنفس الشخص يُعلَّق للمراجعة وقد يُوقف مع الحساب الأول.</p>
+    </aside>
+  );
+}
+
 export function Pending({
   back,
   refresh,
   busy,
   retryPhoto,
+  flagged = false,
 }: {
   back: Click;
   refresh: Click;
   busy: boolean;
   retryPhoto?: Click;
+  /** The screening held the application; a person at Wudayn decides. */
+  flagged?: boolean;
 }) {
   if (retryPhoto) return (
     <Frame title="حالة الطلب" back={back} className="nf-signup-status">
@@ -349,16 +365,19 @@ export function Pending({
   return (
     <Frame title="حالة الطلب" back={back} className="nf-signup-status">
       <ChapterArt name="submitted"/>
-      <h1><ShieldCheck size={23} aria-hidden="true"/> طلبك قيد المراجعة</h1>
-      <p className="flow-intro">
+      <h1><ShieldCheck size={23} aria-hidden="true"/> {flagged ? 'تم تعليم حسابك للمراجعة' : 'طلبك قيد المراجعة'}</h1>
+      {flagged ? <div className="nf-review-flagged" role="status">
+        <p>لاحظ الفحص في طلبك أمورًا تحتاج نظرة من الإدارة، لذلك حسابك بانتظار موافقة الإدارة قبل إتاحة التعارف.</p>
+        <p>لكل شخص حساب واحد في وُدَين. إذا كان لك حساب سابق أو تظن أن هذا خطأ، تواصل مع الفريق من الأسفل.</p>
+      </div> : <p className="flow-intro">
         تتحدّث حالة طلبك هنا تلقائيًا.
-      </p>
+      </p>}
       <div className="flow-card timeline">
         <strong>
           <Check size={18} /> استلمنا الطلب
         </strong>
         <strong aria-current="step">
-          <span className="timeline-dot" /> نراجع الملف
+          <span className="timeline-dot" /> {flagged ? 'مراجعة يدوية من الإدارة' : 'نراجع الملف'}
         </strong>
         <span>
           <span className="timeline-dot hollow" /> نتيجة المراجعة وإتاحة التعارف عند القبول

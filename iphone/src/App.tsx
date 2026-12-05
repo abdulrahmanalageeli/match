@@ -998,13 +998,17 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       if(pair && tester) { const saved = await pair.save(p); p = testProfile(tester.actor, saved.profiles[tester.actor]); }
       if (!demo) {
         if (!member) throw Error("سجّل الدخول أولًا.");
+        // A new application's clear photo becomes a 16-digit fingerprint on the device; the photo itself is not compared anywhere.
+        const photoHash = record && !editingExisting && portraitChange
+          ? await import('./screening/photoHash').then(m => m.portraitHash(portraitChange.clearBlob ?? portraitChange.blob)).catch(() => undefined)
+          : undefined;
         submitted = await request<AccountState>("/application", "PUT", member, {
           ...p,
           ...(provenance ? { _answerProvenance: provenance } : {}),
           ...(readiness ? { _membershipReadiness: readiness } : {}),
           ...(integrity ? { _applicationIntegrity: integrity } : {}),
           // Sent only where the server advertises that it records the agreement.
-          ...(record && live?.user.registrationRecord ? { _registrationRecord: record } : {}),
+          ...(record && live?.user.registrationRecord ? { _registrationRecord: photoHash ? { ...record, photoHash } : record } : {}),
           consentVersion: p.signupConsents ? LEGAL_NOTICE_VERSION : cloud && ["marriage-v1", "marriage-v2", "marriage-v3", "marriage-v4"].includes(p.assessmentVersion ?? "") ? "2026-11-06-assessment" : "2026-11-05",
         }).catch(problem => {
           if (!editingExisting && owner) void import('./launchEvents').then(({launchEvent})=>launchEvent('fault','review',owner));
@@ -1433,6 +1437,7 @@ function MemberApp({tester,onTesterExit,startAtLogin=false,openLogin=false,signu
       <Pending
         back={openAccount}
         retryPhoto={pendingPhoto ? retryPortrait : undefined}
+        flagged={Boolean(live?.user.screeningHold)}
         refresh={() =>
           void run(async () => {
             if (token) await refresh(token);

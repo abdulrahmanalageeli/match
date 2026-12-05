@@ -1,6 +1,7 @@
 import Capacitor
 import UIKit
 import UserNotifications
+import Security
 
 final class NisfaynPushCenter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NisfaynPushCenter()
@@ -30,10 +31,29 @@ final class NisfaynPushCenter: NSObject, UNUserNotificationCenterDelegate {
         let category = UNNotificationCategory(identifier:"NISFAYN_MESSAGE",actions:[reply,read],intentIdentifiers:[],hiddenPreviewsBodyPlaceholder:"إشعار جديد",options:[])
         UNUserNotificationCenter.current().setNotificationCategories([category])
     }
+    // Kept in the Keychain so deleting and reinstalling the app keeps the same ID (one account per person).
+    // An ID saved by an earlier build in UserDefaults moves into the Keychain unchanged.
     let installation: String = {
         let key = "nisfayn.push.installation"
-        if let saved = UserDefaults.standard.string(forKey: key), UUID(uuidString: saved) != nil { return saved }
-        let value = UUID().uuidString.lowercased()
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrService as String: "com.blindmatch.marriage.installation",
+                                    kSecAttrAccount as String: "installation"]
+        var lookup = query
+        lookup[kSecReturnData as String] = true
+        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        if SecItemCopyMatching(lookup as CFDictionary, &item) == errSecSuccess,
+           let data = item as? Data, let saved = String(data: data, encoding: .utf8), UUID(uuidString: saved) != nil {
+            UserDefaults.standard.set(saved, forKey: key)
+            return saved
+        }
+        let legacy = UserDefaults.standard.string(forKey: key)
+        let value = legacy.flatMap { UUID(uuidString: $0) != nil ? $0.lowercased() : nil } ?? UUID().uuidString.lowercased()
+        var insert = query
+        insert[kSecValueData as String] = Data(value.utf8)
+        insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemDelete(query as CFDictionary)
+        SecItemAdd(insert as CFDictionary, nil)
         UserDefaults.standard.set(value, forKey: key)
         return value
     }()

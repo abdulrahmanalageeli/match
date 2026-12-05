@@ -16,7 +16,7 @@ async function api(body:Record<string,unknown>){
  try{response=await fetch('https://nisfayn-admin.vercel.app/api/signup-sms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});}
  catch{throw Error('تعذّر الاتصال بخدمة الرسائل. حاول مجددًا.');}
  const value=await response.json().catch(()=>({}));
- if(!response.ok)throw Error(value.error==='wrong_code'?'رمز التحقق غير صحيح. تأكد من الرمز في الرسالة وجرّب مرة ثانية.':value.error==='rate_limited'?'طلبت الرمز أكثر من مرة. انتظر شوي قبل ما تطلب رمزًا جديدًا.':value.error==='expired'?'انتهت صلاحية الرمز أو وصلت للحد المسموح من المحاولات. اطلب رمزًا جديدًا.':'تعذّر إرسال أو تأكيد الرمز حاليًا. حاول لاحقًا.');
+ if(!response.ok)throw Error(value.error==='wrong_code'?'رمز التحقق غير صحيح. تأكد من الرمز في الرسالة وجرّب مرة ثانية.':value.error==='rate_limited'?'طلبت الرمز أكثر من مرة. انتظر شوي قبل ما تطلب رمزًا جديدًا.':value.error==='phone_in_use'?'هذا الرقم مسجّل في حساب قائم. لكل شخص حساب واحد في وُدَين؛ سجّل الدخول بحسابك أو تواصل مع الدعم إذا تغيّر رقمك.':value.error==='expired'?'انتهت صلاحية الرمز أو وصلت للحد المسموح من المحاولات. اطلب رمزًا جديدًا.':'تعذّر إرسال أو تأكيد الرمز حاليًا. حاول لاحقًا.');
  return value;
 }
 function SmsDialog({email,deviceId,done,correction=false}:{email:string;deviceId:string;correction?:boolean;done:(result:SignupVerification|null)=>void}){
@@ -41,7 +41,7 @@ function SmsDialog({email,deviceId,done,correction=false}:{email:string;deviceId
   <button type="button" className="nf-sms-close" aria-label="إلغاء تأكيد الجوال" disabled={busy} onClick={()=>done(null)}><X size={20}/></button>
   <h2 id="signup-sms-title">{proof?'أدخل رمز التحقق':'تأكيد رقم الجوال'}</h2>
   <p id="signup-sms-description">{proof?<>أرسلنا الرمز إلى <bdi dir="ltr">{phone}</bdi>.</>:'رقم جوالك ما يظهر للأعضاء.'}</p>
-  {duplicate&&<div className="nf-sms-duplicate" role="status"><strong>سبق التسجيل من هذا الجهاز</strong><span>تقدر تكمّل وتفتح حسابًا ثانيًا.</span></div>}
+  {duplicate&&<div className="nf-sms-duplicate" role="status"><strong>سبق التسجيل من هذا الجهاز</strong><span>لكل شخص حساب واحد. إذا كان لك حساب سابق فسجّل الدخول به؛ الحساب الجديد من هذا الجهاز يُراجع قبل قبوله.</span></div>}
   <form onSubmit={e=>{e.preventDefault();void(proof?verify():send());}}>
    {!proof && <label>رقم الجوال<input ref={phoneInput} type="tel" dir="ltr" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="05XXXXXXXX" required value={phone} disabled={busy} aria-describedby={error ? 'signup-sms-error' : undefined} onChange={e=>{setPhone(e.target.value);setError('');}}/></label>}
    {proof&&<label>رمز التحقق<input ref={codeInput} className="nf-sms-code" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" dir="ltr" value={code} maxLength={8} minLength={4} required disabled={busy} aria-describedby={error ? 'signup-sms-error' : undefined} onChange={e=>{setCode(latinPhoneDigits(e.target.value).replace(/\D/g,''));setError('');}}/></label>}

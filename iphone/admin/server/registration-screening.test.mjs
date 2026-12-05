@@ -37,3 +37,17 @@ test('the worker rates a claimed interview once, stores the grounded rubric and 
   assert.equal(calls[1].model_version, 'approved-model'); assert.equal(calls[1].result.intent.rating, 'strong');
   assert.equal(calls[3].result, null);
 });
+
+test('a dated snapshot of the approved model is accepted; another model is not', async () => {
+  const rubric = { intent: { rating: 'strong', quotes: ['أبغى أتزوج خلال سنة وأهلي يدرون'] }, concreteness: { rating: 'unclear', quotes: [] },
+    consistency: { rating: 'strong', quotes: [] }, effort: { rating: 'unclear', quotes: [] }, redFlags: [] };
+  for (const [answered, expected] of [['approved-model-2026-03-01', { screened: 1, released: 0 }], ['approved-modelx', { screened: 0, released: 1 }], ['other-model', { screened: 0, released: 1 }]]) {
+    let claimed = false;
+    const fetcher = async (url, init) => {
+      const body = JSON.parse(init.body);
+      if (url.includes('/rpc/')) return { ok: true, json: async () => body.command === 'claim' ? (claimed ? null : (claimed = true, { turns, form: {} })) : { stored: true } };
+      return { ok: true, json: async () => ({ model: answered, choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(rubric) } }] }) };
+    };
+    assert.deepEqual(await screenRegistrations(config, fetcher, 2), expected, answered);
+  }
+});

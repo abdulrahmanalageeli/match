@@ -44,7 +44,9 @@ Migration `20261204150000_registration_screening.sql`:
 
 ## Interview rubric worker
 
-`admin/api/registration-screening.ts` runs every ten minutes and does nothing unless `WUDAYN_REGISTRATION_SCREENING_ENABLED=true` and the model variables (`WUDAYN_SCREENING_MODEL_ENDPOINT`, `WUDAYN_SCREENING_APPROVED_MODEL`, `WUDAYN_SCREENING_MODEL_KEY`) are set. It is a separate pass after submission; Luna's conversation never judges the member.
+Since 5 December the rubric runs from the member app's project: `api/registration-screening.ts` (cron every ten minutes in `iphone/vercel.json`) reuses `admin/server/registration-screening.ts` with that project's `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and model `gpt-5.4-mini` (override with `WUDAYN_SCREENING_MODEL`). It is on unless `WUDAYN_REGISTRATION_SCREENING_ENABLED=false`, and needs that project's `CRON_SECRET`. A dated snapshot of the model name in the reply is accepted.
+
+The admin copy, `admin/api/registration-screening.ts`, runs every ten minutes and does nothing unless `WUDAYN_REGISTRATION_SCREENING_ENABLED=true` and the model variables (`WUDAYN_SCREENING_MODEL_ENDPOINT`, `WUDAYN_SCREENING_APPROVED_MODEL`, `WUDAYN_SCREENING_MODEL_KEY`) are set. It is a separate pass after submission; Luna's conversation never judges the member.
 
 Each run claims one agreed applicant with a confirmed, unexpired interview, sends the question and answer turns with a short form summary, and stores four ratings (`strong`, `mixed`, `weak`, `unclear`) and any red flags. `server/registration-screening.ts` keeps a quote only when it appears word for word in the applicant's answers; a rating left without a quote becomes `unclear` (agreement between form and conversation needs none). The policy tells the model that a short clear answer is complete, that length, polish and formal Arabic earn nothing, and that gender, age, city, tribe, income, health and family status are not evidence. Three failed attempts leave the interview unrated.
 
@@ -57,4 +59,3 @@ Each run claims one agreed applicant with a confirmed, unexpired interview, send
 - There is no "rejected" application status, so the linked-account signal covers suspended accounts only.
 - Member data export does not include the screening rows.
 - Screening is computed when an application is saved. Applications saved before the migration are computed the first time a reviewer opens the panel.
-- The rubric has not run against the live model.

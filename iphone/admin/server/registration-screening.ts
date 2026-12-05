@@ -56,7 +56,9 @@ async function rate(payload: { turns: Turn[]; form: unknown }, config: Config, f
       response_format: { type: 'json_schema', json_schema: { name: 'registration_rubric', strict: true, schema } } }) });
   if (!response.ok) return null;
   const data = await response.json(), choice = data?.choices?.[0];
-  if (data?.model !== config.model || choice?.finish_reason !== 'stop' || choice.message?.refusal || typeof choice.message?.content !== 'string') return null;
+  // The provider answers with the dated snapshot of the approved model («gpt-5.4-mini-2026-…»).
+  const answered = typeof data?.model === 'string' && (data.model === config.model || data.model.startsWith(config.model + '-'));
+  if (!answered || choice?.finish_reason !== 'stop' || choice.message?.refusal || typeof choice.message?.content !== 'string') return null;
   try { return groundRubric(JSON.parse(choice.message.content), payload.turns); } catch { return null; }
 }
 

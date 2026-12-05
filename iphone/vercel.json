@@ -4,7 +4,8 @@
   "buildCommand": "npm run build",
   "installCommand": "npm ci",
   "outputDirectory": "dist",
-  "functions": { "api/luna-search.mjs": { "maxDuration": 60 }, "api/interview.mjs": { "maxDuration": 60 }, "api/deep-compatibility.mjs": { "maxDuration": 300 } },
+  "functions": { "api/luna-search.mjs": { "maxDuration": 60 }, "api/interview.mjs": { "maxDuration": 60 }, "api/deep-compatibility.mjs": { "maxDuration": 300 }, "api/registration-screening.ts": { "maxDuration": 60 } },
+  "crons": [{ "path": "/api/registration-screening", "schedule": "*/10 * * * *" }],
   "headers": [
     {
       "source": "/",

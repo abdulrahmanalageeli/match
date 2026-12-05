@@ -73,7 +73,8 @@ type Props = {
 /** Partner criteria, one criterion per screen, pushing like the rest of registration. */
 export const CriteriaSteps = forwardRef<SignupSlidesHandle, Props>(function CriteriaSteps(
   { value = {}, basics, onBasics, gender, sensitiveAllowed, required, reviewing, confirmedKeys, feedback, onChange, onProgress, onAnswered, extra }, ref) {
-  const applicable = order.filter(key => (sensitiveAllowed || !sensitiveCriteria.includes(key)) && (gender === 'man' || !dressCriteria.includes(key)));
+  // The shared-language rule follows the member's own language answer when they gave it, so it is not asked twice.
+  const applicable = order.filter(key => !(key === 'sharedLanguage' && basics?.languageOpenness) && (sensitiveAllowed || !sensitiveCriteria.includes(key)) && (gender === 'man' || !dressCriteria.includes(key)));
   // Only unresolved criteria come back on the forward path, as on the criteria page.
   const [remaining] = useState(() => {
     const saved = new Set([...Object.keys(value).filter(key => validPartnerCriteria({[key]: value[key as Criterion]}, basics)), ...confirmedKeys]);

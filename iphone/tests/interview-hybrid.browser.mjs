@@ -156,6 +156,12 @@ try {
           ...snapshot.document, status: 'review', currentQuestion: null, pendingAnalysis: false, draftAnswer: '',
           turns: [{ id: 'intro', topic: 'intent', question: snapshot.document.currentQuestion.text, answer: opening, skipped: false }],
           lastMode: 'luna', lastRequestId: payload.requestId, proposals:supported.slice(0,suggestionCount),
+          // Visual QA only: what Luna heard for the profile, as the review lists it.
+          ...(process.env.NISFAYN_QA_PROFILE ? { profileProposals: [
+            { id:'profile:profession', fieldId:'profession', values:['التقنية والبرمجة'], mode:null, exclude:false, summary:'التقنية', evidence:[{turnId:'intro',quote:'أرغب'}], needsClarification:false },
+            { id:'profile:marriageBasics.heightCm', fieldId:'marriageBasics.heightCm', values:['173'], mode:null, exclude:false, summary:'173', evidence:[{turnId:'intro',quote:'أرغب'}], needsClarification:false },
+            { id:'profile:marriageBasics.hobbies', fieldId:'marriageBasics.hobbies', values:['النادي','علم النفس','التاريخ','الأفلام'], mode:null, exclude:false, summary:'هوايات', evidence:[{turnId:'intro',quote:'أرغب'}], needsClarification:false },
+          ] } : {}),
         } };
         if (openingExperience) {
           assert.equal(payload.openingFlow,true);
@@ -395,6 +401,7 @@ try {
   assert.equal(calls.length, actionsBeforeCards, 'Structured taps do not call the interview API');
   assert.equal(await page.locator('.wi-hybrid-batch').count(), 0);
   await page.screenshot({ path: resolve(output, 'review-390.png') });
+  if (process.env.NISFAYN_QA_PROFILE) { await page.locator('.wi-hybrid-review').scrollIntoViewIfNeeded(); await page.screenshot({ path: resolve(output, 'review-lower-390.png') }); await page.locator('.wi-summary-notes').scrollIntoViewIfNeeded(); await page.screenshot({ path: resolve(output, 'review-bottom-390.png') }); }
   const review = page.locator('.wi-hybrid-review');
   assert.equal(await page.locator('.wi-luna-steps [aria-current=step]').innerText(),'المراجعة');
   const reviewFields = review.locator('.wi-summary-fields [data-field-id]');

@@ -36,6 +36,7 @@ import './luna-premium.css';
 import './luna-night.css';
 import './luna-ios.css';
 import './luna-unified.css';
+import './review-flat.css';
 
 const number = (value: number) => value.toLocaleString('ar-SA');
 const interviewChapters = [
@@ -431,6 +432,8 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
       const openingViewport = viewport.parentElement;
       if (openingViewport?.dataset.opening) {
         if (firstConversation.current) openingViewport.scrollTop = 0;
+        // A sent message, however long, is followed down to Luna's typing, never left under the composer.
+        else if (pendingReply) requestAnimationFrame(() => openingViewport.scrollTo({ top: openingViewport.scrollHeight, behavior: document.documentElement.dataset.nfMotion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }));
       } else viewport.scrollTo({top: doc?.turns.length || pendingReply ? viewport.scrollHeight : 0, behavior:'instant'});
       firstConversation.current = false;
     }
@@ -522,6 +525,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
     if (activeRequest.current?.action === 'draft' && !await afterDraft('answer')) return;
     if (quickReply !== undefined && answerRef.current.trim()) return;
     const draftBeforeSend = answerRef.current;
+    composer.current?.blur(); // the keyboard closes with the send, so the thread gets the whole screen
     const text = skip ? '' : quickReply?.trim() ?? draftBeforeSend.trim();
     if (busyRef.current || (!skip && !text)) return;
     if (text.length > answerLimit) { setError(`اختصر إجابتك إلى ${number(answerLimit)} حرف قبل الإرسال.`); return; }
@@ -953,22 +957,16 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
             onComplete={(choices, inferredIds) => void confirm(choices, inferredIds)} gender={gender} disabled={busy === 'structuredConfirm' || busy === 'directConfirm'}
             completingUnavailable={!hybridReady || actionBlocked || (!direct && (Boolean(clarifying) || Boolean(answer.trim())))}
             onClarify={!direct && !structuredReceipt && hybridReady && !actionBlocked && !clarifying ? () => setClarifying('correction') : undefined}
-            reviewOptions={!direct && profileProposals.length > 0 && <div className="wi-profile-review">
-              <details className="wi-review-group wi-profile-group" open>
-                <summary><span><strong>من كلامك مع لونا</strong><small>تُضاف لملفك مع التأكيد · اضغط أي بند لتعديله</small></span><ChevronDown size={17}/></summary>
+            reviewOptions={!direct && profileProposals.length > 0 && <section className="wi-profile-review wi-review-flat" aria-labelledby="wi-profile-review-title">
+              <h2 id="wi-profile-review-title">من كلامك مع لونا<small>تُضاف لملفك مع التأكيد. اضغط أي سطر لتعديله.</small></h2>
                 <div className="wi-profile-capture-list">{profileProposals.map(proposal => <ProfileProposalReview
                   key={proposal.id} proposal={proposal} choice={profileEdits[proposal.id]}
                   restricted={Boolean(profileField(proposal.fieldId)?.sensitive && !sensitiveProfileAllowed)}
                   ignored={ignoredProfile.includes(proposal.id)} onChange={changeProfileChoice}
                   onIgnore={() => setIgnoredProfile(previous => previous.includes(proposal.id) ? previous.filter(id => id !== proposal.id) : [...previous, proposal.id])}
                 />)}</div>
-              </details>
-            </div>}
+            </section>}
             reviewExtras={<>
-              <details className="wi-private-notes">
-                <summary>كيف تبدأ العضوية؟ <ChevronDown size={14}/></summary>
-                <p>وُدَين للتعارف بقصد الزواج وباحترام خصوصية الطرف الآخر. تتفقان على حدود التواصل، وتختاران متى يناسبكما التواصل مع الأهل.</p>
-              </details>
               {doc.readiness.length > 0 && <details className="wi-private-notes"><summary>ملخصك الخاص عن الخطوة القادمة <ChevronDown size={14}/></summary><ul>{doc.readiness.map(note => <li key={note.id}>{note.text}</li>)}</ul></details>}
               {doc.clarifications.length > 0 && <details className="wi-private-notes"><summary>نقاط للنقاش لاحقًا <ChevronDown size={14}/></summary><ul>{doc.clarifications.map(note => <li key={note.id}>{note.text}</li>)}</ul></details>}
               {!transcriptReviewed && !direct && (doc.readiness.length > 0 || doc.clarifications.length > 0) && <label className="wi-sharing">
@@ -1017,7 +1015,7 @@ export function InterviewPanel({ open, auth, measurementOwner, initialField, onC
           {savedDetails ? <MotionPressButton data-nf-back="local" className="wi-button wi-button-primary wi-wide" onClick={() => setShowReceiptSummary(false)}>العودة إلى ملخصي<ArrowLeft size={18}/></MotionPressButton> : fallbackReview ? <MotionPressButton className="wi-button wi-button-primary wi-wide" disabled={!!busy} onClick={finishFallbackReview}>اعتماد ما راجعته وإكمال المتبقي<ArrowLeft size={18}/></MotionPressButton> : <MotionPressButton className="wi-button wi-button-primary wi-wide" onClick={() => void confirm()} disabled={!!busy || doc.pendingAnalysis || unresolved > 0 || incomplete || !validProposals.length}>{busy === 'confirm' ? 'جارٍ الحفظ…' : 'هذا يمثّلني، اعتماد الملخص'}<Check size={18}/></MotionPressButton>}
           {!savedDetails && !fallbackReview && (incomplete || !validProposals.length) && <button type="button" className="wi-link wi-centered" disabled={!!busy} onClick={() => void call('resume', {}, true).then(result => { if (result) { setApplied(false); setSharingSaved(false); } })}>إكمال الحوار <ArrowLeft size={14}/></button>}
         </section>
-        : <section className="wi-chat" data-opening={openingTurn || undefined} aria-label="الحوار مع مرافق وُدَين">
+        : <section className="wi-chat" data-opening={openingTurn || undefined} data-sending={showPendingReply || responding || undefined} aria-label="الحوار مع مرافق وُدَين">
           <div className="wi-session-compass">
             {hybridEnabled ? (registration ? null : <LunaSessionSteps current="قصتك"/>) : <>
             <div className="wi-chat-context"><span><HeartHandshake size={15}/>{activeChapter.label}</span><span><LockKeyhole size={12}/> خاص · لا يظهر للأعضاء</span></div>

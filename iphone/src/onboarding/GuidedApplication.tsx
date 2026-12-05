@@ -33,7 +33,7 @@ import { intakeVault, pendingIntake, accountDraftsAvailable } from "./persistenc
 import "./onboarding.css";
 import { MarriageBasicsFields, PartnerCriteriaFields, PersonalityFields, maritalLabels, tribalLabels, smokingLabels } from "./MarriageFields";
 import { partnerTraitQuestions, partnerTraitRanges, personalityQuestionsFor, personalityProfile } from "../compatibility/personality";
-import { mahrRanges, criteriaModes, criterionLabels, requiredCriteriaFor, validPartnerCriteria, polygynyLabels, religiousAffiliationLabels, prayerPracticeLabels, marriageTimelineLabels, meetingPreferenceLabels } from "../compatibility/marriage";
+import { meetingFromNextStep, sharedLanguageModeFor, mahrRanges, criteriaModes, criterionLabels, requiredCriteriaFor, validPartnerCriteria, polygynyLabels, religiousAffiliationLabels, prayerPracticeLabels, marriageTimelineLabels, meetingPreferenceLabels } from "../compatibility/marriage";
 import { dressStyles, dressFlexibilities, skinTones } from "../compatibility/appearance";
 import { ProfilePhotoChoice } from "./ProfilePhotoChoice";
 import type { PortraitDraft } from '../photos/portraitPreparation';
@@ -724,6 +724,15 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
     if (draftRef && draftOwner) draftRef.current = next;
     setDraft(next);
   }
+  // Asked once: what the member already said fills its twin question.
+  // · The partner's shared-language rule follows «إذا اختلفت لغتكما، وش يناسبك؟».
+  // · How they want the first meeting comes from what they told Luna about the next step (applied when Luna finishes).
+  const derivedLanguage = sharedLanguageModeFor(p.marriageBasics?.languageOpenness);
+  useEffect(() => {
+    const criteria = current.current.answers.partnerCriteria;
+    if (derivedLanguage && criteria?.sharedLanguage?.mode !== derivedLanguage) update({ partnerCriteria: { ...criteria, sharedLanguage: { mode: derivedLanguage } } });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [derivedLanguage, p.partnerCriteria?.sharedLanguage?.mode]);
   function update(values: Partial<Answers>, confirmedFields?: LunaDraftFields) {
     if (error && error.field in values) setError(null);
     const previous = current.current.answers;
@@ -1282,6 +1291,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
           if (draftOwner && consentRef.current.assessment) setInterviewNotes({ owner: draftOwner, writing: writingNotes(document), plan: privateNextStep(document) });
           setAiComplete(true);
           update(applyInterviewAnswers(current.current.answers, !editing ? confirmed.filter(item => item.kind !== 'beena') : confirmed));
+          const meeting = current.current.answers.marriageBasics?.meetingPreference ? undefined : meetingFromNextStep(privateNextStep(document)?.text);
+          if (meeting) update({ marriageBasics: { ...current.current.answers.marriageBasics!, meetingPreference: meeting } });
           setInterviewApplied(true);
           setInterviewRevision(value => value + 1);
           setAssessmentPath('questions');

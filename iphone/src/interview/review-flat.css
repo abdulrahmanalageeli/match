@@ -1,0 +1,31 @@
+/* Luna's review, in the quiet language of the opening screens: everything sits on the page,
+   sections are separated by type and hairlines, never by nested boxes or cards. Only the portrait
+   («لوحتك») keeps its colour, because it is the member's own picture. */
+.wi-dialog.wi-dialog.wi-dialog :is(.wi-profile-review, .wi-profile-capture-list, .wi-all-answers, .wi-hybrid-review, .wi-summary-notes) {
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.wi-dialog.wi-dialog.wi-dialog .wi-review-flat { margin-block: 30px 6px; }
+.wi-dialog.wi-dialog.wi-dialog .wi-review-flat > h2 {
+  display: grid; gap: 4px; margin: 0 0 4px;
+  color: var(--wl-ink, #2c1f26); font-size: 1.0625rem; font-weight: 700; line-height: 1.5;
+}
+.wi-dialog.wi-dialog.wi-dialog .wi-review-flat > h2 small { color: var(--wl-muted, #7a6870); font-size: .8125rem; font-weight: 400; }
+/* One line per detail: what it is, what Luna heard, and the pencil at the end. */
+.wi-dialog.wi-dialog.wi-dialog .wi-profile-capture-list .wi-profile-proposal {
+  margin: 0; padding: 14px 0; border: 0; border-block-end: 1px solid #54152a14; border-radius: 0; background: transparent; box-shadow: none;
+}
+.wi-dialog.wi-dialog.wi-dialog .wi-profile-capture-list .wi-profile-proposal:last-child { border-block-end: 0; }
+.wi-dialog.wi-dialog.wi-dialog .wi-profile-proposal > summary { min-block-size: 44px; padding: 0; }
+.wi-dialog.wi-dialog.wi-dialog .wi-profile-proposal > summary small { margin: 0 0 2px; color: var(--wl-muted, #7a6870); font-size: .75rem; }
+.wi-dialog.wi-dialog.wi-dialog .wi-profile-proposal > summary strong { color: var(--wl-ink, #2c1f26); font-size: 1rem; font-weight: 500; line-height: 1.6; }
+.wi-dialog.wi-dialog.wi-dialog .wi-profile-proposal > summary svg { color: #54152a80; }
+/* The rest of the review is a single list of plain rows, each a hairline above the next. */
+.wi-dialog.wi-dialog.wi-dialog .wi-hybrid-review { margin-block-start: 26px; }
+.wi-dialog.wi-dialog.wi-dialog :is(.wi-all-answers > summary, .wi-hybrid-captured-review > summary, .wi-private-notes > summary, .wi-assessment-review-row) {
+  min-block-size: 56px; padding: 12px 0; border: 0; border-block-start: 1px solid #54152a14; border-radius: 0; background: transparent;
+  color: var(--wl-ink, #2c1f26); font-size: .9375rem; font-weight: 600;
+}
+.wi-dialog.wi-dialog.wi-dialog .wi-all-answers > summary small { font-weight: 400; color: var(--wl-muted, #7a6870); }
+.wi-dialog.wi-dialog.wi-dialog :is(.wi-hybrid-captured-review, .wi-private-notes) { margin: 0; border: 0; border-radius: 0; background: transparent; }
+.wi-dialog.wi-dialog.wi-dialog .wi-summary-notes > :last-child { border-block-end: 1px solid #54152a14; }
+.wi-dialog.wi-dialog.wi-dialog .wi-summary-notes .wi-sharing { margin-block-start: 14px; padding: 0; border: 0; background: transparent; }

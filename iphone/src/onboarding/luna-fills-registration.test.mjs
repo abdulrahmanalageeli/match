@@ -50,3 +50,14 @@ for (const gender of ["man", "woman"]) test(`Luna can fill every ${gender === "m
     assert.ok(String(answers[fieldId] ?? "").length, fieldId + " filled");
   assert.deepEqual(answers.marriageBasics.hobbies, ["الشطرنج", "الأفلام"]);
 });
+
+test("questions already answered are not asked twice", async () => {
+  const marriage = await loader.ssrLoadModule("/src/compatibility/marriage.ts");
+  for (const [said, expected] of [["أقابلها بمقهى قبل كل شي", "public_before_formal"], ["نتقابل في كوفي", "public_before_formal"],
+    ["الشوفة عند أهلها", "family_before_formal"], ["أقابلها بحضور أهلها", "family_before_formal"], ["بعد الملكة إن شاء الله", "after_formal"],
+    ["نتفق على اللي يريحها", "discuss_together"], ["أكلم أبوي", undefined], ["", undefined]])
+    assert.equal(marriage.meetingFromNextStep(said), expected, said);
+  assert.equal(marriage.sharedLanguageModeFor("shared_required"), "require");
+  assert.equal(marriage.sharedLanguageModeFor("flexible"), "prefer");
+  assert.equal(marriage.sharedLanguageModeFor("open_to_learning"), "any");
+});

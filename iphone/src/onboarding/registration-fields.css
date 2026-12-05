@@ -201,3 +201,6 @@
   margin: 0 0 6px; padding: 0; border: 0; background: transparent;
   font-size: .875rem; line-height: 1.6;
 }
+
+/* Quick picks under a picker row keep the row's own inset, so the first chip never touches the edge. */
+.phone-app .nf-intake--new .wd-career-field > .nf-choice-shortcuts { padding-inline: 16px; padding-block-end: 14px; }

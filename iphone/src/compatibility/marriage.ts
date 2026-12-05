@@ -187,3 +187,19 @@ export function validPartnerCriteria(value: unknown, basics: MarriageBasics = {}
 export function validPartnerCriteriaDraft(value: unknown): value is PartnerCriteria {
   return validPartnerCriteria(value, {}, true);
 }
+
+/** The partner's shared-language rule follows the member's own answer to «إذا اختلفت لغتكما، وش يناسبك؟», so it is asked once. */
+export function sharedLanguageModeFor(openness: MarriageBasics['languageOpenness']): CriteriaMode | undefined {
+  return openness === 'shared_required' ? 'require' : openness === 'flexible' ? 'prefer' : openness === 'open_to_learning' ? 'any' : undefined;
+}
+
+/** What the member told Luna about the next step, read for how they want the first meeting, so it is not asked again. */
+export function meetingFromNextStep(text: string | undefined): MarriageBasics['meetingPreference'] | undefined {
+  const t = (text ?? '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[أإآ]/g, 'ا');
+  if (!t.trim()) return undefined;
+  if (/بعد\s*(?:ال)?(?:ملكه|ملكة|ملچه|ملچة|خطبه|خطبة|خطوبه|خطوبة|عقد|رسمي|خطوه الرسميه|خطوة الرسمية)/u.test(t)) return 'after_formal';
+  if (/(?:بحضور|مع|عند|قدام|في بيت)\s*(?:ال)?(?:اهل|عائل|محرم|ابوها|اخوها|ابوي|والد)|الشوفه|الشوفة|النظره الشرعيه|النظرة الشرعية/u.test(t)) return 'family_before_formal';
+  if (/مقهى|مقهي|قهوه|قهوة|كوفي|كافيه|كافي|مطعم|مكان عام|اماكن عامه|برا البيت/u.test(t)) return 'public_before_formal';
+  if (/نتفق|نشوف وش يناسب|اللي يريحها|حسب ما يناسب/u.test(t)) return 'discuss_together';
+  return undefined;
+}

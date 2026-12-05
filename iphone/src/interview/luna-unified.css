@@ -257,3 +257,10 @@ html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-chat > .wi-th
   background: color-mix(in srgb, var(--wl-accent, #54152a) 8%, transparent);
   box-decoration-break: clone; -webkit-box-decoration-break: clone;
 }
+
+/* Sending: the composer steps aside until Luna answers, and a long message stays in the scrolling
+   thread instead of running under the composer. */
+.wi-dialog.wi-dialog .wi-chat[data-sending] > .wi-composer { display: none; }
+.wi-dialog.wi-dialog .wi-chat[data-opening][data-sending] { overflow-y: auto; }
+.wi-dialog.wi-dialog .wi-chat[data-opening][data-sending] > .wi-thread { flex: 0 0 auto; overflow: visible; padding-block-end: max(24px, env(safe-area-inset-bottom)); }
+html[data-nf-keyboard] .wi-dialog.wi-dialog[data-registration] .wi-chat[data-opening][data-sending] { overflow-y: auto; }

@@ -82,7 +82,8 @@ export function screeningView(value: RegistrationScreening): ScreeningView {
   const redFlags = value.rubric?.redFlags.length ?? 0;
   // «No notes» needs evidence: device timings and a rated Luna interview. Missing either is not a clean result.
   const complete = timed && !!value.rubric;
-  const route = all.some(item => item.level === 'hold') || redFlags ? 'hold' : flags || !complete ? 'review' : 'clear';
+  // Several independent notes together (rushing, a fake name, noise text…) are a pattern, not a detail.
+  const route = all.some(item => item.level === 'hold') || redFlags || flags >= 3 ? 'hold' : flags || !complete ? 'review' : 'clear';
   return { route, stages, routeLabel: route === 'hold' ? 'يحتاج نظرة قبل القرار' : flags ? 'مراجعة عادية مع ملاحظات'
     : route === 'review' ? 'الفحص غير مكتمل: راجع الطلب بنفسك' : 'لا ملاحظات من الفحص' };
 }

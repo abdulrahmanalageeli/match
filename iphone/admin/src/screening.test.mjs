@@ -45,3 +45,10 @@ test('missing evidence is never «no notes»: no device timings, no rated interv
   assert.equal(typed.route, 'review');
   assert.match(typed.stages.find(stage => stage.id === 'writing').findings[0].text, /«النبذة» حروف مكرّرة أو عشوائية/);
 });
+
+test('three or more independent notes hold the application for a look before the decision', () => {
+  const junk = screeningView({ ...base, client: { cards: 40, cardsFast: 35, ageEdits: 4 },
+    signals: { ...base.signals, basics: { name: 'placeholder', throwawayEmail: false, linkedAccount: false }, writing: { contact: [], copied: [], gibberish: ['bio'] } } });
+  assert.equal(junk.route, 'hold');
+  assert.equal(screeningView({ ...base, signals: { ...base.signals, writing: { contact: [], copied: ['bio'], gibberish: [] } } }).route, 'review', 'one note stays a normal review');
+});

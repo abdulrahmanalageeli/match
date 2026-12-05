@@ -57,6 +57,9 @@ export function createDemoApi(storage?: Pick<Storage, 'getItem' | 'setItem'>): A
   members[7].suspended = true;
   members[6].applicationDecision = 'automatic';
   members[6].applicationReviewReasons = ['open_safety_report'];
+  // The second pending applicant was held by the screening: a reused photo and a rushed registration.
+  members[1].applicationDecision = 'manual_review';
+  members[1].applicationReviewReasons = ['screening_hold'];
   const reports: ReportRow[] = [6, 7].map((index, i) => ({ reportId: `10000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`, reportedId: members[index].memberId, reportedName: members[index].displayName, reason: i ? 'بلاغ تجريبي عن تواصل غير مرغوب بعد طلب التوقف.' : 'بلاغ تجريبي يحتاج إلى مراجعة أسلوب التواصل.', createdAt: day(i / 2), resolvedAt: null, assignedTo: null, assignedName: null, revision: '1' }));
   const familyLinks: FamilyReviewRow[] = members.filter(row => row.familyManager).map((person, index) => ({ id: `20000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, guardianId: `30000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, guardianName: person.familyManager + ' · ' + person.displayName, memberId: person.memberId, memberName: person.displayName, relationship: person.familyManager!, memberStatus: index === 1 ? 'pending' : 'active', adminReview: index < 2 ? 'pending' : index === 2 ? 'approved' : 'rejected', submittedAt: day(index / 4), memberApprovedAt: index === 1 ? null : day(index / 5), reviewedAt: index < 2 ? null : day(index / 6), reviewedByName: index < 2 ? null : demoOwner.displayName, reason: index < 2 ? null : 'قرار توضيحي لحسابات خيالية فقط.', revision: '1' }));
   const audit: AuditRow[] = [];
@@ -160,7 +163,10 @@ export function createDemoApi(storage?: Pick<Storage, 'getItem' | 'setItem'>): A
       return { agreedAt: '2026-12-01T09:00:00.000Z', computedAt: '2026-12-01T09:00:00.000Z', client: (held ? { cards: 46, cardsFast: 39, pastes: 1, largestPaste: 420 } : { cards: 46, cardsFast: 2 }) as Record<string, number>,
         signals: { basics: { name: null, throwawayEmail: false, linkedAccount: false }, criteria: { required: held ? 5 : 1, sameAnswer: null },
           readiness: { nextStep: held ? 'after_agreement' : 'soon', family: 'early', timeline: held ? 'when_ready' : 'three_to_six_months', writtenNextStep: !held },
-          writing: { contact: held ? [{ field: 'lookingFor', kind: 'platform' }] : [], copied: [] } },
+          writing: { contact: held ? [{ field: 'lookingFor', kind: 'platform' }] : [], copied: [] },
+          identity: held ? { sharedDevice: 0, samePerson: false, photoReused: 1, networkBurst: 1, country: 'SA', familyManaged: null, registrationSeconds: 250 }
+            : { sharedDevice: 0, samePerson: false, photoReused: 0, networkBurst: 0, country: 'SA', familyManaged: null, registrationSeconds: 1680 } },
+        holdReasons: held ? ['photo_reused', 'warning_pattern'] : [], conduct: null,
         rubric: held ? null : { intent: { rating: 'strong', quotes: ['أبغى أتزوج خلال سنة، وأهلي يدرون'] }, concreteness: { rating: 'mixed', quotes: ['بيت مستقل قريب من أهلي'] },
           consistency: { rating: 'strong', quotes: [] }, effort: { rating: 'strong', quotes: ['أشتغل معلمة من خمس سنين'] }, redFlags: [] }, rubricAt: held ? null : '2026-12-01T09:05:00.000Z' };
     },

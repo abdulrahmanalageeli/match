@@ -9,20 +9,23 @@ const day = (value: string) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { d
 const when = (value: string) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
 /** Private screening signals for one applicant. A triage aid: the decision stays with the reviewer. */
-export function RegistrationScreeningPanel({ id, api }: { id: string; api: AdminApi }) {
+export function RegistrationScreeningPanel({ id, api, open = false }: { id: string; api: AdminApi; open?: boolean }) {
   const [value, setValue] = useState<RegistrationScreening | null>(), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const loading = useRef(false);
   async function load() {
-    if (busy || !api.registrationScreening) return;
-    setBusy(true); setError(''); setValue(undefined);
+    if (loading.current || !api.registrationScreening) return;
+    loading.current = true; setBusy(true); setError(''); setValue(undefined);
     try { const next = await api.registrationScreening(id); if (mounted.current) setValue(next); }
     // PGRST202: the database does not have the screening migration yet.
     catch (problem) { if (mounted.current) setError(problem instanceof AdminError && problem.code === 'PGRST202' ? 'فحص الطلبات غير مفعّل في قاعدة البيانات بعد.' : friendly(problem)); }
-    finally { if (mounted.current) setBusy(false); }
+    finally { loading.current = false; if (mounted.current) setBusy(false); }
   }
+  // A held application opens with its screening loaded: the reason is the first thing to read.
+  useEffect(() => { if (open) void load(); }, [open, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const view = value ? screeningView(value) : null;
-  return <details className="review-section screening" onToggle={event => { if (event.currentTarget.open && value === undefined && !busy && !error) void load(); }}>
+  return <details className="review-section screening" open={open || undefined} onToggle={event => { if (event.currentTarget.open && value === undefined && !busy && !error) void load(); }}>
     <summary><ShieldCheck size={17} aria-hidden="true" /> فحص الطلب <ChevronDown size={16} aria-hidden="true" /></summary>
     <p className="muted">مؤشرات مساعدة للمراجع، وليست قرارًا. لا يُقبل أو يُرفض أحد بناءً عليها وحدها. لا يرى العضو تفاصيلها؛ إذا عُلّق طلبه يُخبَر فقط أن حسابه بانتظار موافقة الإدارة.</p>
     {busy && <p role="status">جارٍ تحميل الفحص…</p>}

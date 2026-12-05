@@ -35,7 +35,10 @@ test('staff mixed-directory pages preserve the real cursor and keep demo IDs loc
 
 test('staff can close a flagged registration while the member keeps access', async () => {
   const storage = memory(), api = createDemoApi(storage);
-  const [row] = await api.applications('registration_review');
+  const queue = await api.applications('registration_review');
+  // Held applications wait in the same queue; the approved one is the follow-up to close.
+  assert.ok(queue.some(item => item.status === 'pending' && item.applicationReviewReasons.includes('screening_hold')));
+  const row = queue.find(item => item.status === 'approved');
   assert.equal(row.status, 'approved');
   assert.deepEqual(row.applicationReviewReasons, ['open_safety_report']);
   await assert.rejects(api.clearRegistrationReview(row.memberId, 'old', reason), error => error.code === '40001');
@@ -43,7 +46,7 @@ test('staff can close a flagged registration while the member keeps access', asy
   await api.clearRegistrationReview(row.memberId, row.revision, reason);
   const reopened = createDemoApi(storage);
   await reopened.clearRegistrationReview(row.memberId, row.revision, reason);
-  assert.deepEqual(await reopened.applications('registration_review'), []);
+  assert.deepEqual((await reopened.applications('registration_review')).map(item => item.applicationReviewReasons), [['screening_hold']]);
   const detail = await reopened.member(row.memberId);
   assert.equal(detail.status, 'approved');
   assert.ok(detail.applicationReviewResolvedAt);

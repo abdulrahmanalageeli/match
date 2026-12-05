@@ -21,17 +21,20 @@ async function thumbnail(url: string, max: number, signal: AbortSignal, crop?: {
     // focal point as their HTML counterparts before handing them to UIKit.
     const width = crop ? Math.min(naturalWidth, naturalHeight * crop.aspect) : naturalWidth;
     const height = crop ? Math.min(naturalHeight, naturalWidth / crop.aspect) : naturalHeight;
-    const scale = Math.min(1, max / Math.max(width, height));
+    // Words painted onto the photo need the screen's full resolution even when the photo is smaller:
+    // the photo may be enlarged, the letters must not be.
+    const scale = overlay ? max / Math.max(width, height) : Math.min(1, max / Math.max(width, height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     const context = canvas.getContext('2d');
     if (!context) throw Error('Portrait unavailable');
+    context.imageSmoothingQuality = 'high';
     context.drawImage(img, (naturalWidth - width) / 2, (naturalHeight - height) * (crop?.focus ?? .5),
       width, height, 0, 0, canvas.width, canvas.height);
     overlay?.paint(context, canvas.width, canvas.height);
     const jpeg = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('Portrait unavailable')), 'image/jpeg', .88);
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('Portrait unavailable')), 'image/jpeg', overlay ? .95 : .88);
     });
     if (signal.aborted) throw Error('Portrait request cancelled');
     return await new Promise<string>((resolve, reject) => {
@@ -48,9 +51,11 @@ async function thumbnail(url: string, max: number, signal: AbortSignal, crop?: {
 // Encode at the size UIKit actually draws (CSS size x screen scale), so a
 // Pro Max card is not upscaled from a 640px bitmap. Capped to bound bridge
 // payloads and memory.
-function portraitPixels(width: number, height: number, compact: boolean) {
+// A photo carrying painted words is drawn at the exact screen size (up to 3x), so the letters stay sharp.
+function portraitPixels(width: number, height: number, compact: boolean, words = false) {
   const scale = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
   const needed = Math.ceil(Math.max(width, height) * scale);
+  if (words) return Math.min(2100, Math.max(640, needed));
   return compact ? Math.min(240, Math.max(192, needed)) : Math.min(1080, Math.max(640, needed));
 }
 
@@ -211,13 +216,22 @@ type Overlay = { key: string; paint: (ctx: CanvasRenderingContext2D, width: numb
  * into the protected bitmap itself, at the positions, fonts and colours the page gives them.
  * The membership seal and score mark stay in HTML and are cut out of the photo instead.
  */
+/** The first layer of a computed text-shadow, e.g. "rgba(0, 0, 0, 0.35) 0px 1px 12px". */
+export function parseShadow(value: string) {
+  if (!value || value === 'none') return;
+  const first = value.split(/,(?![^(]*\))/)[0];
+  const color = first.match(/(rgba?|hsla?)\([^)]*\)|#[0-9a-f]{3,8}/i)?.[0];
+  const [x = 0, y = 0, blur = 0] = (first.replace(color ?? '', '').match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+  return color ? { color, x, y, blur } : undefined;
+}
+
 async function spotlightOverlay(node: HTMLElement): Promise<Overlay | undefined> {
   const card = node.closest<HTMLElement>('.df-feed[data-spotlight] .df-recommendation:not(.dr-compact)');
   const identity = card?.querySelector<HTMLElement>('.df-portrait-identity');
   if (!card || !identity) return;
   const box = node.getBoundingClientRect();
   if (!box.width || !box.height) return;
-  type Run = { text: string; font: string; color: string; shadow: boolean; x: number; y: number };
+  type Run = { text: string; font: string; color: string; shadow: string; x: number; y: number };
   const runs: Run[] = [];
   const inside = (rect: DOMRect) => rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1;
   // Word by word, so wrapped lines and Arabic mixed with digits land exactly where the page sets them.
@@ -239,7 +253,7 @@ async function spotlightOverlay(node: HTMLElement): Promise<Overlay | undefined>
         const right = Math.max(...rects.map(r => r.right)), rect = rects[0];
         const whole = new DOMRect(Math.min(...rects.map(r => r.left)), rect.top, right - Math.min(...rects.map(r => r.left)), rect.height);
         if (!inside(whole)) continue;
-        runs.push({ text: word[0], font, color: style.color, shadow: style.textShadow !== 'none', x: right - box.left, y: rect.top + rect.height / 2 - box.top });
+        runs.push({ text: word[0], font, color: style.color, shadow: style.textShadow, x: right - box.left, y: rect.top + rect.height / 2 - box.top });
       }
     }
   }
@@ -252,7 +266,7 @@ async function spotlightOverlay(node: HTMLElement): Promise<Overlay | undefined>
     const rect = span.getBoundingClientRect();
     const margin = parseFloat(style.marginInlineStart) || 0;
     runs.push({ text: content, font: [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '), color: style.color,
-      shadow: false, x: rect.right - margin - box.left, y: rect.top + rect.height / 2 - box.top });
+      shadow: 'none', x: rect.right - margin - box.left, y: rect.top + rect.height / 2 - box.top });
   });
   if (!runs.length) return;
   await Promise.all([...new Set(runs.map(run => run.font))].map(font => document.fonts.load(font).catch(() => undefined)));
@@ -281,9 +295,12 @@ async function spotlightOverlay(node: HTMLElement): Promise<Overlay | undefined>
       for (const run of runs) {
         ctx.font = run.font;
         ctx.fillStyle = run.color;
-        ctx.shadowColor = 'rgba(0,0,0,.44)';
-        ctx.shadowBlur = 3;
-        ctx.shadowOffsetY = 1;
+        // The page's own text-shadow, at the bitmap's scale (canvas shadows ignore the transform).
+        const shadow = parseShadow(run.shadow);
+        ctx.shadowColor = shadow ? shadow.color : 'transparent';
+        ctx.shadowBlur = shadow ? shadow.blur * sx : 0;
+        ctx.shadowOffsetX = shadow ? shadow.x * sx : 0;
+        ctx.shadowOffsetY = shadow ? shadow.y * sy : 0;
         ctx.fillText(run.text, run.x, run.y);
       }
       ctx.restore();
@@ -352,8 +369,10 @@ function useProtectedItem(anchor: RefObject<HTMLSpanElement | null>, src: string
           const focus = position?.endsWith('%') ? parseFloat(position) / 100 : .5;
           const crop = illustrated ? undefined : { aspect: width / height, focus };
           const image = text ? await nameImage(node, text, width, height)
-            : src && await cachedThumbnail(src, portraitPixels(width, height, compact), current.signal, crop,
-              compact ? undefined : await spotlightOverlay(node));
+            : src && await (async () => {
+              const overlay = compact ? undefined : await spotlightOverlay(node);
+              return cachedThumbnail(src, portraitPixels(width, height, compact, Boolean(overlay)), current.signal, crop, overlay);
+            })();
           if (disposed || current.signal.aborted) return;
           bitmap = image;
           // Measure again on the next shared frame after asynchronous encoding.

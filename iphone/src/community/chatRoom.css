@@ -93,3 +93,8 @@
 .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-chat-head .cm-chat-person-copy small { white-space: nowrap; }
 /* The slim journey chip keeps a full 44pt touch area */
 .phone-app .cm-shell .cm-chat[data-conversation-id] .cm-journey-chip::before { content: ""; position: absolute; inset: -5px 0; }
+
+/* Chats wear the same portrait ring as «التوافقات»: a white gap and one full burgundy line.
+   The stage of the introduction is already told by the dots beside the name. */
+.cm-stage-ring > svg { display: none; }
+.phone-app .cm-shell .cm-request .cm-stage-ring > .cm-avatar.cm-avatar.cm-avatar { border: 0; border-radius: 50%; box-shadow: 0 0 0 3px var(--surface, #fff), 0 0 0 4.5px var(--accent-fill); }

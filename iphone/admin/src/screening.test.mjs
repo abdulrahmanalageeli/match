@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { screeningView } from './screening.ts';
 
-const base = { agreedAt: '2026-12-04T10:00:00Z', computedAt: '2026-12-04T10:00:00Z', client: {}, rubric: null, rubricAt: null,
+const rubric = { intent: { rating: 'strong', quotes: ['أبي أتزوج'] }, concreteness: { rating: 'mixed', quotes: [] }, consistency: { rating: 'strong', quotes: [] },
+  effort: { rating: 'strong', quotes: ['أبي أتزوج'] }, redFlags: [] };
+const base = { agreedAt: '2026-12-04T10:00:00Z', computedAt: '2026-12-04T10:00:00Z', client: { cards: 46, cardsFast: 3 }, rubric, rubricAt: '2026-12-04T10:05:00Z',
   signals: { basics: { name: null, throwawayEmail: false, linkedAccount: false }, criteria: { required: 1, sameAnswer: null },
     readiness: { nextStep: 'soon', family: 'early', timeline: 'three_to_six_months', writtenNextStep: true }, writing: { contact: [], copied: [] } } };
 
@@ -30,4 +32,16 @@ test('rushing needs enough cards to mean something, and a vague timeline is a no
   assert.equal(rushed.stages[0].findings.find(item => item.text.includes('بلا مدة محددة')).level, 'note');
   assert.equal(screeningView({ ...base, rubric: { intent: { rating: 'strong', quotes: [] }, concreteness: { rating: 'mixed', quotes: [] }, consistency: { rating: 'strong', quotes: [] },
     effort: { rating: 'strong', quotes: [] }, redFlags: [{ kind: 'money', quote: 'حوّل لي' }] } }).route, 'hold', 'a quoted red flag from the interview holds');
+});
+
+test('missing evidence is never «no notes»: no device timings, no rated interview, or gibberish text', () => {
+  const old = screeningView({ ...base, agreedAt: null, client: {} });
+  assert.equal(old.route, 'review');
+  assert.match(old.stages.find(stage => stage.id === 'criteria').findings[0].text, /لا توجد توقيتات/);
+  const unrated = screeningView({ ...base, rubric: null, rubricAt: null });
+  assert.equal(unrated.route, 'review');
+  assert.match(unrated.routeLabel, /غير مكتمل/);
+  const typed = screeningView({ ...base, signals: { ...base.signals, writing: { contact: [], copied: [], gibberish: ['bio'] } } });
+  assert.equal(typed.route, 'review');
+  assert.match(typed.stages.find(stage => stage.id === 'writing').findings[0].text, /«النبذة» حروف مكرّرة أو عشوائية/);
 });

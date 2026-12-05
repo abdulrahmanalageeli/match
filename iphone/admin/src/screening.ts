@@ -10,7 +10,7 @@ export type RegistrationScreening = {
     basics?: { name: string | null; throwawayEmail: boolean; linkedAccount: boolean };
     criteria?: { required: number; sameAnswer: string | null };
     readiness?: { nextStep: string | null; family: string | null; timeline: string | null; writtenNextStep: boolean };
-    writing?: { contact: Array<{ field: string; kind: string }>; copied: string[] };
+    writing?: { contact: Array<{ field: string; kind: string }>; copied: string[]; gibberish?: string[] };
   };
   rubric: ScreeningRubric | null; rubricAt: string | null;
 };
@@ -53,6 +53,9 @@ export function screeningView(value: RegistrationScreening): ScreeningView {
   if ((client.ageEdits ?? 0) >= 3) first.push({ level: 'flag', text: `غيّر تاريخ الميلاد ${number(client.ageEdits)} مرات.` });
   if ((client.statusEdits ?? 0) >= 3) first.push({ level: 'flag', text: `غيّر الحالة الاجتماعية ${number(client.statusEdits)} مرات.` });
 
+  // An app without the counters (older builds, or no record agreement) can't show rushing; say so.
+  const timed = typeof client.cards === 'number';
+  if (!timed) second.push({ level: 'flag', text: 'لا توجد توقيتات للإجابات (إصدار أقدم من التطبيق)، فلا يُعرف إن كانت الإجابات عشوائية.' });
   if (rushed(client.cardsFast, client.cards)) second.push({ level: 'flag', text: `أجاب عن ${number(client.cardsFast)} من ${number(client.cards)} بطاقة في أقل من ثانية لكل واحدة.` });
   if (rushed(client.criteriaFast, client.criteriaCards, 4)) second.push({ level: 'flag', text: `اختار ${number(client.criteriaFast)} من ${number(client.criteriaCards)} معايير في أقل من ثانية.` });
   if (criteria?.sameAnswer) second.push({ level: 'flag', text: 'اختار الإجابة نفسها في كل عبارات الشخصية.' });
@@ -66,6 +69,7 @@ export function screeningView(value: RegistrationScreening): ScreeningView {
 
   for (const item of writing?.contact ?? []) fourth.push({ level: 'hold', text: `وسيلة تواصل في «${fields[item.field] ?? 'نص الملف'}»: ${contactKinds[item.kind] ?? 'وسيلة تواصل'}.` });
   for (const field of writing?.copied ?? []) fourth.push({ level: 'flag', text: `«${fields[field] ?? 'نص الملف'}» مطابق حرفيًا لنص في ملف عضو آخر.` });
+  for (const field of writing?.gibberish ?? []) fourth.push({ level: 'flag', text: `«${fields[field] ?? 'نص الملف'}» حروف مكرّرة أو عشوائية، وليس نصًا.` });
   if ((client.largestPaste ?? 0) >= 300) fourth.push({ level: 'note', text: `لصق نصًا طويلًا دفعة واحدة (${number(client.largestPaste)} حرفًا).` });
 
   const stages = [
@@ -76,6 +80,9 @@ export function screeningView(value: RegistrationScreening): ScreeningView {
   ];
   const all = stages.flatMap(stage => stage.findings), flags = all.filter(item => item.level === 'flag').length;
   const redFlags = value.rubric?.redFlags.length ?? 0;
-  const route = all.some(item => item.level === 'hold') || redFlags ? 'hold' : flags ? 'review' : 'clear';
-  return { route, stages, routeLabel: route === 'hold' ? 'يحتاج نظرة قبل القرار' : route === 'review' ? 'مراجعة عادية مع ملاحظات' : 'لا ملاحظات من الفحص' };
+  // «No notes» needs evidence: device timings and a rated Luna interview. Missing either is not a clean result.
+  const complete = timed && !!value.rubric;
+  const route = all.some(item => item.level === 'hold') || redFlags ? 'hold' : flags || !complete ? 'review' : 'clear';
+  return { route, stages, routeLabel: route === 'hold' ? 'يحتاج نظرة قبل القرار' : flags ? 'مراجعة عادية مع ملاحظات'
+    : route === 'review' ? 'الفحص غير مكتمل: راجع الطلب بنفسك' : 'لا ملاحظات من الفحص' };
 }

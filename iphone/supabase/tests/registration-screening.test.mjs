@@ -42,6 +42,10 @@ test('text helpers recognise contact details, placeholder names and throwaway ma
   assert.equal(await contact('example@mail.com'),'link');
   assert.equal(await contact('أحب القراءة والسفر، ودرست من 2015 - 2020 في جدة. طولي 165 وعمري ٢٨.'),null);
   assert.equal(await contact('أتمنى شريكًا يتواصل معي بصدق ويحترم أهلي.'),null);
+  // Keyboard noise is a note for the reviewer; short, English and laughing-in-a-sentence text is not.
+  const noise=text=>value(db,'marriage.screening_gibberish($1)',[text]);
+  for(const text of ['Sjsjsjsjss','ههههههههه','asasasasas','ببببببب'])assert.equal(await noise(text),true,text);
+  for(const text of ['أحب القراءة والسفر','I love hiking and reading','ههههه أحب الضحك مع أهلي كثيرًا','Sara','مرح'])assert.equal(await noise(text),false,text);
   assert.equal(await contact('My Insta is sara'),'platform');assert.equal(await contact('add me on WhatsApp'),'platform');
   assert.equal(await contact('I answer instantly and install nothing, whatsoever the big snapshot.'),null,'English words that only contain a platform name are ordinary writing');
   const name=text=>value(db,'marriage.screening_name_issue($1)',[text]);
@@ -70,7 +74,7 @@ test('an application is screened on the server; the agreement and device counter
   assert.deepEqual(row.signals.basics,{name:null,throwawayEmail:false,linkedAccount:false});
   assert.deepEqual(row.signals.criteria,{required:2,sameAnswer:'C'},'many required criteria are counted, never judged');
   assert.equal(row.signals.readiness.timeline,'when_ready');
-  assert.deepEqual(row.signals.writing,{contact:[],copied:[]});
+  assert.deepEqual(row.signals.writing,{contact:[],copied:[],gibberish:[]});
 
   // A malformed agreement is refused before anything is saved.
   const second=await applicant(db,'someone@mailinator.com');

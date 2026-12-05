@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { screenRegistrations } from '../admin/server/registration-screening.ts';
+import { screenRegistrations } from '../admin/server/registration-screening.js';
 
 // Rates waiting Luna registration interviews for staff (admin «فحص الطلب»). The member app calls it
 // right after a new application is sent; a Vercel cron may call it too when CRON_SECRET is set.

@@ -64,6 +64,7 @@ import { currentRegistrationReceipt, type SignupAgreements } from '../auth/signu
 import { familyAttestationVersion, familyVoice } from '../family/managed';
 import './journey.css';
 import './registration-fields.css';
+import './post-luna.css';
 import { ReadinessStep, ReadinessResult } from './ReadinessStep';
 import { readinessComplete, readinessConflicts, type MembershipReadiness as Readiness } from './membershipReadiness';
 
@@ -125,10 +126,13 @@ function prepareDraft(draft: ApplicationDraft, value: string | undefined, guided
   return { ...draft, answers: { ...draft.answers, contact } };
 }
 
-function SavedPreference({saved, summary, children}: {saved:boolean; summary:string; children:ReactNode}) {
+function SavedPreference({saved, summary, label, value, children}: {saved:boolean; summary:string; label?:string; value?:string; children:ReactNode}) {
   const [savedOnEntry] = useState(saved);
   if (!saved || !savedOnEntry) return <>{children}</>;
-  return <details className="nf-intake-review-group"><summary><span>{summary}</span><span>تعديل<ChevronLeft size={14} aria-hidden="true"/></span></summary>{children}</details>;
+  // A saved answer reads as one row of its group, like every picker row: the question, the answer, a chevron.
+  return <details className="nf-intake-review-group nf-pref-saved"><summary className="nf-sheet-choice-row" aria-label={summary}>
+    <span className="nf-sheet-choice-label">{label ?? summary}</span>{value && <span className="nf-sheet-choice-value">{value}</span>}<ChevronLeft size={17} aria-hidden="true"/>
+  </summary>{children}</details>;
 }
 
 function ReviewAudience({ registration }: { registration: boolean }) {
@@ -1154,6 +1158,8 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 </div>}
               </>}
               {chapter.key === "preferences" && <>
+                {/* One group of rows, like the picker groups of the opening chapters. */}
+                <div className="nf-pref-group">
                 <details className="nf-age-range">
                   <summary className="nf-sheet-choice-row">
                     <span className="nf-sheet-choice-label">العمر المناسب للشريك</span>
@@ -1178,18 +1184,18 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 </details>
                 {p.gender === 'woman' && (
                   <SavedPreference saved={!editing && !draft.returnToReview && Boolean(p.marriageBasics?.mahrRange)}
-                    summary={`نطاق المهر · ${p.marriageBasics?.mahrRange ? mahrRanges[p.marriageBasics.mahrRange] : ''}`}>
+                    summary={`نطاق المهر · ${p.marriageBasics?.mahrRange ? mahrRanges[p.marriageBasics.mahrRange] : ''}`} label="نطاق المهر" value={p.marriageBasics?.mahrRange ? mahrRanges[p.marriageBasics.mahrRange] : undefined}>
                   <ChoiceSelect id="nf-mahr-range" searchable={false} label="نطاق المهر" value={p.marriageBasics?.mahrRange ?? ''} placeholder="اختياري" allowClear
                     options={Object.entries(mahrRanges).map(([value,label]) => ({ value, label }))}
                     onChange={value => update({ marriageBasics: { ...p.marriageBasics, mahrRange: value ? value as keyof typeof mahrRanges : undefined } })}/>
-                  {!editing && <p className="nf-intake-note" data-why="mahr">{p.gender === 'woman' ? 'نسأل ليكون التوقّع واضحًا، ويظهر فقط إذا اخترتِ نطاقًا.' : 'نسأل ليكون التوقّع واضحًا، ويظهر فقط إذا اخترت نطاقًا.'}</p>}
                   </SavedPreference>
                 )}
-                <SavedPreference saved={!editing && !draft.returnToReview && !!p.familyPreference.trim()} summary={`وقت إشراك الأهل: ${p.familyPreference}`}>
+                <SavedPreference saved={!editing && !draft.returnToReview && !!p.familyPreference.trim()} summary={`وقت إشراك الأهل: ${p.familyPreference}`} label="إشراك الأهل" value={p.familyPreference}>
                   <fieldset className="nf-family-choice" data-field="familyPreference" tabIndex={-1}><legend>{p.gender === 'woman' ? 'متى تفضّلين إشراك الأهل؟' : 'متى تفضّل إشراك الأهل؟'}</legend><div>{['من البداية','بعد التعارف الأول','نتفق على ذلك لاحقًا'].map(value=><MotionPressButton type="button" key={value} aria-pressed={p.familyPreference===value} onClick={()=>update({familyPreference:value})}><span>{value}</span>{p.familyPreference===value&&<Check size={15} aria-hidden="true"/>}</MotionPressButton>)}</div></fieldset>
                 </SavedPreference>
-                <div className="nf-intake-private"><label><span>وسيلة التواصل الخاصة</span><input {...field("contact")} dir="auto" autoComplete="off" type="text" value={p.contact} onChange={e => update({ contact: e.target.value })} maxLength={180} required placeholder="بريد أو رقم جوال" /></label>
-                  <small><LockKeyhole size={14} aria-hidden="true" />تظهر في الترشيح الخاص بعد موافقتكما معًا فقط.</small></div>
+                <div className="nf-intake-private"><label className="nf-pref-contact"><span>وسيلة التواصل</span><input {...field("contact")} dir="auto" autoComplete="off" type="text" value={p.contact} onChange={e => update({ contact: e.target.value })} maxLength={180} required placeholder="بريد أو رقم جوال" /></label></div>
+                </div>
+                <p className="nf-pref-note"><LockKeyhole size={13} aria-hidden="true" />{p.gender === 'woman' ? 'نطاق المهر يظهر فقط إذا اخترتِه. ' : ''}وسيلة التواصل خاصة، تظهر بعد موافقتكما معًا فقط.</p>
               </>}
               {chapter.key === 'readiness' && <div data-field="membershipReadiness" tabIndex={-1}>
                 <ReadinessStep plan={memberNotes?.plan} answers={p} value={p.membershipReadiness ?? {}} familyPreference={p.familyPreference} formalTiming={p.surveyAnswers?.marriage_timeline}
@@ -1208,6 +1214,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                 {previouslyApproved && <p className="nf-intake-note"><ShieldCheck size={16} aria-hidden="true" />تعديل الملف العام متاح مرة كل ٣٠ يومًا ويعيده للمراجعة. تبقى المحادثات المقبولة متاحة، ويرى الطرف الآخر النص المعتمد السابق دون الصورة حتى اعتماد التعديل. يتوقف الظهور والطلبات الجديدة مؤقتًا، ويستمر اشتراك Apple إلى أن تغيّره من إعدادات الاشتراك. نشر قصة جديدة في «بيننا» يخضع لمراجعة الملف العام.</p>}
                 {profileReviewPending ? <p className="nf-intake-note">نراجع تعديلات ملفك الآن. تقدر ترسل التصحيحات المطلوبة قبل موعد التعديل القادم.</p> : previouslyApproved && nextPublicProfileEditAt && Date.parse(nextPublicProfileEditAt)>Date.now() && <p className="nf-intake-note">موعد تعديل ملفك العام التالي: {new Date(nextPublicProfileEditAt).toLocaleString('ar-SA',{calendar:'gregory',timeZone:'Asia/Riyadh',dateStyle:'long',timeStyle:'short'})} بتوقيت السعودية. تعديلاتك تنحفظ وتُرسل في موعدك.</p>}
                 <SignupConsentReview family={isFamilyManaged(p)} recorded={Object.values(recordedAccountAgreements(initial?.signupConsents ?? accountAgreements)).every(Boolean)} requiredAssessment={!editing&&includeCompatibility} requiredSensitive={!editing&&includeCompatibility} optionalPublication={entryAuthorized} value={consents} change={chooseConsent} onPrivacy={onPrivacy} preview={preview}/>
+                {(requiresIntegrity || requiresRecord) && <div className="nf-review-agreements">
                 {requiresIntegrity && <label className="nf-consent-choice">
                   <input {...field('applicationIntegrity')} type="checkbox" required checked={integrityAccepted} onChange={event => {
                     setIntegrityAccepted(event.target.checked);
@@ -1222,6 +1229,7 @@ export function GuidedApplication({ initial, previouslyApproved, nextPublicProfi
                   }}/>
                   <span><strong>{registrationRecordAgreement.title}</strong><small>{isFamilyManaged(p) ? registrationRecordAgreement.familyDetail : registrationRecordAgreement.detail}</small></span>
                 </label>}
+                </div>}
               </>}
             </div>
           </MotionReveal>

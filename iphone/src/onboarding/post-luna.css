@@ -1,0 +1,118 @@
+/* The chapters after Luna speak the language of the opening ones: a centred title, then one
+   white group of rows with hairlines between them. No stacked cards, tinted panels or loose
+   lines of small print. */
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group {
+  display: grid; gap: 0; overflow: hidden;
+  border: 1px solid #54152a14; border-radius: 16px; background: #fff;
+  box-shadow: 0 8px 22px -14px #3a12223d;
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group > * { margin: 0; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group > * + * { border-block-start: 1px solid #54152a12; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group :is(.nf-sheet-choice-row, .nf-age-range, .nf-intake-review-group, .nf-intake-private, .nf-sheet-choice) {
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group .nf-sheet-choice-row { min-block-size: 58px; padding: 12px 16px; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group .nf-pref-saved > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group .nf-pref-saved > summary::-webkit-details-marker { display: none; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group .nf-pref-saved > summary .nf-sheet-choice-label { flex: 1; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group .nf-pref-saved > summary svg { color: #54152a73; flex: none; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group .nf-pref-saved[open] > :not(summary) { padding: 0 16px 14px; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group .nf-intake-private { padding: 0; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-contact {
+  display: flex; align-items: center; gap: 12px; min-block-size: 58px; padding: 8px 16px; margin: 0;
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-contact > span { flex: none; font-weight: 600; color: var(--ink); font-size: .9375rem; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-contact > input {
+  flex: 1; min-inline-size: 0; min-block-size: 40px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+  color: var(--ink); font: inherit; font-size: .9375rem; text-align: end;
+}
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-contact > input:focus-visible { outline: 0; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-contact:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group .nf-family-choice { padding: 6px 16px 14px; border: 0; }
+.nf-pref-note { display: flex; align-items: flex-start; gap: 6px; margin: 10px 4px 0; color: var(--muted, #7a6870); font-size: .8125rem; line-height: 1.6; }
+.nf-pref-note svg { flex: none; margin-block-start: 3px; }
+/* Rows inside the group drop their own card look (several older rules give each one a border and shadow). */
+.phone-app .nf-intake.nf-intake--new .nf-pref-group :is(details, summary, .nf-sheet-choice-row, .nf-sheet-choice, button.nf-sheet-choice-row, .nf-intake-private) {
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; outline-offset: -2px;
+}
+.phone-app .nf-intake.nf-intake--new .nf-pref-group :is(summary.nf-sheet-choice-row, button.nf-sheet-choice-row) { min-block-size: 58px !important; padding: 12px 16px !important; margin: 0 !important; }
+.phone-app .nf-intake.nf-intake--new .nf-pref-group .nf-pref-contact { padding-inline: 16px !important; }
+.phone-app .nf-intake.nf-intake--new .nf-pref-group .nf-pref-contact > span { font-size: .9375rem; }
+.phone-app .nf-intake.nf-intake--new .nf-pref-group .nf-pref-contact > input { color: var(--muted, #7a6870) !important; font-weight: 400 !important; }
+.phone-app .nf-intake.nf-intake--new .nf-intake-fields .nf-pref-group.nf-pref-group > * + * { border-block-start: 1px solid #54152a12 !important; }
+.phone-app .nf-intake.nf-intake--new .nf-pref-group .nf-sheet-choice-value { color: var(--muted, #7a6870) !important; font-weight: 400 !important; }
+
+/* «ثلاث لمحات عنك»: the three questions as one quiet segmented bar, not three circles. */
+.phone-app .nf-intake.nf-intake--new .nf-prompt-editor .nf-prompt-choices {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px !important;
+  padding: 4px !important; border: 0 !important; border-radius: 14px !important; background: #f3edf0 !important; box-shadow: none !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-prompt-editor .nf-prompt-choices > button {
+  inline-size: auto !important; block-size: auto !important; min-block-size: 50px !important; aspect-ratio: auto !important;
+  display: flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+  margin: 0 !important; padding: 6px 8px !important; border: 0 !important; border-radius: 11px !important;
+  background: transparent !important; box-shadow: none !important; color: #6b5560 !important;
+  font-size: .8125rem !important; font-weight: 600 !important; line-height: 1.45 !important; text-align: center !important; transform: none !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-prompt-editor .nf-prompt-choices > button[aria-pressed="true"] {
+  background: #fff !important; color: var(--accent) !important; box-shadow: 0 2px 8px -3px #3a122247 !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-prompt-editor .nf-prompt-choices > button::after,
+.phone-app .nf-intake.nf-intake--new .nf-prompt-editor .nf-prompt-choices::before,
+.phone-app .nf-intake.nf-intake--new .nf-prompt-editor .nf-prompt-choices::after { content: none !important; display: none !important; }
+.phone-app .nf-intake.nf-intake--new .nf-prompt-editor .nf-prompt-choices > button svg { flex: none; inline-size: 12px; block-size: 12px; }
+
+/* A suggested bio is a quiet line, not a tinted panel. */
+.phone-app .nf-intake.nf-intake--new .wd-slide-draft-note { padding: 0 !important; border: 0 !important; background: transparent !important; color: var(--muted, #7a6870) !important; justify-content: center; }
+.phone-app .nf-intake.nf-intake--new .wd-slide-draft-note strong { font-weight: 500; font-size: .8125rem; }
+
+/* Photo: the reveal choice is one white group like the others; its explanations are small, quiet lines. */
+.phone-app .nf-intake.nf-intake--new .nf-photo-reveal {
+  display: grid; gap: 10px; padding: 16px !important;
+  border: 1px solid #54152a14 !important; border-radius: 16px !important; background: #fff !important; box-shadow: 0 8px 22px -14px #3a12223d !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-photo-reveal > header { display: flex; align-items: flex-start; gap: 10px; margin: 0; }
+.phone-app .nf-intake.nf-intake--new .nf-photo-reveal > header h3 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ink); }
+.phone-app .nf-intake.nf-intake--new .nf-photo-reveal > header p { margin: 2px 0 0; font-size: .8125rem; color: var(--muted, #7a6870); }
+.phone-app .nf-intake.nf-intake--new .nf-photo-reveal > label { padding-block: 10px; border-block: 1px solid #54152a12; font-weight: 600; }
+.phone-app .nf-intake.nf-intake--new :is(.nf-photo-reveal-note, .nf-photo-reveal-detail, .nf-photo-reveal > small) {
+  margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important;
+  color: var(--muted, #7a6870) !important; font-size: .78rem !important; line-height: 1.7 !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-photo-reveal-detail { display: flex; gap: 6px; }
+.phone-app .nf-intake.nf-intake--new .nf-photo-reveal-detail svg { flex: none; margin-block-start: 3px; }
+.phone-app .nf-intake.nf-intake--new .nf-photo-result { padding: 0 !important; border: 0 !important; background: transparent !important; color: #3f6b4f !important; font-size: .8125rem !important; justify-content: center; }
+.phone-app .nf-intake.nf-intake--new .nf-photo-safety { color: var(--muted, #7a6870) !important; font-size: .78rem !important; background: transparent !important; border: 0 !important; }
+
+/* «قبل الخطوة الرسمية»: the two answers as rows of one white group, the agreement as its own group
+   ending with its checkbox. */
+.phone-app .nf-intake.nf-intake--new .nf-readiness-intake { display: grid; gap: 14px; }
+.phone-app .nf-intake.nf-intake--new .nf-readiness-intake > .nf-readiness-card:not(.nf-readiness-agreement) {
+  margin: 0 !important; padding: 14px 16px !important; border: 1px solid #54152a14 !important; border-radius: 16px !important;
+  background: #fff !important; box-shadow: 0 8px 22px -14px #3a12223d !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-readiness-result-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.phone-app .nf-intake.nf-intake--new .nf-readiness-result-heading small { color: var(--muted, #7a6870); font-size: .75rem; }
+.phone-app .nf-intake.nf-intake--new .nf-readiness-result-heading p { margin: 2px 0 0; color: var(--ink); font-size: .9375rem; font-weight: 600; }
+.phone-app .nf-intake.nf-intake--new .nf-readiness-result-heading button {
+  flex: none; min-block-size: 36px; padding: 0 14px; border: 1px solid #54152a24; border-radius: 999px; background: transparent; color: var(--accent); font: inherit; font-size: .8125rem;
+}
+.phone-app .nf-intake.nf-intake--new .nf-readiness-agreement {
+  margin: 0 !important; padding: 16px !important; border: 1px solid #54152a14 !important; border-radius: 16px !important;
+  background: #fff !important; box-shadow: 0 8px 22px -14px #3a12223d !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-readiness-agreement > h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 1rem; color: var(--ink); }
+.phone-app .nf-intake.nf-intake--new .nf-readiness-agreement > ul { margin: 0; padding-inline-start: 18px; color: var(--muted, #7a6870); font-size: .8125rem; line-height: 1.8; }
+.phone-app .nf-intake.nf-intake--new .nf-readiness-agreement > label { margin-block-start: 12px; padding-block-start: 12px; border-block-start: 1px solid #54152a12; }
+.phone-app .nf-intake.nf-intake--new .nf-readiness-timing > summary { color: var(--muted, #7a6870) !important; font-weight: 500 !important; font-size: .8125rem !important; }
+
+/* Final review: the agreements are one white group of checkbox rows; their long text is small and quiet. */
+.phone-app .nf-intake.nf-intake--new .nf-review-agreements {
+  display: grid; overflow: hidden; border: 1px solid #54152a14; border-radius: 16px; background: #fff; box-shadow: 0 8px 22px -14px #3a12223d;
+}
+.phone-app .nf-intake.nf-intake--new .nf-review-agreements > .nf-consent-choice {
+  margin: 0 !important; padding: 14px 16px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+}
+.phone-app .nf-intake.nf-intake--new .nf-review-agreements > .nf-consent-choice + .nf-consent-choice { border-block-start: 1px solid #54152a12 !important; }
+.phone-app .nf-intake.nf-intake--new .nf-review-agreements small { color: var(--muted, #7a6870) !important; font-size: .75rem !important; line-height: 1.7 !important; }
+.phone-app .nf-intake.nf-intake--new .nf-consent-required-receipt--review { border: 0 !important; background: transparent !important; box-shadow: none !important; padding-inline: 4px !important; }

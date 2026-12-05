@@ -104,7 +104,12 @@ async function register(browser, gender) {
     return u.pathname === '/api/interview' ? interview(route) : route.continue();
   });
   const button = name => page.getByRole('button',{name,exact:typeof name === 'string'});
-  const next = () => page.locator('.nf-intake-actions > button[type=submit]').click();
+  let shot = 0;
+  // Visual QA only: every screen of the walk, before leaving it.
+  const walk = async () => { if (!process.env.NISFAYN_QA_WALK || await page.locator('.wd-journey').count()) return;
+    const name = String(++shot).padStart(3,'0') + '-' + gender + '-' + ((await page.locator('.nf-intake').getAttribute('data-chapter').catch(()=>null)) ?? 'luna');
+    await page.screenshot({ path: resolve(root, '.tmp/registration-walk', name + '.png') }); };
+  const next = async () => { await walk(); await page.locator('.nf-intake-actions > button[type=submit]').click(); };
   const chapter = async key => {
     await page.locator('main[data-chapter='+key+']').waitFor();
     await page.waitForFunction(() => {
@@ -219,7 +224,7 @@ async function register(browser, gender) {
     }
     await chapter('preferences');
     if(carry) {
-      const savedFamily = page.locator('details').filter({has:page.locator('summary',{hasText:'وقت إشراك الأهل: من البداية'})});
+      const savedFamily = page.locator('details').filter({has:page.locator('summary[aria-label="وقت إشراك الأهل: من البداية"]')});
       assert.equal(await savedFamily.evaluate(node=>node.open),false);
       await savedFamily.locator('summary').click();
       assert.equal(await button('من البداية').getAttribute('aria-pressed'),'true');
